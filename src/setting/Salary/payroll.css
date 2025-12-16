@@ -1,0 +1,30 @@
+.display-center{
+    display: flex;
+    align-items: center;
+}
+
+.custom-input {
+    padding-right: 35px; /* % icon ke liye space */
+  }
+  
+  .input-icon {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: gray;
+    font-weight: bold;
+    pointer-events: none; /* Icon click na ho */
+  }
+
+  .item.active {
+    background-color: rgb(71, 123, 235);
+    color: #fff;
+    border-radius: 7px;
+  }
+
+  .item.active:hover {
+    background-color: rgb(71, 123, 235);
+    color: #fff;
+    border-radius: 7px;
+  }

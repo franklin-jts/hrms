@@ -1,0 +1,12 @@
+.check-in-check-out-wrapper {
+  background: linear-gradient(145deg, #8660f808, #e4dbff08) !important;
+  border-radius: 16px !important;
+  color: var(--primary-text-color);
+}
+
+.check-in-check-out-wrapper .header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--primary-text-color) !important;
+}

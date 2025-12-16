@@ -1,0 +1,204 @@
+.form-builder {
+  column-count: 2;
+}
+/* ----------------------------------- */
+h1 {
+  font-size: 24px;
+  color: #202124;
+  margin-bottom: 20px;
+}
+
+/* .container {
+  max-width: 800px;
+  margin: 20px auto;
+  padding: 20px;
+  background-color: #fff;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+} */
+
+.form-builder {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-builder select,
+.form-builder input[type="text"],
+.form-builder input[type="number"] {
+  padding: 10px;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  font-size: 14px;
+  outline: none;
+}
+
+.form-builder select:focus,
+.form-builder input[type="text"]:focus,
+.form-builder input[type="number"]:focus {
+  border-color: #1a73e8;
+  box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
+}
+
+.form-builder button {
+  padding: 10px 20px;
+  background-color: #1a73e8;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.form-builder button:hover {
+  background-color: #1557b5;
+}
+
+.form-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-preview label {
+  font-size: 14px;
+  color: #202124;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.form-preview input[type="text"],
+.form-preview input[type="date"],
+.form-preview input[type="time"],
+.form-preview input[type="file"],
+.form-preview select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  font-size: 14px;
+  outline: none;
+}
+
+.form-preview input[type="text"]:focus,
+.form-preview input[type="date"]:focus,
+.form-preview input[type="time"]:focus,
+.form-preview input[type="file"]:focus,
+.form-preview select:focus {
+  border-color: #1a73e8;
+  box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
+}
+
+.form-preview .radio-option,
+.form-preview .checkbox-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.form-preview .radio-option input,
+.form-preview .checkbox-option input {
+  margin: 0;
+}
+
+.form-preview .grid-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.form-preview .grid-table th,
+.form-preview .grid-table td {
+  padding: 10px;
+  border: 1px solid #dadce0;
+  text-align: center;
+}
+
+.form-preview .grid-table th {
+  background-color: #f8f9fa;
+}
+
+.form-preview .rating-stars {
+  display: flex;
+  gap: 4px;
+}
+
+.form-preview .rating-stars span {
+  cursor: pointer;
+  font-size: 24px;
+  color: #dadce0;
+}
+
+.form-preview .rating-stars span.active {
+  color: #fbbc04;
+}
+
+.form-preview .linear-scale {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.form-preview .linear-scale input[type="range"] {
+  flex-grow: 1;
+}
+
+.edit-options-button,
+.remove-field-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #fff;
+  border: 1px solid lightgray;
+  border-radius: 5px;
+  width: 30px;
+  height: 30px;
+  cursor: pointer;
+  line-height: 30px;
+  font-size: 18px;
+}
+
+.edit-options-button {
+  color: rgb(59, 97, 249);
+}
+
+/* .edit-options-button:hover {
+  background-color: rgb(226, 226, 236);
+} */
+
+.remove-field-button {
+  color: #dc3545 !important;
+}
+
+.remove-field-button:hover {
+  color: #c82333 !important;
+}
+
+.preview-form-buttons {
+  position: fixed;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+}
+
+.preview-form-buttons button {
+  padding: 10px 20px;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: center;
+  color: #3c3d3f;
+  background-color: #ffffff;
+  border: 1px solid #d5d9d9;
+  box-shadow: rgba(0, 0, 0, 0.24) 0px 3px 8px;
+  border-radius: 7px;
+  width: 200px;
+  text-decoration: none;
+}
+
+.preview-form-buttons button:hover {
+  color: #3c3d3f;
+  background-color: #ffffff;
+  box-shadow: rgba(184, 182, 182, 0.24) 0px 3px 8px;
+}

@@ -1,0 +1,95 @@
+.AttendanceDetails{
+    /* border: 1px solid red; */
+    
+}
+.AttendanceDetails>p {
+  padding: 20px;
+  font-size: 18px;
+}
+.AttendanceDetails-heading{
+    display: flex;
+    justify-content: space-between;
+    padding: 10px;
+    background-color: #fff;
+    align-items: center;
+    width: 97%;
+    margin: auto;
+}
+.AttendanceDetails-tap{
+    display: flex;
+    gap: 10px;
+    font-size: 19px;
+}
+.AttendanceDetails-tap>p{
+    padding: 10px;
+    cursor: pointer;
+}
+.AttendanceDetails-body{
+    /* padding: 10px; */
+    background-color: #fff;
+    width: 97%;
+    margin:0 auto;
+}
+
+.AttendanceRules{
+    margin: 20px;
+}
+.AttendanceRules-tap{
+    border: 1px solid rgb(190, 190, 190);
+border-bottom: none;
+    padding: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+}
+.AttendanceRules-tap:first-child {
+    border-top-left-radius: 7px;
+    border-top-right-radius: 7px;
+}
+.AttendanceRules-tap:last-child {
+    border-bottom-left-radius: 7px;
+    border-bottom-right-radius: 7px;
+    border-bottom: 1px solid rgb(190, 190, 190);;
+}
+.AttendanceRules-tap>p{
+    display: flex;
+    font-weight: 500;
+    gap: 10px;
+    font-size: 18px;
+}
+
+.AttendanceRules-tap>button{
+    border: 1px solid rgb(180, 179, 179);
+    background-color:rgba(229, 229, 229, 0.159);
+    font-size: 16px;
+    padding: 7px;
+}
+/* .AttendanceRules-tap:hover{
+    background-color: rgba(157, 211, 242, 0.084);
+} */
+.MarkAttendanceform-radio{
+    font-weight: 500;
+    border: 1px solid rgb(156, 156, 156);
+    border-radius: 7px;
+    padding: 10px;
+    margin-top: 10px;
+    display: flex;
+    gap: 10px;
+    
+}
+.MarkAttendanceform-radio-card{
+    display: flex;
+    gap: 10px;
+}
+.Biometric{
+    display: block;
+}
+#Biometric_il{
+    display: inline-block;
+    text-decoration: underline;
+    color: rgb(76, 139, 201);
+    font-weight: 500;
+    margin-left: 30px;
+}
+

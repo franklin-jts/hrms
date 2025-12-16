@@ -1,0 +1,151 @@
+.Dashboard {
+  padding-bottom: 100px;
+}
+
+.Dashboard-head {
+  /* min-height: 200px; */
+  background-color: transparent;
+  position: relative;
+}
+.Dashboard-info {
+  color: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  padding: 20px;
+}
+.Dashboard-card {
+  position: relative;
+  width: 100%;
+  height: auto;
+}
+.Dashboard-card-items {
+  display: flex;
+  /* flex-wrap: wrap; */
+  padding: 0 50px;
+  margin-bottom: 20px;
+  gap: 20px;
+  width: 100%;
+  justify-content: space-evenly;
+  /* margin: auto; */
+  overflow-x: auto;
+}
+.Dashboard-bar-chart {
+  width: 100%;
+  padding: 20px;
+  background: radial-gradient(circle at bottom, #1a1333 5%, #0c0a17 100%);
+  border-radius: 15px;
+  color: #fff !important;
+}
+
+#margin-top-100 {
+  margin-top: 100px;
+}
+
+.Dashboard-wishes-container {
+  margin-top: 35px;
+  padding: 0 45px;
+  width: 100%;
+  gap: 30px;
+  overflow-x: visible;
+}
+
+.record-div {
+  position: relative;
+}
+
+.setting-notification {
+  position: relative;
+  top: -35px;
+  left: 50%;
+  transform: translate(-50%);
+  padding: 5px 10px;
+  background-color: rgba(211, 211, 211, 0.233);
+  color: #fff;
+  width: 50%;
+  margin-top: 10px;
+  border-radius: 7px;
+}
+
+.record-div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.setting-notification a {
+  text-decoration: none;
+  color: #0a0a0a;
+  animation: blink 1s infinite;
+  transition: all 2s;
+  background-color: #fff;
+  padding: 5px;
+  border-radius: 7px;
+  text-decoration: none;
+}
+
+@keyframes blink {
+  50% {
+    color: rgb(251, 255, 192);
+    background-color: red;
+  }
+}
+
+.chart-btn {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 93%;
+  margin: 0 auto;
+}
+
+.btn-container {
+  margin-top: 120px;
+  padding: 20px;
+  width: 100%;
+  background-color: #fff;
+  border: none;
+  border-radius: 7px;
+  height: 100%;
+}
+.overview-container {
+  background: radial-gradient(circle at bottom, #1a1333 5%, #0c0a17 100%);
+  color: #fff !important;
+}
+.c-hed {
+  border-bottom: 1px solid rgb(75, 75, 75) !important;
+}
+
+.overview-list {
+  background: radial-gradient(circle at bottom, #1a1333 5%, #0c0a17 100%);
+  padding: 0;
+  margin: 0;
+}
+
+.overview-list li {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  margin-bottom: 6px;
+}
+
+.overview-list li a {
+  color: #fff !important;
+}
+
+.overview-list li a:hover {
+  color: rgb(51, 154, 250);
+}
+
+@media screen and (max-width: 767px) {
+  .Dashboard-card-items {
+    padding: 0 28px;
+    gap: 30px;
+    margin-bottom: 20px;
+  }
+
+  .Dashboard-wishes-container {
+    padding: 0 18px;
+  }
+}

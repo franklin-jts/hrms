@@ -1,0 +1,116 @@
+.custom-marker {
+  position: absolute;
+  display: inline-block;
+  text-align: center;
+  transform: translate(-50% -50%);
+  will-change: transform;
+  border-radius: 50%;
+  background: linear-gradient(to bottom,
+      black 0%,
+      black 46%,
+      white 46%,
+      white 54%,
+      #fc8702 54%,
+      #fc8702 100%);
+
+}
+
+.up-index {
+  z-index: 99999 !important;
+}
+
+.marker-container {
+  display: block;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: linear-gradient(to bottom black 0% black 46% white 46% white 54% #f5ba02 54% #f5ba02 100%);
+  padding: 4px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.marker-img {
+  display: inline;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.marker-pointer {
+  display: block;
+  position: absolute;
+  bottom: -12px;
+  /* Matches pointer height */
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-top: 15px solid #fc8702;
+  /* Pointer color */
+}
+
+.marker-pointer.green {
+  border-top: 15px solid #2ecc71;
+}
+
+.marker-pointer .marker-dot {
+  font-size: 7px;
+  position: absolute;
+  left: -3px;
+}
+
+.get-branch-location {
+  position: absolute;
+  width: 170px;
+  height: 38px;
+  padding: 8px;
+  color: rgb(46, 93, 95);
+  right: 15px;
+  top: 0px;
+  cursor: pointer;
+  border-radius: 7px;
+  border: none;
+  box-shadow: #517160 0px 2px 5px 0px;
+  background: var(--find-location-bg) !important;
+}
+
+.get-branch-location:hover {
+  color: #2e2d2d;
+}
+
+
+.waypoints-loader {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100dvh;
+  background-color: #000000c5;
+  z-index: 2;
+}
+
+.waypoints-loader .loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  position: absolute;
+  top: 50%;
+  left: 47%;
+  transition: translate(-50%, -50%);
+}
+
+.profile-card-container {
+  position: absolute;
+  bottom: 35px;
+  right: 20px;
+  width: 270px;
+  min-height: 220px;
+  border-radius: 10px;
+  z-index: 2;
+}

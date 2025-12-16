@@ -1,0 +1,30 @@
+.adminSlideBar{
+    height: 91.1vh;
+    overflow: auto;
+    width: 340px;
+    background-color: #fff;
+   
+}
+.adminSlideBars{
+    height: 91.1vh;
+    overflow: auto;
+    width: 55px;
+    background-color: #fff;
+}
+
+#NavLink>li>label{
+   
+    border-radius: 5px ;
+    font-weight: bold;
+    font-size: 18px;
+    width: 90%;
+    margin: auto;
+    list-style: none;
+    padding: 10px;
+    margin-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    
+   
+}

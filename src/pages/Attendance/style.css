@@ -1,0 +1,465 @@
+.page-top-bar-1.fixed {
+  position: fixed;
+  top: 76px;
+  z-index: 1;
+  width: 100%;
+  margin-bottom: 50px;
+}
+
+.pay-roll-body {
+  border-right: 1px solid lightgray;
+  height: 75vh;
+  position: sticky;
+  top: 86px;
+}
+
+.pay-roll-body-right {
+  border-left: 1px solid lightgray;
+  height: 75vh;
+  position: sticky;
+  top: 86px;
+}
+
+.pending-action {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+}
+
+.pending-action>ul {
+  margin: 0;
+  margin-top: -10px;
+  padding: 0;
+}
+
+.pending-action>ul li {
+  display: block;
+  list-style: none;
+  padding: 10px 0;
+  border-bottom: 1px solid lightgray;
+}
+
+.pending-action>ul li:first-child {
+  padding-top: 0;
+}
+
+.pending-action>ul li a {
+  display: block;
+  text-decoration: none;
+  font-size: 15px;
+  color: #000;
+}
+
+.approve-leaves {
+  font-size: 15px;
+  margin-top: -10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid lightgray;
+}
+
+.getting-started .header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: rgb(236, 235, 235);
+  padding: 8px 5px;
+  border-bottom: 1px solid lightgray;
+}
+
+.getting-started .header h1 {
+  font-size: 16px;
+}
+
+.getting-started .header .icon {
+  font-size: 20px;
+}
+
+.getting-started .body {
+  font-size: 20px;
+}
+
+.getting-started>.body ul {
+  margin: 0;
+  padding: 0;
+}
+
+.getting-started>.body ul li {
+  list-style: none;
+  border-bottom: 1px solid lightgray;
+  padding: 10px 0;
+}
+
+.getting-started>.body ul li a {
+  display: block;
+  text-decoration: none;
+  font-size: 13px;
+  color: #000;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-header h1 {
+  font-size: 16px;
+}
+
+.card-text ul,
+.statutory-container ul {
+  margin: 0;
+  padding: 0;
+}
+
+.card-text ul li,
+.statutory-container ul li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  padding: 10px 0;
+  border-bottom: 1px solid lightgray;
+}
+
+.card-text ul li:last-child,
+.statutory-container ul li:last-child {
+  border: none;
+}
+
+.card-text ul li .left,
+.statutory-container ul li .left {
+  font-weight: 400;
+}
+
+.card-text ul li .right,
+.statutory-container ul li .right {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-text ul li .right span,
+.statutory-container ul li .right span {
+  width: 100px;
+  text-align: center;
+}
+
+.card-text ul li .right span:first-child,
+.statutory-container ul li .right span:first-child {
+  border-right: 2px solid lightgray;
+}
+
+.card-text ul li .right span:last-child,
+.statutory-container ul li .right span:last-child {
+  text-align: right;
+}
+
+.acc-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.acc-header .right span {
+  padding: 0 20px;
+}
+
+.acc-header .right span:first-child {
+  border-right: 2px solid rgb(158, 160, 160);
+}
+
+.acc-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: gray;
+  font-size: 15px;
+}
+
+.accordion-header .accordion-button:not(.collapsed) {
+  background: #fff;
+  color: #000;
+  outline: none;
+  border-radius: 0;
+}
+
+.accordion-header {
+  border-radius: 20px;
+}
+
+.statutory-container {
+  border: 1px solid lightgray;
+  margin-top: 25px;
+  border-radius: 7px;
+}
+
+.statutory-container h1 {
+  padding: 10px 20px;
+  font-size: 16px;
+}
+
+.pay-roll-body-form {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+}
+
+@media screen and (max-width: 767px) {
+  .page-top-bar-1.fixed {
+    position: fixed;
+    top: 92px;
+    z-index: 1;
+    width: 100%;
+    margin-bottom: 50px;
+  }
+
+  .page-body.next {
+    margin-top: 43px;
+  }
+
+  .pay-roll-body {
+    border: none;
+    height: auto;
+    position: relative;
+    top: 0px;
+  }
+
+  .pay-roll-body-form {
+    border: 1px solid lightgray;
+    border-radius: 7px;
+    padding: 20px;
+    margin-bottom: 25px;
+  }
+
+  .pay-roll-body-right {
+    border: none;
+    height: auto;
+    position: relative;
+    top: 25px;
+  }
+
+  .pending-action {
+    border: 1px solid lightgray;
+    border-radius: 7px;
+    padding: 20px;
+  }
+}
+
+.tab-row {
+  width: 100%;
+  height: 40px;
+  background-color: #fff;
+}
+
+.tab-container {
+  position: fixed;
+  top: 80px;
+  margin: 0;
+  padding: 0 20px;
+  width: 100%;
+  height: 40px;
+  /* background-color: #0808089c; */
+  color: #fff;
+  border: none;
+  z-index: 1600 !important;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 20px;
+}
+
+.tab-container .payroll-header {
+  position: fixed;
+  /* z-index: 2 !important; */
+}
+
+.payroll-tab {
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.payroll-tab.active {
+  color: lightgray;
+  /* font-size: 14px;
+     */
+  font-weight: 500;
+  border-bottom: 2px solid gray;
+  padding: 5px 10px;
+}
+
+.custom-input {
+  border: none !important;
+  outline: none !important;
+  background: transparent;
+  padding: 8px;
+  font-size: 14px;
+  width: 100px;
+  text-align: center;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.react-datepicker {
+  z-index: 1;
+}
+
+.react-datepicker-popper {
+  z-index: 9999 !important;
+  /* Popup को सबसे ऊपर लाएगा */
+}
+
+.run-payroll-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: 15px;
+}
+
+.run-payroll-tabs .child {
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: 5px;
+}
+
+.run-payroll-tabs .child .child-icons {
+  font-size: 15px;
+  color: rgb(0, 204, 255);
+}
+
+.run-payroll-tabs .child:first-child .child-icons {
+  font-size: 14px;
+}
+
+.run-payroll-tabs .child:nth-child(2) .child-icons {
+  font-size: 18px;
+}
+
+.run-payroll-tabs .child:last-child {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background-color: rgb(211, 208, 208);
+  color: #000;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.top-header {
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.flex-dis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.flex-dis .refresh {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  width: fit-content;
+  width: 150px;
+  height: 38px;
+  color: rgb(0, 204, 255);
+  border: 1px solid rgb(0, 204, 255);
+  border-radius: 5px;
+  background-color: #fff;
+}
+
+.flex-dis .download-report {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  width: fit-content;
+  width: 250px;
+  height: 38px;
+  background-color: rgb(0, 204, 255);
+  border: none;
+  border-radius: 5px;
+  color: #fff;
+}
+
+.right-slider-menubar {
+  position: fixed;
+  top: 0px;
+  width: 900px;
+  right: -900px;
+  height: 99%;
+  background-color: #0d0c2c !important;
+  box-shadow: 0 0 1px 1px #cfcdcdbe;
+  z-index: 2;
+  transition: all 0.2s;
+}
+
+.right-slider-menubar-header {
+  padding: 15px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid lightgray;
+}
+
+.right-slider-menubar-body {
+  height: 100%;
+  /* overflow: auto; */
+}
+
+.header-content .icon {
+  cursor: pointer;
+}
+
+.right-slider-menubar.active {
+  right: 0px;
+}
+
+.ctc_not_added {
+  padding: 5px 10px;
+  background-color: #3f3d3d;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ctc-content-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: rgb(238, 238, 238);
+  padding: 5px 10px;
+  font-weight: 500;
+  margin-top: 10px;
+}
+
+.ctc-content-subtitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px;
+  border-bottom: 1px solid lightgray;
+  font-size: 14px;
+}
+
+.ag-theme-alpine .wrap-header .ag-header-cell-label {
+  white-space: normal !important;
+  line-height: 1.2;
+  text-align: center;
+  /* optional */
+}
+
+.ag-theme-alpine .ag-header-cell-label {
+  font-size: 12px !important;
+}

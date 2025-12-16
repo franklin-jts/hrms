@@ -1,0 +1,51 @@
+.audit-report-section {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+}
+
+.audit-report-section .header {
+  position: fixed;
+  width: 100%;
+  top: 100;
+  height: 40px;
+  line-height: 40px;
+  background-color: #fff;
+  padding: 0 20px;
+}
+
+.audit-report-section .header a {
+  text-decoration: none;
+  color: #000;
+}
+
+.audit-report-section .header a .icon {
+  font-size: 25px;
+}
+
+.audit-report-section .search-container {
+  position: fixed;
+  top: 119px;
+  background-color: #fff;
+  width: 100%;
+  height: 60px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 20px;
+  z-index: 2;
+}
+
+.audit-report-section .search-container .input-field {
+  width: 250px;
+}
+
+.audit-report-section .result-body {
+  position: fixed;
+  top: 181px;
+  width: 100%;
+  height: 100%;
+  background-color: #fff;
+  z-index: 1;
+}

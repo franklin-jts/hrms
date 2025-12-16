@@ -1,0 +1,9 @@
+.salary-details-container {
+  background-color: transparent;
+  padding: 0 8px;
+  margin-top: 1px;
+}
+
+.position-relative {
+  position: relative;
+}

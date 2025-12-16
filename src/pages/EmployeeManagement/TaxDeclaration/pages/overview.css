@@ -1,0 +1,366 @@
+/* Tax Dashboard Custom Styles */
+.dashboard-wrapper {
+  min-height: 100vh;
+  background-color: #0f172a;
+  padding: 24px;
+}
+
+.dashboard-container {
+  max-width: 100%;
+}
+
+.dashboard-title {
+  font-size: 1.5rem;
+  font-weight: 200;
+  color: #ffffff;
+  margin-bottom: 0;
+}
+
+/* Declaration Cards */
+.declaration-card {
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  height: 100%;
+}
+
+.declaration-card .card-body {
+  padding: 20px;
+}
+
+.card-header-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.card-title {
+  font-size: 1rem;
+  font-weight: 200;
+  color: #ffffff;
+  margin-bottom: 0;
+}
+
+.status-badge {
+  font-size: 0.75rem;
+  font-weight: 200;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.info-label {
+  color: #94a3b8;
+  font-size: 0.875rem;
+}
+
+.info-value {
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 200;
+}
+
+.pending-status {
+  color: #f97316;
+}
+
+.total-row {
+  border-top: 1px solid #475569;
+  padding-top: 10px;
+  margin-top: 10px;
+}
+
+.total-label {
+  font-weight: 200;
+}
+
+.total-value {
+  font-weight: 200;
+}
+
+.action-link {
+  color: #60a5fa;
+  font-size: 0.75rem;
+  text-decoration: none;
+  padding: 0;
+  border: none;
+  background: none;
+  margin-top: 8px;
+  align-self: flex-start;
+}
+
+.action-link:hover {
+  text-decoration: underline;
+  color: #60a5fa;
+}
+
+/* Chart Cards */
+.chart-card, .summary-card {
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  height: 100%;
+}
+
+.chart-card .card-body, .summary-card .card-body {
+  padding: 20px;
+}
+
+.chart-title {
+  font-size: 1rem;
+  font-weight: 200;
+  color: #ffffff;
+  margin-bottom: 16px;
+}
+.overview-h3{
+  font-weight: 200;
+}
+/* Donut Chart */
+.chart-container {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.donut-chart {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: conic-gradient(#8b5cf6 0deg 200deg, #f97316 200deg 320deg, #ef4444 320deg 360deg);
+  position: relative;
+}
+
+.donut-chart-inner {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  background-color: #1e293b;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chart-center-text {
+  text-align: center;
+}
+
+.chart-total {
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 200;
+}
+
+.chart-label {
+  color: #94a3b8;
+  font-size: 0.75rem;
+}
+
+/* Legend */
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  font-size: 0.75rem;
+}
+
+.legend-color {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+
+.legend-color.allowed {
+  background-color: #8b5cf6;
+}
+
+.legend-color.pending {
+  background-color: #f97316;
+}
+
+.legend-color.rejected {
+  background-color: #ef4444;
+}
+
+.legend-text {
+  color: #94a3b8;
+}
+
+/* TDS Chart */
+.tds-chart {
+  position: relative;
+}
+
+.chart-label-small {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  margin-bottom: 8px;
+}
+
+.tds-values {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+
+.line-chart {
+  position: relative;
+  height: 80px;
+  background-color: rgba(51, 65, 85, 0.3);
+  border-radius: 4px;
+  margin-bottom: 8px;
+}
+
+.chart-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.month-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+/* Summary Content */
+.summary-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Actions Card */
+.actions-card {
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 8px;
+}
+
+.actions-card .card-body {
+  padding: 20px;
+}
+
+.actions-title {
+  font-size: 1rem;
+  font-weight: 200;
+  color: #ffffff;
+  margin-bottom: 20px;
+}
+
+.actions-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 48px;
+  flex-wrap: wrap;
+}
+
+.action-item {
+  text-align: center;
+}
+
+.action-button {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.action-button.upload {
+  background-color: #8b5cf6;
+}
+
+.action-button.upload:hover {
+  background-color: #7c3aed;
+}
+
+.action-button.recalculate {
+  background-color: #3b82f6;
+}
+
+.action-button.recalculate:hover {
+  background-color: #2563eb;
+}
+
+.action-button.signature {
+  background-color: #22c55e;
+}
+
+.action-button.signature:hover {
+  background-color: #16a34a;
+}
+
+.action-icon {
+  width: 24px;
+  height: 24px;
+  color: #ffffff;
+}
+
+.action-title {
+  color: #ffffff;
+  font-weight: 200;
+  font-size: 0.875rem;
+  margin-bottom: 4px;
+}
+
+.action-description {
+  color: #94a3b8;
+  font-size: 0.75rem;
+  margin: 0;
+}
+
+/* Responsive Design */
+@media (max-width: 991.98px) {
+  .actions-container {
+    gap: 32px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .dashboard-wrapper {
+    padding: 16px;
+  }
+  
+  .actions-container {
+    gap: 24px;
+  }
+  
+  .action-button {
+    width: 48px;
+    height: 48px;
+  }
+  
+  .action-icon {
+    width: 20px;
+    height: 20px;
+  }
+}

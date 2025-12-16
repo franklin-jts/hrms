@@ -1,0 +1,153 @@
+.cards_body {
+  background: var(--card-bg-color);
+  width: 250px;
+  min-width: 200px;
+  padding: 20px;
+  border-radius: 15px;
+  color: var(--card-text-color) !important;
+}
+
+.cards_body>p {
+  margin-top: 15px;
+  font-weight: 500;
+}
+
+.cards_body>h2 {
+  margin-top: 8px;
+  font-size: 30px !important;
+  font-weight: bold;
+}
+
+.cards_body>h2>samp {
+  font-size: 25px !important;
+  font-weight: 200;
+  color: #cac9c9 !important;
+}
+
+.cards_body .title,
+.cards_body .subtitle {
+  color: var(--card-text-color) !important;
+}
+
+.cards_body .circle {
+  position: relative !important;
+  width: 40px !important;
+  height: 40px !important;
+  background-color: #4848492a;
+  border-radius: 50px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cards_body .circle .pres {
+  width: 15px;
+  height: 15px;
+  border-radius: 50px;
+  background-color: #34C759;
+}
+
+.cards_body .circle .tot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50px;
+  background-color: #8660f8;
+}
+
+.cards_body .circle .act {
+  width: 15px;
+  height: 15px;
+  border-radius: 50px;
+  background-color: #0077FF;
+}
+
+.cards_body .circle .abs {
+  width: 15px;
+  height: 15px;
+  border-radius: 50px;
+  background-color: #fd5e41;
+}
+
+.cards_body .circle .warn {
+  width: 15px;
+  height: 15px;
+  border-radius: 50px;
+  background-color: #FFD60A;
+}
+
+.pres_box_shadow {
+  box-shadow: var(--pres_box_shadow);
+}
+
+.tot_box_shadow {
+  box-shadow: var(--tot_box_shadow);
+}
+
+.act_box_shadow {
+  box-shadow: var(--act_box_shadow);
+}
+
+.abs_box_shadow {
+  box-shadow: var(--abs_box_shadow);
+}
+
+.warn_box_shadow {
+  box-shadow: var(--warn_box_shadow);
+}
+
+/* WishesCards */
+.WishesCards-body {
+  background-color: #fff;
+  width: 400px;
+  min-width: 300px;
+  border-radius: 15px;
+  padding: 25px;
+}
+
+.WishesCards-body>p {
+  text-align: center;
+  font-weight: 500;
+  font-size: 20px;
+  /* padding: 20px; */
+}
+
+.WishesCards-UserInfo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 20px;
+}
+
+.WishesCards-userName {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.WishesCards-userName>p {
+  font-weight: 500;
+}
+
+.WishesCards-userName>p>label {
+  display: block;
+  font-weight: 300;
+}
+
+.WishesCards-UserInfo>button {
+  background-color: black;
+  border: none;
+  border-radius: 20px;
+  color: #fff;
+  font-weight: 500;
+  padding: 7px 20px;
+}
+
+@media screen and (max-width: 767px) {
+  .cards_body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 320px;
+    min-width: 320px;
+  }
+}

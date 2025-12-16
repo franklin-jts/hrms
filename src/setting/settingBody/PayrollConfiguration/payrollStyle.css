@@ -1,0 +1,16 @@
+.payroll-container {
+  background-color: #fff;
+  height: 100%;
+}
+
+@media screen and (min-width: 767px) {
+  .payroll-container-body {
+    background-color: #fff;
+    width: 60%;
+    height: auto;
+    padding: 20px;
+    margin: 50px auto;
+    border: 1px solid lightgray;
+    border-radius: 7px;
+  }
+}

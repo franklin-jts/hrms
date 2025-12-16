@@ -1,0 +1,746 @@
+import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import axios from "axios";
+import { config } from "../../services/configHeader";
+
+// const config = {
+//   headers: {
+//     Authorization: `Bearer 7fa5d115dbbf825a0a4abb2b2a7f37de`,
+//     "Content-Type": "application/json",
+//     staffId: 20,
+//   },
+// };
+
+const baseUrl = process.env.REACT_APP_BASE_URI;
+
+const user = JSON.parse(localStorage.getItem("user_data")) || {};
+
+const accountType = user?.account_type;
+
+const initialState = {
+  commonLoading: false,
+  commonSuccess: false,
+  commonError: false,
+  commonMessage: null,
+  commonData: null,
+
+  commonLoadingOne: false,
+  commonSuccessOne: false,
+  commonErrorOne: false,
+  commonMessageOne: null,
+  commonDataOne: null,
+
+  commonGetLoading: false,
+  commonGetSuccess: false,
+  commonGetError: false,
+  commonGetMessage: null,
+  commonGetData: null,
+
+  commonGetOneLoading: false,
+  commonGetOneSuccess: false,
+  commonGetOneError: false,
+  commonGetOneMessage: null,
+  commonGetOneData: null,
+
+  commonGetTwoLoading: false,
+  commonGetTwoSuccess: false,
+  commonGetTwoError: false,
+  commonGetTwoMessage: null,
+  commonGetTwoData: null,
+
+  commonGetThirdLoading: false,
+  commonGetThirdSuccess: false,
+  commonGetThirdError: false,
+  commonGetThirdMessage: null,
+  commonGetThirdData: null,
+
+  commonGetFourthLoading: false,
+  commonGetFourthSuccess: false,
+  commonGetFourthError: false,
+  commonGetFourthMessage: null,
+  commonGetFourthData: null,
+
+  commonGetFourthLoading: false,
+  commonGetFourthSuccess: false,
+  commonGetFourthError: false,
+  commonGetFourthMessage: null,
+  commonGetFourthData: null,
+
+  commonNotificationLpoading: false,
+  commonNotificationSuccess: false,
+  commonNotificationError: false,
+  commonNotificationMessage: null,
+  commonNotificationData: null,
+};
+
+export const commonSaveData = createAsyncThunk(
+  "commonSaveData",
+  async (body) => {
+    const { path, data } = body;
+    const url = baseUrl + path;
+
+    const result = {
+      data: {
+        status: 200,
+        message: "Sorry, you can only view the data, not create it.",
+        data: [],
+      },
+    };
+    return parseInt(accountType) === 2
+      ? result
+      : await axios
+        .post(url, data, config)
+        .then((response) => {
+          return response;
+        })
+        .catch((error) => {
+          if (!navigator.onLine) {
+            let data = {
+              response: {
+                data: [],
+                message: "No Internet Connection Found",
+                success: false,
+              },
+            };
+            return data;
+          } else {
+            return error;
+          }
+        });
+  }
+);
+
+export const commonSaveDataOne = createAsyncThunk(
+  "commonSaveDataOne",
+  async (body) => {
+    const { path, data } = body;
+    const url = baseUrl + path;
+
+    const result = {
+      data: {
+        status: 200,
+        message: "Sorry, you can only view the data, not create it.",
+        data: [],
+      },
+    };
+    return parseInt(accountType) === 2
+      ? result
+      : await axios
+        .post(url, data, config)
+        .then((response) => {
+          return response;
+        })
+        .catch((error) => {
+          if (!navigator.onLine) {
+            let data = {
+              response: {
+                data: [],
+                message: "No Internet Connection Found",
+                success: false,
+              },
+            };
+            return data;
+          } else {
+            return error;
+          }
+        });
+  }
+);
+// axios
+//   .get(`${baseUrl}${path}`, config)
+export const commonGetData = createAsyncThunk("commonGetData", async (path) => {
+  return await axios
+    .get(`${baseUrl}${path}`, config)
+    .then((response) => {
+      return response;
+    })
+    .catch((error) => {
+      if (!navigator.onLine) {
+        let data = {
+          response: {
+            data: [],
+            message: "No Internet Connection Found",
+            success: false,
+          },
+          message: "No Internet Connection Found",
+        };
+        return data;
+      } else {
+        let data = {
+          response: {
+            data: {
+              message: error.message,
+            },
+          },
+        };
+        return error;
+      }
+    });
+});
+
+export const commonGetDataOne = createAsyncThunk(
+  "commonGetDataOne",
+  async (path) => {
+    return await axios
+      .get(`${baseUrl}${path}`, config)
+      .then((response) => {
+        return response;
+      })
+      .catch((error) => {
+        if (!navigator.onLine) {
+          let data = {
+            response: {
+              data: [],
+              message: "No Internet Connection Found",
+              success: false,
+            },
+            data: {
+              data: [],
+              message: "No Internet Connection Found",
+              success: false,
+            },
+            message: "No Internet Connection Found",
+          };
+          return data;
+        } else {
+          let data = {};
+          data.data = error.response.data;
+          data.status = error.response.status;
+          return data;
+        }
+      });
+  }
+);
+
+export const commonGetDataTwo = createAsyncThunk(
+  "commonGetDataTwo",
+  async (path) => {
+    return await axios
+      .get(`${baseUrl}${path}`, config)
+      .then((response) => {
+        return response;
+      })
+      .catch((error) => {
+        if (!navigator.onLine) {
+          let data = {
+            response: {
+              data: [],
+              message: "No Internet Connection Found",
+              success: false,
+            },
+            data: {
+              data: [],
+              message: "No Internet Connection Found",
+              success: false,
+            },
+            message: "No Internet Connection Found",
+          };
+          return data;
+        } else {
+          return error;
+        }
+      });
+  }
+);
+
+export const commonGetDataThird = createAsyncThunk(
+  "commonGetDataThird",
+  async (path) => {
+    return await axios
+      .get(`${baseUrl}${path}`, config)
+      .then((response) => {
+        return response;
+      })
+      .catch((error) => {
+        if (!navigator.onLine) {
+          let data = {
+            response: {
+              data: [],
+              message: "No Internet Connection Found",
+              success: false,
+            },
+            data: {
+              data: [],
+              message: "No Internet Connection Found",
+              success: false,
+            },
+          };
+          return data;
+        } else {
+          return error;
+        }
+      });
+  }
+);
+
+export const commonGetDataFourth = createAsyncThunk(
+  "commonGetDataFourth",
+  async (path) => {
+    return await axios
+      .get(`${baseUrl}${path}`, config)
+      .then((response) => {
+        return response;
+      })
+      .catch((error) => {
+        if (!navigator.onLine) {
+          let data = {
+            response: {
+              data: [],
+              message: "No Internet Connection Found",
+              success: false,
+            },
+            data: {
+              data: [],
+              message: "No Internet Connection Found",
+              success: false,
+            },
+          };
+          return data;
+        } else {
+          return error;
+        }
+      });
+  }
+);
+
+export const commonNotification = createAsyncThunk(
+  "commonNotification",
+  async (path) => {
+    return await axios
+      .get(`${baseUrl}${path}`, config)
+      .then((response) => {
+        return response;
+      })
+      .catch((error) => {
+        if (!navigator.onLine) {
+          let data = {
+            response: {
+              data: [],
+              message: "No Internet Connection Found",
+              success: false,
+            },
+            data: {
+              data: [],
+              message: "No Internet Connection Found",
+              success: false,
+            },
+          };
+          return data;
+        } else {
+          return error;
+        }
+      });
+  }
+);
+
+const CommonSlice = createSlice({
+  name: "common",
+  initialState,
+
+  reducers: {
+    initSaveState: (state) => {
+      state.commonLoading = false;
+      state.commonSuccess = false;
+      state.commonError = false;
+      state.commonMessage = null;
+      state.commonData = null;
+    },
+
+    initState: (state) => {
+      state.commonLoading = false;
+      state.commonSuccess = false;
+      state.commonError = false;
+      state.commonMessage = null;
+      state.commonData = null;
+
+      state.commonGetLoading = false;
+      state.commonGetSuccess = false;
+      state.commonGetError = false;
+      state.commonGetMessage = null;
+      state.commonGetData = null;
+
+      state.commonGetOneLoading = false;
+      state.commonGetOneSuccess = false;
+      state.commonGetOneError = false;
+      state.commonGetOneMessage = null;
+      state.commonGetOneData = null;
+
+      state.commonGetTwoLoading = false;
+      state.commonGetTwoSuccess = false;
+      state.commonGetTwoError = false;
+      state.commonGetTwoMessage = null;
+      state.commonGetTwoData = null;
+
+      state.commonGetThirdLoading = false;
+      state.commonGetThirdSuccess = false;
+      state.commonGetThirdError = false;
+      state.commonGetThirdMessage = null;
+      state.commonGetThirdData = null;
+    },
+    initCommonState: (state) => {
+      state.commonLoading = false;
+      state.commonSuccess = false;
+      state.commonError = false;
+      state.commonMessage = null;
+      state.commonData = null;
+
+      state.commonLoadingOne = false;
+      state.commonSuccessOne = false;
+      state.commonErrorOne = false;
+      state.commonMessageOne = null;
+      state.commonDataOne = null;
+
+      state.commonGetLoading = false;
+      state.commonGetSuccess = false;
+      state.commonGetError = false;
+      state.commonGetMessage = null;
+      state.commonGetData = null;
+
+      state.commonGetOneLoading = false;
+      state.commonGetOneSuccess = false;
+      state.commonGetOneError = false;
+      state.commonGetOneMessage = null;
+      state.commonGetOneData = null;
+
+      state.commonGetTwoLoading = false;
+      state.commonGetTwoSuccess = false;
+      state.commonGetTwoError = false;
+      state.commonGetTwoMessage = null;
+      state.commonGetTwoData = null;
+
+      state.commonGetThirdLoading = false;
+      state.commonGetThirdSuccess = false;
+      state.commonGetThirdError = false;
+      state.commonGetThirdMessage = null;
+      state.commonGetThirdData = null;
+
+      state.commonGetFourthLoading = false;
+      state.commonGetFourthSuccess = false;
+      state.commonGetFourthError = false;
+      state.commonGetFourthMessage = null;
+      state.commonGetFourthData = null;
+    },
+    initNotification: (state) => {
+      state.commonNotificationLpoading = false;
+      state.commonNotificationSuccess = false;
+      state.commonNotificationError = false;
+      state.commonNotificationMessage = null;
+    },
+  },
+
+  extraReducers: (builder) => {
+    builder.addCase(commonNotification.pending, (state, action) => {
+      state.commonNotificationLpoading = true;
+      state.commonNotificationSuccess = false;
+      state.commonNotificationError = false;
+      state.commonNotificationMessage = null;
+      state.commonNotificationData = null;
+    });
+
+    builder.addCase(commonNotification.fulfilled, (state, action) => {
+      state.commonNotificationLpoading = false;
+      state.commonNotificationSuccess = true;
+      state.commonNotificationError = false;
+      state.commonNotificationMessage =
+        action.payload.status == 200
+          ? action.payload.data.message
+          : action.payload.response.data.message;
+      state.commonNotificationData =
+        action.payload.status == 200
+          ? action.payload.data.data
+          : action.payload.response.data.data;
+    });
+
+    builder.addCase(commonNotification.rejected, (state, action) => {
+      state.commonNotificationLpoading = false;
+      state.commonNotificationSuccess = true;
+      state.commonNotificationError = false;
+      state.commonNotificationMessage = null;
+      state.commonNotificationData = null;
+    });
+    // -----------------------------------------
+
+    builder.addCase(commonGetData.pending, (state, action) => {
+      state.commonGetLoading = true;
+      state.commonGetSuccess = false;
+      state.commonGetError = false;
+      state.commonGetMessage = null;
+      state.commonGetData = null;
+    });
+
+    builder.addCase(commonGetData.fulfilled, (state, action) => {
+      const status = action.payload.status;
+      if (status == 200 || status == "200") {
+        if (
+          action.payload.data.status == true ||
+          action.payload.data.status == "true"
+        ) {
+          state.commonGetLoading = false;
+          state.commonGetSuccess = true;
+          state.commonGetError = false;
+          state.commonGetMessage = action.payload.data.message;
+          state.commonGetData = action.payload.data.data;
+        } else {
+          state.commonGetLoading = false;
+          state.commonGetSuccess = false;
+          state.commonGetError = true;
+          state.commonGetMessage = action.payload.data.message
+            ? action.payload.data.message
+            : action.payload.data.msg;
+          state.commonGetData = null;
+        }
+      } else {
+        state.commonGetLoading = false;
+        state.commonGetSuccess = false;
+        state.commonGetError = true;
+        state.commonGetMessage = action.payload.response.data.message;
+        state.commonGetData = action.payload.response.data.data;
+      }
+    });
+
+    builder.addCase(commonGetData.rejected, (state, action) => {
+      state.commonGetLoading = false;
+      state.commonGetSuccess = true;
+      state.commonGetError = false;
+      state.commonGetMessage = null;
+      state.commonGetData = null;
+    });
+    // -----------------------------------------
+    builder.addCase(commonGetDataOne.pending, (state, action) => {
+      state.commonGetOneLoading = true;
+      state.commonGetOneSuccess = false;
+      state.commonGetOneError = false;
+      state.commonGetOneMessage = null;
+      state.commonGetOneData = null;
+    });
+    builder.addCase(commonGetDataOne.fulfilled, (state, action) => {
+      const status = action.payload.status;
+      if (status == 200) {
+        if (
+          action.payload.data.status == true ||
+          action.payload.data.status == "true"
+        ) {
+          state.commonGetOneLoading = false;
+          state.commonGetOneSuccess = true;
+          state.commonGetOneError = false;
+          state.commonGetOneMessage = action.payload.data.message;
+          state.commonGetOneData = action.payload.data.data;
+        } else {
+          // con
+          state.commonGetOneLoading = false;
+          state.commonGetOneSuccess = false;
+          state.commonGetOneError = true;
+          // state.commonGetOneMessage = action.payload.data.message
+          //   ? action.payload.data.message
+          //   : action.payload.response.data.message;
+          state.commonGetOneData = null;
+        }
+      }
+    });
+    builder.addCase(commonGetDataOne.rejected, (state, action) => {
+      state.commonGetOneLoading = false;
+      state.commonGetOneSuccess = true;
+      state.commonGetOneError = false;
+      state.commonGetOneMessage = null;
+      state.commonGetOneData = null;
+    });
+    // -----------------------------------------
+    builder.addCase(commonGetDataTwo.pending, (state, action) => {
+      state.commonGetTwoLoading = true;
+      state.commonGetTwoSuccess = false;
+      state.commonGetTwoError = false;
+      state.commonGetTwoMessage = null;
+      state.commonGetTwoData = null;
+    });
+    builder.addCase(commonGetDataTwo.fulfilled, (state, action) => {
+      const status = action.payload.status;
+      if (status == 200) {
+        if (
+          action.payload.data.status == true ||
+          action.payload.data.status == "true"
+        ) {
+          state.commonGetTwoLoading = false;
+          state.commonGetTwoSuccess = true;
+          state.commonGetTwoError = false;
+          state.commonGetTwoMessage = action.payload.data.message;
+          state.commonGetTwoData = action.payload.data.data;
+        } else {
+          state.commonGetTwoLoading = false;
+          state.commonGetTwoSuccess = false;
+          state.commonGetTwoError = true;
+          state.commonGetTwoMessage = "";
+          state.commonGetTwoData = null;
+        }
+      } else {
+        state.commonGetTwoLoading = false;
+        state.commonGetTwoSuccess = false;
+        state.commonGetTwoError = true;
+        // state.commonGetTwoMessage = action.payload.data.message;
+        state.commonGetTwoMessage = "";
+        state.commonGetTwoData = null;
+      }
+    });
+    builder.addCase(commonGetDataTwo.rejected, (state, action) => {
+      state.commonGetTwoLoading = false;
+      state.commonGetTwoSuccess = false;
+      state.commonGetTwoError = true;
+      state.commonGetTwoMessage = null;
+      state.commonGetTwoData = null;
+    });
+
+    // -----------------------------------------
+    builder.addCase(commonGetDataThird.pending, (state, action) => {
+      state.commonGetThirdLoading = true;
+      state.commonGetThirdSuccess = false;
+      state.commonGetThirdError = false;
+      state.commonGetThirdMessage = null;
+      state.commonGetThirdData = null;
+    });
+    builder.addCase(commonGetDataThird.fulfilled, (state, action) => {
+      const status = action.payload.status;
+      state.commonGetThirdLoading = false;
+      state.commonGetThirdSuccess = status == 200 ? true : false;
+      state.commonGetThirdError = status == 200 ? false : true;
+      state.commonGetThirdMessage =
+        status == 200
+          ? action.payload.data.message
+          : action.payload.response.data.message;
+      state.commonGetThirdData =
+        status == 200 ? action.payload.data.data : null;
+    });
+    builder.addCase(commonGetDataThird.rejected, (state, action) => {
+      state.commonGetThirdLoading = false;
+      state.commonGetThirdSuccess = true;
+      state.commonGetThirdError = false;
+      state.commonGetThirdMessage = null;
+      state.commonGetThirdData = null;
+    });
+    // -------------------------------------------------
+    // -----------------------------------------
+    builder.addCase(commonGetDataFourth.pending, (state, action) => {
+      state.commonGetFourthLoading = true;
+      state.commonGetFourthSuccess = false;
+      state.commonGetFourthError = false;
+      state.commonGetFourthMessage = null;
+      state.commonGetFourthData = null;
+    });
+    builder.addCase(commonGetDataFourth.fulfilled, (state, action) => {
+      const status = action.payload.status;
+      state.commonGetFourthLoading = false;
+      state.commonGetFourthSuccess = status == 200 ? true : false;
+      state.commonGetFourthError = status == 200 ? false : true;
+      state.commonGetFourthMessage =
+        status == 200
+          ? action.payload.data.message
+          : action.payload.response.data.message;
+      state.commonGetFourthData =
+        status == 200 ? action.payload.data.data : null;
+    });
+    builder.addCase(commonGetDataFourth.rejected, (state, action) => {
+      state.commonGetFourthLoading = false;
+      state.commonGetFourthSuccess = true;
+      state.commonGetFourthError = false;
+      state.commonGetFourthMessage = null;
+      state.commonGetFourthData = null;
+    });
+    // -------------------------------------------------
+    builder.addCase(commonSaveData.pending, (state) => {
+      state.commonLoading = true;
+      state.commonSuccess = false;
+      state.commonError = false;
+      state.commonMessage = null;
+      state.commonData = null;
+    });
+    builder.addCase(commonSaveData.fulfilled, (state, action) => {
+      if (action.payload.status == 200 || action.payload.status == 201) {
+        if (
+          action.payload.data.status == true ||
+          action.payload.data.status == "true"
+        ) {
+          state.commonLoading = false;
+          state.commonSuccess = accountType == 2 ? false : true;
+          state.commonError = accountType == 2 ? true : false;
+          state.commonMessage = action.payload.data.message;
+          state.commonData = action.payload.data.data;
+        } else {
+          state.commonLoading = false;
+          state.commonSuccess = false;
+          state.commonError = true;
+          state.commonMessage =
+            action.payload.data.msg == undefined
+              ? action.payload.data.message
+              : action.payload.data.msg;
+        }
+      } else {
+        state.commonLoading = false;
+        state.commonSuccess = false;
+        state.commonError = true;
+        state.commonMessage =
+          accountType == 2
+            ? action.payload?.data?.message
+            : action.payload?.response?.data?.message
+              ? action.payload?.response?.data?.message
+              : action.payload.message;
+        state.commonData = null;
+      }
+    });
+    builder.addCase(commonSaveData.rejected, (state) => {
+      state.commonLoading = false;
+      state.commonSuccess = false;
+      state.commonError = true;
+      state.commonMessage = null;
+      state.commonData = null;
+    });
+
+    // -------------------------------------------------
+    builder.addCase(commonSaveDataOne.pending, (state) => {
+      state.commonLoadingOne = true;
+      state.commonSuccessOne = false;
+      state.commonErrorOne = false;
+      state.commonMessageOne = null;
+      state.commonDataOne = null;
+    });
+    builder.addCase(commonSaveDataOne.fulfilled, (state, action) => {
+      if (action.payload.status == 200 || action.payload.status == 201) {
+        if (
+          action.payload.data.status == true ||
+          action.payload.data.status == "true"
+        ) {
+          state.commonLoadingOne = false;
+          state.commonSuccessOne = accountType == 2 ? false : true;
+          state.commonErrorOne = accountType == 2 ? true : false;
+          state.commonMessageOne = action.payload.data.message;
+          state.commonDataOne = action.payload.data.data;
+        } else {
+          state.commonLoadingOne = false;
+          state.commonSuccessOne = false;
+          state.commonErrorOne = true;
+          state.commonMessageOne =
+            action.payload.data.msg == undefined
+              ? action.payload.data.message
+              : action.payload.data.msg;
+        }
+      } else {
+        state.commonLoadingOne = false;
+        state.commonSuccessOne = false;
+        state.commonErrorOne = true;
+        state.commonMessageOne =
+          accountType == 2
+            ? action.payload.data.message
+            : action.payload.response.data.message;
+        state.commonDataOne = null;
+      }
+    });
+    builder.addCase(commonSaveDataOne.rejected, (state) => {
+      state.commonLoadingOne = false;
+      state.commonSuccessOne = false;
+      state.commonErrorOne = true;
+      state.commonMessageOne = null;
+      state.commonDataOne = null;
+    });
+  },
+});
+
+export const { initState, initSaveState, initCommonState, initNotification } =
+  CommonSlice.actions;
+
+export default CommonSlice.reducer;

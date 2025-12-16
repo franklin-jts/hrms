@@ -1,0 +1,15 @@
+.superAdminPanelLayOut {
+    height: 100vh;
+    overflow: auto;
+    background-color: #F2F0F0;
+}
+
+.superAdminPanelLayOut-body {
+    display: flex;
+}
+
+.superAdminPanelLayOut-body-right {
+    height: 91vh;
+    overflow: auto;
+    width: 100%;
+}

@@ -1,0 +1,64 @@
+
+
+.header-details {
+    text-align: left;
+}
+
+.header-details .header_  {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap:10px;
+    width: 100%;
+}
+
+
+@media print {
+    body {
+        -webkit-print-color-adjust: exact; /* Print colors properly */
+        margin: 0;
+        padding: 20px;
+    }
+  
+    .form-preview {
+        width: 100%;
+        max-width: 800px;
+        margin: auto;
+        padding: 20px;
+        /* background: white; */
+        border: 1px solid #ccc;
+    }
+  
+    .form-preview * {
+        page-break-inside: avoid; /* Avoid content breaking inside a box */
+    }
+  
+    img, input, textarea, select {
+        max-width: 100%;
+        display: block;
+    }
+  
+    label, p {
+        font-size: 14px;
+        line-height: 1.5;
+        display: block;
+        margin-bottom: 5px;
+    }
+  
+    h3 {
+        font-size: 18px;
+        margin-top: 20px;
+    }
+  
+    /* Download button hide */
+    .download-button {
+        display: none;
+    }
+  }
+  
+  .form-preview .header{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }

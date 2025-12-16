@@ -1,0 +1,13 @@
+.PastEmployment-body {
+  background-color: #fff;
+  width: 95%;
+  margin: auto;
+  padding: 40px;
+}
+
+.toggleContainer {
+  background-color: #825fec;
+  color: #ffffff;
+  border-radius: 12px;
+  width: 320px;
+}

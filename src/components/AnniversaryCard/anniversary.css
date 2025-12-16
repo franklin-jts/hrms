@@ -1,0 +1,142 @@
+.card_container {
+  position: relative;
+  background: var(--card-bg-color);
+  padding: 40px 10px !important;
+  width: 100%;
+  border: none !important;
+  border-radius: 12px !important;
+}
+
+.work-anniversary-card {
+  background-color: transparent !important;
+  border: var(--isBorder);
+  border-radius: 12px !important;
+  position: relative !important;
+  width: 100% !important;
+}
+
+.work-anniversary-badge {
+  position: absolute;
+  top: -10px;
+  right: 16px;
+  color: var(--primary-text-color);
+  font-size: 16px;
+  font-weight: 600;
+  padding: 5px 20px;
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+  z-index: 1000;
+}
+
+.profile-image {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1px solid var(--primary-text-color);
+  object-fit: cover;
+}
+
+.profile-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--primary-text-color);
+  line-height: 1.2;
+}
+
+.profile-role {
+  font-size: 13px;
+  color: #b0b0b0;
+  margin-top: 4px;
+}
+
+.wish-button {
+  background: var(--primary-btn-bg-color);
+  border: none !important;
+  padding: 5px 15px !important;
+  border-radius: 12px !important;
+  font-weight: 600;
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  transition: opacity 0.3s ease;
+}
+
+.wish-button:hover {
+  opacity: 0.9;
+}
+
+.bg-success {
+  background-image: linear-gradient(to right, #57af8a, #96e3c3);
+}
+
+.bg-warning {
+  background-image: linear-gradient(to right, #fea813, #ffd665);
+}
+
+.bg-primary {
+  background-image: linear-gradient(to right, #8660f8, #af96fb);
+}
+
+.bg-success::after,
+.bg-warning::after,
+.bg-primary::after,
+.bg-success::before,
+.bg-warning::before,
+.bg-primary::before {
+  content: "";
+  position: absolute;
+  top: 0px;
+
+  width: 0;
+  height: 0;
+  border-left: 10px solid transparent;
+  border-right: 0px solid transparent;
+}
+
+.bg-success::after {
+  transform: rotate(90deg);
+  left: -10px;
+  border-top: 10px solid #89dfc4;
+}
+
+.bg-warning::after {
+  transform: rotate(90deg);
+  left: -10px;
+  border-top: 10px solid #ffd665;
+}
+
+.bg-primary::after {
+  transform: rotate(90deg);
+  left: -10px;
+  border-top: 10px solid #af96fb;
+}
+
+.bg-success::before {
+  transform: rotate(-180deg);
+  right: -10px;
+  border-top: 10px solid #57af8a;
+}
+
+.bg-warning::before {
+  transform: rotate(-180deg);
+  right: -10px;
+  border-top: 10px solid #fea813;
+}
+
+.bg-primary::before {
+  transform: rotate(-180deg);
+  right: -10px;
+  border-top: 10px solid #8660f8;
+}
+
+.bg-dander {
+  background-color: #89dfc4;
+}
+
+.bg-info {
+  background-color: #89dfc4;
+}
+
+.bg-default {
+  background-color: #89dfc4;
+}

@@ -1,0 +1,18 @@
+.heading{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px;
+}
+.heading>p{
+    font-size: 20px;
+    font-weight: 500;
+}
+.heading>button{
+    border: none;
+    background-color: rgb(76, 135, 236);
+    color: #fff;
+    padding: 10px 20px;
+    font-size: 17px;
+    border-radius: 10px;
+}

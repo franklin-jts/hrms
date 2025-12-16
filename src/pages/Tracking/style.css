@@ -1,0 +1,20 @@
+.center-menu {
+  position: fixed;
+  top: 135px;
+  right: 30px;
+  width: 214px;
+  background-color: transparent;
+  z-index: 1;
+  
+}
+
+.center-menu  .column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px
+}
+
+#mapdropdown {
+  border: none;
+  /* box-shadow: #517160 0px 2px 5px 0px; */
+}

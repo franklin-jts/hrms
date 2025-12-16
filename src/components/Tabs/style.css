@@ -1,0 +1,91 @@
+.contentWrapper {
+    width: 100%;
+    margin: 0px auto;
+    position: relative;
+    top: 0px;
+    box-shadow: rgba(17, 17, 26, 0.1) 0px 0px 16px;
+    z-index: 1;
+  }
+  
+  .tabsWrapper {
+    height: 70px;
+    line-height: 40px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: rgba(17, 17, 26, 0.1) 0px 0px 16px;
+    width: 100%;
+    background-color: #fff;
+    border-radius: 7px;
+    margin-bottom: 50px;
+  }
+  
+  .tabsWrapper .tabs {
+    margin: 0;
+    padding: 0px;
+    position: relative;
+    top: 0px;
+    left: 0;
+    right: 0;
+    white-space: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-behavior: smooth;
+  }
+  
+  .tabsWrapper .tabs li {
+    display: inline-block;
+    text-align: center;
+    cursor: pointer;
+    margin-right: 5px;
+    color: #000;
+    width: 90px;
+  }
+  .tabsWrapper .tabs li .tabContainer{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .tabsWrapper .tabs li .icon {
+    background-color: #787777;
+    color: #fff;
+    height: 30px;
+    line-height: 25px;
+    width: 30px; 
+    font-size: 20px;
+    text-align: center;
+    border-radius: 50%;
+  }
+  .tabsWrapper.tabs li .icon.active {
+    background-color: rgb(97, 152, 246);
+  }
+
+  .tabsWrapper .tabs li .label.active {
+    color: rgb(97, 152, 246);
+  }
+
+  
+  
+  .next,
+  .previous {
+    position: absolute;
+    padding: 2px 4px;
+    top: 25px;
+    background-color: white;
+    border-radius: 5px;
+    box-shadow: 0px 0px 5px 1px #8a8a8a;
+    cursor: pointer;
+    z-index: 1;
+  }
+  .next {
+    right: -17px;
+  }
+  .previous {
+    left: -17px;
+  }
+  .tabContent {
+    width: 100%;
+    background-color: white;
+    padding: 15px;
+    margin-top: 10px;
+  }

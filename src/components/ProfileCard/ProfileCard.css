@@ -1,0 +1,82 @@
+.card-container {
+  background: var(--card-bg-color);
+  color: var(--primary-text-color);
+  width: 270px;
+  border-radius: 20px;
+  padding: 16px !important;
+  font-family: "Outfit";
+  position: relative;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+}
+
+.profile-pic {
+  position: absolute;
+  top: 10px;
+  left: calc(50% - 50px);
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 4px solid #12131a;
+}
+
+.profile-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.card-content {
+  margin-top: 90px;
+}
+
+.name-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.name-row h2 {
+  font-size: 16px;
+  margin: 0;
+  font-weight: bold;
+}
+
+.emp-id {
+  font-size: 12px;
+  color: var(--secondary-text-color);
+}
+
+.designation {
+  font-size: 14px;
+  color: #aaa;
+  margin: 4px 0 10px;
+}
+
+.card-content hr {
+  border: none;
+  border-top: 1px solid #2e2f3a;
+  margin: 5px 0;
+}
+
+.location-section {
+  margin-top: 5px;
+}
+
+.location-row {
+  display: flex;
+  align-items: center;
+  font-weight: bold;
+}
+
+.location-row .icon {
+  margin-right: 8px;
+  font-size: 20px;
+}
+
+.full-address {
+  font-size: 12px;
+  color: var(--secondary-text-color);
+  /* margin-left: 24px; */
+}

@@ -1,0 +1,20 @@
+/* .AdminPanelLayOut {
+  height: 100vh;
+  overflow-x: scroll;
+  background: #292750;
+  background: radial-gradient(
+    circle,
+    #292750 0%,
+    #101221 100%
+  );
+} */
+
+.AdminPanelLayOut-body {
+  display: flex;
+}
+
+.AdminPanelLayOut-body-right {
+  height: calc(100vh - 76px);
+  overflow-x: scroll;
+  width: 100%;
+}

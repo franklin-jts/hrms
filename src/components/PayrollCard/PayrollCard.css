@@ -1,0 +1,85 @@
+.payroll-card {
+  background: var(--payroll-card-bg-color);
+  color: var(--primary-text-color);
+  padding: 18px 22px;
+  border-radius: 16px;
+  width: 100%;
+  font-family: "Outfit";
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 0 10px 1px var(--payrol-card-box-shadow) ;
+}
+
+.payroll-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(128, 128, 128, 0.322);
+  background-color: #fdfcff1f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.inner-dot-primary {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: none;
+  background-color: #a45eff;
+}
+
+.inner-dot-success {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: none;
+  background-color: #21f189;
+}
+
+.inner-dot-warning {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: none;
+  background-color: #eec50c;
+}
+
+/* /a45eff */
+
+.title {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--primary-text-color);
+}
+
+.payroll-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #d1d1d1;
+  font-size: 16px;
+}
+
+.label {
+  font-weight: 300;
+  color: var(--primary-text-color);
+}
+
+.value {
+  font-weight: 600;
+  margin-left: 4px;
+}
+
+.amount {
+  font-weight: 700;
+  color: var(--primary-text-color);
+  font-size: 18px;
+}

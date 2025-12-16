@@ -1,0 +1,18 @@
+
+.rounded-bar {
+  rx: 0 !important;
+  ry: 0 !important;
+  clip-path: path('M0,10 Q0,0 10,0 L90,0 Q100,0 100,10 L100,100 L0,100 Z');
+}
+
+.recharts-bar-rectangle:hover {
+  fill-opacity: 1 !important;
+  filter: none !important;
+}
+
+
+.recharts-bar-rectangle {
+  filter: none !important;
+  fill-opacity: 1 !important;
+  transition: none !important;
+}

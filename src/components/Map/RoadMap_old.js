@@ -1,0 +1,378 @@
+import React, { useState, useCallback, useEffect, useRef } from "react";
+import {
+  GoogleMap,
+  DirectionsRenderer,
+  InfoWindow,
+  useJsApiLoader,
+  OverlayView,
+  Marker,
+} from "@react-google-maps/api";
+import { FaRegDotCircle } from "react-icons/fa";
+import "./map.css";
+import { ImOffice } from "react-icons/im";
+import { renderToStaticMarkup } from "react-dom/server";
+import { getAddressByLatLng } from "./MapFunction";
+import { MdOutlineMyLocation } from "react-icons/md";
+
+const API_KEY = process.env.REACT_APP_GOOGLE_API_KEY;
+const MAX_WAYPOINTS = 23;
+
+const MapWithDynamicPointNames = ({ center, origin, destination, waypoints, radius, branchLat, branchLng, branchName }) => {
+
+  const [mapCenter, setMapCenter] = useState(null)
+  const [isOrigin, setIsOrigin] = useState(false);
+  const [directionsResponses, setDirectionsResponses] = useState([]);
+  const [branchAddresses, setBranchAddresses] = useState("")
+  const [branchAddress, setBranchAddress] = useState("")
+  const [markerAddress, setMarkerAddress] = useState("")
+  const [markerLat, setMarkerLat] = useState(null)
+  const [markerLng, setMarkerLng] = useState(null)
+
+  const mapInstanceRef = useRef(null);
+  const geocoderRef = useRef(null);
+  const circleRef = useRef(null);
+  const [isMapLoaded, setIsMapLoaded] = useState(false);
+  const [count, setCount] = useState(0)
+
+  const mapContainerStyle = { width: "100%", height: "100%" };
+  const iconSVG = renderToStaticMarkup(<ImOffice size={24} color="#FF5722" />);
+
+  const { isLoaded } = useJsApiLoader({
+    id: "google-map-script",
+    googleMapsApiKey: API_KEY,
+  });
+  const [map, setMap] = React.useState(null);
+
+  const onMapLoad = useCallback((map) => {
+    setMap(map);
+    mapInstanceRef.current = map;
+    geocoderRef.current = new window.google.maps.Geocoder();
+    setIsMapLoaded(true);
+  }, []);
+
+  const splitWaypoints = (allWaypoints) => {
+    const chunks = [];
+    for (let i = 0; i < allWaypoints.length; i += MAX_WAYPOINTS) {
+      chunks.push(allWaypoints.slice(i, i + MAX_WAYPOINTS));
+    }
+    return chunks;
+  };
+
+
+  useEffect(() => {
+    if (!isLoaded || !origin || !destination) return;
+
+    const waypointChunks = splitWaypoints(waypoints);
+    const requests = waypointChunks.map((chunk, index) => {
+      const chunkOrigin = index === 0 ? {
+        "lat": parseFloat(origin.lat),
+        "lng": parseFloat(origin.lng)
+      } : {
+        "lat": parseFloat(chunk[0].location.lat),
+        "lng": parseFloat(chunk[0].location.lng)
+      };
+      const chunkDestination =
+        index === waypointChunks.length - 1
+          ? {
+            "lat": parseFloat(destination.lat),
+            "lng": parseFloat(destination.lng)
+          }
+          : {
+            "lat": parseFloat(chunk[chunk.length - 1].location.lat),
+            "lng": parseFloat(chunk[chunk.length - 1].location.lng)
+          };
+      const chunkWaypoints =
+        index === 0
+          ? chunk.slice(0, chunk.length - 1)
+          : chunk.slice(1, chunk.length - 1);
+
+      return {
+        origin: chunkOrigin,
+        destination: chunkDestination,
+        travelMode: "DRIVING",
+        waypoints: chunkWaypoints,
+      };
+    });
+
+    const service = new window.google.maps.DirectionsService();
+    const fetchDirectionsPromises = requests.map(
+      (request) =>
+        new Promise((resolve, reject) => {
+          service.route(request, (response, status) => {
+            if (status === "OK") {
+              resolve(response);
+            } else {
+              reject(`Directions request failed with status: ${status}`);
+            }
+          });
+        })
+    );
+
+    Promise.all(fetchDirectionsPromises)
+      .then((responses) => {
+        setDirectionsResponses(responses);
+        setIsOrigin(true);
+        setMapCenter({ lat: parseFloat(center.lat), lng: parseFloat(center.lng) })
+        setCount(0)
+      })
+      .catch((error) => console.error(error));
+  }, [isLoaded, origin, destination, waypoints]);
+
+
+  useEffect(() => {
+    if (circleRef.current) {
+      // पुराने सर्कल को साफ़ करें
+      circleRef.current.setMap(null);
+      circleRef.current = null;
+    }
+
+    if (isMapLoaded && branchLat && branchLng && radius) {
+
+      setTimeout(() => {
+        const newCircle = new window.google.maps.Circle({
+          center: { lat: parseFloat(branchLat), lng: parseFloat(branchLng) },
+          radius: parseInt(radius, 10),
+          map: mapInstanceRef.current,
+          strokeColor: "#4285F4",
+          strokeOpacity: 0.5,
+          strokeWeight: 1,
+          fillColor: "rgba(66, 133, 244, 0.3)",
+          fillOpacity: 0.3,
+        });
+        circleRef.current = newCircle;
+      }, 300)
+
+      // नए सर्कल का संदर्भ सेट करें
+    }
+
+    return () => {
+      if (circleRef.current) {
+        circleRef.current.setMap(null);
+        circleRef.current = null; // सर्कल के संदर्भ को साफ़ करें
+      }
+    };
+  }, [radius, branchLat, branchLng, isMapLoaded]);
+
+  const handleMouseOver = async (marker) => {
+    const address = await getAddressByLatLng(marker);
+    setMarkerLat(parseFloat(marker.lat))
+    setMarkerLng(parseFloat(marker.lng))
+    setMarkerAddress(address)
+  };
+
+  const handleMouseOut = () => {
+    setMarkerLat(null)
+    setMarkerLng(null)
+    setMarkerAddress("")
+  };
+
+  const debounce = (func, delay) => {
+    let timer;
+    return (...args) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => func(...args), delay);
+    };
+  };
+  
+  const debounceHandleMouseOver = debounce((position) => {
+    handleMouseOver(position); // Your existing mouse over logic
+  },100);
+  
+  const debounceHandleMouseOut = debounce(() => {
+    handleMouseOut(); // Your existing mouse out logic
+  }, 100);
+  
+
+  const getBranchAddress = async (marker) => {
+    setBranchAddress(branchName)
+    const address = await getAddressByLatLng(marker);
+    setBranchAddresses(address)
+  }
+  const resetBranchAddress = () => {
+    setBranchAddress("")
+  }
+
+  const mapOptions = {
+    streetViewControl: false,
+    mapTypeControl: false,
+    minZoom: 5,
+    maxZoom: 18,
+    zoomControl: true,
+    zoomControlOptions: {
+      position: 6, // google.maps.ControlPosition.LEFT_BOTTOM
+    },
+    fullscreenControl: true,
+    fullscreenControlOptions: {
+      position: 1, // google.maps.ControlPosition.LEFT_TOP
+    },
+    draggable: true,
+    scrollwheel: true,
+    disableDefaultUI: true,
+    clickableIcons: false,
+  };
+
+  // const onZoomChanged = () => {
+  //   // Recalculate marker positions after zooming
+  //   if (map) {
+  //     map.panTo(origin); // Update origin position
+  //   }
+  // };
+
+  const makeBanchAsCenter = () => {
+    if (count == 0) {
+      setCount(1)
+      setMapCenter({ lat: parseFloat(branchLat), lng: parseFloat(branchLng) })
+    } else {
+      setCount(0)
+      setMapCenter({ lat: parseFloat(center.lat), lng: parseFloat(center.lng) })
+    }
+
+  }
+
+  return isLoaded ? (
+    <GoogleMap
+      mapContainerStyle={mapContainerStyle}
+      center={mapCenter}
+      zoom={15}
+      onLoad={onMapLoad}
+      options={mapOptions}
+    // onZoomChanged={onZoomChanged}
+    >
+      {directionsResponses.map((response, index) => (
+        <DirectionsRenderer
+          key={index}
+          options={{
+            directions: response,
+            preserveViewport: true,
+            suppressMarkers: true,
+            polylineOptions: {
+              strokeColor: "#2ecc71",
+              strokeWeight: 5,
+              strokeOpacity: 0.7,
+            },
+          }}
+        />
+      ))}
+
+      {isOrigin && (
+        <>
+          <OverlayView
+            position={origin}
+            mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
+            getPixelPositionOffset={(width, height) => ({ x: -width / 2, y: -height })}
+          >
+            <div className="custom-marker" style={{ transform: "translate(-50%, -100%)", borderRadius: "50%", background: 'linear-gradient(to bottom, black 0%, black 46%, white 46%, white 54%, #fc8702 54%, #fc8702 100%)', }}
+              onMouseOver={() => debounceHandleMouseOver({ lat: parseFloat(origin.lat), lng: parseFloat(origin.lng) })}
+              onMouseOut={debounceHandleMouseOut}
+            >
+              <div className="marker-container">
+                <img
+                  src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQEZrATmgHOi5ls0YCCQBTkocia_atSw0X-Q&s"
+                  alt="marker"
+                  className="marker-img"
+                />
+              </div>
+              <div className="marker-pointer">
+                <FaRegDotCircle style={{ fontSize: "7px", marginLeft: "-2.5px", marginTop: "-7px" }} />
+              </div>
+            </div>
+          </OverlayView>
+
+          <OverlayView
+            position={destination}
+            mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
+            getPixelPositionOffset={(width, height) => ({ x: -width / 2, y: -height })}
+          >
+            <div className="custom-marker" style={{
+              transform: "translate(-50%, -100%)", borderRadius: "50%", background: 'linear-gradient(to bottom, black 0%, black 46%, white 46%, white 54%, #fc8702 54%, #fc8702 100%)',
+            }}
+              onMouseOver={() => debounceHandleMouseOver({ lat: parseFloat(destination.lat), lng: parseFloat(destination.lng) })}
+              onMouseOut={debounceHandleMouseOut}
+            >
+              <div className="marker-container">
+                <img
+                  src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQEZrATmgHOi5ls0YCCQBTkocia_atSw0X-Q&s"
+                  alt="marker"
+                  className="marker-img"
+                />
+              </div>
+              <div className="marker-pointer">
+                <FaRegDotCircle style={{ fontSize: "7px", marginLeft: "-2.5px", marginTop: "-7px" }} />
+              </div>
+            </div>
+          </OverlayView>
+
+          <Marker
+            position={{ lat: parseFloat(branchLat), lng: parseFloat(branchLng) }}
+            icon={{
+              url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(iconSVG)}`,
+            }}
+            onMouseOver={() => getBranchAddress({ lat: parseFloat(branchLat), lng: parseFloat(branchLng) })}
+            onMouseOut={resetBranchAddress} />
+          {/* title={branchName}  */}
+        </>
+      )}
+
+      {branchAddress && (
+        <InfoWindow
+          position={{ lat: parseFloat(branchLat), lng: parseFloat(branchLng) }}
+          options={{ pixelOffset: new window.google.maps.Size(0, -25) }}
+        >
+          <div
+            style={{
+              padding: "10px",
+              paddingTop: "0px",
+              maxWidth: "auto",
+              borderRadius: "10px",
+              backgroundColor: "#ffffff",
+              boxShadow: "0 4px 8px rgba(0, 0, 0, 0.2)",
+            }}
+          >
+            <h4 style={{ fontSize: "16px", color: "#333", textAlign: "center" }}>
+              📍 {branchAddress}
+            </h4>
+            <p style={{ margin: "0", fontSize: "14px", color: "#555", textAlign: "center" }}>
+              {branchAddresses}
+            </p>
+          </div>
+        </InfoWindow>
+      )}
+
+      {markerAddress && (
+        <InfoWindow
+          position={{ lat: markerLat, lng: markerLng }}
+          options={{ pixelOffset: new window.google.maps.Size(0, -25) }}
+        >
+          <div
+            style={{
+              padding: "10px",
+              paddingTop: "0px",
+              maxWidth: "auto",
+              borderRadius: "10px",
+              backgroundColor: "#ffffff",
+              boxShadow: "0 4px 8px rgba(0, 0, 0, 0.2)",
+            }}
+          >
+            <p style={{ margin: "0", fontSize: "14px", color: "#555", textAlign: "center" }}>
+              {markerAddress}
+            </p>
+          </div>
+        </InfoWindow>
+      )}
+
+      <div
+        className="get-branch-location"
+        onClick={makeBanchAsCenter}
+      >
+        {
+          count == 0 ? "Locate Branch" : "Locate Employee"
+        }
+
+      </div>
+    </GoogleMap>
+  ) : (
+    <></>
+  );
+};
+
+export default MapWithDynamicPointNames;

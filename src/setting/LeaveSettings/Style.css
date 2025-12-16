@@ -1,0 +1,72 @@
+.AddShift-radio {
+  border: 1px solid rgb(231, 229, 229);
+  /* display: flex; */
+  width: 48%;
+  align-items: center;
+  gap: 20px;
+  padding: 5px 8px;
+  border-radius: 8px;
+}
+
+.AddShift-radio>input {
+  width: 20px;
+  height: 20px;
+}
+
+.AddShift-input {
+  border: none;
+}
+
+.AddShift-input>input {
+  width: 40px;
+  height: 40px;
+}
+
+.leave-container {
+  width: 55%;
+  margin: 0 auto;
+}
+
+.leave-container .leaves {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid lightgray;
+  border-radius: 5px;
+  padding: 20px;
+  margin-bottom: 10px;
+}
+
+.leave-container .leaves .input-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px
+}
+
+.leave-container .leaves .leaves-input {
+  width: 100px;
+  height: 40px;
+  border: 1px solid lightgray;
+  border-radius: 5px;
+  padding-left: 10px;
+  outline: none;
+}
+
+.leave-container .leaves  .icon  {
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.leave-container .leaves  .icon.delete  {
+  color: red;
+}
+/* .icon .  */
+
+.button-container{
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 10px;
+  margin-bottom: 20px;
+}

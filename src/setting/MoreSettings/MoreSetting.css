@@ -1,0 +1,342 @@
+.more-setting-container {
+  position: fixed;
+  top: 76px;
+  width: calc(100vw);
+  height: calc(100vh - 76px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.more-setting-container .main-tab {
+  width: 100%;
+  background-color: #fff;
+  padding: 10px;
+  margin-top: -5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 5px;
+}
+
+.more-setting-container .main-tab .inner-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 150px;
+  text-align: center;
+  background-color: #fff;
+}
+
+.more-setting-container .main-tab button {
+  border: none;
+  text-align: left;
+  height: 60px;
+  width: 60px;
+  border-radius: 50%;
+  text-align: center;
+  padding: 0 10px;
+  background-color: #d3d2d2;
+  border-bottom: 1px solid rgb(228, 226, 226);
+}
+
+.more-setting-container .main-tab button:hover {
+  background-color: #9b9999;
+  color: #ffffff;
+}
+
+.more-setting-container .main-tab button.active {
+  background-color: #61bde2;
+  color: #ffffff;
+}
+
+.more-setting-container .main-tab-body {
+  position: relative;
+  padding-bottom: 30px;
+  border-radius: 7px;
+  height: 91vh;
+  width: 100%;
+  background-color: #fff;
+}
+
+.more-setting-title {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  background-color: #fff;
+  padding: 8px 20px;
+  margin-bottom: 5px;
+  border-radius: 7px;
+}
+
+.more-setting-form-container {
+  background-color: #fff;
+  padding: 20px;
+  border-radius: 7px;
+}
+
+.more-setting-form-container .flex-form {
+  display: flex;
+  align-items: center;
+  border: 1px solid lightgray;
+  border-radius: 7px;
+  padding: 10px;
+  background-color: #fff;
+}
+
+.form {
+  width: 100%;
+  margin: 0 auto;
+}
+
+.clockinout:hover {
+  background-color: #fff;
+}
+
+.AttendanceDetails>p {
+  padding: 20px;
+  font-size: 18px;
+}
+
+.AttendanceDetails-heading {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px;
+  background-color: #fff;
+  align-items: center;
+  width: 97%;
+  margin: auto;
+}
+
+.AttendanceDetails-tap {
+  display: flex;
+  gap: 10px;
+  font-size: 19px;
+}
+
+.AttendanceDetails-tap>p {
+  padding: 10px;
+  cursor: pointer;
+}
+
+.AttendanceDetails-body {
+  background-color: #fff;
+  width: 97%;
+  margin: 0 auto;
+}
+
+.AttendanceRules {
+  margin: 20px;
+}
+
+.AttendanceRules-tap {
+  border: 1px solid rgb(190, 190, 190);
+  border-bottom: none;
+  padding: 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+}
+
+.AttendanceRules-tap:first-child {
+  border-top-left-radius: 7px;
+  border-top-right-radius: 7px;
+}
+
+.AttendanceRules-tap:last-child {
+  border-bottom-left-radius: 7px;
+  border-bottom-right-radius: 7px;
+  border-bottom: 1px solid rgb(190, 190, 190);
+}
+
+.AttendanceRules-tap>p {
+  display: flex;
+  font-weight: 500;
+  gap: 10px;
+  font-size: 18px;
+}
+
+.AttendanceRules-tap>button {
+  border: 1px solid rgb(180, 179, 179);
+  background-color: rgba(229, 229, 229, 0.159);
+  font-size: 16px;
+  padding: 7px;
+}
+
+.MarkAttendanceform-radio {
+  font-weight: 500;
+  border: 1px solid rgb(156, 156, 156);
+  border-radius: 7px;
+  padding: 10px;
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+}
+
+.MarkAttendanceform-radio-card {
+  display: flex;
+  gap: 10px;
+}
+
+.Biometric {
+  display: block;
+}
+
+#Biometric_il {
+  display: inline-block;
+  text-decoration: underline;
+  color: rgb(76, 139, 201);
+  font-weight: 500;
+  margin-left: 30px;
+}
+
+.approval-con {
+  position: relative;
+}
+
+.approval-con .ver-line {
+  position: relative;
+  left: 20px;
+  height: 30px;
+  color: red;
+  z-index: 99999;
+  border-left: 1px solid rgb(126, 126, 128);
+}
+
+.drop-container {
+  position: relative;
+  border: 1px solid lightgray;
+  border-radius: 7px;
+  padding: 20px;
+  bottom: 20px;
+  top: -16px;
+  animation: slideTopToBottom 0.3s ease-in-out;
+}
+
+@keyframes slideTopToBottom {
+  0% {
+    top: -60px;
+    opacity: 0;
+  }
+
+  50% {
+    top: -40px;
+    opacity: 0.1;
+  }
+
+  100% {
+    top: -16px;
+    opacity: 1;
+  }
+}
+
+.rmsc.custom-multi-select.m-select {
+  position: absolute;
+  width: 50%;
+  right: 0;
+  max-width: 100%;
+  z-index: 1000;
+  background-color: transparent !important;
+  border: none !important;
+  /* border-radius: 16px !important; */
+}
+
+.rmsc.custom-multi-select.m-select .dropdown-container {
+  background-color: transparent !important;
+  color: var(--primary-text-color) !important;
+  border: 1px solid rgb(66, 66, 66) !important;
+  border-radius: 12px !important;
+}
+
+.rmsc.custom-multi-select.m-select .dropdown-content {
+  
+}
+
+/* Search box ka container */
+.rmsc.custom-multi-select.m-select .search {
+  background-color: transparent !important;
+  border: 1px solid rgb(66, 66, 66) !important;
+  /* border-radius: 16px !important; */
+}
+
+/* Search input */
+.rmsc.custom-multi-select.m-select .search input {
+  background-color: transparent !important;
+  color: var(--primary-text-color) !important;
+  border: none !important;
+}
+
+
+/* Dropdown list container (yahi options ka background control karta hai) */
+.rmsc.custom-multi-select.m-select .dropdown-content {
+  /* background-color: rgba(0, 0, 0, 0.164) !important;
+  border: 1px solid rgb(66, 66, 66) !important;
+  border-radius: 12px;
+  color: var(--primary-text-color) !important;
+*/
+}
+.rmsc.custom-multi-select.m-select .dropdown-content .panel-content .select-panel .options .select-item:hover{
+   background-color: var(--card-bg-color) !important
+}
+
+/* Dropdown options ke items ka background color */
+.rmsc.custom-multi-select.m-select .item {
+  background-color: rgba(176, 11, 11, 0.164) !important;
+  color: var(--primary-text-color) !important;
+  border: 1px solid rgb(66, 66, 66) !important;
+  border-radius: 12px;
+}
+
+/* Hover par items ka background color */
+.rmsc.custom-multi-select.m-select .item:hover {
+  background-color: rgba(66, 66, 66, 0.5) !important;
+}
+
+.rmsc.custom-multi-select.m-select .dropdown-container .dropdown-heading {
+  /* background-color: rgba(0, 0, 0, 0.164) !important;
+  color: #fff !important;
+  border: 1px solid rgb(66, 66, 66) !important;
+  border-radius: 7px; */
+}
+
+.rmsc.custom-multi-select.m-select .dropdown-container .dropdown-content {
+  background-color: transparent !important;
+  color: var(--primary-text-color) !important;
+  border: 1px solid rgb(66, 66, 66) !important;
+  border-radius: 7px;
+}
+
+.rmsc.custom-multi-select.m-select .dropdown-container .dropdown-content div {
+  background: var(--card-bg-color) !important;
+  color: var(--primary-text-color) !important;
+}
+
+.rmsc.custom-multi-select.m-select .dropdown-container .dropdown-content div.item {
+  color: var(--primary-text-color) !important;
+}
+
+.rmsc.custom-multi-select.m-select .dropdown-container .dropdown-content .search {
+  background-color: var(--card-bg-color) !important;
+  color: var(--primary-text-color) !important;
+  border: 1px solid rgb(66, 66, 66) !important;
+  border-radius: 7px;
+}
+
+
+
+/* .custom-multi-select {
+  position: absolute;
+  width: 50%;
+  right: 0;
+} */
+/* 
+.custom-multi-select {
+  position: absolute;
+  width: 50%;
+  right: 0;
+  max-width: 100%;
+  z-index: 1000;
+  background-color: red !important;
+} */
+

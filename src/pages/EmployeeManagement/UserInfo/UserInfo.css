@@ -1,0 +1,302 @@
+.userInfo {
+  height: 91.1vh;
+  overflow: hidden;
+}
+
+.userInfo-heading {
+  background-color: #fff;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  position: sticky;
+  top: 1px;
+  z-index: 2;
+  /* border-top: 1px solid rgb(152, 152, 152); */
+}
+
+.userInfo-heading>a {}
+
+.userInfo-heading>P {
+  font-size: 22px;
+  padding: 20px;
+}
+
+.userInfo-Body {
+  display: flex;
+}
+
+.userInfo-Body-left {
+  width: 270px;
+  height: calc(100vh - 91px);
+  /* background-color: #0c0a17; */
+  background: var(--card-bg-color);
+  /* background:  radial-gradient(circle at bottom, #1a1333 5%, #0C0A17  100%);  */
+  border-radius: 20px;
+  padding: 0 10px;
+}
+
+.userInfo-left-item .header {
+  position: relative;
+  top: 15px;
+}
+
+.userInfo-left-item .header a {
+  text-decoration: none;
+  color: #fff;
+}
+
+.userInfo-left-item .profile-container {
+  position: relative;
+  top: 20px;
+  height: 215px;
+  width: 100%;
+  padding: 20px;
+  border-bottom: 1px solid gray;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.userInfo-left-item .profile-container img {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+}
+
+.active-inactive {
+  background-image: linear-gradient(to right, #25b670, #b3fcda);
+  color: #fff !important;
+  box-shadow: 0 0 5px 1px #9b9b9c;
+  border-radius: 10px;
+  border: none !important;
+  padding: 0 10px;
+  height: 30px;  width: 80px;
+  line-height: 12px;
+  text-align: center;
+}
+
+.inactive-active {
+  background-image: linear-gradient(to right, #dc4345, #fac4c5);
+  color: #fff !important;
+  box-shadow: 0 0 5px 1px #3c3d3f;
+  border-radius: 10px;
+  border: none !important;
+  padding: 0 10px;
+  height: 30px;  width: 80px;
+  line-height: 12px;
+  text-align: center;
+}
+
+.userInfo-left-item .list-container {
+  position: relative;
+  top: 30px;
+  width: 100%;
+  height: calc(100vh - 350px);
+  overflow: auto;
+}
+
+.userInfo-Body-right {
+  flex: 1;
+  height: calc(100vh - 76px);
+  overflow: auto;
+}
+
+.user-info-list {
+  background-color: transparent;
+  padding: 10px;
+  margin-top: 5px;
+  color: var(--user-info-list);
+}
+
+.user-info-list.active {
+  border: 1px solid gray;
+  background-color: rgba(128, 128, 128, 0.144);
+  border-radius: 12px;
+  color: var(--user-info-color);
+}
+
+.user-info-list .list-icon {
+  font-size: 14px;
+}
+
+.user-info-list>p {
+  font-size: 15px;
+  font-weight: 500;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+}
+
+.PersonalDetails-heading {
+  background-color: #fff;
+  padding: 15px;
+  font-weight: 500;
+  font-size: 18px;
+  border-top: 4px solid rgb(240, 237, 237);
+  border-radius: 7px;
+  position: sticky;
+  top: 1px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 1;
+}
+
+.PersonalDetails-heading>button {
+  padding: 10px 20px;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: center;
+  color: #3c3d3f;
+  background-color: #ffffff;
+  border: 1px solid #d5d9d9;
+  box-shadow: rgba(0, 0, 0, 0.24) 0px 3px 8px;
+  border-radius: 7px;
+  width: fit-content;
+  min-width: 160px;
+  text-decoration: none;
+}
+
+.PersonalDetails-body {
+  padding-bottom: 80px;
+}
+
+.BasicDetails {
+  padding: 10px;
+}
+
+.BasicDetails_heading {
+  padding: 15px 0;
+  margin-left: -15px;
+  background-color: #fff;
+}
+
+.BasicDetails_heading>p {
+  font-size: 18px;
+  padding: 10px 20px;
+}
+
+.BasicDetails-form {
+  background-color: #fff;
+  min-width: fit-content;
+  margin: auto;
+  padding: 20px 5px;
+  border-bottom-left-radius: 7px;
+  border-bottom-right-radius: 7px;
+}
+
+.BasicDetails-form>form {
+  /* border: 1px solid red;  */
+}
+
+.BasicDetails-input {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  font-size: 16px;
+  align-items: center;
+  margin-top: 20px;
+  position: relative;
+}
+
+.BasicDetails-input>span {
+  font-weight: bold;
+}
+
+.BasicDetails-input>label {
+  width: 200px;
+  font-weight: 400;
+}
+
+.BasicDetails-input>input,
+textarea {
+  font-size: 16px;
+  font-weight: 300;
+  padding: 5px;
+  width: 500px;
+  height: 38px;
+  border: 1px solid rgb(207, 205, 205);
+  outline: none;
+  border-radius: 5px;
+}
+
+.BasicDetails-input>select {
+  font-size: 16px;
+  font-weight: 300;
+  padding: 5px;
+  width: 500px;
+  height: 38px;
+  color: rgb(70, 68, 68);
+  background-color: #fff;
+  border: 1px solid rgb(207, 205, 205);
+  outline: none;
+  border-radius: 5px;
+}
+
+#dropdownNumber {
+  width: 80px;
+  color: rgba(128, 128, 128, 0.855);
+}
+
+#inputNumber {
+  width: 400px;
+}
+
+.from_btn {
+  display: flex;
+  justify-content: flex-end;
+  width: 95%;
+}
+
+.from_btn>button {
+  padding: 10px 20px;
+  font-size: 20px;
+  font-weight: 500;
+  border: none;
+  background-color: rgb(58, 164, 239);
+  color: #fff;
+  border-radius: 7px;
+}
+
+#add_staff-erMsg {
+  font-size: 18px;
+  color: red;
+  position: absolute;
+  bottom: -24px;
+  left: 250px;
+}
+
+table tbody tr:hover {
+  background-color: #ffffff;
+  /* Assuming you want the hover color to be white */
+}
+
+.profileImage {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.profileImage img {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+}
+
+.flex-space-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--primary-text-color);
+  padding: 10px 0;
+}
+
+.flex-space-between label {
+  color: var(--label-color);
+}

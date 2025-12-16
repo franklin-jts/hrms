@@ -1,0 +1,32 @@
+.info-card {
+    background: var(--card-bg-color) !important;
+    border-radius: 15px!important;
+    padding: 15px !important;
+    width: 200px !important;
+    color: var(--primary-text-color) !important;
+    position: relative !important;
+    border: none !important;
+  }
+  
+  .info-card-text-label {
+    font-size: 14px;
+    opacity: 0.8;
+  }
+  
+  .info-card-value {
+    font-size: 22px;
+    font-weight: bold;
+  }
+  
+  .info-card-icon {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(255, 255, 255, 0.123);
+    border-radius: 50%;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
