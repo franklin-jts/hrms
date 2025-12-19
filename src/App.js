@@ -21,7 +21,7 @@ const AppLoader = () => (
       alignItems: "center",
       justifyContent: "center",
       fontSize: "16px",
-      color: "#999"
+      color: "#ffffffff"
     }}
   >
     Loading application…
