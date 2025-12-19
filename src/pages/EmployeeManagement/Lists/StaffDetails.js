@@ -1,16 +1,11 @@
-import { useMemo } from "react";
-import { Breadcrumb, Card, Row, Col, Badge, Image, Form, Table } from "react-bootstrap";
-
-// User permissions
-import { HasPermission } from "../../../services/hasPermission";
-import { useEffect, useState, useCallback, } from "react";
+import { useMemo, useEffect, useState, useCallback, useRef } from "react";
+import { toast } from "react-toastify";
+import { Form, Spinner, Row, Col, Card, Badge } from "react-bootstrap"; // Fixed: Added Row, Col, Card, Badge
 import Button from "@mui/material/Button";
 import debounce from "lodash/debounce";
-
 import Dialog from "@mui/material/Dialog";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
-
 import { FiDownload } from "react-icons/fi";
 import { Briefcase, Phone, IdCard, UserLarge, TriangleExclamation, PencilLine, CircleInfo } from '../../../components/icons/Icons.js';
 import BasicJob from './component/basicJob.js';
@@ -24,7 +19,6 @@ import Widgets from "../../../components/Widgets";
 import TableSkeleton from "../../../components/table/TableSkeleton.js";
 import Pagination from '../../../components/pagination/pagination.js';
 import CustomTab from '../../../components/Tabs/CustomTab.js';
-import Spinner from "react-bootstrap/Spinner";
 import {
     downloadCSV,
     getEmployeeFormattedData,
@@ -55,163 +49,203 @@ const StaffDetails = ({
     designationList,
     departmentList
 }) => {
-    const navigate = useNavigate()
-    const [usersList, setUsersList] = useState([]);
+    const navigate = useNavigate();
+
     const [filteredUsersList, setFilteredUsersList] = useState([]);
     const [filterUser, setFilterUser] = useState("");
-
-    const [currentData, setCurrentData] = useState([])
-
+    const [currentData, setCurrentData] = useState([]);
     const [jobTitle, setJobTitle] = useState("");
     const [departmentId, setDepartmentId] = useState(0);
     const [branch, setBranch] = useState(0);
-
-    const [selectedRow, setSelectedRow] = useState({});
     const [expandedRow, setExpandedRow] = useState(null);
+    const [selectedRow, setSelectedRow] = useState({});
+    const [isNoticePeriodPopup, setIsNoticePeriodPopup] = useState(false);
+    const [noticePeriodData, setNoticePeriodData] = useState({});
 
-    const [isNoticePeriodPopup, setIsNoticePeriodPopup] = useState(false)
-    const [noticePeriodData, setNoticePeriodData] = useState({})
+    // Checkbox selection
+    const [showCheckboxes, setShowCheckboxes] = useState(false);
+    const [selectedRows, setSelectedRows] = useState([]);
+    const [allChecked, setAllChecked] = useState(false);
 
-    const employee = useMemo(
-        () => ({
-            name: "Aarav Mehta",
-            status: "Active",
-            id: "EMP-1042",
-            department: "Engineering",
-            designation: "Senior Frontend Engineer",
-            joining: "14/06/2021",
-            tenure: "3y 10m",
-        }),
-        [],
-    );
+    // Performance optimization
+    const cachedDataRef = useRef(null);
+    const lastParamsRef = useRef(null);
 
-    const toggleAccordion = (data) => {
-        setSelectedRow(data)
-        setExpandedRow(expandedRow == data.employee_id ? null : data.employee_id);
-    };
+    const employee = useMemo(() => ({
+        name: "Aarav Mehta",
+        status: "Active",
+        id: "EMP-1042",
+        department: "Engineering",
+        designation: "Senior Frontend Engineer",
+        joining: "14/06/2021",
+        tenure: "3y 10m",
+    }), []);
 
-    const path = `${getEmployeeStaffListPath}${user.user_id}&branchId=${branch}&departmentId=${departmentId}&jobTitle=${jobTitle}`;
+    const buildPath = useCallback(() => {
+        return `${getEmployeeStaffListPath}${user.user_id}&branchId=${branch}&departmentId=${departmentId}&jobTitle=${jobTitle}`;
+    }, [user.user_id, branch, departmentId, jobTitle]);
 
-    const getEmployeeList = () => {
-        setUsersList([]);
-        setFilteredUsersList([]);
-        setCurrentData([])
-        dispatch(commonGetData(path));
-    };
+    const fetchEmployeeList = useCallback(() => {
+        const currentPath = buildPath();
 
-    useEffect(() => {
-        getEmployeeList();
-    }, [jobTitle, departmentId, branch, departmentId, dispatch, path]);
-
-    useEffect(() => {
-        if (state.commonGetSuccess) {
-            if (state.commonGetData == undefined || state.commonGetData == "") {
-                setUsersList([]);
-                setFilteredUsersList([]);
-                dispatch(initState());
-            } else {
-                if (filterUser) {
-                    handleSearch(filterUser, state.commonGetData);
-                } else {
-                    if (state.commonGetData) {
-                        setUsersList(state.commonGetData || []);
-                        setFilteredUsersList(state.commonGetData || []);
-                    } else {
-                        setUsersList([]);
-                        setFilteredUsersList([]);
-                    }
-
-                    dispatch(initState());
-                }
-            }
+        if (lastParamsRef.current === currentPath && cachedDataRef.current) {
+            setFilteredUsersList(cachedDataRef.current);
+            return;
         }
 
-        if (state.commonGetError) {
-            setUsersList([]);
-            setFilteredUsersList([]);
+        dispatch(commonGetData(currentPath));
+        lastParamsRef.current = currentPath;
+    }, [buildPath, dispatch]);
+
+    useEffect(() => {
+        fetchEmployeeList();
+    }, [fetchEmployeeList]);
+
+    useEffect(() => {
+        if (state.commonGetSuccess && state.commonGetData) {
+            const data = state.commonGetData || [];
+            cachedDataRef.current = data;
+            setFilteredUsersList(data);
             dispatch(initState());
         }
-
-        if (employeeState.empSuccess) {
-            dispatch(commonGetData(path));
+        if (state.commonGetError) {
+            toast.error("Failed to load employees");
+            dispatch(initState());
         }
-
-        if (state.commonSuccess) {
-            // toast.success(state.commonMessage)
-            getEmployeeList();
+        if (state.commonSuccess || employeeState.empSuccess) {
+            fetchEmployeeList();
             dispatch(initCommonState());
         }
-        if (state.commonError) {
-            // toast.error(state.commonMessage)
-            dispatch(initCommonState());
-        }
-    }, [state, employeeState]);
+    }, [state, employeeState, dispatch, fetchEmployeeList]);
 
+    useEffect(() => {
+        setSelectedRows([]);
+        setAllChecked(false);
+    }, [filteredUsersList]);
+
+    // Debounced dropdown filters
+    const debouncedSetJobTitle = useCallback(debounce((val) => setJobTitle(val), 600), []);
+    const debouncedSetBranch = useCallback(debounce((val) => setBranch(val), 600), []);
+    const debouncedSetDepartment = useCallback(debounce((val) => setDepartmentId(val), 600), []);
+
+    // Client-side search
     const handleSearch = useCallback(
-        debounce((query, dataList) => {
-            const debouncedQuery = query.trim().toLowerCase();
-            const results = dataList.filter(
-                (employee) =>
-                    (employee.employee_id &&
-                        employee.employee_id.toLowerCase().includes(debouncedQuery)) ||
-                    (employee.full_name &&
-                        employee.full_name.toLowerCase().includes(debouncedQuery)) ||
-                    (employee.mobile_number &&
-                        employee.mobile_number.includes(debouncedQuery))
+        debounce((query) => {
+            if (!cachedDataRef.current) return;
+            const lower = query.trim().toLowerCase();
+            if (!lower) {
+                setFilteredUsersList(cachedDataRef.current);
+                return;
+            }
+            const results = cachedDataRef.current.filter(emp =>
+                emp.employee_id?.toLowerCase().includes(lower) ||
+                emp.full_name?.toLowerCase().includes(lower) ||
+                emp.mobile_number?.includes(lower)
             );
             setFilteredUsersList(results);
-            setUsersList(dataList);
-        }, 500),
-        [usersList]
+        }, 400),
+        []
     );
 
-    const searchUser = (event) => {
-        const {
-            target: { value },
-        } = event;
-        setFilterUser(value);
-        handleSearch(value, usersList);
+    const searchUser = (e) => {
+        const val = e.target.value;
+        setFilterUser(val);
+        handleSearch(val);
+    };
+
+    const clearFilter = () => {
+        setFilterUser("");
+        setJobTitle("");
+        setDepartmentId(0);
+        setBranch(0);
+        setSelectedRows([]);
+        setAllChecked(false);
+        cachedDataRef.current = null;
+        lastParamsRef.current = null;
+        fetchEmployeeList();
+    };
+
+    const handleToggleChange = (e) => {
+        const checked = e.target.checked;
+        setShowCheckboxes(checked);
+        if (!checked) {
+            setSelectedRows([]);
+            setAllChecked(false);
+        }
+    };
+
+    const handleAllCheck = (e) => {
+        const checked = e.target.checked;
+        setAllChecked(checked);
+        setSelectedRows(checked ? currentData.map(i => i.staffId) : []);
+    };
+
+    const handleRowCheck = (e, staffId) => {
+        e.stopPropagation();
+        const checked = e.target.checked;
+        setSelectedRows(prev =>
+            checked ? [...prev, staffId] : prev.filter(id => id !== staffId)
+        );
     };
 
     const downloadBulkData = () => {
+        let dataToExport = filteredUsersList;
+        if (showCheckboxes && selectedRows.length > 0) {
+            dataToExport = filteredUsersList.filter(i => selectedRows.includes(i.staffId));
+        }
+        if (showCheckboxes && selectedRows.length === 0) {
+            toast.info("Please select at least one employee to download.");
+            return;
+        }
         downloadCSV(
-            getEmployeeFormattedData(filteredUsersList),
+            getEmployeeFormattedData(dataToExport),
             `${getCurrentDate()}_Staff_Detail.csv`
         );
     };
 
-    const clearFilter = () => {
-        setUsersList([]);
-        setFilteredUsersList([]);
-        getEmployeeList()
-        setFilterUser("")
-        setJobTitle("")
-        setDepartmentId(0)
-        setBranch(0)
-    }
+    const toggleAccordion = (data) => {
+        setSelectedRow(data);
+        setExpandedRow(expandedRow === data.employee_id ? null : data.employee_id);
+    };
+
+    const handleActiveInactiveChange = (event, rowData) => {
+        event.stopPropagation();
+        dispatch(commonSaveData({
+            path: deactivateEmployeePath,
+            data: {
+                userId: user.user_id,
+                staffId: rowData.staffId,
+                isActiveUser: event.target.value,
+            },
+        }));
+    };
+
+    const noticePeriodPopupOpen = () => setIsNoticePeriodPopup(true);
+
+    // Fixed: Correctly defined close handler
+    const noticePeriodPopupClose = () => setIsNoticePeriodPopup(false);
+
+    const handleNoticePeriod = (item) => {
+        setNoticePeriodData(item);
+        noticePeriodPopupOpen();
+    };
+
+    const navigateUser = (id) => navigate(`/empmanagement/user-info/${id}`);
+
+    const downloadIndividualStaffDetail = (data) => {
+        downloadCSV(
+            getEmployeeFormattedData([data]),
+            `Individual_Staff_Detail_${getCurrentDate()}.csv`
+        );
+    };
 
     const tabArray = [
-        {
-            icon: <Briefcase class_name={""} />,
-            label: "Basic & Job"
-        },
-        {
-            icon: <Phone class_name={""} />,
-            label: "Contacts"
-        },
-        {
-            icon: <IdCard class_name={""} />,
-            label: "Identity"
-        },
-        {
-            icon: <UserLarge class_name={""} />,
-            label: "Personal"
-        },
-        {
-            icon: <TriangleExclamation class_name={""} />,
-            label: "Emergency"
-        }
-    ]
+        { icon: <Briefcase class_name={""} />, label: "Basic & Job" },
+        { icon: <Phone class_name={""} />, label: "Contacts" },
+        { icon: <IdCard class_name={""} />, label: "Identity" },
+        { icon: <UserLarge class_name={""} />, label: "Personal" },
+        { icon: <TriangleExclamation class_name={""} />, label: "Emergency" }
+    ];
 
     const components = [
         <BasicJob data={selectedRow} />,
@@ -219,295 +253,188 @@ const StaffDetails = ({
         <GovernmentIds data={selectedRow} />,
         <Personal data={selectedRow} />,
         <Emergency data={selectedRow} />
-    ]
-
-    const downloadIndividualStaffDetail = (data) => {
-        downloadCSV(
-            getEmployeeFormattedData([data]),
-            `Individual_Staff_Detail_${getCurrentDate()}.csv`
-        );
-    }
-
-    const handleActiveInactiveChange = (event, rowData) => {
-        event.stopPropagation()
-        const data = {
-            path: deactivateEmployeePath,
-            data: {
-                userId: user.user_id,
-                staffId: rowData.staffId,
-                isActiveUser: event.target.value,
-            },
-        };
-        dispatch(commonSaveData(data));
-    };
-
-    const noticePeriodPopupOpen = () => {
-        setIsNoticePeriodPopup(true)
-    }
-
-    const noticePeriodPopupClose = () => {
-        setIsNoticePeriodPopup(false)
-    }
-
-    const handleNoticePeriod = (item) => {
-        setNoticePeriodData(item)
-        noticePeriodPopupOpen()
-    }
-
-    const navigateUser = (id) => {
-        navigate(`/empmanagement/user-info/${id}`)
-    }
-
+    ];
 
     return (
         <div>
+            {/* Search + Toggle */}
             <div className="search-box flex-space-between mt-m-40">
-                <Form className="d-flex align-items-center justify-content-start gap-2">
+                <Form className="d-flex align-items-center justify-content-start gap-2 flex-wrap">
                     <Form.Group>
                         <Form.Control
                             placeholder="Search by Employee Name & ID"
                             onChange={searchUser}
-                            name="filterUser"
                             value={filterUser}
                             className="universal-input-one"
                             style={{ width: "250px" }}
                         />
                     </Form.Group>
-
                     <Form.Group>
-                        <Form.Select
-                            onChange={(e) => setJobTitle(e.target.value)}
-                            name="jobTitle"
-                            value={jobTitle}
-                            className="universal-input-one"
-                            style={{ width: "200px" }}
-                        >
-                            <option value={""}>Select Job Title</option>
-                            {designationList?.map((row) => {
-                                return <option value={encodeURIComponent(row.label)} key={row.label}>{row.label}</option>;
-                            })}
+                        <Form.Select onChange={(e) => debouncedSetJobTitle(e.target.value)} value={jobTitle} className="universal-input-one" style={{ width: "200px" }}>
+                            <option value="">Select Job Title</option>
+                            {designationList?.map(row => <option key={row.value} value={encodeURIComponent(row.label)}>{row.label}</option>)}
                         </Form.Select>
                     </Form.Group>
-
                     <Form.Group>
-                        <Form.Select
-                            onChange={(e) => setBranch(e.target.value)}
-                            name="branch"
-                            value={branch}
-                            className="universal-input-one"
-                            style={{ width: "200px" }}
-                        >
+                        <Form.Select onChange={(e) => debouncedSetBranch(e.target.value)} value={branch} className="universal-input-one" style={{ width: "200px" }}>
                             <option value={0}>Select Branch</option>
-                            {branchList?.map((row) => {
-                                return <option value={row.branchId} key={row.branchId}>{row.branch_name}</option>;
-                            })}
+                            {branchList?.map(row => <option key={row.branchId} value={row.branchId}>{row.branch_name}</option>)}
                         </Form.Select>
                     </Form.Group>
-
                     <Form.Group>
-                        <Form.Select
-                            onChange={(e) => setDepartmentId(e.target.value)}
-                            name="departmentId"
-                            value={departmentId}
-                            className="universal-input-one"
-                            style={{ width: "200px" }}
-                        >
-                            <option value="0">Select Department</option>
-                            {departmentList?.map((row) => {
-                                return <option value={row.value} key={row.value}>{row.label}</option>;
-                            })}
+                        <Form.Select onChange={(e) => debouncedSetDepartment(e.target.value)} value={departmentId} className="universal-input-one" style={{ width: "200px" }}>
+                            <option value={0}>Select Department</option>
+                            {departmentList?.map(row => <option key={row.value} value={row.value}>{row.label}</option>)}
                         </Form.Select>
                     </Form.Group>
-
-
-                    <Form.Group>
-
-                        {
-                            (filterUser ||
-                                jobTitle ||
-                                departmentId != 0 ||
-                                branch != 0) && <button type="button" className="clear" onClick={clearFilter}>
-                                <MdClear /> Clear
-                            </button>
-                        }
-
-
-                    </Form.Group>
+                    {(filterUser || jobTitle || departmentId !== 0 || branch !== 0) && (
+                        <button type="button" className="clear" onClick={clearFilter}>
+                            <MdClear /> Clear
+                        </button>
+                    )}
                 </Form>
+
+                <div className="d-flex align-items-center gap-3">
+                    {showCheckboxes && (
+                        <Form.Check
+                            type="checkbox"
+                            checked={allChecked}
+                            onChange={handleAllCheck}
+                            
+                            // label={<span className="text-white">Select All</span>}
+                        />
+                    )}
+                    <div className="d-flex align-items-center gap-2">
+                        <span className="text-white font-14">Enable/Disable</span>
+                        <Switch checked={showCheckboxes} onChange={handleToggleChange} color="primary" />
+                    </div>
+                </div>
             </div>
-            <div className="employee-grid-row mt-4 mb-3" style={
-                { marginTop: "-20px", padding: "0 40px" }
-            }>
+
+            {/* Header Row */}
+            <div className="employee-grid-row mt-4 mb-3" style={{ marginTop: "-20px", padding: "0 40px" }}>
                 <span className="font-16 font-weight-400 color-gray emp-sno">SNo</span>
                 <span className="font-16 font-weight-400 color-gray emp-id">Employee ID</span>
-
-                <div
-                    className="font-16 font-weight-400 color-gray"
-                >
-
-                </div>
-
+                <div className="font-16 font-weight-400 color-gray"></div>
                 <span className="font-16 font-weight-400 color-gray emp-name">Full Name</span>
                 <span className="font-16 font-weight-400 color-gray emp-job">Designation</span>
                 <span className="font-16 font-weight-400 color-gray emp-branch">Branch</span>
-
-                <div className="font-16 font-weight-400 color-gray emp-actions">
-                    Actions
-                </div>
+                <div className="font-16 font-weight-400 color-gray emp-actions">Actions</div>
             </div>
-            <Widgets
-                body={
-                    <div
-                        className="ag-theme-quartz custom-grid"
-                        style={{ height: "calc(100vh - 320px)", width: "100%", paddingBottom: "100px", marginTop: "-20px" }}
-                    >
-                        {state.commonGetLoading || currentData.length < 0 ? (
-                            <TableSkeleton />
-                        ) : (
-                            <>
 
-                                {
-                                    filteredUsersList.length < 1 ? <span className="color-white font-18 center-value">Data not found</span> : currentData.length < 1 ? <Spinner animation="border" variant="primary" />
-                                        :
-                                        <Accordion activeKey={expandedRow} className='padding-bottom-50px cust-accrdn'>
-                                            {
-                                                currentData ? currentData.map((item, idx) => {
-                                                    return <Accordion.Item
-                                                        eventKey={item.employee_id}
-                                                        className='mb-2 margin-bottom-10 custom-accordian-item'
-                                                        key={item.employee_id}
+            <Widgets body={
+                <div style={{ width: "100%", paddingBottom: "100px", marginTop: "-20px" }}>
+                    {state.commonGetLoading ? (
+                        <TableSkeleton />
+                    ) : filteredUsersList.length < 1 ? (
+                        <div style={{ padding: "50px", textAlign: "center" }}>
+                            <span className="color-white font-18">Data not found</span>
+                        </div>
+                    ) : currentData.length < 1 ? (
+                        <div style={{ padding: "100px", textAlign: "center" }}>
+                            <Spinner animation="border" variant="primary" />
+                        </div>
+                    ) : (
+                        <Accordion activeKey={expandedRow} className='padding-bottom-50px cust-accrdn'>
+                            {currentData.map((item, idx) => {
+                                const isSelected = selectedRows.includes(item.staffId);
+                                return (
+                                    <Accordion.Item
+                                        eventKey={item.employee_id}
+                                        className='mb-2 margin-bottom-10 custom-accordian-item'
+                                        key={item.employee_id}
+                                    >
+                                        <Accordion.Header
+                                            className="custom-accordian-header"
+                                            style={{
+                                                borderBottomLeftRadius: expandedRow !== item.employee_id ? "8px" : "0px",
+                                                borderBottomRightRadius: expandedRow !== item.employee_id ? "8px" : "0px",
+                                            }}
+                                            onClick={() => toggleAccordion(item)}
+                                        >
+                                            <div className="employee-grid-row">
+                                                <span className="color-gray emp-sno">{idx + 1}</span>
+                                                <span className="color-gray emp-id">#{item.employee_id || "-"}</span>
+                                                <div className="emp-avatar" style={{ backgroundColor: getInitialColor(item.full_name) }}>
+                                                    {getInitials(item.full_name) ?? "-"}
+                                                </div>
+                                                <span className="emp-name color-white" style={{ cursor: "pointer" }} onClick={(e) => { e.stopPropagation(); navigateUser(item.staffId) }}>
+                                                    {item.full_name ?? "-"}
+                                                </span>
+                                                <span className="emp-job color-white">{item.job_title ?? "-"}</span>
+                                                <span className="emp-branch color-white">{item.branchName ?? "-"}</span>
+                                                <div className="emp-actions color-white d-flex align-items-center gap-3">
+                                                    {/* Checkbox just before Status */}
+                                                    {showCheckboxes && (
+                                                        <Form.Check
+                                                            type="checkbox"
+                                                            checked={isSelected}
+                                                            onChange={(e) => handleRowCheck(e, item.staffId)}
+                                                            style={{ transform: "scale(1.1)" }}
+                                                        />
+                                                    )}
+                                                    <select
+                                                        className={item.status == "1" ? "statusGreen" : "statusOrange"}
+                                                        value={item.status}
+                                                        onClick={(e) => e.stopPropagation()}
+                                                        onChange={(e) => { e.stopPropagation(); handleActiveInactiveChange(e, item); }}
                                                     >
+                                                        <option value="1">Active</option>
+                                                        <option value="0">InActive</option>
+                                                    </select>
+                                                    <OverlayTrigger placement="top" overlay={<Tooltip>Notice Period</Tooltip>}>
+                                                        <span style={{ cursor: "pointer" }} onClick={(e) => { e.stopPropagation(); handleNoticePeriod(item); }}>
+                                                            <CircleInfo class_name={"font-20 text-info"} />
+                                                        </span>
+                                                    </OverlayTrigger>
+                                                    <OverlayTrigger placement="top" overlay={<Tooltip>Edit</Tooltip>}>
+                                                        <Link to={`user-info/${item.staffId}`} className="edit-link" onClick={(e) => e.stopPropagation()}>
+                                                            <PencilLine class_name="edit-icon" />
+                                                        </Link>
+                                                    </OverlayTrigger>
+                                                </div>
+                                            </div>
+                                        </Accordion.Header>
 
-                                                        <Accordion.Header
-                                                            className="custom-accordian-header"
-                                                            style={{
-                                                                borderBottomLeftRadius: expandedRow != item.employee_id ? "8px" : "0px",
-                                                                borderBottomRightRadius: expandedRow != item.employee_id ? "8px" : "0px",
-                                                            }}
-                                                            onClick={() => toggleAccordion(item)}
-                                                        >
-                                                            <div className="employee-grid-row">
-                                                                <span className="color-gray emp-sno">{item.serialNumber || "-"}</span>
+                                        <Accordion.Body className="custom-accordian-body">
+                                            <div className="p-2">
+                                                <CustomTab tabArray={tabArray} tabWidth="250px" components={components} />
+                                            </div>
+                                            <div className="accordion-footer mt-4">
+                                                <button className='universal-btn border-radius-8px' onClick={(e) => { e.stopPropagation(); downloadIndividualStaffDetail(item); }}>
+                                                    Download
+                                                </button>
+                                            </div>
+                                        </Accordion.Body>
+                                    </Accordion.Item>
+                                );
+                            })}
+                        </Accordion>
+                    )}
+                </div>
+            } />
 
-                                                                <span className="color-gray emp-id">#{item.employee_id || "-"}</span>
-
-                                                                <div
-                                                                    className="emp-avatar"
-                                                                    style={{ backgroundColor: getInitialColor(item.full_name) }}
-                                                                >
-                                                                    {getInitials(item.full_name) ?? "-"}
-                                                                </div>
-
-                                                                <span className="emp-name color-white"
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation(); navigateUser(item.staffId)
-                                                                    }}
-                                                                >{item.full_name ?? "-"}</span>
-
-                                                                <span className="emp-job color-white">
-                                                                    {
-                                                                        item.job_title ?? "-"
-                                                                    }
-                                                                </span>
-
-                                                                <span className="emp-branch color-white">
-                                                                    {
-                                                                        item.branchName ?? "-"
-                                                                    }
-                                                                </span>
-
-                                                                <div className="emp-actions color-white">
-                                                                    <select
-                                                                        className={item.status == "1" ? "statusGreen" : "statusOrange"}
-                                                                        value={item.status}
-                                                                        onClick={(e) => e.stopPropagation()}
-                                                                        onChange={(e) => {
-                                                                            e.stopPropagation();
-                                                                            handleActiveInactiveChange(e, item);
-                                                                        }}
-                                                                    >
-                                                                        <option value="1">Active</option>
-                                                                        <option value="0">InActive</option>
-                                                                    </select>
-                                                                    &nbsp;
-                                                                    <OverlayTrigger
-                                                                        placement="top" // top, right, bottom, left — jahan chaho wahan rakh sakte ho
-                                                                        overlay={
-                                                                            <Tooltip id="info-tooltip" className="custom-tooltip">
-                                                                                Notice Period
-                                                                            </Tooltip>
-                                                                        }
-                                                                    >
-                                                                        <span style={{ cursor: "pointer" }}>
-                                                                            <CircleInfo class_name={"font-20 text-info"} onClick={() => handleNoticePeriod(item)} />
-                                                                        </span>
-                                                                    </OverlayTrigger>
-                                                                    <span>
-
-                                                                    </span>
-                                                                    <OverlayTrigger
-                                                                        placement="top" // top, right, bottom, left — jahan chaho wahan rakh sakte ho
-                                                                        overlay={
-                                                                            <Tooltip id="info-tooltip" className="custom-tooltip">
-                                                                                Edit
-                                                                            </Tooltip>
-                                                                        }
-                                                                    >
-                                                                        <Link
-                                                                            to={`user-info/${item.staffId}`}
-                                                                            className="edit-link"
-                                                                        >
-                                                                            <PencilLine class_name="edit-icon" />
-                                                                        </Link>
-                                                                    </OverlayTrigger> &nbsp;
-                                                                </div>
-                                                            </div>
-                                                        </Accordion.Header>
-
-                                                        <Accordion.Body className="custom-accordian-body">
-                                                            <div className="p-2">
-                                                                <CustomTab tabArray={tabArray} tabWidth="250px" components={components} />
-                                                            </div>
-
-                                                            <div className="accordion-footer mt-4">
-                                                                {/* <button className='universal-sec-btn border-radius-8px' onClick={() => handleNoticePeriod(item)} >Notice Period</button> */}
-                                                                <button className='universal-btn border-radius-8px' onClick={() => downloadIndividualStaffDetail(item)} >Download</button>
-                                                            </div>
-                                                        </Accordion.Body>
-                                                    </Accordion.Item>
-                                                }) : null
-                                            }
-
-                                        </Accordion>
-                                }
-
-                            </>
-                        )}
-                    </div>
-                }
-            />
-            {/* Pagination ---------------------------------- */}
-            {
-                filteredUsersList.length > 0 ? <Pagination
+            {filteredUsersList.length > 0 && (
+                <Pagination
                     data={generateSNoOnj(filteredUsersList)}
                     setCurrentData={setCurrentData}
                     className={"bottom-pagination"}
                     action={
-                        HasPermission("Staff Details", "export") && (
-                            <Button
-                                onClick={downloadBulkData}
-                                className="universal-btn font-weight-200 border-radius-8px"
-                            >
-                                <FiDownload
-                                    style={{ fontSize: "18px", marginRight: "10px" }}
-                                />
-                                Download Bulk Details
-                            </Button>
-                        )}
-                /> : null
-            }
+                        <Button
+                            onClick={downloadBulkData}
+                            className="universal-btn font-weight-200 border-radius-8px"
+                            disabled={showCheckboxes && selectedRows.length === 0}
+                        >
+                            <FiDownload style={{ fontSize: "18px", marginRight: "10px" }} />
+                            {showCheckboxes && selectedRows.length > 0
+                                ? `Download Selected (${selectedRows.length})`
+                                : "Download Bulk Details"}
+                        </Button>
+                    }
+                />
+            )}
 
-            {/* Notice period popup ------------------------- */}
+            {/* Notice Period Dialog - All fixes applied */}
             <Dialog
                 fullWidth={true}
                 maxWidth={"xl"}
@@ -521,9 +448,7 @@ const StaffDetails = ({
                                 X
                             </span>
                             <span className="title">Notice Period</span>
-                            <br />
                         </div>
-
                         <button className="universal-btn" type='submit'>
                             Save Changes
                         </button>
@@ -533,59 +458,35 @@ const StaffDetails = ({
                             <div className='setting-border height-auto setting-border-one'>
                                 <div className='setting-card-header'>
                                     <h3 className='color-white font-weight-200'> Notice Period</h3>
-                                    {/* <span className='color-gray font-14 font-weight-200'></span> */}
                                 </div>
                                 <Row className='px-4 mt-4 mb-4'>
                                     <Col md={8} lg={9}>
-                                        {/* ----------------------------- */}
-
                                         <div className='setting-switch-enbl-dsbl setting-border-one mb-4'>
                                             <div className="d-flex align-items-center justify-content-between gap-3">
                                                 <div className="d-flex align-items-center gap-3" style={{ minWidth: "300px" }}>
-
-                                                    <div
-                                                        className="emp-avatar"
-                                                        style={{ backgroundColor: getInitialColor(noticePeriodData.full_name) }}
-                                                    >
+                                                    <div className="emp-avatar" style={{ backgroundColor: getInitialColor(noticePeriodData.full_name) }}>
                                                         {getInitials(noticePeriodData.full_name)}
                                                     </div>
                                                     <div>
                                                         <div className="d-flex align-items-center gap-2">
                                                             <h5 className="mb-0 fw-semibold color-white">{noticePeriodData.full_name}</h5>
-                                                            <Badge bg="success" pill className="align-middle">{noticePeriodData.satus == "1" ? "Active" : "InActive"}</Badge>
+                                                            <Badge bg="success" pill className="align-middle">
+                                                                {noticePeriodData.status == "1" ? "Active" : "InActive"}
+                                                            </Badge>
                                                         </div>
                                                         <div className="small color-gray">ID: {noticePeriodData.employee_id}</div>
                                                     </div>
                                                 </div>
-
                                                 <div className="d-flex align-items-center justify-content-between gap-2" style={{ width: "100%" }}>
-                                                    <div>
-                                                        <div className="color-white  font-16 font-weight-200">Department</div>
-                                                        <h5 className="color-gray font-14 font-weight-200 mt-1">{noticePeriodData.departmentName}</h5>
-                                                    </div>
-
-                                                    <div>
-                                                        <div className="color-white  font-16 font-weight-200">Branch</div>
-                                                        <h5 className="color-gray font-14 font-weight-200 mt-1">{noticePeriodData.branchName}</h5>
-                                                    </div>
-
-                                                    <div>
-                                                        <div className="color-white  font-16 font-weight-200">Designation</div>
-                                                        <h5 className="color-gray font-14 font-weight-200 mt-1">{noticePeriodData.job_title}</h5>
-                                                    </div>
-
-                                                    <div>
-                                                        <div className="color-white  font-16 font-weight-200">Joining Date</div>
-                                                        <h5 className="color-gray font-14 font-weight-200 mt-1">{noticePeriodData.date_of_join}</h5>
-                                                    </div>
-
-                                                    <div>
-                                                        <div className="color-white  font-16 font-weight-200">Total Tenure</div>
-                                                        <h5 className="color-gray font-14 font-weight-200 mt-1">{employee.tenure}</h5>
-                                                    </div>
+                                                    <div><div className="color-white font-16">Department</div><h5 className="color-gray font-14 mt-1">{noticePeriodData.departmentName}</h5></div>
+                                                    <div><div className="color-white font-16">Branch</div><h5 className="color-gray font-14 mt-1">{noticePeriodData.branchName}</h5></div>
+                                                    <div><div className="color-white font-16">Designation</div><h5 className="color-gray font-14 mt-1">{noticePeriodData.job_title}</h5></div>
+                                                    <div><div className="color-white font-16">Joining Date</div><h5 className="color-gray font-14 mt-1">{noticePeriodData.date_of_join}</h5></div>
+                                                    <div><div className="color-white font-16">Total Tenure</div><h5 className="color-gray font-14 mt-1">{employee.tenure}</h5></div>
                                                 </div>
                                             </div>
                                         </div>
+                                        
 
 
                                         {/* ----------------------------- */}
