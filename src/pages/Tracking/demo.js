@@ -41,7 +41,7 @@ const Index = () => {
   const [isAllUsers, setIsAllUsers] = useState(true);
   const [center, setCenter] = useState({});
   const [isEmptyMap, setIsEmptyMap] = useState(false);
-  const [zoomLevel, setZoomLevel] = useState(10);
+  const [zoomLevel, setZoomLevel] = useState(10)  ;
 
   const getAllUser = useCallback(() => {
     const path = `${getEmpLocationAllPath}${user.user_id}`;
