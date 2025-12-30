@@ -295,6 +295,7 @@ const StaffDetails = ({
                 </Form>
 
                 <div className="d-flex align-items-center gap-3">
+                     <span className="text-white font-14">SelectAll</span>
                     {showCheckboxes && (
                         <Form.Check
                             type="checkbox"
@@ -305,7 +306,7 @@ const StaffDetails = ({
                         />
                     )}
                     <div className="d-flex align-items-center gap-2">
-                        <span className="text-white font-14">Enable/Disable</span>
+                        <span className="text-white font-14">Enable To Download MultipleFiles</span>
                         <Switch checked={showCheckboxes} onChange={handleToggleChange} color="primary" />
                     </div>
                 </div>
