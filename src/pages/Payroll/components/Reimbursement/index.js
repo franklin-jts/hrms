@@ -69,35 +69,20 @@ const Reimbursement = () => {
     dispatch(fetchData(user.user_id));
   }, []);
 
-  // useEffect(() => {
-  //   getData();
-  // }, []);
-
   const [reimbursementList, setReimbursementList] = useState([]);
   const [reimbursementListOne, setReimbursementListOne] = useState([]);
-
-  // {
-  //   staffId: "1",
-  //   fullName: "Rocky",
-  //   jobTitle: "Dev",
-  //   ctc: "35000",
-  //   payrollFinalized: "Yes",
-  //   totalReimbursement: "2000",
-  // },
-
   const [branch, setBranch] = useState([]);
   const [depart, setDepart] = useState([]);
   const [shift, setShift] = useState([]);
-  const [startDate, setStartDate] = useState(null);
-  const [endDate, setEndDate] = useState(null);
-
-  const [startLeavingDate, setStartLeavingDate] = useState(null);
-  const [endLeavingDate, setEndLeavingDate] = useState(null);
-  const [addPreReimburse, setAddPreReimburse] = useState({});
-  const [isActive, setIsActive] = useState(false);
-
   const [maxMonth, setMaxMonth] = useState("");
   const [open, setOpen] = useState(false);
+
+  // State for storing totals
+  const [grandTotals, setGrandTotals] = useState({
+    totalCTC: 0,
+    totalPayrollFinalized: 0,
+    totalReimbursement: 0,
+  });
 
   const [state, setState] = useState({
     payrollMonth: "",
@@ -106,7 +91,6 @@ const Reimbursement = () => {
   });
 
   const [searchQuery, setSearchQuery] = useState("");
-
   const [gridApi, setGridApi] = useState(null);
 
   const onGridReady = (params) => {
@@ -120,14 +104,46 @@ const Reimbursement = () => {
     }));
   };
 
+  // Calculate grand totals from reimbursement list
+  const calculateGrandTotals = useCallback((dataList) => {
+    if (!Array.isArray(dataList) || dataList.length === 0) {
+      setGrandTotals({
+        totalCTC: 0,
+        totalPayrollFinalized: 0,
+        totalReimbursement: 0,
+      });
+      return;
+    }
+
+    const totals = dataList.reduce((acc, item) => {
+      const ctc = parseFloat(item.CostToCompany) || 0;
+      acc.totalCTC += ctc;
+      
+      const payrollFinalized = parseFloat(item.payrollFinalized) || 0;
+      acc.totalPayrollFinalized += payrollFinalized;
+      
+      const reimbursement = parseFloat(item.salaryCountDays?.reimburseAmount) || 0;
+      acc.totalReimbursement += reimbursement;
+      
+      return acc;
+    }, {
+      totalCTC: 0,
+      totalPayrollFinalized: 0,
+      totalReimbursement: 0,
+    });
+
+    setGrandTotals(totals);
+  }, []);
+
   useEffect(() => {
     const date = new Date();
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
-    setMaxMonth(`${year}-${month}`);
+    const currentMonth = `${year}-${month}`;
+    setMaxMonth(currentMonth);
     setState((prev) => ({
       ...prev,
-      payrollMonth: `${year}-${month}`,
+      payrollMonth: currentMonth,
     }));
   }, []);
 
@@ -185,15 +201,13 @@ const Reimbursement = () => {
 
     if (commonStore.commonSuccess) {
       if (commonStore.commonData) {
-        if (searchQuery != "") {
-          searchEmployees(searchQuery, commonStore.commonData?.staffDetails)
+        if (searchQuery !== "") {
+          searchEmployees(searchQuery, commonStore.commonData?.staffDetails);
         } else {
-          setReimbursementList(
-            commonStore.commonData ? commonStore.commonData?.staffDetails : []
-          );
-          setReimbursementListOne(
-            commonStore.commonData ? commonStore.commonData?.staffDetails : []
-          );
+          const staffDetails = commonStore.commonData?.staffDetails || [];
+          setReimbursementList(staffDetails);
+          setReimbursementListOne(staffDetails);
+          calculateGrandTotals(staffDetails);
           toggleInActive();
           getData();
         }
@@ -202,12 +216,20 @@ const Reimbursement = () => {
     }
 
     if (commonStore.commonError) {
-      // toast.error(commonStore.commonMessage);
       setReimbursementList([]);
+      setGrandTotals({
+        totalCTC: 0,
+        totalPayrollFinalized: 0,
+        totalReimbursement: 0,
+      });
       toggleInActive();
       dispatch(initCommonState());
     }
   }, [branchState, departState, shiftState, reimburseStore, commonStore]);
+
+  useEffect(() => {
+    calculateGrandTotals(reimbursementList);
+  }, [reimbursementList, calculateGrandTotals]);
 
   const date = new Date();
   const year = date.getFullYear();
@@ -235,11 +257,9 @@ const Reimbursement = () => {
         filter: true,
         width: "350px",
         cellRenderer: (row) => {
+          const staffName = row.data.staffName || "";
           return (
-            <span
-              // className="navigate-link"
-              className="table-link d-flex align-items-center justify-content-start gap-2"
-            >
+            <span className="table-link d-flex align-items-center justify-content-start gap-2">
               <div
                 style={{
                   width: "30px",
@@ -250,19 +270,15 @@ const Reimbursement = () => {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: getInitialColor(row.data.staffName), // 🎯 Apply color
-                  color: "white", // Text contrast
+                  backgroundColor: getInitialColor(staffName),
+                  color: "white",
                   fontWeight: "bold",
                   fontSize: "12px",
                 }}
               >
-                {getInitials(row.data.staffName)}
-                {/* <img
-                                  src={Avatar}
-                                  style={{ width: "40px", height: "40px", borderRadius: "50%" }}
-                                /> */}
+                {getInitials(staffName)}
               </div>
-              {getCapitalizeWord(row.data.staffName)}
+              {getCapitalizeWord(staffName)}
             </span>
           );
         },
@@ -272,16 +288,15 @@ const Reimbursement = () => {
         field: "jobTitle",
         filter: true,
       },
-
       {
         headerName: "CTC",
         field: "ctc",
         filter: true,
         cellRenderer: (row) => {
+          const ctcValue = row.data.CostToCompany ? parseFloat(row.data.CostToCompany) : 0;
           return (
-            <span>
-              {" "}
-              {row.data.CostToCompany ? formatIndianAmountType(row.data.CostToCompany) : "-"}{" "}
+            <span className="font-weight-500">
+              {ctcValue > 0 ? formatIndianAmountType(ctcValue) : "-"}
             </span>
           );
         },
@@ -291,12 +306,10 @@ const Reimbursement = () => {
         field: "payrollFinalized",
         filter: true,
         cellRenderer: (row) => {
+          const payrollValue = row.data.payrollFinalized ? parseFloat(row.data.payrollFinalized) : 0;
           return (
-            <span>
-              {" "}
-              {row.data.payrollFinalized
-                ? formatIndianAmountType(row.data.payrollFinalized)
-                : "No"}{" "}
+            <span className={payrollValue > 0 ? "text-success" : "text-warning"}>
+              {payrollValue > 0 ? formatIndianAmountType(payrollValue) : "No"}
             </span>
           );
         },
@@ -305,16 +318,16 @@ const Reimbursement = () => {
         headerName: "Total Reimbursement",
         filter: true,
         cellRenderer: (row) => {
+          const reimburseAmount = row.data.salaryCountDays?.reimburseAmount 
+            ? parseFloat(row.data.salaryCountDays.reimburseAmount) 
+            : 0;
           return (
-            <span>
-              {row.data.salaryCountDays.reimburseAmount
-                ? formatIndianAmountType(row.data.salaryCountDays.reimburseAmount)
-                : "-"}
+            <span className={reimburseAmount > 0 ? "text-info font-weight-500" : ""}>
+              {reimburseAmount > 0 ? formatIndianAmountType(reimburseAmount) : "-"}
             </span>
           );
         },
       },
-
       {
         headerName: "Actions",
         cellRenderer: (row) => {
@@ -340,6 +353,9 @@ const Reimbursement = () => {
     []
   );
 
+  const [isActive, setIsActive] = useState(false);
+  const [addPreReimburse, setAddPreReimburse] = useState({});
+
   const addReimbursement = (data) => {
     setAddPreReimburse(data);
     setIsActive(true);
@@ -352,21 +368,32 @@ const Reimbursement = () => {
 
   const [reimburseStaff, setReimburseStaff] = useState({
     userId: user.user_id,
-    staffId: addPreReimburse.staffId,
+    staffId: "",
     amount: "",
     paymentDate: "",
     notes: "",
   });
 
+  useEffect(() => {
+    setReimburseStaff(prev => ({
+      ...prev,
+      staffId: addPreReimburse.staffId || ""
+    }));
+  }, [addPreReimburse]);
+
   const handleTypeChange = ({ target: { name, value } }) => {
     setReimburseStaff((prev) => ({
       ...prev,
       [name]: value,
-      staffId: addPreReimburse.staffId,
     }));
   };
 
   const handelSaveReimburseStaff = () => {
+    if (!reimburseStaff.staffId) {
+      toast.error("No employee selected");
+      return;
+    }
+    
     const data = {
       path: addReimbursementStaffPath,
       data: reimburseStaff,
@@ -377,14 +404,13 @@ const Reimbursement = () => {
   const filterRecord = ({ target: { checked } }) => {
     if (checked) {
       const array = reimbursementListOne.filter(
-        (item) => item.status == "Active"
+        (item) => item.status === "Active"
       );
       setReimbursementList(array);
     } else {
       setReimbursementList(reimbursementListOne);
     }
   };
-
 
   const searchEmployees = (value, dataList) => {
     setSearchQuery(value);
@@ -393,43 +419,51 @@ const Reimbursement = () => {
       (v.employeeId && v.employeeId.toLowerCase().includes(value.toLowerCase()))
     );
     setReimbursementList(filteredEmployees);
-    setReimbursementListOne(dataList)
+    setReimbursementListOne(dataList);
   };
 
   const resetFilter = () => {
     setReimbursementList(reimbursementListOne);
     setSearchQuery("");
-    document.querySelector("#filterCheckbox").checked = false;
+    const checkbox = document.querySelector("#filterCheckbox");
+    if (checkbox) {
+      checkbox.checked = false;
+    }
   };
 
-  const date_1 = new Date();
-  const year_1 = date_1.getFullYear();
-  const month_1 = String(date_1.getMonth() + 1).padStart(2, "0");
   const clearFilter = () => {
-
+    const date = new Date();
+    const currentYear = date.getFullYear();
+    const currentMonth = String(date.getMonth() + 1).padStart(2, "0");
+    
     const data = {
-        path: calculateEarnedSalaryPath,
-        data: {
-          userId: user.user_id,
-          selectedDate: `${year_1}-${month_1}-01`,
-          branchId: "",
-          shiftId: "",
-        },
-      };
-      dispatch(commonSaveData(data));
+      path: calculateEarnedSalaryPath,
+      data: {
+        userId: user.user_id,
+        selectedDate: `${currentYear}-${currentMonth}-01`,
+        branchId: "",
+        shiftId: "",
+      },
+    };
+    dispatch(commonSaveData(data));
 
     setSearchQuery("")
-    setState((pre) => ({
-      ...pre,
-      payrollMonth: `${year_1}-${month_1}`,
+    setState((prev) => ({
+      ...prev,
+      payrollMonth: `${currentYear}-${currentMonth}`,
       branch: "",
       shiftId: "",
       departmentId: "",
-    }))
-    // submitDataForAdvance(`${year}-${month}`, state.branchId, state.shiftId);
-  }
+    }));
+  };
 
-  // HTML ELEMENT RENDERING ---------------------------------------------------
+  const getCurrentMonthYear = () => {
+    const date = new Date();
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    return `${year}-${month}`;
+  };
+
   return (
     <div>
       <div
@@ -451,8 +485,8 @@ const Reimbursement = () => {
                       name="searchQuery"
                       value={searchQuery}
                       onChange={(e) => searchEmployees(e.target.value, reimbursementListOne)}
-                      placeholder="Search"
-                      style={{ width: "450px" }}
+                      placeholder="Search by Name or Employee ID"
+                      style={{ width: "350px" }}
                       className="universal-input"
                     />
                   </Form.Group>
@@ -464,6 +498,7 @@ const Reimbursement = () => {
                       onChange={handelChange}
                       max={maxMonth}
                       className="universal-input"
+                      style={{ width: "180px" }}
                     />
                   </Form.Group>
 
@@ -473,16 +508,14 @@ const Reimbursement = () => {
                       value={state.branch}
                       onChange={handelChange}
                       className="universal-input"
+                      style={{ width: "200px" }}
                     >
-                      <option value="">{state.branch ? "All Branches" : "Select Branch"}</option>
-
-                      {branch.map((row, idx) => {
-                        return (
-                          <option value={row.branchId} key={idx}>
-                            {row.branch_name}
-                          </option>
-                        );
-                      })}
+                      <option value="">All Branches</option>
+                      {branch.map((row, idx) => (
+                        <option value={row.branchId} key={idx}>
+                          {row.branch_name}
+                        </option>
+                      ))}
                     </Form.Select>
                   </Form.Group>
 
@@ -494,28 +527,34 @@ const Reimbursement = () => {
                       className="universal-input"
                       style={{width: "180px"}}
                     >
-                      <option value="">{state.shiftId ? "All Shift" : "Select Shift"}</option>
-                      {shift.map((row, idx) => {
-                        return (
-                          <option value={row.shiftId} key={idx}>
-                            {row.shiftName}
-                          </option>
-                        );
-                      })}
+                      <option value="">All Shifts</option>
+                      {shift.map((row, idx) => (
+                        <option value={row.shiftId} key={idx}>
+                          {row.shiftName}
+                        </option>
+                      ))}
                     </Form.Select>
                   </Form.Group>
 
                   <Form.Group>
-                    {
-                      (
-                        searchQuery ||
-                        state.payrollMonth != `${year_1}-${month_1}` ||
-                        state.shiftId ||
-                        state.departmentId ||
-                        state.branch) && <button type="button" className="clear" onClick={clearFilter}>
-                        <MdClear /> Clear
+                    {(searchQuery ||
+                      state.payrollMonth !== getCurrentMonthYear() ||
+                      state.shiftId ||
+                      state.departmentId ||
+                      state.branch) && (
+                      <button 
+                        type="button" 
+                        className="clear" 
+                        onClick={clearFilter}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '5px'
+                        }}
+                      >
+                        <MdClear /> Clear Filters
                       </button>
-                    }
+                    )}
                   </Form.Group>
                 </div>
 
@@ -532,12 +571,10 @@ const Reimbursement = () => {
                     <TableSkeleton />
                   ) : (
                     <AgGridReact
-                      rowData={
-                        Array.isArray(reimbursementList) ? reimbursementList : []
-                      }
+                      rowData={Array.isArray(reimbursementList) ? reimbursementList : []}
                       columnDefs={columns}
                       defaultColDef={{
-                        cellStyle: { fontSize: "14px" }, // Yahan font-size set kar sakte hain
+                        cellStyle: { fontSize: "14px" },
                       }}
                       pagination={true}
                       paginationPageSize={paginationPageSize}
@@ -546,11 +583,18 @@ const Reimbursement = () => {
                   )}
                 </div>
 
-                <div className="d-flex align-items-center justify-content-between custom-pagination px-4">
+                {/* Grand Totals Section Only */}
+                <div className="d-flex align-items-center justify-content-between custom-pagination px-2 py-2">
                   {gridApi && <CustomPagination gridApi={gridApi} />}
+                  
                   <div className="d-flex align-items-center justify-content-start gap-3 color-white">
-                    <span>Grand Totals</span>
-                    <span> &#8377; 11,200</span>
+                    <span className="font-weight-500">Grand Totals</span>
+                    <div className=" p-2 ">
+                      <div className=" font-weight-500  flex-column">
+                        <small className="">Total : ₹{formatIndianAmountType(grandTotals.totalCTC)}</small>
+                        {/* <small className="text-muted">Total Reimbursement: ₹{formatIndianAmountType(grandTotals.totalReimbursement)}</small> */}
+                      </div>
+                    </div>
                   </div>
                 </div>
               </Col>
@@ -558,33 +602,28 @@ const Reimbursement = () => {
           }
         />
 
-        {/* <div className={isActive ? "date-hamberger active" : "date-hamberger"}>
-          <div
-            className="date-hamberger-header"
-            style={{
-              display: "flex",
-              alignItem: "center",
-              justifyContent: "space-between",
-              fontSize: "14px",
-            }}
-          >
-            <div>
-              <RxCross2
-                className="icon"
-                style={{ fontSize: "15px", marginTop: "2px", color: "#fff" }}
-                onClick={toggleInActive}
-              />
-
-              <span style={{ marginLeft: "10px", color: "white" }}>
-                {addPreReimburse.fullName}
+        <Dialog
+          open={isActive}
+          keepMounted
+          onClose={toggleInActive}
+          maxWidth="xs"
+          fullWidth
+          aria-labelledby="scroll-dialog-title"
+          aria-describedby="scroll-dialog-description"
+          className="dark-bg-color"
+        >
+          <DialogTitle className="dialog-title">
+            <div className="dialog-title-icon">
+              <span className="close-icon" onClick={toggleInActive}>
+                X
               </span>
+              <span className="title">Add Reimbursement</span>
             </div>
-            <span className="color-white">{state.payrollMonth}</span>
-          </div>
-          <div className="date-hamberger-body">
-            <div className="date-hamberger-body-headers color-white mt-3">
-              <span>Add Reimbursement</span>
-            </div>
+            <button className="universal-btn" onClick={handelSaveReimburseStaff}>
+              Add
+            </button>
+          </DialogTitle>
+          <DialogContent className="pure-dark-bg-color">
             <Form className="mt-3 px-2">
               <Form.Group className="mt-2">
                 <span style={{ marginRight: "14px" }}>Amount</span>
@@ -593,8 +632,10 @@ const Reimbursement = () => {
                   value={reimburseStaff.amount}
                   onChange={handleTypeChange}
                   placeholder="0"
-                  
-                  className="universal-input"
+                  className="universal-input mt-2"
+                  type="number"
+                  min="0"
+                  step="0.01"
                 />
               </Form.Group>
 
@@ -607,8 +648,7 @@ const Reimbursement = () => {
                   value={reimburseStaff.paymentDate}
                   onChange={handleTypeChange}
                   placeholder="select date"
-                  style={{ width: "260px" }}
-                  className="universal-input"
+                  className="universal-input mt-2"
                 />
               </Form.Group>
 
@@ -621,139 +661,70 @@ const Reimbursement = () => {
                   name="notes"
                   value={reimburseStaff.notes}
                   onChange={handleTypeChange}
-                  style={{ width: "200px", height: "100px" }}
-                  className="universal-input"
+                  style={{ height: "100px" }}
+                  className="universal-input mt-2"
                 />
               </Form.Group>
-
-              
             </Form>
-          </div>
-
-          <div className="date-hamberger-fooer">
-            <button
-              type="button"
-              style={{
-                width: "200px",
-                height: "30px",
-              }}
-              onClick={toggleInActive}
-              className="universal-input-one"
-            >
-              Cancel
-            </button>
-
-            <button
-              type="button"
-              style={{
-                width: "200px",
-                height: "40px",
-              }}
-              onClick={handelSaveReimburseStaff}
-              className="universal-btn"
-            >
-              {reimburseStore.reimburseLoading ? "Saving..." : "Save"}
-            </button>
-          </div>
-        </div> */}
+          </DialogContent>
+        </Dialog>
       </div>
-
-      <Dialog
-        open={isActive}
-        keepMounted
-        onClose={toggleInActive}
-        maxWidth="xs" // 'xs', 'sm', 'md', 'lg', 'xl'
-        fullWidth
-        aria-labelledby="scroll-dialog-title"
-        aria-describedby="scroll-dialog-description"
-        className="dark-bg-color"
-      >
-        <DialogTitle className="dialog-title">
-          <div className="dialog-title-icon">
-            <span className="close-icon" onClick={toggleInActive}>
-              X
-            </span>
-            <span className="title">Add Reimbursement</span>
-          </div>
-          <button className="universal-btn" onClick={handelSaveReimburseStaff}>
-            Add
-          </button>
-        </DialogTitle>
-        <DialogContent className="pure-dark-bg-color">
-          <Form className="mt-3 px-2">
-            <Form.Group className="mt-2">
-              <span style={{ marginRight: "14px" }}>Amount</span>
-              <Form.Control
-                name="amount"
-                value={reimburseStaff.amount}
-                onChange={handleTypeChange}
-                placeholder="0"
-                className="universal-input mt-2"
-              />
-            </Form.Group>
-
-            <Form.Group className="mt-2">
-              <span style={{ marginRight: "5px" }}>Payment Date</span>
-              <Form.Control
-                type="date"
-                max={new Date().toISOString().split("T")[0]}
-                name="paymentDate"
-                value={reimburseStaff.paymentDate}
-                onChange={handleTypeChange}
-                placeholder="select date"
-                className="universal-input mt-2"
-              />
-            </Form.Group>
-
-            <Form.Group className="mt-2">
-              <span style={{ marginRight: "26px" }}>Notes</span>
-              <Form.Control
-                as="textarea"
-                rows={3}
-                placeholder="notes"
-                name="notes"
-                value={reimburseStaff.notes}
-                onChange={handleTypeChange}
-                style={{ height: "100px" }}
-                className="universal-input mt-2"
-              />
-            </Form.Group>
-
-            {/* <Form.Group className="mt-2">
-              <label>Add Attachment</label>
-              <label
-                htmlFor="filetype"
-                style={{
-                  borderRadius: "5px",
-                  width: "340px",
-                  height: "100px",
-                  fontSize: "40px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  border: "1px solid lightgray",
-                  cursor: "pointer",
-                }}
-              >
-                +
-              </label>
-              <Form.Control
-                id="filetype"
-                type="file"
-                rows={3}
-                placeholder="notes"
-                style={{ width: "200px", height: "80px", display: "none" }}
-              />
-            </Form.Group> */}
-          </Form>
-        </DialogContent>
-      </Dialog>
 
       <ToastContainer
         position="top-right"
         autoClose={2000}
         className="toast-custom"
       />
+      
+      <style jsx>{`
+        .summary-card {
+          background: rgba(255, 255, 255, 0.05);
+          min-width: 250px;
+        }
+        
+        .font-12 {
+          font-size: 12px;
+        }
+        
+        .font-14 {
+          font-size: 14px;
+        }
+        
+        .text-muted {
+          color: #6c757d !important;
+        }
+        
+        .text-success {
+          color: #28a745 !important;
+        }
+        
+        .text-warning {
+          color: #ffc107 !important;
+        }
+        
+        .text-info {
+          color: #17a2b8 !important;
+        }
+        
+        .clear {
+          background: transparent;
+          border: 1px solid #6c63ff;
+          color: #6c63ff;
+          padding: 8px 8px;
+          border-radius: 6px;
+          cursor: pointer;
+          transition: all 0.3s ease;
+        }
+        
+        .clear:hover {
+          background: #6c63ff;
+          color: white;
+        }
+        
+        .rounded {
+          border-radius: 8px !important;
+        }
+      `}</style>
     </div>
   );
 };

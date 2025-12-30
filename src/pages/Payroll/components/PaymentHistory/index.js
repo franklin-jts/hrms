@@ -483,10 +483,10 @@ const PaymentHistory = () => {
 
                 <div className="d-flex align-items-center justify-content-between custom-pagination px-4">
                   {gridApi && <CustomPagination gridApi={gridApi} />}
-                  <div className="d-flex align-items-center justify-content-start gap-3 color-white">
+                  {/* <div className="d-flex align-items-center justify-content-start gap-3 color-white">
                     <span>Grand Totals</span>
                     <span> &#8377; 11,200</span>
-                  </div>
+                  </div> */}
                 </div>
               </>
             }

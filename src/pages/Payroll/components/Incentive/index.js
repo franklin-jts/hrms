@@ -63,6 +63,7 @@ import { HasPermission } from "../../../../services/hasPermission.js";
 const Transition = React.forwardRef(function Transition(props, ref) {
   return <Slide direction="up" ref={ref} {...props} />;
 });
+
 const Incentive = () => {
   const dispatch = useDispatch();
 
@@ -79,10 +80,6 @@ const Incentive = () => {
     dispatch(fetchDepartmentData(user.user_id));
     dispatch(fetchData(user.user_id));
   }, []);
-
-  // useEffect(() => {
-  //   getData();
-  // }, []);
 
   const [incentiveList, setIncentiveList] = useState([]);
   const [incentiveListOne, setIncentiveListOne] = useState([]);
@@ -229,6 +226,34 @@ const Incentive = () => {
   const paginationPageSize = 10;
   const paginationPageSizeSelector = [10, 20, 50, 100];
 
+  // Calculate total CTC
+  const totalCTC = useMemo(() => {
+    if (!Array.isArray(incentiveList) || incentiveList.length === 0) {
+      return 0;
+    }
+    
+    return incentiveList.reduce((total, item) => {
+      const ctcValue = item.CostToCompany || item.ctc || 0;
+      return total + (parseFloat(ctcValue) || 0);
+    }, 0);
+  }, [incentiveList]);
+
+  // Calculate total incentive
+  const totalIncentive = useMemo(() => {
+    if (!Array.isArray(incentiveList) || incentiveList.length === 0) {
+      return 0;
+    }
+    
+    return incentiveList.reduce((total, item) => {
+      const incentiveValue = parseFloat(
+        item.salaryCountDays?.incentiveAmount || 
+        item.totalIncentive || 
+        0
+      ) || 0;
+      return total + incentiveValue;
+    }, 0);
+  }, [incentiveList]);
+
   const columns = useMemo(
     () => [
       {
@@ -253,7 +278,6 @@ const Incentive = () => {
         cellRenderer: (row) => {
           return (
             <span
-              // className="navigate-link"
               className="table-link d-flex align-items-center justify-content-start gap-2"
             >
               <div
@@ -266,17 +290,13 @@ const Incentive = () => {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: getInitialColor(row.data.staffName), // 🎯 Apply color
-                  color: "white", // Text contrast
+                  backgroundColor: getInitialColor(row.data.staffName),
+                  color: "white",
                   fontWeight: "bold",
                   fontSize: "12px",
                 }}
               >
                 {getInitials(row.data.staffName)}
-                {/* <img
-                          src={Avatar}
-                          style={{ width: "40px", height: "40px", borderRadius: "50%" }}
-                        /> */}
               </div>
               {getCapitalizeWord(row.data.staffName)}
             </span>
@@ -302,21 +322,6 @@ const Incentive = () => {
           );
         },
       },
-      // {
-      //   headerName: "Payroll Finalized",
-      //   field: "payrollFinalized",
-      //   filter: true,
-      //   cellRenderer: (row) => {
-      //     return (
-      //       <span>
-      //         {" "}
-      //         {row.data.payrollFinalized
-      //           ? row.data.payrollFinalized
-      //           : "No"}{" "}
-      //       </span>
-      //     );
-      //   },
-      // },
       {
         headerName: "Total Incentive",
         field: "totalIncentive",
@@ -325,7 +330,7 @@ const Incentive = () => {
         cellRenderer: (row) => {
           return (
             <span>
-              {row.data.salaryCountDays.incentiveAmount
+              {row.data.salaryCountDays?.incentiveAmount
                 ? formatIndianAmountType(row.data.salaryCountDays.incentiveAmount)
                 : "-"}{" "}
             </span>
@@ -431,7 +436,6 @@ const Incentive = () => {
     }
   };
 
-
   const searchEmployees = (value, dataList) => {
     setSearchQuery(value);
     const filteredEmployees = dataList.filter((v) =>
@@ -452,7 +456,6 @@ const Incentive = () => {
   const year_1 = date_1.getFullYear();
   const month_1 = String(date_1.getMonth() + 1).padStart(2, "0");
   const clearFilter = () => {
-
     const data = {
       path: calculateEarnedSalaryPath,
       data: {
@@ -472,9 +475,8 @@ const Incentive = () => {
       shiftId: "",
       departmentId: "",
     }))
+  };
 
-    // submitDataForAdvance(`${year}-${month}`, state.branchId, state.shiftId);
-  }
   // HTML ELEMENT RENDERING ---------------------------------------------------
   return (
     <div>
@@ -588,9 +590,11 @@ const Incentive = () => {
 
                 <div className="d-flex align-items-center justify-content-between custom-pagination px-4">
                   {gridApi && <CustomPagination gridApi={gridApi} />}
-                  <div className="d-flex align-items-center justify-content-start gap-3  color-white">
-                    <span>Grand Totals</span>
-                    <span> &#8377; 11,200</span>
+                  <div className="d-flex align-items-center justify-content-start gap-3 color-white">
+                    <div className="d-flex flex-column align-items-start">
+                      <div>Total CTC: &#8377; {formatIndianAmountType(totalCTC)}</div>
+                      {/* <div>Total Incentive: &#8377; {formatIndianAmountType(totalIncentive)}</div> */}
+                    </div>
                   </div>
                 </div>
               </Col>
@@ -598,13 +602,11 @@ const Incentive = () => {
           }
         />
 
-
-
         <Dialog
           open={isActive}
           keepMounted
           onClose={toggleInActive}
-          maxWidth="xs" // 'xs', 'sm', 'md', 'lg', 'xl'
+          maxWidth="xs"
           fullWidth
           aria-labelledby="scroll-dialog-title"
           aria-describedby="scroll-dialog-description"

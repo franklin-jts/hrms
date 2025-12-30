@@ -68,10 +68,6 @@ const Advance = () => {
     dispatch(fetchData(user.user_id));
   }, []);
 
-  // useEffect(() => {
-  //   getData();
-  // }, []);
-
   const [advancePayrollList, setAdvancePayrollList] = useState([]);
   const [advancePayrollListOne, setAdvancePayrollListOne] = useState([]);
   const [branch, setBranch] = useState([]);
@@ -237,6 +233,33 @@ const Advance = () => {
     dispatch(saveAttendance(data));
   };
 
+  // Calculate total CTC
+  const totalCTC = useMemo(() => {
+    if (!Array.isArray(advancePayrollList) || advancePayrollList.length === 0) {
+      return 0;
+    }
+    
+    return advancePayrollList.reduce((total, item) => {
+      const ctcValue = item.CostToCompany || item.ctc || 0;
+      return total + (parseFloat(ctcValue) || 0);
+    }, 0);
+  }, [advancePayrollList]);
+
+  // Calculate total advance amount
+  const totalAdvance = useMemo(() => {
+    if (!Array.isArray(advancePayrollList) || advancePayrollList.length === 0) {
+      return 0;
+    }
+    
+    return advancePayrollList.reduce((total, item) => {
+      const advanceValue = parseFloat(
+        item.salaryCountDays?.advanceAmount || 
+        0
+      ) || 0;
+      return total + advanceValue;
+    }, 0);
+  }, [advancePayrollList]);
+
   const columns = useMemo(
     () => [
       {
@@ -260,7 +283,6 @@ const Advance = () => {
         cellRenderer: (row) => {
           return (
             <span
-              // className="navigate-link"
               className="table-link d-flex align-items-center justify-content-start gap-2"
             >
               <div
@@ -273,17 +295,13 @@ const Advance = () => {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: getInitialColor(row.data.staffName), // 🎯 Apply color
-                  color: "white", // Text contrast
+                  backgroundColor: getInitialColor(row.data.staffName),
+                  color: "white",
                   fontWeight: "bold",
                   fontSize: "12px",
                 }}
               >
                 {getInitials(row.data.staffName)}
-                {/* <img
-                          src={Avatar}
-                          style={{ width: "40px", height: "40px", borderRadius: "50%" }}
-                        /> */}
               </div>
               {getCapitalizeWord(row.data.staffName)}
             </span>
@@ -308,7 +326,7 @@ const Advance = () => {
         cellRenderer: (rowData) => {
           return (
             <span>
-              {rowData.data.salaryCountDays.advanceAmount
+              {rowData.data.salaryCountDays?.advanceAmount
                 ? formatIndianAmountType(rowData.data.salaryCountDays.advanceAmount)
                 : "-"}
             </span>
@@ -362,7 +380,7 @@ const Advance = () => {
           shiftId: shiftId,
         },
       };
-      dispatch(commonSaveData(data)); //commonSuccessOne
+      dispatch(commonSaveData(data));
     }
   }, []);
 
@@ -384,7 +402,6 @@ const Advance = () => {
       return;
     }
   };
-
 
   const searchEmployees = (value, dataList) => {
     setSearchQuery(value);
@@ -410,7 +427,8 @@ const Advance = () => {
       departmentId: "",
     }))
     submitDataForAdvance(`${year_1}-${month_1}`, "", "");
-  }
+  };
+
   // HTML ELEMENT RENDERING ---------------------------------------------------
   return (
     <div>
@@ -531,8 +549,10 @@ const Advance = () => {
                 <div className="d-flex align-items-center justify-content-between custom-pagination px-4">
                   {gridApi && <CustomPagination gridApi={gridApi} />}
                   <div className="d-flex align-items-center justify-content-start gap-3 color-white">
-                    <span>Grand Totals</span>
-                    <span> &#8377; 11,200</span>
+                    <div className="d-flex flex-column align-items-start">
+                      <div>Total CTC: &#8377; {formatIndianAmountType(totalCTC)}</div>
+                      {/* <div>Total Advance: &#8377; {formatIndianAmountType(totalAdvance)}</div> */}
+                    </div>
                   </div>
                 </div>
               </Col>
@@ -562,7 +582,7 @@ const Advance = () => {
               padding: "0 50px",
               overflow: "visible",
             }}
-            disableEnforceFocus // ✅ ADD THIS
+            disableEnforceFocus
             disableAutoFocus
           >
             <Form.Group style={{ width: "100%", marginTop: "30px" }}>
@@ -588,7 +608,7 @@ const Advance = () => {
           open={isSidebar}
           keepMounted
           onClose={() => setIsSidebar(false)}
-          maxWidth="xs" // 'xs', 'sm', 'md', 'lg', 'xl'
+          maxWidth="xs"
           fullWidth
           aria-labelledby="scroll-dialog-title"
           aria-describedby="scroll-dialog-description"
