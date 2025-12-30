@@ -167,18 +167,58 @@ const UserInfo = () => {
 
   const [highlightTap, setHighlightTap] = useState(0);
 
-  const handleActiveInactiveChange = (event) => {
-    setIsActiveUser(event.target.value);
-    const data = {
-      path: deactivateEmployeePath,
-      data: {
-        userId: user.user_id,
-        staffId: userDetails[0].staffId,
-        isActiveUser: event.target.value,
-      },
-    };
-    dispatch(commonSaveData(data));
+  useEffect(() => {
+  // Check URL hash on load
+  const hash = window.location.hash.slice(1); // removes #
+  if (hash === "tax-declarations") {
+    const taxIndex = userInfoList.findIndex(item => item.name === "Tax Declarations");
+    if (taxIndex !== -1) {
+      setHighlightTap(taxIndex);
+    }
+  }
+
+  // Optional: Listen for hash changes (in case of manual navigation)
+  const handleHashChange = () => {
+    const newHash = window.location.hash.slice(1);
+    if (newHash === "tax-declarations") {
+      const taxIndex = userInfoList.findIndex(item => item.name === "Tax Declarations");
+      if (taxIndex !== -1) {
+        setHighlightTap(taxIndex);
+      }
+    }
   };
+
+  window.addEventListener("hashchange", handleHashChange);
+  return () => window.removeEventListener("hashchange", handleHashChange);
+}, []);
+
+// In your UserInfo component, update the handleActiveInactiveChange function:
+
+const handleActiveInactiveChange = (event) => {
+  const newStatus = event.target.value;
+  console.log("Changing status to:", newStatus);
+  console.log("Current employee data:", userDetails[0]);
+  
+  setIsActiveUser(newStatus);
+  
+  // Make sure userDetails[0] exists
+  if (!userDetails || !userDetails[0] || !userDetails[0].staffId) {
+    toast.error("Employee data not loaded yet");
+    return;
+  }
+  
+  const data = {
+    path: deactivateEmployeePath,
+    data: {
+      userId: user.user_id,
+      staffId: userDetails[0].staffId,
+      isActiveUser: newStatus, // This might need to be "status" instead
+    },
+  };
+  
+  console.log("Sending to API:", data);
+  dispatch(commonSaveData(data));
+};
 
   const handleFaceChange = (event) => {
     setEnableFace(event.target.value);
