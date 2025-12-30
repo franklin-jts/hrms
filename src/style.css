@@ -9384,7 +9384,7 @@ fieldset:disabled .btn {
 
 .text-black-50 {
 	--bs-text-opacity: 1;
-	color: rgba(0, 0, 0, .5) !important
+	color: rgb(0, 0, 0) !important
 }
 
 .text-white-50 {
