@@ -30,6 +30,16 @@
    width: 100%;
     
 }
+
+/* Target the label for the "Modules Required" section */
+.Form.Label {
+  color: white;
+}
+
+/* Target the text labels for the individual module checkboxes */
+.form-check-label {
+  color: rgb(192, 189, 189);
+}
 .UserManagement-input{
     
     display: flex;
