@@ -3,95 +3,219 @@ import Dashboard from "./ui/DashboardComponents";
 import SettingsPage from "./TabPages/SettingsPage";
 import ReviewQueuePage from "./TabPages/ReviewQueuePage";
 import BulkActionsPage from "./TabPages/BulkActionsPage";
-import ReportsPage from "./TabPages/ReportsPage";
-import Form12bb from "../components/ui/Form12BB/Index"
-// icons ------------------------------------------------
+import Form12bb from "../components/ui/Form12BB/Index";
+
+// Icons
 import { IoSettings } from "react-icons/io5";
-import { IoIosPlay } from "react-icons/io";
 import { CalendarAlt, RefreshCw } from "../../../../../components/icons/Icons";
 
 const TDSModuleLayout = () => {
-    // const [activeMenu, setActiveMenu] = useState(1);
+  const pages = [
+    { id: 1, label: "Dashboard", component: <Dashboard />, hash: "dashboard" },
+    { id: 2, label: "TDS Form 12BB", component: <Form12bb />, hash: "form12bb" },
+    { id: 3, label: "Review Queue", component: <ReviewQueuePage />, hash: "review" },
+    { id: 4, label: "Bulk Actions", component: <BulkActionsPage />, hash: "bulk" },
+    { id: 5, label: "Settings", component: <SettingsPage />, hash: "settings" },
+  ];
 
-    const pages = [
-        { id: 1, label: "Dashboard", component: <Dashboard />, hash: "dashboard" },
-        { id: 2, label: "TDS Form 12BB", component: <Form12bb />, hash: "form12bb" },
-        { id: 3, label: "Review Queue", component: <ReviewQueuePage />, hash: "review" },
-        { id: 4, label: "Bulk Actions", component: <BulkActionsPage />, hash: "bulk" },
-        // { id: 3, label: "Reports", component: <ReportsPage /> },
-        { id: 5, label: "Settings", component: <SettingsPage />, hash: "settings" },
-    ];
-    const [activeMenu, setActiveMenu] = useState(null);
+  const [activeMenu, setActiveMenu] = useState(null);
+  const [lastUpdated, setLastUpdated] = useState(new Date());
 
-    // --- Helper to extract tab from hash ---
-    const getTabFromHash = () => {
-        const hash = window.location.hash || ""; // e.g. "#tds#dashboard"
-        const parts = hash.split("#").filter(Boolean); // ["tds", "dashboard"]
-        if (parts.length > 1) {
-            const tabHash = parts[1];
-            const found = pages.find((p) => p.hash === tabHash);
-            return found ? found.id : pages[0].id;
-        }
-        return pages[0].id;
+  // Format as "2 min ago"
+  const formatTimeAgo = (date) => {
+    const now = new Date();
+    const diffMins = Math.floor((now - date) / 60000);
+
+    if (diffMins < 1) return "Just now";
+    if (diffMins < 60) return `${diffMins} min${diffMins > 1 ? "s" : ""} ago`;
+
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? "s" : ""} ago`;
+
+    return "Long ago";
+  };
+
+  // Get active tab from URL hash
+  const getTabFromHash = () => {
+    const hash = window.location.hash.slice(1);
+    const parts = hash.split("#");
+    const tabHash = parts[1] || parts[0] || "dashboard";
+    const found = pages.find((p) => p.hash === tabHash);
+    return found ? found.id : 1;
+  };
+
+  useEffect(() => {
+    const id = getTabFromHash();
+    setActiveMenu(id);
+
+    const saved = localStorage.getItem("tdsLastUpdated");
+    const now = new Date();
+    setLastUpdated(saved ? new Date(saved) : now);
+    localStorage.setItem("tdsLastUpdated", now.toISOString());
+  }, []);
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      const id = getTabFromHash();
+      setActiveMenu(id);
     };
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
+  }, []);
 
-    // --- On mount: read hash safely ---
-    useEffect(() => {
-        const id = getTabFromHash();
-        setActiveMenu(id);
-    }, [window.location.hash]);
+  const handleTabClick = (item) => {
+    const currentHash = window.location.hash.slice(1);
+    const base = currentHash.split("#")[0] || "tds";
+    window.location.hash = `${base}#${item.hash}`;
+  };
 
-  
+  // Refresh ONLY TDS Module - No Full Page Reload
+  const handleRefresh = () => {
+    const now = new Date();
+    setLastUpdated(now);
+    localStorage.setItem("tdsLastUpdated", now.toISOString());
 
-    // --- Handle tab click ---
-    const handleTabClick = (item) => {
-        const hash = window.location.hash;
-        const parts = hash.split("#").filter(Boolean);
-        const base = parts[0] || "tds";
-        window.location.hash = `${base}#${item.hash}`;
-        setActiveMenu(item.id);
-    };
+    // Dispatch custom event for child components to listen and refetch data
+    window.dispatchEvent(
+      new CustomEvent("tdsModuleRefresh", {
+        detail: { timestamp: now },
+      })
+    );
 
-    // find active page based on menu id
-    const activePage = pages.find((p) => p.id === activeMenu)?.component;
+    // Optional: Show toast if you have react-toastify
+    // toast.success("TDS data refreshed!");
+  };
 
-    return (
-        <>
-            {/* Top Navbar */}
-            <div className="tds-tab">
-                <div className="flex items-center gap-2 font-20 font-semibold color-white">
-                    <IoSettings className="tds-seeting-icon" /> &nbsp;
-                    <span>TDS Module</span>
-                </div>
+  const activePage = pages.find((p) => p.id === activeMenu)?.component;
 
-                {/* <IoIosPlay className="font-12 color-white"/> */}
-
-                <div className="tds-tab-items">
-
-                    <div className="d-flex align-items-center gap-3">
-                        {pages.map((item) => (
-                            <button
-                                key={item.id}
-                                onClick={() => handleTabClick(item)}
-                                className={`text-sm ${activeMenu === item.id ? "tds-tab-item active" : "tds-tab-item"
-                                    }`}
-                            >
-                                {item.label}
-                            </button>
-                        ))}
-                    </div>
-
-                    <div className='d-flex align-items-center gap-2'>
-                        <span className='badge-gray border-radius-8px'> <CalendarAlt class_name={""} /> Last Updated: 2 min ago</span>
-                        <button className="universal-btn d-flex align-items-center justify-content-center gap-2"><RefreshCw /> Refresh Data</button>
-                    </div>
-                </div>
+  return (
+    <>
+      {/* Top Bar - Responsive & Clean */}
+      <div
+        style={{
+          backgroundColor: "#0f0f1a",
+          color: "#ffffff",
+          padding: "12px 16px",
+          borderBottom: "1px solid #333333",
+          minWidth: "100%",
+          boxSizing: "border-box",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "16px",
+            maxWidth: "1400px",
+            margin: "0 auto",
+          }}
+        >
+          {/* Left: Title + Tabs */}
+          <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "24px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "12px", flexShrink: 0 }}>
+              <IoSettings style={{ fontSize: "26px", color: "#f5f5f5ff" }} />
+              <span style={{ fontSize: "20px", fontWeight: "bold", whiteSpace: "nowrap" }}>
+                TDS Module
+              </span>
             </div>
 
-            {/* Page Content */}
-            <div className="p-20-30 relative top-70">{activePage}</div>
-        </>
-    );
+            <div style={{ display: "flex", gap: "24px", flexWrap: "wrap", alignItems: "center" }}>
+              {pages.map((item) => (
+                <div key={item.id} style={{ position: "relative" }}>
+                  <button
+                    onClick={() => handleTabClick(item)}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      color: "#ffffff",
+                      fontSize: "15px",
+                      fontWeight: "500",
+                    //   padding: "8px 12px",
+                      cursor: "pointer",
+                      opacity: activeMenu === item.id ? 1 : 0.7,
+                      transition: "opacity 0.3s ease",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {item.label}
+                  </button>
+
+                  {activeMenu === item.id && (
+                    <div
+                      style={{
+                        position: "absolute",
+                        bottom: "-12px",
+                        left: "50%",
+                        transform: "translateX(-50%)",
+                        width: "80%",
+                        height: "3px",
+                        backgroundColor: "#9b51e0",
+                        borderRadius: "2px",
+                      }}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Right: Last Updated + Refresh */}
+          <div style={{ display: "flex", alignItems: "center", gap: "16px", flexShrink: 0 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                padding: "10px 16px",
+                backgroundColor: "rgba(255, 255, 255, 0.08)",
+                border: "1px solid rgba(255, 255, 255, 0.15)",
+                borderRadius: "12px",
+                fontSize: "13px",
+                whiteSpace: "nowrap",
+              }}
+            >
+              <CalendarAlt style={{ fontSize: "16px", color: "#aaaaaa" }} />
+              <span style={{ color: "#cccccc" }}>
+                Last Updated: <strong style={{ color: "#ffffff" }}>{formatTimeAgo(lastUpdated)}</strong>
+              </span>
+            </div>
+
+            <button
+              onClick={handleRefresh}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                padding: "10px 24px",
+                background: "linear-gradient(90deg, #a78bfa 0%, #8b5cf6 100%)",
+                color: "#ffffff",
+                fontSize: "14px",
+                fontWeight: "500",
+                border: "none",
+                borderRadius: "12px",
+                minWidth: "150px",
+                boxShadow: "0 4px 15px rgba(139, 92, 246, 0.4)",
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+                transition: "all 0.3s ease",
+              }}
+            >
+              <RefreshCw style={{ fontSize: "16px" }} />
+              <span>Refresh Data</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Page Content */}
+      <div style={{ padding: "24px", minHeight: "calc(100vh - 80px)" }}>
+        {activePage}
+      </div>
+    </>
+  );
 };
 
 export default TDSModuleLayout;
