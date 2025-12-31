@@ -98,6 +98,8 @@ export const editEmployeeDocumentsPath = "admin/editEmployeeDocuments"
 export const tdsClaimFormsPath = "admin/tdsClaimForms"
 export const submitTDSClaimFormPath = "admin/submitTDSClaimForm"
 
+
+
 // Payroll
 export const getDeductionListPath = "admin/getDeductionList";
 export const getAllowanceListPath = "admin/getAllowanceList";
@@ -146,15 +148,21 @@ export const getTDSGeneralRulePath = "admin/getTDSGeneralRule?userId="
 export const saveTDSGeneralRulePath = "admin/saveTDSGeneralRule"
 
 export const getTDSValidationRulePath = "admin/getTDSValidationRule?userId="
+
+export const getTDSRecentActivityPath = "https://internaltestinghrms.sktexus.com/api/admin/getTDSRecentActivity"
 export const saveTDSValidationRulePath = "admin/saveTDSValidationRule"
 
 export const getNotificationRulePath = "admin/getNotificationRule?userId="
 export const saveNotificationRulePath = "admin/saveNotificationRule"
 
 export const getTDSDashboardDataPath = 'admin/getTDSDashboardData'
+export const getTDSDashboardPath = 'admin/getTDSDashboard'
 export const getEmployeePayrollRecordsPath = 'admin/getEmployeePayrollRecords'
 export const getTDSDeclarationFormPath = 'admin/getTDSDeclarationForm'
 export const tdsRequestFormPath = 'admin/tdsRequestForm'
+// pay roll summary 
+export const getEarningDetailsPath = "/admin/getEarningDetails";
+export const getStatutoryComplianceDetailsPath = "/admin/getStatutoryComplianceDetails";
 
 // reimbursement
 export const getReimbursementPayrollEmployeePath = "admin/getReimbursementPayrollEmployee";
