@@ -1,5 +1,5 @@
 // Onboarding
-// Common
+// Commo
 export const updateEnableFacePath = "admin/updateEnableFace";
 
 export const getCompanyProfileListPath = "admin/getCompanyProfileList?userId=";
