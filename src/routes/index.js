@@ -85,10 +85,13 @@ import WelcomePage from "../onboarding/Welcome";
 import CurrentDateEmployeeInfo from "../setting/settingBody/EmployeeInfo";
 import Payroll from "../pages/Payroll/Index";
 import RunPayroll from "../pages/Payroll/components/RunPayroll/RunPayroll";
-import TdsSetting from "../setting/TDS/Index"
+import TdsSetting from "../setting/TDS/Index";
+import EmployeeReviewDashboard from "../pages/Payroll/components/TDS/components/ui/ReviewComponents/MainContent";
 
 // Redux --------------------------------------------------------------------
 import { useSelector } from "react-redux";
+import { Component } from "ag-grid-community";
+import { components } from "react-select";
 
 const Routes = () => {
   // const { dashboardUrl, signInUrl } = RouteUrls;
@@ -129,6 +132,13 @@ const Routes = () => {
         { path: "/audit-question-answer", Component: <AnswerByEmployee /> },
         { path: "/create-questionnaire", Component: <FormBuilder /> },
         { path: "/update-questionnaire", Component: <UpdateQuestionnaire /> },
+
+{
+    path: "/payroll/tds/review",
+    component: <EmployeeReviewDashboard />
+},
+
+
         // Report routes ---------------------------------------------------------------
         { path: "/reports", Component: <CompanyReports /> },
         // Attendance routes ---------------------------------------------------------------

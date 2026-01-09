@@ -238,7 +238,7 @@ export const PageList = ({ name, value, onChange }) => {
             <option value={"10"} key={0}>10</option>
             <option value="20" key={1}>20</option>
             <option value="50" key={2}>50</option>
-            <option value="100" key={2}>100</option>
+            <option value="100" key={3}>100</option>
         </Form.Select>
     )
 }

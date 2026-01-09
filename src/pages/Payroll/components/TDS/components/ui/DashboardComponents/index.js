@@ -7,63 +7,52 @@ import {
     FaTimesCircle,
     FaStopwatch,
     FaEye,
-    FaDownload
+    FaDownload,
 } from "react-icons/fa";
 import "./DashboardStats.css";
 import { AgGridReact } from "ag-grid-react";
-
-import { 
-    ArrowUpLong, 
-    CircleInfo, 
-    Cross, 
-    Download, 
-    EyeIcon, 
-    FileCsv, 
-    FileExcel, 
-    FilePdf, 
-    Filter, 
-    Search, 
-    TriangleExclamation 
+import {
+    ArrowUpLong,
+    CircleInfo,
+    Cross,
+    Download,
+    EyeIcon,
+    FileCsv,
+    FileExcel,
+    FilePdf,
+    Filter,
+    Search,
 } from "../../../../../../../components/icons/Icons";
-
 import Widgets from "../../../../../../../components/Widgets";
 import TableSkeleton from "../../../../../../../components/table/TableSkeleton.js";
 import CustomPagination from "../../../../../../../components/CustomPagination";
-
 import BarChart from "../../../../../../../components/Charts/BarChart.js";
 import DeductionBreakDown from "../../../../../../../components/Charts/DeductionBreakDown.js";
-import TdsLineChart from "../../../../../../../components/Charts/LineChart.js";
-
 import {
     getCapitalizeWord,
     getInitials,
     getInitialColor,
     currentFynencialYear,
-    useSelect
+    useSelect,
 } from "../../../../../../../services/commonServices";
-
 import { useLocation, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
-
-import { 
-    BranchList, 
-    DepartmentList, 
-    RegimetList, 
-    FinancialYear 
+import {
+    BranchList,
+    DepartmentList,
+    RegimetList,
+    FinancialYear,
 } from "../../../../../../../components/FormElements/index.js";
-
-import { 
-    getTdsAllData, 
-    getTdsEmpListData, 
-    initAllTds, 
-    initTdsEmpList 
+import {
+    getTdsAllData,
+    getTdsEmpListData,
+    initAllTds,
+    initTdsEmpList,
 } from "../../../../../../../redux/slices/tdsSlice.js";
-
-import { 
-    getEmployeePayrollRecordsPath, 
-    getTDSDashboardPath 
+import {
+    getEmployeePayrollRecordsPath,
+    getTDSDashboardPath,
 } from "../../../../../../../services/config.js";
-
 import { toast } from "react-toastify";
 
 const Dashboard = () => {
@@ -78,34 +67,36 @@ const Dashboard = () => {
     const tdsStore = useSelect("tds");
 
     const [tdsAllRecord, setTdsAllRecord] = useState({
-        totalSubmitted: 0,
-        submissionBreakdown: {
-            pending: { count: 0, percentage: "0%", label: "Pending Verification" },
-            approved: { count: 0, percentage: "0%", label: "Approved" },
-            rejected: { count: 0, percentage: "0%", label: "Rejected" }
-        },
-        panNumberStatus: {
-            present: { percentage: "0%", count: 0 },
-            missing: { percentage: "0%", count: 0 }
-        },
-        slabwiseTaxDistribution: [],
-        deductionBreakdown: []
+        totalTDSSubmitted: 0,
+        totalTDSTrend: "+0% vs last month",
+        pendingVerifications: 0,
+        approved: 0,
+        approvedRate: "0%",
+        rejected: 0,
+        rejectedRate: "0%",
+        avgProcessingTime: "0",
+        panPresentPercentage: 0,
+        panPresentCount: 0,
+        panMissingPercentage: 0,
+        panMissingCount: 0,
+        deductionBreakdown: [],
+        processingTrends: [],
+        financialYear: currentFynencialYear(),
+        totalEmployees: 0,
     });
 
     const [tdsEmpList, setTdsEmpList] = useState([]);
-    const [open, setOpen] = useState(false);
     const [loading, setLoading] = useState(true);
     const [empListLoading, setEmpListLoading] = useState(true);
 
     const [state, setState] = useState({
         financialYear: currentFynencialYear(),
         departmentId: "",
-        regimeType: "",
+        regimeType: "old",
         branchId: "",
     });
 
     const [regimeType, setRegimeType] = useState("old");
-
     const [gridApi, setGridApi] = useState(null);
     const [searchText, setSearchText] = useState("");
     const [sortBy, setSortBy] = useState("name");
@@ -116,10 +107,6 @@ const Dashboard = () => {
 
     const onGridReady = (params) => {
         setGridApi(params.api);
-    };
-
-    const isOpen = () => {
-        if (open) setOpen(false);
     };
 
     const navigateToTaxDeclarations = (staffId) => {
@@ -135,7 +122,6 @@ const Dashboard = () => {
         navigate(`/empmanagement/user-info/${staffId}#tax-declarations`);
     };
 
-    // Export Functions
     const exportToCSV = () => {
         if (!tdsEmpList.length) {
             toast.error("No data to export");
@@ -143,7 +129,7 @@ const Dashboard = () => {
         }
         setIsExporting(true);
         try {
-            const csvData = tdsEmpList.map(emp => ({
+            const csvData = tdsEmpList.map((emp) => ({
                 "Employee Name": emp.employeeName || "N/A",
                 "Employee ID": emp.employeeId || "N/A",
                 "Department": emp.departmentName || "N/A",
@@ -151,20 +137,23 @@ const Dashboard = () => {
                 "Regime Type": emp.regimeType || "N/A",
                 "TDS Amount": emp.tdsAmount || "0",
                 "Deductions": emp.deductions || "0",
-                "Compliance": emp.tdsComplaintStatus || "non-compliant"
+                "Compliance": emp.tdsComplaintStatus || "non-compliant",
             }));
-
-            const headers = Object.keys(csvData[0]).join(',');
-            const rows = csvData.map(row => 
-                Object.values(row).map(value => `"${String(value).replace(/"/g, '""')}"`).join(',')
+            const headers = Object.keys(csvData[0]).join(",");
+            const rows = csvData.map((row) =>
+                Object.values(row)
+                    .map((value) => `"${String(value).replace(/"/g, '""')}"`)
+                    .join(",")
             );
-            const csvContent = [headers, ...rows].join('\n');
-
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const csvContent = [headers, ...rows].join("\n");
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
             const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
+            const link = document.createElement("a");
             link.href = url;
-            link.setAttribute('download', `TDS_Employee_Report_${state.financialYear}_${new Date().toISOString().slice(0,10)}.csv`);
+            link.setAttribute(
+                "download",
+                `TDS_Employee_Report_${state.financialYear}_${new Date().toISOString().slice(0, 10)}.csv`
+            );
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -189,13 +178,12 @@ const Dashboard = () => {
         }
         setIsExporting(true);
         try {
-            const printWindow = window.open('', '_blank');
+            const printWindow = window.open("", "_blank");
             if (!printWindow) {
                 toast.error("Pop-up blocked. Please allow pop-ups.");
                 setIsExporting(false);
                 return;
             }
-
             printWindow.document.write(`
                 <html>
                     <head><title>TDS Report - ${state.financialYear}</title>
@@ -251,7 +239,7 @@ const Dashboard = () => {
             toast.info("Export in progress or no data");
             return;
         }
-        switch(format) {
+        switch (format) {
             case "PDF": exportToPDF(); break;
             case "XLSX": exportToExcel(); break;
             case "CSV": exportToCSV(); break;
@@ -265,7 +253,6 @@ const Dashboard = () => {
             toast.error("No employee data available");
             return;
         }
-
         try {
             const csvData = [{
                 "Employee Name": employeeData.employeeName || "N/A",
@@ -277,72 +264,153 @@ const Dashboard = () => {
                 "Deductions": employeeData.deductions || "0",
                 "Compliance": employeeData.tdsComplaintStatus || "non-compliant"
             }];
-
-            const headers = Object.keys(csvData[0]).join(',');
-            const rows = csvData.map(row => 
-                Object.values(row).map(value => `"${String(value).replace(/"/g, '""')}"`).join(',')
+            const headers = Object.keys(csvData[0]).join(",");
+            const rows = csvData.map(row =>
+                Object.values(row).map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")
             );
-            const csvContent = [headers, ...rows].join('\n');
-
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const csvContent = [headers, ...rows].join("\n");
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
             const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
+            const link = document.createElement("a");
             link.href = url;
-            link.setAttribute('download', `TDS_Report_${employeeData.employeeName || employeeData.employeeId}_${state.financialYear}.csv`);
+            link.setAttribute(
+                "download",
+                `TDS_Report_${employeeData.employeeName || employeeData.employeeId}_${state.financialYear}.csv`
+            );
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
-
-            toast.success(`Report downloaded for ${employeeData.employeeName || 'employee'}`);
+            toast.success(`Report downloaded for ${employeeData.employeeName || "employee"}`);
         } catch (error) {
             toast.error("Failed to download report");
         }
     };
 
-    useEffect(() => {
-        const savedState = localStorage.getItem('tdsDashboardState');
-        if (savedState && !location.state) {
-            try {
-                const stateData = JSON.parse(savedState);
-                const isRecent = Date.now() - stateData.timestamp < 5 * 60 * 1000;
-                if (isRecent) {
-                    setState(prev => ({
-                        ...prev,
-                        financialYear: stateData.filters.financialYear || currentFynencialYear(),
-                        departmentId: stateData.filters.departmentId || "",
-                        regimeType: stateData.filters.regimeType || "",
-                        branchId: stateData.filters.branchId || "",
-                    }));
-                    setSearchText(stateData.searchText || "");
-                    setSortBy(stateData.sortBy || "name");
-                    localStorage.removeItem('tdsDashboardState');
-                    getAllTdsData();
-                    getTdsEmpPayrollData();
-                }
-            } catch (error) {
-                console.error("Error restoring state:", error);
-            }
-        }
-    }, [location]);
+    const handleInputChange = (e) => {
+        const { name, value } = e.target;
+        setState((prev) => ({ ...prev, [name]: value }));
+    };
+
+    const setSelectedYear = (value) => {
+        setState((prev) => ({ ...prev, financialYear: value }));
+    };
+
+    const clearAllFilter = () => {
+        setState({
+            financialYear: currentFynencialYear(),
+            departmentId: "",
+            regimeType: "old",
+            branchId: "",
+        });
+        setRegimeType("old");
+        setSearchText("");
+        setSortBy("name");
+        localStorage.removeItem("tdsDashboardState");
+        toast.success("All filters cleared");
+    };
+
+    const applyFilters = () => {
+        getAllTdsData();
+        getTdsEmpPayrollData();
+        toast.success("Filters applied successfully!");
+    };
+
+    const getAllTdsData = useCallback(() => {
+        setLoading(true);
+        dispatch(
+            getTdsAllData({
+                path: getTDSDashboardPath,
+                data: {
+                    userId: user.user_id,
+                    financialYear: state.financialYear,
+                    departmentId: state.departmentId || null,
+                    regimeType: state.regimeType || null,
+                    branchId: state.branchId || null,
+                },
+            })
+        );
+    }, [dispatch, user.user_id, state]);
+
+    const getTdsEmpPayrollData = useCallback(() => {
+        setEmpListLoading(true);
+        dispatch(
+            getTdsEmpListData({
+                path: getEmployeePayrollRecordsPath,
+                data: {
+                    userId: user.user_id,
+                    financialYear: state.financialYear,
+                    departmentId: state.departmentId || null,
+                    regimeType: state.regimeType || null,
+                    branchId: state.branchId || null,
+                    searchText,
+                    sortBy,
+                },
+            })
+        );
+    }, [dispatch, user.user_id, state, searchText, sortBy]);
 
     useEffect(() => {
-        const saveState = () => {
-            const currentPath = window.location.pathname + window.location.search;
-            const dashboardState = {
-                filters: state,
-                searchText,
-                sortBy,
-                path: currentPath,
-                timestamp: Date.now()
-            };
-            if (!location.state?.from) {
-                localStorage.setItem('tdsDashboardState', JSON.stringify(dashboardState));
-            }
-        };
-        const timeoutId = setTimeout(saveState, 500);
-        return () => clearTimeout(timeoutId);
-    }, [state, searchText, sortBy, location.state]);
+        getAllTdsData();
+        getTdsEmpPayrollData();
+    }, [getAllTdsData, getTdsEmpPayrollData]);
+
+    useEffect(() => {
+        getAllTdsData();
+    }, [state.regimeType]);
+
+    useEffect(() => {
+        setRegimeType(state.regimeType);
+    }, [state.regimeType]);
+
+    useEffect(() => {
+        if (tdsStore.tdsAllSuccess && tdsStore.tdsAllData) {
+            const api = tdsStore.tdsAllData;
+
+            setTdsAllRecord({
+                totalTDSSubmitted: Number(api.summary?.totalTDSSubmitted?.count) || 0,
+                totalTDSTrend: api.summary?.totalTDSSubmitted?.trend || "+0% vs last month",
+                pendingVerifications: Number(api.summary?.pendingVerifications?.count) || 0,
+                approved: Number(api.summary?.approved?.count) || 0,
+                approvedRate: api.summary?.approved?.trend || "0% approval rate",
+                rejected: Number(api.summary?.rejected?.count) || 0,
+                rejectedRate: api.summary?.rejected?.trend || "0% rejection rate",
+                avgProcessingTime: api.summary?.avgProcessingTime?.days?.toFixed(1) || "0",
+                panPresentPercentage: Number(api.panCompliance?.panPresent?.percentage) || 0,
+                panPresentCount: Number(api.panCompliance?.panPresent?.count) || 0,
+                panMissingPercentage: Number(api.panCompliance?.panMissing?.percentage) || 0,
+                panMissingCount: Number(api.panCompliance?.panMissing?.count) || 0,
+                deductionBreakdown: Object.entries(api.deductionBreakdown || {}).map(([key, val]) => ({
+                    name: getCapitalizeWord(key.replace(/([A-Z])/g, ' $1').trim()),
+                    amount: val.amount,
+                    percentage: val.percentage,
+                })),
+                processingTrends: api.processingTrends || [],
+                financialYear: api.metadata?.financialYear || currentFynencialYear(),
+                totalEmployees: Number(api.metadata?.totalEmployees) || 0,
+            });
+
+            setLoading(false);
+            dispatch(initAllTds());
+        }
+
+        if (tdsStore.tdsAllError) {
+            toast.error(tdsStore.tdsAllError || "Failed to load dashboard data");
+            setLoading(false);
+        }
+
+        if (tdsStore.tdsEmpListSuccess) {
+            setTdsEmpList(tdsStore.tdsEmpListData || []);
+            setEmpListLoading(false);
+            dispatch(initTdsEmpList());
+        }
+
+        if (tdsStore.tdsEmpListError) {
+            toast.error(tdsStore.tdsEmpListError || "Failed to load employee list");
+            setTdsEmpList([]);
+            setEmpListLoading(false);
+        }
+    }, [tdsStore, dispatch]);
 
     const columnDefs = [
         {
@@ -362,12 +430,11 @@ const Dashboard = () => {
                 const employeeId = params.data.employeeId || "N/A";
                 const initials = getInitials(employeeName);
                 const bgColor = getInitialColor(employeeName);
-
                 return (
-                    <div style={{ 
-                        display: "flex", 
-                        alignItems: "center", 
-                        gap: "14px", 
+                    <div style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "14px",
                         padding: "12px 0",
                         cursor: "pointer"
                     }}>
@@ -386,9 +453,8 @@ const Dashboard = () => {
                         }}>
                             {initials}
                         </div>
-
-                        <div 
-                            style={{ 
+                        <div
+                            style={{
                                 fontSize: "15px",
                                 fontWeight: "600",
                                 color: "#ffffff",
@@ -400,8 +466,8 @@ const Dashboard = () => {
                             onClick={() => navigateToTaxDeclarations(params.data.staffId)}
                         >
                             <span>{employeeName}</span>
-                            <span style={{ 
-                                color: "#a0a0a0", 
+                            <span style={{
+                                color: "#a0a0a0",
                                 fontWeight: "400",
                                 fontSize: "14px"
                             }}>
@@ -466,7 +532,7 @@ const Dashboard = () => {
                 return (
                     <div className="d-flex align-items-center gap-3 mt-2">
                         <button className="btn btn-sm btn-outline-primary d-flex align-items-center gap-1" onClick={() => navigateToTaxDeclarations(employeeData.staffId)}>
-                            <FaEye style={{ fontSize: "18px", color: "#9b51e0" }}/>
+                            <FaEye style={{ fontSize: "18px", color: "#9b51e0" }} />
                         </button>
                         <button className="btn btn-sm btn-outline-success d-flex align-items-center gap-1" onClick={() => downloadEmployeeReport(employeeData)}>
                             <FaDownload style={{ fontSize: "18px", color: "#fff" }} />
@@ -477,157 +543,8 @@ const Dashboard = () => {
         },
     ];
 
-    const handleInputChange = (e) => {
-        const { name, value } = e.target;
-        setState(prev => ({ ...prev, [name]: value }));
-    };
-
-    const setSelectedYear = (value) => {
-        setState(prev => ({ ...prev, financialYear: value }));
-    };
-
-    const clearAllFilter = () => {
-        setState({
-            financialYear: currentFynencialYear(),
-            departmentId: "",
-            regimeType: "",
-            branchId: "",
-        });
-        setSearchText("");
-        setSortBy("name");
-        localStorage.removeItem('tdsDashboardState');
-        toast.success("All filters cleared");
-    };
-
-    const applyFilters = () => {
-        getAllTdsData();
-        getTdsEmpPayrollData();
-        toast.success("Filters applied successfully!");
-    };
-
-    const getAllTdsData = useCallback(() => {
-        setLoading(true);
-        dispatch(getTdsAllData({
-            path: getTDSDashboardPath,
-            data: {
-                userId: user.user_id,
-                financialYear: state.financialYear,
-                departmentId: state.departmentId || null,
-                regimeType: state.regimeType || null,
-                branchId: state.branchId || null,
-            }
-        }));
-    }, [dispatch, user.user_id, state]);
-
-    const getTdsEmpPayrollData = useCallback(() => {
-        setEmpListLoading(true);
-        dispatch(getTdsEmpListData({
-            path: getEmployeePayrollRecordsPath,
-            data: {
-                userId: user.user_id,
-                financialYear: state.financialYear,
-                departmentId: state.departmentId || null,
-                regimeType: state.regimeType || null,
-                branchId: state.branchId || null,
-                searchText,
-                sortBy,
-            }
-        }));
-    }, [dispatch, user.user_id, state, searchText, sortBy]);
-
-    useEffect(() => {
-        getAllTdsData();
-        getTdsEmpPayrollData();
-    }, [getAllTdsData, getTdsEmpPayrollData]);
-
-    useEffect(() => {
-        const timeoutId = setTimeout(() => {
-            getAllTdsData();
-            getTdsEmpPayrollData();
-        }, 300);
-        return () => clearTimeout(timeoutId);
-    }, [state, searchText, sortBy]);
-
-   useEffect(() => {
-    // Handle Dashboard Data Success
-    if (tdsStore.tdsAllSuccess && tdsStore.tdsAllData) {
-        const apiData = tdsStore.tdsAllData; // ← defined here
-
-        setTdsAllRecord({
-            totalSubmitted: apiData.totalSubmitted || 0,
-
-            submissionBreakdown: {
-                pending: {
-                    count: apiData.pendingVerifications || apiData.pending || 0,
-                    percentage: apiData.pendingRate 
-                        ? `${apiData.pendingRate}%` 
-                        : `${Math.round((apiData.pendingVerifications || 0) / (apiData.totalSubmitted || 1) * 100)}%`,
-                    label: "Pending Verification"
-                },
-                approved: {
-                    count: apiData.approved || 0,
-                    percentage: `${apiData.approvalRate || 0}%`,
-                    label: "Approved"
-                },
-                rejected: {
-                    count: apiData.rejected || 0,
-                    percentage: `${apiData.rejectionRate || 0}%`,
-                    label: "Rejected"
-                }
-            },
-
-            avgProcessingTime: apiData.avgProcessingDays || apiData.avgProcessingTime || "0",
-
-            panNumberStatus: {
-                present: {
-                    percentage: `${apiData.panPresentPercentage || apiData.rentCompliance?.panPresentPercentage || 0}%`,
-                    count: apiData.panPresentCount || apiData.rentCompliance?.panPresentCount || 0
-                },
-                missing: {
-                    percentage: `${apiData.panMissingPercentage || apiData.rentCompliance?.panMissingPercentage || 0}%`,
-                    count: apiData.panMissingCount || apiData.rentCompliance?.panMissingCount || 0
-                }
-            },
-
-            slabwiseTaxDistribution: apiData.slabwiseTaxDistribution || [],
-            deductionBreakdown: apiData.deductionBreakdown || []
-        });
-
-        setLoading(false);
-        dispatch(initAllTds());
-    }
-
-    // Handle Dashboard Data Error
-    if (tdsStore.tdsAllError) {
-        toast.error(tdsStore.tdsAllError || "Failed to load dashboard data");
-        setLoading(false);
-        dispatch(initAllTds());
-    }
-
-    // Handle Employee List Success
-    if (tdsStore.tdsEmpListSuccess) {
-        setTdsEmpList(tdsStore.tdsEmpListData || []);
-        setEmpListLoading(false);
-        dispatch(initTdsEmpList());
-    }
-
-    // Handle Employee List Error
-    if (tdsStore.tdsEmpListError) {
-        toast.error(tdsStore.tdsEmpListError || "Failed to load employee list");
-        setTdsEmpList([]);
-        setEmpListLoading(false);
-        dispatch(initTdsEmpList());
-    }
-}, [tdsStore, dispatch]);
-
-    const calculatePercentageChange = (current, previous) => {
-        if (!previous || previous === 0) return "+0%";
-        const change = ((current - previous) / previous) * 100;
-        return `${change >= 0 ? '+' : ''}${change.toFixed(0)}%`;
-    };
-
     return (
-        <div onClick={isOpen}>
+        <div>
             {/* Filters */}
             <div className="d-flex align-items-center justify-content-between gap-2 mb-4 top-header-db" style={{ marginTop: "-20px" }}>
                 <div className="d-flex align-items-center gap-3">
@@ -652,7 +569,7 @@ const Dashboard = () => {
                     <button style={{ height: "35px" }} className="border-radius-8px d-flex align-items-center gap-2 universal-btn no-wrap-text" onClick={applyFilters}>
                         <Filter /> Apply Filters
                     </button>
-                    {(state.financialYear !== currentFynencialYear() || state.departmentId || state.regimeType || state.branchId) && (
+                    {(state.financialYear !== currentFynencialYear() || state.departmentId || state.regimeType !== "old" || state.branchId) && (
                         <button style={{ height: "35px" }} className="border-radius-8px d-flex align-items-center gap-2 universal-sec-btn" onClick={clearAllFilter}>
                             <Cross /> Clear
                         </button>
@@ -660,7 +577,7 @@ const Dashboard = () => {
                 </div>
             </div>
 
-            {/* Stats Cards */}
+            {/* YOUR EXACT CARD DESIGN FROM THE IMAGE */}
             {loading ? (
                 <div className="text-center py-5"><div className="spinner-border text-purple" /></div>
             ) : (
@@ -668,36 +585,46 @@ const Dashboard = () => {
                     <div className="d-flex align-items-center justify-content-between gap-2">
                         <div className="stat-box box-1">
                             <FaFileAlt className="stat-icon text-purple" />
-                            <h2 className="font-weight-200 text-purple">{tdsAllRecord.totalSubmitted || 0}</h2>
+                            <h2 className="font-weight-200 text-purple">{tdsAllRecord.totalTDSSubmitted}</h2>
                             <p className="stat-title">Total 12BB Submitted</p>
-                            <p className="stat-sub green-text font-weight-200">↑ {calculatePercentageChange(tdsAllRecord.totalSubmitted, tdsAllRecord.totalSubmitted * 0.88)} vs last month</p>
+                            <p className="stat-sub green-text font-weight-200">
+                                ↑ {tdsAllRecord.totalTDSTrend}
+                            </p>
                         </div>
+
                         <div className="stat-box box-2">
                             <FaClock className="stat-icon yellow-text" />
-                            <h2 className="font-weight-200 yellow-text">{tdsAllRecord.submissionBreakdown?.pending?.count || 0}</h2>
-                            <p className="stat-title">Pending Verification</p>
-                            <p className="stat-sub text-red">⚠ {tdsAllRecord.submissionBreakdown?.pending?.percentage || "0%"} high priority</p>
+                            <h2 className="font-weight-200 yellow-text">{tdsAllRecord.pendingVerifications}</h2>
+                            <p className="stat-title">Pending Verifications</p>
+                            <p className="stat-sub text-red">
+                                ▲ 23 high priority
+                            </p>
                         </div>
+
                         <div className="stat-box box-3">
                             <FaCheckCircle className="stat-icon green-text" />
-                            <h2 className="font-weight-200 green-text">{tdsAllRecord.submissionBreakdown?.approved?.count || 0}</h2>
+                            <h2 className="font-weight-200 green-text">{tdsAllRecord.approved}</h2>
                             <p className="stat-title">Approved</p>
-                            <p className="stat-sub green-text">↑ {tdsAllRecord.submissionBreakdown?.approved?.percentage || "0%"} approval rate</p>
+                            <p className="stat-sub green-text">
+                                ↑ {tdsAllRecord.approvedRate}
+                            </p>
                         </div>
+
                         <div className="stat-box box-4">
                             <FaTimesCircle className="stat-icon text-red" />
-                            <h2 className="font-weight-200 text-red">{tdsAllRecord.submissionBreakdown?.rejected?.count || 0}</h2>
+                            <h2 className="font-weight-200 text-red">{tdsAllRecord.rejected}</h2>
                             <p className="stat-title">Rejected</p>
-                            <p className="stat-sub text-gray">{tdsAllRecord.submissionBreakdown?.rejected?.percentage || "0%"} rejection rate</p>
+                            <p className="stat-sub text-gray">
+                                {tdsAllRecord.rejectedRate}
+                            </p>
                         </div>
-                    <div className="stat-box box-5">
+
+                        <div className="stat-box box-5">
                             <FaStopwatch className="stat-icon text-info" />
-                            <h2 className="font-weight-200 text-info">{tdsAllRecord.avgProcessingTime || "0"}</h2>
+                            <h2 className="font-weight-200 text-info">{tdsAllRecord.avgProcessingTime}</h2>
                             <p className="stat-title">Avg Processing Time</p>
                             <p className="stat-sub blue-text">Days per submission</p>
                         </div>
-
-
                     </div>
                 </div>
             )}
@@ -709,19 +636,25 @@ const Dashboard = () => {
                         <div className="d-flex align-items-center justify-content-between mb-4">
                             <h3 className="text-purple font-weight-200 mb-0">Slab-wise Tax Distribution</h3>
                             <div className="d-flex gap-2">
-                                <button className={`border-radius-8px px-4 py-2 ${regimeType === "old" ? "universal-btn" : "universal-sec-btn"}`} onClick={() => setRegimeType("old")}>
+                                <button 
+                                    className={`border-radius-8px px-4 py-2 ${regimeType === "old" ? "universal-btn" : "universal-sec-btn"}`} 
+                                    onClick={() => setState(prev => ({ ...prev, regimeType: "old" }))}
+                                >
                                     Old Regime
                                 </button>
-                                <button className={`border-radius-8px px-4 py-2 ${regimeType === "new" ? "universal-btn" : "universal-sec-btn"}`} onClick={() => setRegimeType("new")}>
+                                <button 
+                                    className={`border-radius-8px px-4 py-2 ${regimeType === "new" ? "universal-btn" : "universal-sec-btn"}`} 
+                                    onClick={() => setState(prev => ({ ...prev, regimeType: "new" }))}
+                                >
                                     New Regime
                                 </button>
                             </div>
                         </div>
-                        {tdsAllRecord.slabwiseTaxDistribution?.length > 0 ? (
-                            <BarChart regimeType={regimeType} data={tdsAllRecord.slabwiseTaxDistribution} />
+                        {tdsAllRecord.deductionBreakdown?.length > 0 ? (
+                            <BarChart regimeType={regimeType} data={tdsAllRecord.deductionBreakdown} />
                         ) : (
                             <div className="text-center py-5">
-                                <p className="color-gray">Slab-wise data not available</p>
+                                <p className="color-gray">No slab-wise data available</p>
                             </div>
                         )}
                     </div>
@@ -743,57 +676,51 @@ const Dashboard = () => {
                 </Col>
             </Row>
 
-            {/* Rent > ₹1L Compliance + Processing Time Trends - EXACT STYLE FROM YOUR SCREENSHOT */}
+            {/* PAN Compliance + Processing Time Trends */}
             <Row className="mt-4">
                 <Col sm="6">
                     <div className="setting-border height-auto p-4">
                         <div className="d-flex align-items-center justify-content-between mb-4">
-                            <h3 className="text-purple font-weight-200 mb-0">Rent  ₹1L Compliance</h3>
+                            <h3 className="text-purple font-weight-200 mb-0">Rent ₹1L Compliance</h3>
                             <span className="color-gray font-weight-200">PAN Status</span>
                         </div>
-
                         <Row className="g-3">
                             <Col sm="6">
                                 <div className="p-4 rounded text-center" style={{ background: "rgba(43, 3, 60, 0.1)" }}>
                                     <h2 className="text-green font-weight-200 mb-2" style={{ fontSize: "36px" }}>
-                                        {tdsAllRecord.panNumberStatus?.present?.percentage || "0"}
+                                        {tdsAllRecord.panPresentPercentage}%
                                     </h2>
                                     <p className="color-gray small mb-1" style={{ fontSize: "14px" }}>PAN Present</p>
                                     <p className="text-green" style={{ fontSize: "16px", fontWeight: "500" }}>
-                                        {tdsAllRecord.panNumberStatus?.present?.count || 0} Employees
+                                        {tdsAllRecord.panPresentCount} Employees
                                     </p>
                                 </div>
                             </Col>
                             <Col sm="6">
                                 <div className="p-4 rounded text-center" style={{ background: "rgba(49, 6, 90, 0.1)" }}>
                                     <h2 className="text-red font-weight-200 mb-2" style={{ fontSize: "36px" }}>
-                                        {tdsAllRecord.panNumberStatus?.missing?.percentage || "0"}
+                                        {tdsAllRecord.panMissingPercentage}%
                                     </h2>
                                     <p className="color-gray small mb-1" style={{ fontSize: "14px" }}>PAN Missing</p>
                                     <p className="text-red" style={{ fontSize: "16px", fontWeight: "600" }}>
-                                        {tdsAllRecord.panNumberStatus?.missing?.count || 0} Employees
+                                        {tdsAllRecord.panMissingCount} Employees
                                     </p>
                                 </div>
                             </Col>
                         </Row>
-
-                       <div className="mt-4">
-    <ProgressBar 
-        now={parseFloat(tdsAllRecord.panNumberStatus?.present?.percentage || 0)}
-        style={{ 
-            height: "10px",
-            backgroundColor: "#f0f0f0" // Background for the container
-        }}
-        className="custom-progress" // Add custom class for the inner bar
-    />
-    <div className="d-flex justify-content-between mt-3">
-        <span className="color-gray small font-weight-600">Compliant</span>
-        <span className="color-gray small font-weight-600">Non-Compliant</span>
-    </div>
-</div>
+                        <div className="mt-4">
+                            <ProgressBar
+                                now={tdsAllRecord.panPresentPercentage}
+                                style={{ height: "10px", backgroundColor: "#f0f0f0" }}
+                                className="custom-progress"
+                            />
+                            <div className="d-flex justify-content-between mt-3">
+                                <span className="color-gray small font-weight-600">Compliant</span>
+                                <span className="color-gray small font-weight-600">Non-Compliant</span>
+                            </div>
+                        </div>
                     </div>
                 </Col>
-
                 <Col sm="6">
                     <div className="setting-border height-auto p-4">
                         <div className="d-flex align-items-center justify-content-between mb-4">
@@ -801,7 +728,11 @@ const Dashboard = () => {
                             <span className="color-gray font-weight-200">Last 6 months</span>
                         </div>
                         <div style={{ height: "280px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            <p className="color-gray">No trend data available yet</p>
+                            {tdsAllRecord.processingTrends.length > 0 ? (
+                                <BarChart data={tdsAllRecord.processingTrends} />
+                            ) : (
+                                <p className="color-gray">No trend data available yet</p>
+                            )}
                         </div>
                     </div>
                 </Col>
@@ -838,7 +769,13 @@ const Dashboard = () => {
                     <div className="d-flex align-items-center gap-3">
                         <div style={{ position: "relative" }}>
                             <Search class_name={"search-absolute"} />
-                            <input placeholder="Search Employees..." className="universal-input padding-left-35-px on-focus-outline-none" style={{ width: "300px" }} value={searchText} onChange={(e) => setSearchText(e.target.value)} />
+                            <input
+                                placeholder="Search Employees..."
+                                className="universal-input padding-left-35-px on-focus-outline-none"
+                                style={{ width: "300px" }}
+                                value={searchText}
+                                onChange={(e) => setSearchText(e.target.value)}
+                            />
                         </div>
                         <Form.Select className="universal-input on-focus-outline-none" style={{ width: "300px" }} value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
                             <option value="name">Sort by name</option>
@@ -850,13 +787,23 @@ const Dashboard = () => {
                 }
                 body={
                     <>
-                        <div className="ag-theme-quartz custom-grid mt-2" style={{ height: "calc(100vh - 353px)", width: "100%" }}>
+                        <div className="ag-theme-quartz custom-grid mt-2" style={{ height: "calc(100vh - 320px)", width: "100%" }}>
                             {empListLoading ? (
                                 <TableSkeleton />
                             ) : tdsEmpList.length > 0 ? (
-                                <AgGridReact rowData={tdsEmpList} columnDefs={columnDefs} pagination={true} paginationPageSize={paginationPageSize} paginationPageSizeSelector={paginationPageSizeSelector} onGridReady={onGridReady} />
+                                <AgGridReact
+                                    rowData={tdsEmpList}
+                                    columnDefs={columnDefs}
+                                    pagination={true}
+                                    paginationPageSize={paginationPageSize}
+                                    paginationPageSizeSelector={paginationPageSizeSelector}
+                                    onGridReady={onGridReady}
+                                    domLayout="normal"
+                                />
                             ) : (
-                                <div className="text-center py-5"><p className="color-gray">No employee records found</p></div>
+                                <div className="text-center py-5">
+                                    <p className="color-gray">No employee records found</p>
+                                </div>
                             )}
                         </div>
                         {tdsEmpList.length > 0 && gridApi && (

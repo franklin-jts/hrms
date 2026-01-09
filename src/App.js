@@ -8,6 +8,8 @@ import "./App.css";
 import routes from "./routes"; // ✅ KEEP NORMAL IMPORT
 import useGlobalSelectStyling from "./utils/SelectOption";
 import { SnackBar as AppSnackBar } from "./components/shared";
+import { ToastContainer } from "react-toastify";
+import 'react-toastify/dist/ReactToastify.css';
 
 // ✅ Lazy load ONLY components
 const PublicRoutes = lazy(() => import("./routes/publicRoutes"));
@@ -93,13 +95,30 @@ function App() {
                 </Route>
               )
             )}
+
+            
           </Route>
         </Routes>
-
+<ToastContainer
+        position="top-right"
+        autoClose={4000}
+        hideProgressBar={false}
+        newestOnTop
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        // theme="dark"                    // Perfect for your dark UI
+        style={{ zIndex: 999999 }}      // Ensures it's always on top
+        toastStyle={{ borderRadius: "8px" }}
+      />
         <AppSnackBar />
       </Suspense>
     </ThemeProvider>
+    
   );
+  
 }
 
 export default App;

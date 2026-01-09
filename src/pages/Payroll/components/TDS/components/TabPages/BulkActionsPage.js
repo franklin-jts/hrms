@@ -7,13 +7,13 @@ import {
   FaDownload,
   FaEdit,
   FaPause,
-  FaEye
+  FaEye,
 } from "react-icons/fa";
 import "../../tds-style.css";
-import TdsDialoge from '../../../../../../components/Dialog/tdsDialoge';
-import Pagination from '../../../../../../components/pagination/pagination.js';
+import TdsDialoge from "../../../../../../components/Dialog/tdsDialoge";
+import Pagination from "../../../../../../components/pagination/pagination.js";
 
-// Redux ---------------------------------------------------
+// Redux
 import { getEmployeePayrollRecordsPath } from "../../../../../../services/config";
 import { getTdsEmpListData, initTdsEmpList } from "../../../../../../redux/slices/tdsSlice";
 import { useDispatch } from "react-redux";
@@ -21,14 +21,13 @@ import { useSelect } from "../../../../../../services/commonServices";
 
 const EmployeeManagement = () => {
   useEffect(() => {
-    localStorage.removeItem("tdsUser")
-  }, [])
+    localStorage.removeItem("tdsUser");
+  }, []);
 
   const [selectedEmployees, setSelectedEmployees] = useState([]);
-  const [currentData, setCurrentData] = useState([])
+  const [currentData, setCurrentData] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
-  
-  // Enhanced filters state with more options
+
   const [filters, setFilters] = useState({
     status: {
       submitted: true,
@@ -36,26 +35,13 @@ const EmployeeManagement = () => {
       needProof: false,
       approved: false,
     },
-    location: {},
-    department: {},
-    missingProofs: {},
-    highRisk: {},
-    financialYear: "2023-24"
+    financialYear: "2023-24",
   });
-  
-  // Separate state for selected filters in sidebar
+
   const [selectedLocations, setSelectedLocations] = useState({});
   const [selectedDepartments, setSelectedDepartments] = useState({});
   const [selectedMissingProofs, setSelectedMissingProofs] = useState({});
   const [selectedHighRisks, setSelectedHighRisks] = useState({});
-  
-  const user = JSON.parse(localStorage.getItem("user_data")) || {}
-  const [staffId, setStaffId] = useState(null)
-  const [isRequestEdit, setIsRequestEdit] = useState(false)
-  const [isApproved, setIsApproved] = useState(false)
-  const [isHold, setIsHold] = useState(false)
-  const [isRejected, setIsRejected] = useState(false)
-  const [quickPresets, setQuickPresets] = useState("3 weeks")
 
   const [totalRecords, setTotalRecords] = useState(0);
   const [pendingRecords, setPendingRecords] = useState(0);
@@ -64,284 +50,155 @@ const EmployeeManagement = () => {
   const [departmentStats, setDepartmentStats] = useState([]);
   const [missingProofsStats, setMissingProofsStats] = useState([]);
   const [highRiskStats, setHighRiskStats] = useState([]);
-  
-  const selected = selectedEmployees.length;
 
-  const dispatch = useDispatch()
-  const tdsStore = useSelect("tds")
+  const user = JSON.parse(localStorage.getItem("user_data")) || {};
+  const [staffId, setStaffId] = useState(null);
+  const [isApproved, setIsApproved] = useState(false);
+  const [isRequestEdit, setIsRequestEdit] = useState(false);
+  const [isHold, setIsHold] = useState(false);
+  const [isRejected, setIsRejected] = useState(false);
+  const [quickPresets, setQuickPresets] = useState("3 weeks");
 
-  const [isTabActive, setIsTabActive] = useState(1)
-  const [tdsEmpList, setTdsEmpList] = useState([])
-  const [filteredEmployees, setFilteredEmployees] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const dispatch = useDispatch();
+  const tdsStore = useSelect("tds");
 
-  // Format API data for display - UPDATED to match your API structure
+  const [tdsEmpList, setTdsEmpList] = useState([]);
+  const [filteredEmployees, setFilteredEmployees] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // Relative time formatter
+  const formatRelativeTime = (dateString) => {
+    if (!dateString) return "Just now";
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now - date;
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMins / 60);
+    const diffDays = Math.floor(diffHours / 24);
+
+    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffDays < 7) return `${diffDays}d ago`;
+    if (diffDays < 30) return `${Math.floor(diffDays / 7)}w ago`;
+    return date.toLocaleDateString();
+  };
+
+  const getLastAction = (status) => {
+    const map = {
+      Ready: "Verification complete",
+      Review: "Under review",
+      New: "Form submitted",
+      Issues: "Issues flagged",
+    };
+    return map[status] || "Status updated";
+  };
+
   const formatEmployeeData = (apiData) => {
-    if (!apiData || !Array.isArray(apiData)) return [];
-    
-    console.log("API Data received:", apiData); // Debug log
-    
-    return apiData.map((emp, index) => {
-      // Try different possible field names for employee name
-      const employeeName = 
-        emp.staffName || 
-        emp.employeeName || 
-        emp.name || 
-        emp.fullName || 
-        `${emp.firstName || ''} ${emp.lastName || ''}`.trim() ||
-        `Employee ${index + 1}`;
-      
-      // Extract initials for avatar
-      const nameParts = employeeName.split(' ');
-      const firstName = nameParts[0] || '';
-      const lastName = nameParts[1] || '';
-      const avatar = `${firstName[0] || ''}${lastName[0] || ''}`.toUpperCase() || 'EE';
-      
-      // Try different possible field names for employee ID
-      const employeeId = 
-        emp.employeeId || 
-        emp.empId || 
-        emp.staffId || 
-        emp.employeeCode || 
-        `JST${String(index).padStart(4, '0')}`;
-      
-      // Try different possible field names for PAN
-      const panNumber = 
-        emp.pan || 
-        emp.panNumber || 
-        emp.panCard || 
-        emp.panCardNumber || 
-        "PAN_NOT_SET";
-      
-      // Determine status - check multiple possible status fields
+    if (!Array.isArray(apiData)) return [];
+
+    return apiData.map((emp) => {
+      const name =
+        emp.staffName ||
+        emp.employeeName ||
+        emp.name ||
+        `${emp.firstName || ""} ${emp.lastName || ""}`.trim() ||
+        "Unknown Employee";
+
+      const nameParts = name.split(" ");
+      const avatar = `${nameParts[0]?.[0] || ""}${nameParts[1]?.[0] || ""}`.toUpperCase() || "EE";
+
+      const empId = emp.employeeId || emp.empId || emp.staffId || emp.employeeCode || "N/A";
+      const pan = emp.pan || emp.panNumber || emp.panCardNumber || "Not Provided";
+
       let status = "New";
-      const statusValue = 
-        emp.tdsStatus || 
-        emp.status || 
-        emp.verificationStatus || 
-        emp.currentStatus;
-      
-      if (statusValue === "approved" || statusValue === "Approved") status = "Ready";
-      if (statusValue === "review" || statusValue === "Review" || statusValue === "under_review") status = "Review";
-      if (statusValue === "issues" || statusValue === "Issues" || statusValue === "pending") status = "Issues";
-      
-      // Get missing proofs - check multiple possible field names
-      const missingProofs = 
-        emp.missingProofs || 
-        emp.requiredProofs || 
-        emp.pendingDocuments || 
-        emp.proofsNeeded || 
-        [];
-      
-      // Calculate net TDS - check multiple possible field names
-      const netTds = 
-        emp.netTds || 
-        emp.tdsAmount || 
-        emp.tdsDeduction || 
-        emp.totalTds || 
-        emp.netTdsAmount || 
-        0;
-      
-      // Get financial year
-      const financialYear = 
-        emp.financialYear || 
-        emp.fy || 
-        emp.tdsYear || 
-        "2023-24";
-      
-      // Get location/department
-      const location = 
-        emp.branch || 
-        emp.location || 
-        emp.officeLocation || 
-        emp.branchName || 
-        "Unknown";
-      
-      const department = 
-        emp.department || 
-        emp.departmentName || 
-        emp.dept || 
-        "Unknown";
-      
-      // Determine if high risk
-      const isHighRisk = 
-        emp.isHighRisk || 
-        emp.highRisk || 
-        (Array.isArray(missingProofs) && missingProofs.length > 2) || 
-        status === "Issues";
-      
+      const statusVal = (emp.tdsStatus || emp.status || "").toString().toLowerCase();
+      if (statusVal.includes("approved") || statusVal.includes("ready")) status = "Ready";
+      else if (statusVal.includes("review")) status = "Review";
+      else if (statusVal.includes("issue") || statusVal.includes("pending")) status = "Issues";
+
+      const missingProofs = Array.isArray(emp.missingProofs)
+        ? emp.missingProofs.filter(Boolean)
+        : [];
+
+      const netTds = Number(emp.netTds || emp.tdsAmount || emp.totalTds || 0);
+      const fy = emp.financialYear || emp.fy || "2023-24";
+      const location = emp.branch || emp.location || emp.branchName || "Unknown";
+      const department = emp.department || emp.departmentName || "Unknown";
+
+      const actionDate = emp.updatedAt || emp.submittedDate || emp.createdAt || new Date();
+      const isHighRisk = emp.isHighRisk || missingProofs.length > 2;
+
       return {
-        id: emp.staffId || emp.id || emp._id || `emp-${index}`,
-        staffId: emp.staffId || emp.id || emp._id,
-        name: employeeName,
-        empId: employeeId,
-        pan: panNumber,
-        fy: financialYear,
-        status: status,
-        missingProofs: Array.isArray(missingProofs) ? missingProofs : [],
-        netTds: Number(netTds) || 0,
+        id: emp.staffId || emp._id || emp.id,
+        staffId: emp.staffId || emp._id || emp.id,
+        name,
+        empId,
+        pan,
+        fy,
+        status,
+        missingProofs,
+        netTds,
         lastAction: getLastAction(status),
-        lastActionTime: getLastActionTime(index),
-        avatar: avatar,
-        location: location,
-        department: department,
-        isHighRisk: isHighRisk,
-        submittedDate: emp.submittedDate || emp.createdAt || emp.dateSubmitted || new Date().toISOString(),
-        tdsAmount: emp.tdsAmount || netTds || 0,
-        verified: emp.verified || emp.isVerified || false,
-        // Include raw data for debugging
-        rawData: emp
+        lastActionTime: formatRelativeTime(actionDate),
+        avatar,
+        location,
+        department,
+        isHighRisk,
+        submittedDate: emp.submittedDate || actionDate,
+        verified: !!emp.verified,
       };
     });
   };
 
-  const getLastAction = (status) => {
-    const actions = {
-      "Review": "Under review",
-      "Ready": "Verification complete",
-      "New": "Form submitted",
-      "Issues": "Issues flagged"
-    };
-    return actions[status] || "Status updated";
-  };
-
-  const getLastActionTime = (index) => {
-    const times = [
-      "2 hours ago",
-      "1 day ago",
-      "3 hours ago",
-      "4 hours ago",
-      "6 hours ago",
-      "8 hours ago",
-      "1 week ago",
-      "2 weeks ago"
-    ];
-    return times[index % 8];
-  };
-
-  // Calculate statistics from employee data
   const calculateStats = (employees) => {
-    if (!employees || employees.length === 0) return;
-    
-    // Total records
+    if (!employees.length) return;
+
     setTotalRecords(employees.length);
-    
-    // Pending records (status not approved)
-    const pending = employees.filter(emp => 
-      !["Ready", "Approved"].includes(emp.status)
-    ).length;
-    setPendingRecords(pending);
-    
-    // High risk cases
-    const highRisk = employees.filter(emp => 
-      emp.status === "Issues" || emp.missingProofs.length > 2
-    ).length;
-    setHighRiskCount(highRisk);
-    
-    // Location statistics
-    const locationCounts = employees.reduce((acc, emp) => {
-      if (emp.location && emp.location !== "Unknown") {
-        acc[emp.location] = (acc[emp.location] || 0) + 1;
-      }
+    setPendingRecords(employees.filter((e) => e.status !== "Ready").length);
+    setHighRiskCount(employees.filter((e) => e.isHighRisk).length);
+
+    const locMap = employees.reduce((acc, e) => {
+      if (e.location && e.location !== "Unknown") acc[e.location] = (acc[e.location] || 0) + 1;
       return acc;
     }, {});
-    
-    const locationStatsArray = Object.entries(locationCounts).map(([name, count]) => ({
-      name,
-      count,
-      selected: selectedLocations[name] || false
-    }));
-    setLocationStats(locationStatsArray);
-    
-    // Department statistics
-    const deptCounts = employees.reduce((acc, emp) => {
-      if (emp.department && emp.department !== "Unknown") {
-        acc[emp.department] = (acc[emp.department] || 0) + 1;
-      }
+    setLocationStats(Object.entries(locMap).map(([n, c]) => ({ name: n, count: c })));
+
+    const deptMap = employees.reduce((acc, e) => {
+      if (e.department && e.department !== "Unknown") acc[e.department] = (acc[e.department] || 0) + 1;
       return acc;
     }, {});
-    
-    const deptStatsArray = Object.entries(deptCounts).map(([name, count]) => ({
-      name,
-      count,
-      selected: selectedDepartments[name] || false
-    }));
-    setDepartmentStats(deptStatsArray);
-    
-    // Missing proofs statistics
-    const proofCounts = employees.reduce((acc, emp) => {
-      if (Array.isArray(emp.missingProofs)) {
-        emp.missingProofs.forEach(proof => {
-          if (proof) {
-            acc[proof] = (acc[proof] || 0) + 1;
-          }
-        });
-      }
+    setDepartmentStats(Object.entries(deptMap).map(([n, c]) => ({ name: n, count: c })));
+
+    const proofMap = employees.reduce((acc, e) => {
+      e.missingProofs.forEach((p) => (acc[p] = (acc[p] || 0) + 1));
       return acc;
     }, {});
-    
-    const proofStatsArray = Object.entries(proofCounts).map(([name, count]) => ({
-      name,
-      count,
-      color: getProofColor(name),
-      selected: selectedMissingProofs[name] || false
-    }));
-    setMissingProofsStats(proofStatsArray);
-    
-    // High risk statistics
-    const highRiskTypes = {
-      "Math Mismatch": employees.filter(emp => 
-        Array.isArray(emp.missingProofs) && 
-        emp.missingProofs.some(p => p && p.includes("Math"))
-      ).length,
-      "High TDS Variance": employees.filter(emp => 
-        emp.netTds > 15000
-      ).length,
-      "Overdue Submission": employees.filter(emp => {
-        try {
-          const submittedDate = new Date(emp.submittedDate);
-          const daysDiff = (Date.now() - submittedDate.getTime()) / (1000 * 60 * 60 * 24);
-          return daysDiff > 30;
-        } catch {
-          return false;
-        }
-      }).length
+    setMissingProofsStats(Object.entries(proofMap).map(([n, c]) => ({ name: n, count: c })));
+
+    const riskTypes = {
+      "Multiple Missing Proofs": employees.filter((e) => e.missingProofs.length > 2).length,
+      "High TDS Amount": employees.filter((e) => e.netTds > 50000).length,
+      "Long Pending": employees.filter((e) => {
+        const days = (Date.now() - new Date(e.submittedDate)) / 86400000;
+        return days > 45;
+      }).length,
     };
-    
-    const highRiskArray = Object.entries(highRiskTypes).map(([name, count]) => ({
-      name,
-      count,
-      color: getHighRiskColor(name),
-      selected: selectedHighRisks[name] || false
-    }));
-    setHighRiskStats(highRiskArray);
-  };
-
-  const getProofColor = (proof) => {
-    if (proof.includes("Landlord")) return "gageri-text";
-    if (proof.includes("Receipt")) return "yellow-text-one";
-    if (proof.includes("Insurance")) return "orange-text-one";
-    if (proof.includes("80C") || proof.includes("HRA")) return "info-text";
-    return "";
-  };
-
-  const getHighRiskColor = (risk) => {
-    if (risk.includes("Math")) return "gageri-text";
-    if (risk.includes("Variance")) return "orange-text-one";
-    if (risk.includes("Overdue")) return "yellow-text-one";
-    return "";
+    setHighRiskStats(
+      Object.entries(riskTypes)
+        .filter(([, c]) => c > 0)
+        .map(([n, c]) => ({ name: n, count: c }))
+    );
   };
 
   const getEmpRecordList = useCallback(() => {
-    const formData = {
-      path: getEmployeePayrollRecordsPath,
-      data: {
-        userId: user.user_id
-      }
-    }
-    dispatch(getTdsEmpListData(formData))
-  }, [dispatch, user.user_id])
+    dispatch(
+      getTdsEmpListData({
+        path: getEmployeePayrollRecordsPath,
+        data: { userId: user.user_id },
+      })
+    );
+  }, [dispatch, user.user_id]);
 
   useEffect(() => {
     getEmpRecordList();
@@ -350,243 +207,130 @@ const EmployeeManagement = () => {
   useEffect(() => {
     if (tdsStore.tdsEmpListSuccess) {
       setLoading(false);
-      
-      const formattedData = formatEmployeeData(tdsStore.tdsEmpListData);
-      
-      setTdsEmpList(formattedData);
-      setFilteredEmployees(formattedData);
-      calculateStats(formattedData);
-      
-      if (formattedData.length > 0) {
-        setStaffId(formattedData[0].staffId);
-      }
-      
+      const formatted = formatEmployeeData(tdsStore.tdsEmpListData);
+      setTdsEmpList(formatted);
+      setFilteredEmployees(formatted);
+      calculateStats(formatted);
+      if (formatted.length > 0) setStaffId(formatted[0].staffId);
       dispatch(initTdsEmpList());
     } else if (tdsStore.tdsEmpListError) {
       setLoading(false);
-      setError("Failed to fetch employee data from server");
+      setError("Failed to load employee data.");
     } else if (tdsStore.tdsEmpListLoading) {
       setLoading(true);
     }
   }, [tdsStore, dispatch]);
 
-  // Main filter function - UPDATED to include all filters
   const applyFilters = () => {
-    if (!tdsEmpList.length) return;
-    
     let filtered = [...tdsEmpList];
-    
-    // Apply search filter
+
     if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(emp => 
-        emp.name.toLowerCase().includes(query) ||
-        emp.empId.toLowerCase().includes(query) ||
-        emp.pan.toLowerCase().includes(query)
+      const q = searchQuery.toLowerCase();
+      filtered = filtered.filter(
+        (e) =>
+          e.name.toLowerCase().includes(q) ||
+          e.empId.toLowerCase().includes(q) ||
+          e.pan.toLowerCase().includes(q)
       );
     }
-    
-    // Apply status filters
-    const statusFilters = [];
-    if (filters.status.submitted) statusFilters.push("New", "Review");
-    if (filters.status.underReview) statusFilters.push("Review");
+
+    const activeStatuses = [];
+    if (filters.status.submitted) activeStatuses.push("New", "Review");
+    if (filters.status.underReview) activeStatuses.push("Review");
+    if (filters.status.approved) activeStatuses.push("Ready");
     if (filters.status.needProof) {
-      filtered = filtered.filter(emp => emp.missingProofs.length > 0);
+      filtered = filtered.filter((e) => e.missingProofs.length > 0);
     }
-    if (filters.status.approved) statusFilters.push("Ready");
-    
-    if (statusFilters.length > 0) {
-      filtered = filtered.filter(emp => statusFilters.includes(emp.status));
+    if (activeStatuses.length > 0) {
+      filtered = filtered.filter((e) => activeStatuses.includes(e.status));
     }
-    
-    // Apply location filters
-    const selectedLocationNames = Object.keys(selectedLocations).filter(key => selectedLocations[key]);
-    if (selectedLocationNames.length > 0) {
-      filtered = filtered.filter(emp => selectedLocationNames.includes(emp.location));
+
+    const locs = Object.keys(selectedLocations).filter((k) => selectedLocations[k]);
+    if (locs.length) filtered = filtered.filter((e) => locs.includes(e.location));
+
+    const depts = Object.keys(selectedDepartments).filter((k) => selectedDepartments[k]);
+    if (depts.length) filtered = filtered.filter((e) => depts.includes(e.department));
+
+    const proofs = Object.keys(selectedMissingProofs).filter((k) => selectedMissingProofs[k]);
+    if (proofs.length) {
+      filtered = filtered.filter((e) => e.missingProofs.some((p) => proofs.includes(p)));
     }
-    
-    // Apply department filters
-    const selectedDepartmentNames = Object.keys(selectedDepartments).filter(key => selectedDepartments[key]);
-    if (selectedDepartmentNames.length > 0) {
-      filtered = filtered.filter(emp => selectedDepartmentNames.includes(emp.department));
-    }
-    
-    // Apply missing proofs filters
-    const selectedProofNames = Object.keys(selectedMissingProofs).filter(key => selectedMissingProofs[key]);
-    if (selectedProofNames.length > 0) {
-      filtered = filtered.filter(emp => 
-        Array.isArray(emp.missingProofs) && 
-        emp.missingProofs.some(proof => selectedProofNames.includes(proof))
-      );
-    }
-    
-    // Apply high risk filters
-    const selectedRiskNames = Object.keys(selectedHighRisks).filter(key => selectedHighRisks[key]);
-    if (selectedRiskNames.length > 0) {
-      filtered = filtered.filter(emp => {
-        if (selectedRiskNames.includes("Math Mismatch")) {
-          return Array.isArray(emp.missingProofs) && emp.missingProofs.some(p => p && p.includes("Math"));
-        }
-        if (selectedRiskNames.includes("High TDS Variance")) {
-          return emp.netTds > 15000;
-        }
-        if (selectedRiskNames.includes("Overdue Submission")) {
-          try {
-            const submittedDate = new Date(emp.submittedDate);
-            const daysDiff = (Date.now() - submittedDate.getTime()) / (1000 * 60 * 60 * 24);
-            return daysDiff > 30;
-          } catch {
-            return false;
-          }
+
+    const risks = Object.keys(selectedHighRisks).filter((k) => selectedHighRisks[k]);
+    if (risks.length) {
+      filtered = filtered.filter((e) => {
+        if (risks.includes("Multiple Missing Proofs")) return e.missingProofs.length > 2;
+        if (risks.includes("High TDS Amount")) return e.netTds > 50000;
+        if (risks.includes("Long Pending")) {
+          const days = (Date.now() - new Date(e.submittedDate)) / 86400000;
+          return days > 45;
         }
         return false;
       });
     }
-    
-    // Apply financial year filter
-    if (filters.financialYear && filters.financialYear !== "2023-24") {
-      filtered = filtered.filter(emp => emp.fy === filters.financialYear);
+
+    if (filters.financialYear) {
+      filtered = filtered.filter((e) => e.fy === filters.financialYear);
     }
-    
+
     setFilteredEmployees(filtered);
   };
 
-  // Update filtered employees when filters change
   useEffect(() => {
     applyFilters();
-  }, [searchQuery, filters, selectedLocations, selectedDepartments, selectedMissingProofs, selectedHighRisks, tdsEmpList]);
-
-  // Handle status filter changes
-  const handleStatusFilterChange = (filterName, checked) => {
-    setFilters(prev => ({
-      ...prev,
-      status: {
-        ...prev.status,
-        [filterName]: checked
-      }
-    }));
-  };
-
-  // Handle location filter changes
-  const handleLocationFilterChange = (locationName, checked) => {
-    setSelectedLocations(prev => ({
-      ...prev,
-      [locationName]: checked
-    }));
-  };
-
-  // Handle department filter changes
-  const handleDepartmentFilterChange = (deptName, checked) => {
-    setSelectedDepartments(prev => ({
-      ...prev,
-      [deptName]: checked
-    }));
-  };
-
-  // Handle missing proofs filter changes
-  const handleMissingProofsFilterChange = (proofName, checked) => {
-    setSelectedMissingProofs(prev => ({
-      ...prev,
-      [proofName]: checked
-    }));
-  };
-
-  // Handle high risk filter changes
-  const handleHighRiskFilterChange = (riskName, checked) => {
-    setSelectedHighRisks(prev => ({
-      ...prev,
-      [riskName]: checked
-    }));
-  };
-
-  // Handle financial year change
-  const handleFinancialYearChange = (value) => {
-    setFilters(prev => ({
-      ...prev,
-      financialYear: value
-    }));
-  };
+  }, [
+    searchQuery,
+    filters,
+    selectedLocations,
+    selectedDepartments,
+    selectedMissingProofs,
+    selectedHighRisks,
+    tdsEmpList,
+  ]);
 
   const handleSelectAll = () => {
-    if (selectedEmployees.length === filteredEmployees.length) {
-      setSelectedEmployees([]);
-    } else {
-      setSelectedEmployees(filteredEmployees.map((emp) => emp.id));
-    }
+    setSelectedEmployees(
+      selectedEmployees.length === filteredEmployees.length && filteredEmployees.length > 0
+        ? []
+        : filteredEmployees.map((e) => e.id)
+    );
   };
 
   const handleSelectEmployee = (id) => {
     setSelectedEmployees((prev) =>
-      prev.includes(id) ? prev.filter((empId) => empId !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
     );
   };
 
-  const calculateNetTds = () => {
-    return filteredEmployees
-      .filter((emp) => selectedEmployees.includes(emp.id))
-      .reduce((sum, emp) => sum + (emp.netTds || 0), 0);
-  };
+  const calculateNetTds = () =>
+    filteredEmployees
+      .filter((e) => selectedEmployees.includes(e.id))
+      .reduce((sum, e) => sum + e.netTds, 0);
 
-  const getStatusBadgeClass = (status) => {
-    switch (status) {
-      case "Review":
-        return "badge-review";
-      case "Ready":
-        return "badge-ready";
-      case "New":
-        return "badge-new";
-      case "Issues":
-        return "badge-issues";
-      default:
-        return "";
+  const getStatusBadgeClass = (s) => {
+    switch (s) {
+      case "Review": return "badge-review";
+      case "Ready": return "badge-ready";
+      case "New": return "badge-new";
+      case "Issues": return "badge-issues";
+      default: return "";
     }
   };
 
-  const getProofBadgeClass = (proof) => {
-    if (proof.includes("Landlord") || proof.includes("Math")) {
-      return "badge-landlord";
-    }
-    if (proof.includes("Receipts")) {
-      return "badge-receipts";
-    }
-    if (proof.includes("Insurance")) {
-      return "badge-insurance";
-    }
-    if (proof.includes("HRA")) {
-      return "badge-hra";
-    }
-    if (proof.includes("80C")) {
-      return "badge-80c";
-    }
+  const getProofBadgeClass = (p) => {
+    if (/landlord|math/i.test(p)) return "badge-landlord";
+    if (/receipt/i.test(p)) return "badge-receipts";
+    if (/insurance/i.test(p)) return "badge-insurance";
+    if (/hra/i.test(p)) return "badge-hra";
+    if (/80c/i.test(p)) return "badge-80c";
     return "badge-default";
-  };
-
-  const handleApplyFilters = () => {
-    // Filters are already applied in useEffect
-    console.log("Filters applied:", {
-      status: filters.status,
-      locations: selectedLocations,
-      departments: selectedDepartments,
-      missingProofs: selectedMissingProofs,
-      highRisks: selectedHighRisks,
-      financialYear: filters.financialYear
-    });
   };
 
   const handleClearFilters = () => {
     setSearchQuery("");
     setFilters({
-      status: {
-        submitted: true,
-        underReview: true,
-        needProof: false,
-        approved: false,
-      },
-      location: {},
-      department: {},
-      missingProofs: {},
-      highRisk: {},
-      financialYear: "2023-24"
+      status: { submitted: true, underReview: true, needProof: false, approved: false },
+      financialYear: "2023-24",
     });
     setSelectedLocations({});
     setSelectedDepartments({});
@@ -595,47 +339,64 @@ const EmployeeManagement = () => {
     setSelectedEmployees([]);
   };
 
-  // Debug function to see raw data
-  const debugEmployeeData = () => {
-    if (tdsEmpList.length > 0) {
-      console.log("First employee raw data:", tdsEmpList[0].rawData);
+  // Export to CSV Function
+  const exportToCSV = () => {
+    if (selectedEmployees.length === 0) {
+      alert("Please select at least one employee to export.");
+      return;
     }
+
+    const selectedData = filteredEmployees.filter(emp => selectedEmployees.includes(emp.id));
+
+    const headers = [
+      "Employee Name",
+      "Employee ID",
+      "PAN",
+      "Financial Year",
+      "Status",
+      "Missing Proofs",
+      "Net TDS (₹)",
+      "Last Action",
+      "Submitted Date"
+    ];
+
+    const rows = selectedData.map(emp => [
+      emp.name,
+      emp.empId,
+      emp.pan,
+      emp.fy,
+      emp.status,
+      emp.missingProofs.join("; ") || "None",
+      emp.netTds.toLocaleString("en-IN"),
+      emp.lastAction,
+      new Date(emp.submittedDate).toLocaleDateString("en-IN")
+    ]);
+
+    let csvContent = "data:text/csv;charset=utf-8," 
+      + headers.join(",") + "\n"
+      + rows.map(row => row.map(cell => `"${cell}"`).join(",")).join("\n");
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `TDS_Employees_Export_${new Date().toISOString().slice(0,10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
-  // --------------------------------
-  const closeApproveDialog = () => {
-    setIsApproved(false)
-  }
-  // --------------------------------
-  const closeRequestEditDialog = () => {
-    setIsRequestEdit(false)
-  }
-  const submitRequestEditForm = () => { }
-  // --------------------------------
-  const closeHoldDialog = () => {
-    setIsHold(false)
-  }
-  const submitHoldForm = () => { }
-  // --------------------------------
-  const closeRejectDialog = () => {
-    setIsRejected(false)
-  }
-  const submitRejectForm = () => { }
-
-  // Calculate action counts
   const actionCounts = {
-    approve: selectedEmployees.filter(id => {
-      const emp = filteredEmployees.find(e => e.id === id);
-      return emp && emp.status === "Ready";
-    }).length,
-    edit: selectedEmployees.filter(id => {
-      const emp = filteredEmployees.find(e => e.id === id);
-      return emp && emp.status === "Review";
-    }).length,
-    hold: selectedEmployees.filter(id => {
-      const emp = filteredEmployees.find(e => e.id === id);
-      return emp && emp.status === "Issues";
-    }).length,
+    approve: selectedEmployees.filter((id) => filteredEmployees.find((e) => e.id === id)?.status === "Ready").length,
+    edit: selectedEmployees.filter((id) => filteredEmployees.find((e) => e.id === id)?.status === "Review").length,
+    hold: selectedEmployees.filter((id) => filteredEmployees.find((e) => e.id === id)?.status === "Issues").length,
+  };
+
+  // Status filter counts
+  const statusCounts = {
+    submitted: tdsEmpList.filter((e) => ["New", "Review"].includes(e.status)).length,
+    underReview: tdsEmpList.filter((e) => e.status === "Review").length,
+    needProof: tdsEmpList.filter((e) => e.missingProofs.length > 0).length,
+    approved: tdsEmpList.filter((e) => e.status === "Ready").length,
   };
 
   if (loading) {
@@ -677,10 +438,9 @@ const EmployeeManagement = () => {
   return (
     <div className="employee-management">
       <Row className="">
-        {/* Sidebar */}
+        {/* Sidebar - Original Style */}
         <Col lg={3} xl={3} className="sidebar-col">
           <div className="sidebar">
-            {/* Search */}
             <div className="mb-4">
               <InputGroup>
                 <InputGroup.Text className="search-icon">
@@ -696,7 +456,6 @@ const EmployeeManagement = () => {
               </InputGroup>
             </div>
 
-            {/* Stats */}
             <Row className="g-3 mb-4">
               <Col xs={6}>
                 <div className="stat-card">
@@ -706,9 +465,7 @@ const EmployeeManagement = () => {
               </Col>
               <Col xs={6}>
                 <div className="stat-card">
-                  <div className="stat-number stat-selected">
-                    {selected}
-                  </div>
+                  <div className="stat-number stat-selected">{selectedEmployees.length}</div>
                   <div className="stat-label">Selected</div>
                 </div>
               </Col>
@@ -726,78 +483,44 @@ const EmployeeManagement = () => {
               </Col>
             </Row>
 
-            {/* Filters */}
             <div className="filters-section">
               <h6 className="filter-title">Filters</h6>
 
               <div className="mb-3">
                 <div className="filter-category-label">Status</div>
                 <div className="filter-options">
-                  <div className="filter-item">
-                    <div className="d-flex align-items-center">
-                      <Form.Check
-                        type="checkbox"
-                        checked={filters.status.submitted}
-                        onChange={(e) => handleStatusFilterChange("submitted", e.target.checked)}
-                      />
-                      <span className="filter-name">Submitted</span>
-                    </div>
-                    <span className="filter-count">
-                      {tdsEmpList.filter(emp => ["New", "Review"].includes(emp.status)).length}
-                    </span>
-                  </div>
-                  <div className="filter-item">
-                    <div className="d-flex align-items-center">
-                      <Form.Check
-                        type="checkbox"
-                        checked={filters.status.underReview}
-                        onChange={(e) => handleStatusFilterChange("underReview", e.target.checked)}
-                      />
-                      <span className="filter-name">Under Review</span>
-                    </div>
-                    <span className="filter-count">
-                      {tdsEmpList.filter(emp => emp.status === "Review").length}
-                    </span>
-                  </div>
-                  <div className="filter-item">
-                    <div className="d-flex align-items-center">
-                      <Form.Check
-                        type="checkbox"
-                        checked={filters.status.needProof}
-                        onChange={(e) => handleStatusFilterChange("needProof", e.target.checked)}
-                      />
-                      <span className="filter-name">Need Proof</span>
-                    </div>
-                    <span className="filter-count">
-                      {tdsEmpList.filter(emp => emp.missingProofs.length > 0).length}
-                    </span>
-                  </div>
-                  <div className="filter-item">
-                    <div className="d-flex align-items-center">
-                      <Form.Check
-                        type="checkbox"
-                        checked={filters.status.approved}
-                        onChange={(e) => handleStatusFilterChange("approved", e.target.checked)}
-                      />
-                      <span className="filter-name">Approved</span>
-                    </div>
-                    <span className="filter-count">
-                      {tdsEmpList.filter(emp => emp.status === "Ready").length}
-                    </span>
-                  </div>
+                  {["submitted", "underReview", "needProof", "approved"].map((key) => {
+                    const labels = { submitted: "Submitted", underReview: "Under Review", needProof: "Need Proof", approved: "Approved" };
+                    return (
+                      <div className="filter-item" key={key}>
+                        <div className="d-flex align-items-center">
+                          <Form.Check
+                            type="checkbox"
+                            checked={filters.status[key]}
+                            onChange={(e) => setFilters((p) => ({
+                              ...p,
+                              status: { ...p.status, [key]: e.target.checked },
+                            }))}
+                          />
+                          <span className="filter-name">{labels[key]}</span>
+                        </div>
+                        <span className="filter-count">{statusCounts[key]}</span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
               <div className="mb-3">
                 <div className="filter-category-label">Financial Year</div>
-                <Form.Select 
+                <Form.Select
                   className="custom-select"
                   value={filters.financialYear}
-                  onChange={(e) => handleFinancialYearChange(e.target.value)}
+                  onChange={(e) => setFilters((p) => ({ ...p, financialYear: e.target.value }))}
                 >
                   <option value="2023-24">FY 2023-24</option>
-                  <option value="2022-23">FY 2022-23</option>
-                  <option value="2021-22">FY 2021-22</option>
+                  <option value="2024-25">FY 2024-25</option>
+                  <option value="2025-26">FY 2025-26</option>
                 </Form.Select>
               </div>
 
@@ -805,17 +528,17 @@ const EmployeeManagement = () => {
                 <div className="mb-3">
                   <div className="filter-category-label">Location</div>
                   <div className="filter-options">
-                    {locationStats.map((location) => (
-                      <div className="filter-item" key={location.name}>
+                    {locationStats.map((loc) => (
+                      <div className="filter-item" key={loc.name}>
                         <div className="d-flex align-items-center">
-                          <Form.Check 
+                          <Form.Check
                             type="checkbox"
-                            checked={selectedLocations[location.name] || false}
-                            onChange={(e) => handleLocationFilterChange(location.name, e.target.checked)}
+                            checked={!!selectedLocations[loc.name]}
+                            onChange={(e) => setSelectedLocations((p) => ({ ...p, [loc.name]: e.target.checked }))}
                           />
-                          <span className="filter-name">{location.name}</span>
+                          <span className="filter-name">{loc.name}</span>
                         </div>
-                        <span className="filter-count">{location.count}</span>
+                        <span className="filter-count">{loc.count}</span>
                       </div>
                     ))}
                   </div>
@@ -828,11 +551,12 @@ const EmployeeManagement = () => {
                   <div className="filter-options">
                     {departmentStats.map((dept) => (
                       <div className="filter-item" key={dept.name}>
-                        <div className="d-flex align-items-center">
-                          <Form.Check 
+                        <div 
+                          className="d-flex align-items-center">
+                          <Form.Check
                             type="checkbox"
-                            checked={selectedDepartments[dept.name] || false}
-                            onChange={(e) => handleDepartmentFilterChange(dept.name, e.target.checked)}
+                            checked={!!selectedDepartments[dept.name]}
+                            onChange={(e) => setSelectedDepartments((p) => ({ ...p, [dept.name]: e.target.checked }))}
                           />
                           <span className="filter-name">{dept.name}</span>
                         </div>
@@ -850,12 +574,12 @@ const EmployeeManagement = () => {
                     {missingProofsStats.map((proof) => (
                       <div className="filter-item" key={proof.name}>
                         <div className="d-flex align-items-center">
-                          <Form.Check 
+                          <Form.Check
                             type="checkbox"
-                            checked={selectedMissingProofs[proof.name] || false}
-                            onChange={(e) => handleMissingProofsFilterChange(proof.name, e.target.checked)}
+                            checked={!!selectedMissingProofs[proof.name]}
+                            onChange={(e) => setSelectedMissingProofs((p) => ({ ...p, [proof.name]: e.target.checked }))}
                           />
-                          <span className={`filter-name ${proof.color}`}>{proof.name}</span>
+                          <span className="filter-name">{proof.name}</span>
                         </div>
                         <span className="filter-count">{proof.count}</span>
                       </div>
@@ -864,32 +588,34 @@ const EmployeeManagement = () => {
                 </div>
               )}
 
-              {highRiskStats.length > 0 && (
-                <div className="mb-3">
-                  <div className="filter-category-label">High Risk Cases</div>
-                  <div className="filter-options">
-                    {highRiskStats.map((risk) => (
+              {/* High Risk Cases - Always shown */}
+              <div className="mb-3">
+                <div className="filter-category-label">High Risk Cases</div>
+                <div className="filter-options">
+                  {highRiskStats.length > 0 ? (
+                    highRiskStats.map((risk) => (
                       <div className="filter-item" key={risk.name}>
                         <div className="d-flex align-items-center">
-                          <Form.Check 
+                          <Form.Check
                             type="checkbox"
-                            checked={selectedHighRisks[risk.name] || false}
-                            onChange={(e) => handleHighRiskFilterChange(risk.name, e.target.checked)}
+                            checked={!!selectedHighRisks[risk.name]}
+                            onChange={(e) => setSelectedHighRisks((p) => ({ ...p, [risk.name]: e.target.checked }))}
                           />
-                          <span className={`filter-name ${risk.color}`}>{risk.name}</span>
+                          <span className="filter-name">{risk.name}</span>
                         </div>
                         <span className="filter-count">{risk.count}</span>
                       </div>
-                    ))}
-                  </div>
+                    ))
+                  ) : (
+                    <div className="filter-item text-muted">
+                      No high-risk cases detected
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
-            {/* Apply/Clear Filters */}
+
             <div className="filter-actions">
-              <Button className="btn-apply w-100 mb-2" onClick={handleApplyFilters}>
-                Apply Filters
-              </Button>
               <Button className="btn-clear w-100" onClick={handleClearFilters}>
                 <FaTimes className="me-2" />
                 Clear All
@@ -898,10 +624,9 @@ const EmployeeManagement = () => {
           </div>
         </Col>
 
-        {/* Main Content */}
+        {/* Main Content - Original Style */}
         <Col lg={9} xl={9} className="overflow-x-scroll">
           <div className="main-content">
-            {/* Action Bar */}
             <div className="action-bar">
               <div className="d-flex align-items-center">
                 <Form.Check
@@ -931,14 +656,13 @@ const EmployeeManagement = () => {
                   <FaTimes className="me-2" />
                   Reject
                 </Button>
-                <Button className="btn-export">
+                <Button className="btn-export" onClick={exportToCSV}>
                   <FaDownload className="me-2" />
-                  Export Selected
+                  Export Selected ({selectedEmployees.length})
                 </Button>
               </div>
             </div>
 
-            {/* Table */}
             <div className="table-container">
               <table className="employee-table">
                 <thead>
@@ -1024,7 +748,6 @@ const EmployeeManagement = () => {
                   data={filteredEmployees}
                   setCurrentData={setCurrentData}
                   className={"bottom-pagination-absolute"}
-                  action={null}
                 />
               ) : (
                 <div className="text-center py-4">
@@ -1033,7 +756,6 @@ const EmployeeManagement = () => {
               )}
             </div>
 
-            {/* Summary Bar */}
             <div className="summary-bar mt-3">
               <div className="d-flex align-items-center gap-4">
                 <div>
@@ -1062,18 +784,15 @@ const EmployeeManagement = () => {
       <TdsDialoge
         staffId={staffId}
         isApproved={isApproved}
-        closeApproveDialog={closeApproveDialog}
+        closeApproveDialog={() => setIsApproved(false)}
         isRequestEdit={isRequestEdit}
-        closeRequestEditDialog={closeRequestEditDialog}
-        submitRequestEditForm={submitRequestEditForm}
+        closeRequestEditDialog={() => setIsRequestEdit(false)}
         quickPresets={quickPresets}
         setQuickPresets={setQuickPresets}
         isHold={isHold}
-        closeHoldDialog={closeHoldDialog}
-        submitHoldForm={submitHoldForm}
+        closeHoldDialog={() => setIsHold(false)}
         isRejected={isRejected}
-        closeRejectDialog={closeRejectDialog}
-        submitRejectForm={submitRejectForm}
+        closeRejectDialog={() => setIsRejected(false)}
       />
     </div>
   );

@@ -10,6 +10,11 @@ import "./EmployeeReviewDashboard.css";
 // Components ----------------------------------------------
 import SlabWiseTds from "./SlabWiseTds";
 import Overview from "./Overview";
+import Hra from "./Hra"
+import HomeLoan from "./Home-loan";
+import DeductionsReview from "./deduction";
+import Donation from "./donation";
+import Document from "./document";
 // Redux ---------------------------------------------------
 import { useDispatch } from "react-redux";
 import { useSelect } from "../../../../../../../services/commonServices";
@@ -102,16 +107,75 @@ export default function EmployeeReviewDashboard() {
                 tdsCalculation={tdsCalculation}
             />
         },
-        { id: 3, label: "HRA", components: "3" },
-        { id: 4, label: "Home-Loan", components: "4" },
-        { id: 5, label: "Deductions", components: "5" },
-        { id: 6, label: "Donations", components: "6" }
+        {
+
+            id: 3,
+            label: "HRA",
+            components: (
+                <Hra
+                    currentUser={currentUser}
+                    tdsEmpList={tdsEmpList}
+                    reviewTdsDeclaration={reviewTdsDeclaration}
+                    tdsCalculation={tdsCalculation}
+                />
+            )
+        },
+
+
+        {
+            id: 4,
+            label: "Home-Loan",
+            components: (
+                <HomeLoan
+                    currentUser={currentUser}
+                    tdsEmpList={tdsEmpList}
+                    reviewTdsDeclaration={reviewTdsDeclaration}
+                    tdsCalculation={tdsCalculation}
+                />
+            )
+        },
+        {
+            id: 5,
+            label: "Deductions",
+            components: <DeductionsReview
+                currentUser={currentUser}
+                tdsEmpList={tdsEmpList}
+                reviewTdsDeclaration={reviewTdsDeclaration}
+                tdsCalculation={tdsCalculation}
+            />
+        },
+       {
+            id: 6,
+            label: "Donations",
+            components: <Donation
+                currentUser={currentUser}
+                tdsEmpList={tdsEmpList}
+                reviewTdsDeclaration={reviewTdsDeclaration}
+                tdsCalculation={tdsCalculation}
+            />
+        },
+
+        {
+              id: 7,
+            label: "Documents",
+            components: <Document
+                currentUser={currentUser}
+                tdsEmpList={tdsEmpList}
+                reviewTdsDeclaration={reviewTdsDeclaration}
+                tdsCalculation={tdsCalculation}
+            />
+        }
     ]
 
     const activeComponent = tabs.find(item => item.id === isTabActive).components
 
     return (
-        <div className="erd-page" style={{ marginTop: "0px" }}>
+        <div className="erd-page" style={{
+            height: 'calc(100vh - 80px)',  // Adjust 80px to match your header height
+            overflowY: 'auto',
+            //   background:'grey',
+            // Enables vertical scrollbar when needed
+        }}>
             <Row>
                 <Col sm='12'>
                     <div className="setting-border p-3 height-auto d-flex align-items-center justify-content-between gap-2 mb-2">

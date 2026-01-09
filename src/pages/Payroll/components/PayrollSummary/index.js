@@ -4,11 +4,7 @@ import { Col, Form, Row } from "react-bootstrap";
 import ButtonCom from "../../../../components/button/button";
 import { Link, useNavigate } from "react-router-dom";
 import { HiArrowLongRight } from "react-icons/hi2";
-import { TiDeleteOutline } from "react-icons/ti";
-import { GoVideo } from "react-icons/go";
-import Card from "react-bootstrap/Card";
-import Accordion from "react-bootstrap/Accordion";
-import { MdClear } from 'react-icons/md';
+import { MdClear } from "react-icons/md";
 import PayrollCard from "../../../../components/PayrollCard/PayrollCard";
 import Widgets from "../../../../components/Widgets/index";
 import {
@@ -28,9 +24,7 @@ import {
   initCommonState,
 } from "../../../../redux/slices/commonSlice";
 import { calculateEarnedSalaryPath } from "../../../../services/config";
-
 import { useDispatch, useSelector } from "react-redux";
-
 import { HasPermission } from "../../../../services/hasPermission";
 import { toast } from "react-toastify";
 
@@ -50,7 +44,6 @@ const PayrollSummary = () => {
   const [shift, setShift] = useState([]);
   const [maxMonth, setMaxMonth] = useState("");
   const [summary, setSummary] = useState({});
-  const [totalFinalized, setTotalFinalized] = useState(0);
 
   const [state, setState] = useState({
     payrollMonth: "",
@@ -59,60 +52,71 @@ const PayrollSummary = () => {
     departmentId: "",
   });
 
-  const submitDataForSummary = useCallback((date, branchId, shiftId, departmentId) => {
-    if (date) {
-      const data = {
+  // Format currency helper
+  const formatAmount = (amount) => {
+    if (!amount || isNaN(amount)) return "-";
+    return Number(amount).toLocaleString("en-IN", {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    });
+  };
+
+  const submitDataForSummary = useCallback(
+    (date, branchId, shiftId, departmentId) => {
+      if (!date) return;
+
+      const payload = {
         path: calculateEarnedSalaryPath,
         data: {
           userId: user.user_id,
           selectedDate: `${date}-01`,
-          branchId: branchId,
-          shiftId: shiftId,
-          departmentId: departmentId,
+          branchId: branchId || undefined,
+          shiftId: shiftId || undefined,
+          departmentId: departmentId || undefined,
         },
       };
-      dispatch(commonSaveData(data));
-    }
-  }, []);
 
+      dispatch(commonSaveData(payload));
+    },
+    [dispatch, user.user_id]
+  );
+
+  // Set current month as default
   useEffect(() => {
     const date = new Date();
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
-    setMaxMonth(`${year}-${month}`);
+    const currentMonth = `${year}-${month}`;
+
+    setMaxMonth(currentMonth);
     setState((prev) => ({
       ...prev,
-      payrollMonth: `${year}-${month}`,
+      payrollMonth: currentMonth,
     }));
-    submitDataForSummary(
-      `${year}-${month}`,
-      state.branchId,
-      state.shiftId,
-      state.departmentId
-    );
-  }, []);
+    submitDataForSummary(currentMonth, "", "", "");
+  }, [submitDataForSummary]);
 
-  const getData = useCallback(() => {
+  // Fetch dropdown data
+  const getDropdownData = useCallback(() => {
     dispatch(fetchBranchData(user.user_id));
     dispatch(fetchDepartmentData(user.user_id));
     dispatch(fetchData(user.user_id));
-  }, []);
+  }, [dispatch, user.user_id]);
 
   useEffect(() => {
-    getData();
-  }, []);
+    getDropdownData();
+  }, [getDropdownData]);
 
+  // Populate dropdowns
   useEffect(() => {
     if (branchState.brnGetSuccess) {
       setBranch(branchState.brnGetData);
       dispatch(initBranchState());
     }
-
     if (departState.depGetSuccess) {
       setDepart(departState.depGetData);
       dispatch(initDepartState());
     }
-
     if (shiftState.shiftGetSuccess) {
       setShift(shiftState.shiftGetData);
       dispatch(initShiftState());
@@ -121,102 +125,68 @@ const PayrollSummary = () => {
     branchState.brnGetSuccess,
     departState.depGetSuccess,
     shiftState.shiftGetSuccess,
+    dispatch,
   ]);
 
-  const handelChange = ({ target: { name, value } }) => {
-    setState((pre) => ({
-      ...pre,
-      [name]: value,
-    }));
+  // Handle input changes
+  const handleChange = ({ target: { name, value } }) => {
+    const newState = { ...state, [name]: value };
+    setState(newState);
 
-    if (name == "payrollMonth") {
-      submitDataForSummary(
-        value,
-        state.branchId,
-        state.shiftId,
-        state.departmentId
-      );
-      return;
-    }
-
-    if (name == "branchId") {
-      submitDataForSummary(
-        state.payrollMonth,
-        value,
-        state.shiftId,
-        state.departmentId
-      );
-      return;
-    }
-
-    if (name == "shiftId") {
-      submitDataForSummary(
-        state.payrollMonth,
-        state.branchId,
-        value,
-        state.departmentId
-      );
-      return;
-    }
-
-    if (name == "departmentId") {
-      submitDataForSummary(
-        state.payrollMonth,
-        state.branchId,
-        state.shiftId,
-        value
-      );
-      return;
-    }
+    submitDataForSummary(
+      name === "payrollMonth" ? value : state.payrollMonth,
+      name === "branchId" ? value : state.branchId,
+      name === "shiftId" ? value : state.shiftId,
+      name === "departmentId" ? value : state.departmentId
+    );
   };
 
+  // Handle API response
   useEffect(() => {
-    if (commonStore.commonSuccess) {
+    if (commonStore.commonSuccess && commonStore.commonData) {
       setSummary(commonStore.commonData);
 
-      let count = 0;
-      commonStore.commonData.staffDetails?.map((item) => {
-        if (item.salaryCountDays.length === 0) {
-          // console.log("its an array");
-        } else {
-          count++;
-        }
-      });
-
-      setTotalFinalized(count);
       dispatch(initCommonState());
     }
+
     if (commonStore.commonError) {
-      toast.error(commonStore.commonMessage)
+      toast.error(commonStore.commonMessage || "Failed to load payroll summary");
       dispatch(initCommonState());
     }
+  }, [commonStore, dispatch]);
 
-  }, [commonStore]);
-
-  const handleAddCtc = () => {
-    navigate(`#run-payroll`);
-  };
-
-  const navigateIt = () => {
-    navigate("/payroll#run-payroll");
-  };
-
-  const date_1 = new Date();
-  const year_1 = date_1.getFullYear();
-  const month_1 = String(date_1.getMonth() + 1).padStart(2, "0");
-
+  // Clear all filters
   const clearFilter = () => {
-    setState((pre) => ({
-      ...pre,
-      payrollMonth: `${year_1}-${month_1}`,
+    const date = new Date();
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const defaultMonth = `${year}-${month}`;
+
+    setState({
+      payrollMonth: defaultMonth,
       branchId: "",
       shiftId: "",
       departmentId: "",
-    }))
-    submitDataForSummary(state.payrollMonth, state.branchId, state.shiftId, state.departId);
-  }
+    });
 
-  // HTML ELEMENT RENDERING ---------------------------------------------------
+    submitDataForSummary(defaultMonth, "", "", "");
+  };
+
+  const navigateToRunPayroll = () => {
+    navigate("/payroll#run-payroll");
+  };
+
+  const hasFiltersApplied =
+    state.payrollMonth !== maxMonth ||
+    state.branchId ||
+    state.shiftId ||
+    state.departmentId;
+
+  const summaryData = summary.summary || {};
+  const earnings = summary.earnings || {};
+  const statutory = summary.statutory || {};
+  const loans = summary.loans || {};
+
   return (
     <div className="mt-2">
       <Widgets
@@ -224,16 +194,16 @@ const PayrollSummary = () => {
           <div className="px-1">
             <div
               style={{ marginTop: "-20px" }}
-              className="d-flex align-items-center justify-content-between"
+              className="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-3"
             >
-              <Form className="d-flex align-items-center justify-content-start gap-3 mb-2">
+              <Form className="d-flex flex-wrap align-items-center gap-3">
                 <Form.Group>
                   <Form.Control
                     type="month"
                     name="payrollMonth"
                     value={state.payrollMonth}
                     max={maxMonth}
-                    onChange={handelChange}
+                    onChange={handleChange}
                     className="universal-input"
                   />
                 </Form.Group>
@@ -242,18 +212,16 @@ const PayrollSummary = () => {
                   <Form.Select
                     name="branchId"
                     value={state.branchId}
-                    onChange={handelChange}
+                    onChange={handleChange}
                     className="universal-input"
-                    style={{ width: "180px" }}
+                    style={{ minWidth: "180px" }}
                   >
-                    <option value="">Select Branch</option>
-                    {branch.map((row, idx) => {
-                      return (
-                        <option value={row.branchId} key={idx}>
-                          {row.branch_name}
-                        </option>
-                      );
-                    })}
+                    <option value="">All Branches</option>
+                    {branch.map((b) => (
+                      <option key={b.branchId} value={b.branchId}>
+                        {b.branch_name}
+                      </option>
+                    ))}
                   </Form.Select>
                 </Form.Group>
 
@@ -261,20 +229,16 @@ const PayrollSummary = () => {
                   <Form.Select
                     name="shiftId"
                     value={state.shiftId}
-                    onChange={handelChange}
+                    onChange={handleChange}
                     className="universal-input"
-                    style={
-                      { width: "180px" }
-                    }
+                    style={{ minWidth: "180px" }}
                   >
-                    <option value="">Select Shift</option>
-                    {shift.map((row, idx) => {
-                      return (
-                        <option value={row.shiftId} key={idx}>
-                          {row.shiftName}
-                        </option>
-                      );
-                    })}
+                    <option value="">All Shifts</option>
+                    {shift.map((s) => (
+                      <option key={s.shiftId} value={s.shiftId}>
+                        {s.shiftName}
+                      </option>
+                    ))}
                   </Form.Select>
                 </Form.Group>
 
@@ -282,90 +246,77 @@ const PayrollSummary = () => {
                   <Form.Select
                     name="departmentId"
                     value={state.departmentId}
-                    onChange={handelChange}
+                    onChange={handleChange}
                     className="universal-input"
-                    style={
-                      { width: "180px" }
-                    }
+                    style={{ minWidth: "180px" }}
                   >
-                    <option value="">Select Department</option>
-                    {depart.map((row, idx) => {
-                      return (
-                        <option value={row.departmentId} key={idx}>
-                          {row.department_name}
-                        </option>
-                      );
-                    })}
+                    <option value="">All Departments</option>
+                    {depart.map((d) => (
+                      <option key={d.departmentId} value={d.departmentId}>
+                        {d.department_name}
+                      </option>
+                    ))}
                   </Form.Select>
                 </Form.Group>
 
-                <Form.Group>
-                  {
-                    (
-                      state.payrollMonth != `${year_1}-${month_1}` ||
-                      state.shiftId ||
-                      state.departmentId ||
-                      state.branchId) && <button type="button" className="clear" onClick={clearFilter}>
-                      <MdClear /> Clear
-                    </button>
-                  }
-                </Form.Group>
+                {hasFiltersApplied && (
+                  <button
+                    type="button"
+                    className="clear btn btn-outline-secondary d-flex align-items-center gap-1"
+                    onClick={clearFilter}
+                  >
+                    <MdClear /> Clear Filters
+                  </button>
+                )}
               </Form>
+
               {HasPermission("Run Payroll", "view") && (
                 <button
                   className="universal-btn"
                   style={{ height: "40px" }}
-                  onClick={navigateIt}
+                  onClick={navigateToRunPayroll}
                 >
                   Finalize Payroll
                 </button>
               )}
             </div>
-            {/* Cards--------------- */}
+
+            {/* Summary Cards */}
             <Row className="mt-3">
               <Col sm="4">
                 <PayrollCard
-                  title={"Total Payroll"}
-                  subTitle={"Staff"}
-                  subTitleValue={
-                    Object.keys(summary).length > 0
-                      ? summary.summary.actualStaffCount
-                      : 0
-                  }
-                  amount={
-                    Object.keys(summary).length > 0
-                      ? summary.summary.OverAllNetSalary
-                      : 0
-                  }
+                  title="Total Payroll"
+                  subTitle="Staff"
+                  subTitleValue={summaryData.actualStaffCount || 0}
+                  amount={summaryData.OverAllNetSalary || 0}
                   dotClassName="inner-dot-primary"
                 />
               </Col>
-
               <Col sm="4">
                 <PayrollCard
-                  title={"Paid"}
-                  subTitle={"Staff"}
-                  subTitleValue="-"
-                  amount="-"
+                  title="Paid"
+                  subTitle="Staff"
+                  subTitleValue={summaryData.paidStaffCount || "-"}
+                  amount={summaryData.paidAmount || "-"}
                   dotClassName="inner-dot-success"
                 />
               </Col>
-
               <Col sm="4">
                 <PayrollCard
-                  title={"Pending"}
-                  subTitle={"Staff"}
-                  subTitleValue="-"
-                  amount="-"
+                  title="Pending"
+                  subTitle="Staff"
+                  subTitleValue={summaryData.pendingStaffCount || "-"}
+                  amount={summaryData.pendingAmount || "-"}
                   dotClassName="inner-dot-warning"
                 />
               </Col>
             </Row>
-            {/* Tables */}
+
+            {/* Earning Details */}
             <Row className="mt-4">
-              <Col sm="4">
-                <h4 className="color-white mb-2">Earning Details</h4>
-                <table style={{ width: "100%" }} className="payroll-sum-table">
+              <Col sm="6">
+                <h4 className="color-white mb-3">Earning Details</h4>
+                <table className="payroll-sum-table w-100">
                   <thead>
                     <tr>
                       <th>Earning Types</th>
@@ -376,140 +327,138 @@ const PayrollSummary = () => {
                   <tbody>
                     <tr>
                       <td>Work Basis Payment</td>
-                      <td>-</td>
-                      <td>-</td>
+                      <td>{earnings.workBasisStaff || "-"}</td>
+                      <td>₹{formatAmount(earnings.workBasisAmount)}</td>
                     </tr>
                     <tr>
                       <td>Incentives</td>
-                      <td>-</td>
-                      <td>-</td>
+                      <td>{earnings.incentiveStaff || "-"}</td>
+                      <td>₹{formatAmount(earnings.incentiveAmount)}</td>
                     </tr>
                     <tr>
                       <td>Reimbursement</td>
-                      <td>-</td>
-                      <td>-</td>
+                      <td>{earnings.reimbursementStaff || "-"}</td>
+                      <td>₹{formatAmount(earnings.reimbursementAmount)}</td>
                     </tr>
                     <tr>
                       <td>Overtime Pay</td>
-                      <td>-</td>
-                      <td>-</td>
+                      <td>{earnings.overtimeStaff || "-"}</td>
+                      <td>₹{formatAmount(earnings.overtimeAmount)}</td>
                     </tr>
                     <tr>
                       <td>Other Earnings</td>
-                      <td>-</td>
-                      <td>-</td>
+                      <td>{earnings.otherEarningsStaff || "-"}</td>
+                      <td>₹{formatAmount(earnings.otherEarningsAmount)}</td>
                     </tr>
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td colSpan={2}>Total</td>
-                      <td>-</td>
+                      <td colSpan={2} className="fw-bold">Total Earnings</td>
+                      <td className="fw-bold">₹{formatAmount(earnings.totalEarnings)}</td>
                     </tr>
                   </tfoot>
                 </table>
               </Col>
 
-              <Col sm="8">
-                <h4 className="color-white mb-2">
-                  Statutory Compliance Details
-                </h4>
-                <table style={{ width: "100%" }} className="payroll-sum-table">
+              {/* Statutory Compliance */}
+              <Col sm="6">
+                <h4 className="color-white mb-3">Statutory Compliance Details</h4>
+                <table className="payroll-sum-table w-100">
                   <thead>
                     <tr>
-                      <th style={{ width: "220px" }}>
-                        Statutory Compliance Details
-                      </th>
-                      <th style={{ width: "130px" }}>Employer Contribution</th>
-                      <th style={{ width: "130px" }}>Employee Contribution</th>
-                      <th style={{ width: "130px" }}>EDLI & Admin Charges</th>
-                      <th style={{ width: "130px" }}>No. Of Staff</th>
+                      <th>Compliance</th>
+                      <th>Employer</th>
+                      <th>Employee</th>
+                      <th>EDLI/Admin</th>
+                      <th>Staff</th>
                       <th>Total</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td>Total Provident Fund</td>
-                      <td>-</td>
-                      <td>-</td>
-                      <td>-</td>
-                      <td>-</td>
-                      <td>-</td>
+                      <td>Provident Fund (PF)</td>
+                      <td>₹{formatAmount(statutory.pfEmployer)}</td>
+                      <td>₹{formatAmount(statutory.pfEmployee)}</td>
+                      <td>₹{formatAmount(statutory.pfAdmin)}</td>
+                      <td>{statutory.pfStaff || "-"}</td>
+                      <td>₹{formatAmount(statutory.pfTotal)}</td>
                     </tr>
                     <tr>
-                      <td>Total Employees' State Insurance</td>
+                      <td>ESI</td>
+                      <td>₹{formatAmount(statutory.esiEmployer)}</td>
+                      <td>₹{formatAmount(statutory.esiEmployee)}</td>
                       <td>-</td>
-                      <td>-</td>
-                      <td>-</td>
-                      <td>-</td>
-                      <td>-</td>
+                      <td>{statutory.esiStaff || "-"}</td>
+                      <td>₹{formatAmount(statutory.esiTotal)}</td>
                     </tr>
                     <tr>
-                      <td>Total Labour Welfare Fund Tax</td>
+                      <td>Labour Welfare Fund</td>
+                      <td>₹{formatAmount(statutory.lwfEmployer)}</td>
+                      <td>₹{formatAmount(statutory.lwfEmployee)}</td>
                       <td>-</td>
-                      <td>-</td>
-                      <td>-</td>
-                      <td>-</td>
-                      <td>-</td>
+                      <td>{statutory.lwfStaff || "-"}</td>
+                      <td>₹{formatAmount(statutory.lwfTotal)}</td>
                     </tr>
                     <tr>
-                      <td>Total Professional Tax</td>
+                      <td>Professional Tax</td>
                       <td>-</td>
+                      <td>₹{formatAmount(statutory.ptAmount)}</td>
                       <td>-</td>
-                      <td>-</td>
-                      <td>-</td>
-                      <td>-</td>
+                      <td>{statutory.ptStaff || "-"}</td>
+                      <td>₹{formatAmount(statutory.ptAmount)}</td>
                     </tr>
                     <tr>
-                      <td>Total Tax Deducted at Source</td>
+                      <td>TDS</td>
                       <td>-</td>
+                      <td>₹{formatAmount(statutory.tdsAmount)}</td>
                       <td>-</td>
-                      <td>-</td>
-                      <td>-</td>
-                      <td>-</td>
+                      <td>{statutory.tdsStaff || "-"}</td>
+                      <td>₹{formatAmount(statutory.tdsAmount)}</td>
                     </tr>
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td colSpan={4}>Total Statutory</td>
-                      <td>Employee</td>
-                      <td>-</td>
+                      <td colSpan={5} className="fw-bold">Total Statutory</td>
+                      <td className="fw-bold">₹{formatAmount(statutory.totalStatutory)}</td>
                     </tr>
                   </tfoot>
                 </table>
               </Col>
             </Row>
+
+            {/* Loan Amount */}
             <Row className="mt-4">
               <Col sm="12">
-                <h4 className="color-white mb-2">Loan Amount</h4>
-                <table style={{ width: "100%" }} className="payroll-sum-table">
+                <h4 className="color-white mb-3">Loan Summary</h4>
+                <table className="payroll-sum-table w-100">
                   <thead>
                     <tr>
-                      <th>Total Loan Amount</th>
-                      <th style={{ width: "130px" }}>No of Staff</th>
-                      <th style={{ width: "130px" }}>Amount</th>
+                      <th>Loan Type</th>
+                      <th>No of Staff</th>
+                      <th>Amount</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td>Given</td>
-                      <td>-</td>
-                      <td>-</td>
+                      <td>Loan Given</td>
+                      <td>{loans.givenStaff || "-"}</td>
+                      <td>₹{formatAmount(loans.givenAmount)}</td>
                     </tr>
                     <tr>
-                      <td>Received</td>
-                      <td>-</td>
-                      <td>-</td>
+                      <td>Loan Recovered</td>
+                      <td>{loans.recoveredStaff || "-"}</td>
+                      <td>₹{formatAmount(loans.recoveredAmount)}</td>
                     </tr>
                     <tr>
-                      <td>Pending Loan Amount</td>
-                      <td>-</td>
-                      <td>-</td>
+                      <td>Pending Loan Balance</td>
+                      <td>{loans.pendingStaff || "-"}</td>
+                      <td>₹{formatAmount(loans.pendingAmount)}</td>
                     </tr>
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td colSpan={2}>Total</td>
-                      <td>-</td>
+                      <td colSpan={2} className="fw-bold">Net Loan Impact</td>
+                      <td className="fw-bold">₹{formatAmount(loans.netImpact)}</td>
                     </tr>
                   </tfoot>
                 </table>

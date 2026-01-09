@@ -59,9 +59,9 @@ export const updateEmployerIdPath = "admin/updateEmployerId";
 
 export const getEmployeeManageListPath = "admin/getEmployeeManageList?userId=";
 export const updateEmployerManageListPath = "admin/updateEmployerManageList";
-export const getRMTeamLeaderListPath = (individualStaffId, userId) => {return `admin/getRMTeamLeaderList?individualStaffId=${individualStaffId}&userId=${userId}`}
-export const getRMManagerListPath = (individualStaffId, userId) => {return `admin/getRMManagerList?individualStaffId=${individualStaffId}&userId=${userId}`}
-export const getRMHeadListPath = (individualStaffId, userId) => {return `admin/getRMHeadList?individualStaffId=${individualStaffId}&userId=${userId}`}
+export const getRMTeamLeaderListPath = (individualStaffId, userId) => { return `admin/getRMTeamLeaderList?individualStaffId=${individualStaffId}&userId=${userId}` }
+export const getRMManagerListPath = (individualStaffId, userId) => { return `admin/getRMManagerList?individualStaffId=${individualStaffId}&userId=${userId}` }
+export const getRMHeadListPath = (individualStaffId, userId) => { return `admin/getRMHeadList?individualStaffId=${individualStaffId}&userId=${userId}` }
 
 export const getEmployerIdListPath = "admin/getEmployerIdList?userId=";
 export const multipleStaffPath = "multipleStaff";
@@ -70,7 +70,7 @@ export const getEmployeeBankListPath = "admin/getEmployeeBankList?userId=";
 export const getEmployeeSalaryListPath = "admin/getEmployeeSalaryList?userId=";
 export const getEmployeeLeaveBalListPath = "admin/getEmployeeLeaveBalList?userId=";
 export const getEmployeePenaltyListPath = "admin/getEmployeePenaltyList?userId=";
-export const getEmployeeInidvidualStaffListPath =  "admin/getEmployeeInidvidualStaffList?staffId=";
+export const getEmployeeInidvidualStaffListPath = "admin/getEmployeeInidvidualStaffList?staffId=";
 export const saveClientNewEmployeePath = "admin/saveClientNewEmployee";
 export const empAttendanceWorktypePath = "admin/empAttendanceWorktype";
 export const empAttendanceModesPath = "admin/empAttendanceModes";
@@ -143,7 +143,7 @@ export const getEarlyFineDetailsPath = "admin/getEarlyFineDetails";
 export const getLateFineDetailsPath = "admin/getLateFineDetails";
 
 export const savePaymentHistoryPath = "/admin/savePaymentHistory";
- 
+
 export const getTDSGeneralRulePath = "admin/getTDSGeneralRule?userId="
 export const saveTDSGeneralRulePath = "admin/saveTDSGeneralRule"
 
@@ -383,3 +383,14 @@ export const getAuditModuleReportPath = (
 export const customAttendancePath = "admin/customAttendance";
 export const reportGenerationPath = "admin/reportGeneration";
 export const reportGenerationListPath = "admin/reportGenerationList";
+
+
+
+
+// TDS FORM !12bb
+
+export const manageTDSFormsPath = "admin/manageTDSForms";
+// review TDS Forms
+
+export const getTDSReviewQueueDetailsPath = "admin/getTDSReviewQueueDetails";
+export const getReviwQueueDeshbordPath = "employee/getReviwQueueDeshbord";
