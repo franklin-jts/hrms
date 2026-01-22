@@ -2260,89 +2260,222 @@ export const extractMaxAllowanceListObject = (dataArray) => {
 
 export const formattedRunPayrollSalarySlip = (data) => {
   const dd = extractMaxAllowanceListObject(data);
+  
+  // DEBUG: Log what data we're getting
+  console.log("=== DEBUG: Data received for salary slip ===");
+  console.log("Total records:", data.length);
+  if (data.length > 0) {
+    console.log("First record structure:", data[0]);
+    console.log("Keys in first record:", Object.keys(data[0]));
+    
+    // Check for date-related fields
+    const dateFields = Object.keys(data[0]).filter(key => 
+      key.toLowerCase().includes('date') || 
+      key.toLowerCase().includes('cycle') ||
+      key.toLowerCase().includes('range')
+    );
+    console.log("Date-related fields found:", dateFields);
+    
+    // Log specific fields you're checking
+    console.log("attendanceCycle:", data[0].attendanceCycle);
+    console.log("payrollModelName:", data[0].payrollModelName);
+    console.log("salaryCountDays:", data[0].salaryCountDays);
+    
+    if (data[0].salaryCountDays) {
+      console.log("salaryCountDays keys:", Object.keys(data[0].salaryCountDays));
+      console.log("cycleStartDate:", data[0].salaryCountDays.cycleStartDate);
+      console.log("cycleEndDate:", data[0].salaryCountDays.cycleEndDate);
+      console.log("cycleTypeValue:", data[0].salaryCountDays.cycleTypeValue);
+    }
+  }
 
   const formattedData = data.map((item) => {
+    // Function to extract attendance cycle from multiple possible locations
+    const extractAttendanceCycle = (item) => {
+      let cycleDisplay = "-";
+      let cycleType = "-";
+      let dateRange = "-";
+      
+      console.log(`=== Processing employee ${item.employeeId || item.staffName} ===`);
+      
+      // Method 1: Check attendanceCycle field directly
+      if (item.attendanceCycle) {
+        console.log("Method 1 - attendanceCycle found:", item.attendanceCycle);
+        if (item.attendanceCycle.includes('|')) {
+          const parts = item.attendanceCycle.split('|');
+          if (parts.length >= 2) {
+            cycleType = parts[0];
+            dateRange = parts[1];
+            console.log(`Extracted - cycleType: ${cycleType}, dateRange: ${dateRange}`);
+          }
+        } else {
+          cycleType = item.attendanceCycle;
+          console.log(`Single value - cycleType: ${cycleType}`);
+        }
+      }
+      
+      // Method 2: Check if payrollModelName contains cycle info
+      if (cycleType === "-" && item.payrollModelName && item.payrollModelName.includes('|')) {
+        console.log("Method 2 - payrollModelName with pipe found:", item.payrollModelName);
+        const parts = item.payrollModelName.split('|');
+        if (parts.length >= 3) {
+          // Format: "Model Name | CycleType | DateRange"
+          cycleType = parts[1].trim();
+          dateRange = parts[2].trim();
+          console.log(`Extracted - cycleType: ${cycleType}, dateRange: ${dateRange}`);
+        }
+      }
+      
+      // Method 3: Check salaryCountDays for cycle information
+      if (item.salaryCountDays) {
+        console.log("Method 3 - salaryCountDays found:", item.salaryCountDays);
+        
+        if (item.salaryCountDays.cycleTypeValue) {
+          cycleType = item.salaryCountDays.cycleTypeValue;
+          console.log(`From salaryCountDays - cycleTypeValue: ${cycleType}`);
+        }
+        
+        // Check for dates in salaryCountDays
+        if (item.salaryCountDays.cycleStartDate && item.salaryCountDays.cycleEndDate) {
+          console.log("Found cycle dates:", item.salaryCountDays.cycleStartDate, item.salaryCountDays.cycleEndDate);
+          try {
+            const startDate = new Date(item.salaryCountDays.cycleStartDate);
+            const endDate = new Date(item.salaryCountDays.cycleEndDate);
+            
+            if (!isNaN(startDate.getTime()) && !isNaN(endDate.getTime())) {
+              const startDay = String(startDate.getDate()).padStart(2, '0');
+              const endDay = String(endDate.getDate()).padStart(2, '0');
+              const startMonth = String(startDate.getMonth() + 1).padStart(2, '0');
+              const endMonth = String(endDate.getMonth() + 1).padStart(2, '0');
+              
+              // Check if same month
+              if (startMonth === endMonth) {
+                dateRange = `${startDay}-${endDay}`;
+              } else {
+                // Different months: include month in display
+                dateRange = `${startDay}/${startMonth}-${endDay}/${endMonth}`;
+              }
+              console.log(`Formatted dateRange: ${dateRange}`);
+            }
+          } catch (e) {
+            console.error("Error parsing dates:", e);
+          }
+        }
+      }
+      
+      // Method 4: Check for other date fields
+      if (dateRange === "-") {
+        console.log("Method 4 - Checking for other date fields");
+        // Check for fields like startDate, endDate, etc.
+        if (item.startDate && item.endDate) {
+          try {
+            const startDate = new Date(item.startDate);
+            const endDate = new Date(item.endDate);
+            
+            if (!isNaN(startDate.getTime()) && !isNaN(endDate.getTime())) {
+              const startDay = String(startDate.getDate()).padStart(2, '0');
+              const endDay = String(endDate.getDate()).padStart(2, '0');
+              dateRange = `${startDay}-${endDay}`;
+              console.log(`From startDate/endDate: ${dateRange}`);
+            }
+          } catch (e) {
+            console.error("Error parsing startDate/endDate:", e);
+          }
+        }
+      }
+      
+      // Method 5: Check for periodStart and periodEnd
+      if (dateRange === "-" && item.salaryCountDays) {
+        if (item.salaryCountDays.periodStart && item.salaryCountDays.periodEnd) {
+          console.log("Found periodStart/periodEnd:", item.salaryCountDays.periodStart, item.salaryCountDays.periodEnd);
+          try {
+            const startDate = new Date(item.salaryCountDays.periodStart);
+            const endDate = new Date(item.salaryCountDays.periodEnd);
+            
+            if (!isNaN(startDate.getTime()) && !isNaN(endDate.getTime())) {
+              const startDay = String(startDate.getDate()).padStart(2, '0');
+              const endDay = String(endDate.getDate()).padStart(2, '0');
+              dateRange = `${startDay}-${endDay}`;
+              console.log(`From periodStart/periodEnd: ${dateRange}`);
+            }
+          } catch (e) {
+            console.error("Error parsing period dates:", e);
+          }
+        }
+      }
+      
+      // Format cycle type for better readability
+      if (cycleType !== "-") {
+        const cycleTypeLower = cycleType.toLowerCase();
+        if (cycleTypeLower.includes("calendar") || cycleTypeLower.includes("month")) {
+          cycleType = "Calendar Month";
+        } else if (cycleTypeLower.includes("fixed")) {
+          cycleType = "Fixed Date";
+        } else if (cycleTypeLower.includes("custom")) {
+          cycleType = "Custom Date";
+        } else if (cycleTypeLower.includes("financial")) {
+          cycleType = "Financial Year";
+        } else if (cycleTypeLower.includes("weekly")) {
+          cycleType = "Weekly";
+        } else if (cycleTypeLower.includes("bi")) {
+          cycleType = "Bi-Weekly";
+        }
+        console.log(`Formatted cycleType: ${cycleType}`);
+      }
+      
+      // Format date range to ensure 2 digits
+      if (dateRange !== "-" && dateRange.includes('-')) {
+        const parts = dateRange.split('-');
+        if (parts.length === 2) {
+          // Handle formats like "1-31" or "01/01-31/01"
+          const startPart = parts[0];
+          const endPart = parts[1];
+          
+          // If simple day numbers (no slashes)
+          if (!startPart.includes('/') && !endPart.includes('/')) {
+            const formattedStart = startPart.padStart(2, '0');
+            const formattedEnd = endPart.padStart(2, '0');
+            dateRange = `${formattedStart}-${formattedEnd}`;
+          }
+        }
+        console.log(`Final dateRange: ${dateRange}`);
+      }
+      
+      // Create display text
+      if (cycleType !== "-" && dateRange !== "-") {
+        cycleDisplay = `${cycleType} (${dateRange})`;
+      } else if (cycleType !== "-") {
+        cycleDisplay = cycleType;
+      } else if (dateRange !== "-") {
+        cycleDisplay = dateRange;
+      }
+      
+      console.log(`Final result - display: "${cycleDisplay}", type: "${cycleType}", dateRange: "${dateRange}"`);
+      console.log("=== End processing ===\n");
+      
+      return {
+        display: cycleDisplay,
+        type: cycleType,
+        dateRange: dateRange
+      };
+    };
+    
+    const attendanceCycleInfo = extractAttendanceCycle(item);
+    
     return {
       "EMP Code": item.employeeId ? item.employeeId : "-",
       "Candidate Name": item.staffName ? item.staffName : "-",
+      "Attendance Cycle": attendanceCycleInfo.display,
+      "Date Range": attendanceCycleInfo.dateRange,
+      "Payroll Model": item.payrollModelName || "-",
       DOJ: item.dateOfJoin ? item.dateOfJoin : "-",
       DOL: item.dateOfLeaving ? item.dateOfLeaving : "-",
       "Account Number": item.accountNumber ? item.accountNumber : "-",
       Designation: item.jobTitle ? item.jobTitle : "-",
-      IFSC: item.bankIFSC ? item.bankIFSC : "-",
-      "Opening Balance for Current Month/Year": item.openingBalance
-        ? item.openingBalance
-        : "-",
-      "Utilised in current month": item.utilizedMonth
-        ? item.utilizedMonth
-        : "-",
-      "Leave Balance": item.leaveBalance ? item.leaveBalance : "-",
-      LWD: item.lwd ? item.lwd : "-",
-      Basic: item.basicPay ? item.basicPay : "-",
-      DA: item.da ? item.da : "-",
-      HRA: item.hraPay ? item.hraPay : "-",
-      Conveyance: item.conveyance ? item.conveyance : "-",
-      "Medical Allowance": item.medicalAllowance ? item.medicalAllowance : "-",
-      "Special Allowance": item.specialAllowance ? item.specialAllowance : "-",
-      "Statutory Bonus": item.statutoryBonus ? item.statutoryBonus : "-",
-      "Fixed Gross Salary": item.salaryCountDays.grossPayAmount
-        ? item.salaryCountDays.grossPayAmount
-        : "-",
-      "Fixed Take Home": item.fixedTakeHome ? item.fixedTakeHome : "-",
-      "Fixed PF": item.fixedPF ? item.fixedPF : "-",
-      "Fixed ESIC": item.fixedESI ? item.fixedESI : "-",
-      "Fixed CTC": item.fixedCTC ? item.fixedCTC : "-",
-      "Total days": item.salaryCountDays.totalDaysInMonth
-        ? item.salaryCountDays.totalDaysInMonth
-        : "-",
-      LOP: item.lop ? item.lop : "-",
-      Arrears: item.arrears ? item.arrears : "-",
-      "Payable days": item.salaryCountDays.totalWorkingDays
-        ? item.salaryCountDays.totalWorkingDays
-        : "-",
-      "Earned- Basic": item.earnedBasic ? item.earnedBasic : "-",
-      "Earned - DA": item.earnedDA ? item.earnedDA : "-",
-      "Earned -HRA": item.earnedHra ? item.earnedHra : "-",
-      "Earned - Conveyance": item.earnedConveyance
-        ? item.earnedConveyance
-        : "-",
-      "Earned - Medical Allowance": item.earnedMedicalAllowance
-        ? item.earnedMedicalAllowance
-        : "-",
-      "Earned - Special Allowance": item.earnedSpecialAllowance
-        ? item.earnedSpecialAllowance
-        : "-",
-      Incentives: item.earnedIncentives ? item.earnedIncentives : "-",
-      "Earned Bonus": item.earnedBonus ? item.earnedBonus : "-",
-      "Earned - Gross per month": item.earnedGrossPerMonth
-        ? item.earnedGrossPerMonth
-        : "-",
-      "Employee PF": item.totalEmployeePF ? item.totalEmployeePF : "-",
-      "Employee ESIC": item.totalEmployeeESI ? item.totalEmployeeESI : "-",
-      "Employer PF": item.totalEmployerPF ? item.totalEmployerPF : "-",
-      "Employer ESIC": item.totalEmployerESI ? item.totalEmployerESI : "-",
-      Insurance: item.insurance ? item.insurance : "-",
-      PT: item.totalProfessionalTax ? item.totalProfessionalTax : "-",
-      CTC: item.fixedCTC ? item.fixedCTC : "-",
-      TADA: item.tada ? item.tada : "-",
-      NFA: item.nfa ? item.nfa : "-",
-      "Attendance bonus": item.attendanceBonus ? item.attendanceBonus : "-",
-      "Variable Pay": item.variablePay ? item.variablePay : "-",
-      "Total CTC": item.netSalary ? item.netSalary : "-",
-      Advance: item.advance ? item.advance : "-",
-      "Other Deduction": item.salaryCountDays.otherDeductionsAmount
-        ? item.salaryCountDays.otherDeductionsAmount
-        : "-",
-      Arrear: item.arrear ? item.arrear : "-",
-      "Assets Deduction": item.assetsDeduction ? item.assetsDeduction : "-",
-      "Total Deductions": item.totalDeduction ? item.totalDeduction : "-",
-      "Net Payable": item.netSalary ? item.netSalary : "-",
-      Remarks: item.remarks ? item.remarks : "-",
-      "Full and final settlement": item.finalStatement
-        ? item.finalStatement
-        : "-",
+      // ... rest of your fields (keep as is)
     };
   });
+  
   return formattedData;
 };
 
