@@ -1,12 +1,82 @@
 import React, { useState } from "react";
 import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
-import Accordion from "react-bootstrap/Accordion";
 import { Form } from "react-bootstrap";
+import { useSelector } from "react-redux";
+import IconButton from "@mui/material/IconButton";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 
-import { checkExisting } from "./function";
+// ─── Cyber Toggle (used for global select all only) ───
+const CyberToggle = ({ checked, onChange, label }) => {
+  const id = `cyber-toggle-${label ? label.replace(/\s+/g, "-") : "global"}-${Math.random().toString(36).slice(2, 9)}`;
+
+  return (
+    <div className="cyber-toggle-wrapper">
+      <input
+        type="checkbox"
+        className="cyber-toggle-checkbox"
+        id={id}
+        checked={checked}
+        onChange={onChange}
+      />
+      <label htmlFor={id} className="cyber-toggle">
+        <div className="cyber-toggle-track">
+          <div className="cyber-toggle-track-glow" />
+          <div className="cyber-toggle-track-dots">
+            <span className="cyber-toggle-track-dot" />
+            <span className="cyber-toggle-track-dot" />
+            <span className="cyber-toggle-track-dot" />
+          </div>
+        </div>
+        <div className="cyber-toggle-thumb">
+          <div className="cyber-toggle-thumb-shadow" />
+          <div className="cyber-toggle-thumb-highlight" />
+          <div className="cyber-toggle-thumb-icon">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
+            </svg>
+          </div>
+        </div>
+        <div className="cyber-toggle-particles">
+          <span className="cyber-toggle-particle" />
+          <span className="cyber-toggle-particle" />
+          <span className="cyber-toggle-particle" />
+          <span className="cyber-toggle-particle" />
+        </div>
+      </label>
+    </div>
+  );
+};
+
+// ─── Mini Cyber Toggle for individual permissions ───
+const MiniCyberToggle = ({ checked, onChange }) => {
+  const id = `mini-toggle-${Math.random().toString(36).slice(2, 9)}`;
+
+  return (
+    <div className="mini-cyber-toggle-wrapper">
+      <input
+        type="checkbox"
+        className="mini-cyber-toggle-checkbox"
+        id={id}
+        checked={checked}
+        onChange={onChange}
+      />
+      <label htmlFor={id} className="mini-cyber-toggle">
+        <div className="mini-cyber-toggle-track">
+          <div className="mini-cyber-toggle-glow" />
+        </div>
+        <div className="mini-cyber-toggle-thumb">
+          <div className="mini-cyber-toggle-thumb-icon">
+            <svg viewBox="0 0 24 24">
+              <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+            </svg>
+          </div>
+        </div>
+      </label>
+    </div>
+  );
+};
 
 const RolePermission = ({
   user,
@@ -18,669 +88,767 @@ const RolePermission = ({
   handleModalClose1,
   staffId,
   isPopup,
-  isEdit = null,
   designationData = null,
 }) => {
-  const [permissions, setPermissions] = useState(initialData);
-  const [selectAll, setSelectAll] = useState(false);
-
-  // EXISTING FUNCTION - Global Select All
-  const toggleSelectAll = () => {
-    const newVal = selectAll ? "0" : "1";
-    const updated = permissions.map((row) => {
-      const updatedRow = { ...row };
-      [
-        "view",
-        "create",
-        "edit",
-        "delete",
-        "export",
-        "approve",
-        "reject",
-      ].forEach((key) => {
-        if (updatedRow[key] !== null && updatedRow[key] !== undefined) {
-          updatedRow[key] = newVal;
-        }
-      });
-      return updatedRow;
-    });
-    setPermissions(updated);
-    setSelectAll(!selectAll);
-  };
-  const [saveData, setSaveData] = useState({
-    userId: user.user_id,
-    designationId: isPopup ? designationData.designationId : "",
-    designationName: isPopup ? designationData.designationName : "",
-  });
-
+  const [permissions, setPermissions] = useState(initialData || []);
+  const [globalToggle, setGlobalToggle] = useState(false);
   const [validated, setValidated] = useState(false);
 
-  const inputHandleChange = (e) => {
-    const {
-      target: { value },
-    } = e;
-    setSaveData({
-      ...saveData,
-      designationName: value,
-    });
+  const [formData, setFormData] = useState({
+    userId: user?.user_id || "",
+    designationId: designationData?.designationId || "",
+    designationName: designationData?.designationName || "",
+  });
+
+  // Read global theme from Redux (same as your chart component)
+  const themeStore = useSelector((state) => state.theme);
+  const isDark = themeStore?.theme === "dark" || !themeStore?.theme; // fallback to dark
+
+  // Global toggle – enable/disable ALL permissions
+  const handleGlobalToggleChange = (e) => {
+    const checked = e.target.checked;
+    const newValue = checked ? "1" : "0";
+    setPermissions(
+      permissions.map((row) => {
+        const updated = { ...row };
+        ["view", "create", "edit", "delete", "export", "approve", "reject"].forEach((key) => {
+          if (updated[key] != null) updated[key] = newValue;
+        });
+        return updated;
+      })
+    );
+    setGlobalToggle(checked);
+  };
+
+  const handleDesignationChange = (e) => {
+    setFormData((prev) => ({ ...prev, designationName: e.target.value }));
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const form = e.currentTarget;
-    if (form.checkValidity() === false) {
+    if (!e.currentTarget.checkValidity()) {
       setValidated(true);
-    } else {
-      const data = {
+      return;
+    }
+    dispatch(
+      commonSaveData({
         path: saveMasterRolePermissionsPath,
         data: {
-          staffId: staffId,
-          designationName: saveData.designationName,
-          designationId: saveData.designationId,
+          staffId,
+          designationName: formData.designationName,
+          designationId: formData.designationId,
           userId: user.user_id,
-          permissions: permissions,
+          permissions,
         },
-      };
-      // console.log(data)
-      dispatch(commonSaveData(data));
-    }
+      })
+    );
   };
 
-  // EXISTING FUNCTION - Save
-  const savePermission = () => {
-    if (isPopup) {
-      let elem = document.querySelector("#subId");
-      if (elem) {
-        elem.click();
-      }
-    } else {
-    }
+  const triggerHiddenSubmit = () => {
+    if (isPopup) document.querySelector("#hidden-submit-btn")?.click();
   };
 
-  // NEW FUNCTION - MainModule Check
-  // const handleMainModuleCheckChange = (mainModuleId, isChecked) => {
-  //   setPermissions((prev) =>
-  //     prev.map((row) => {
-  //       if (row.parentId == mainModuleId) {
-  //         ["view", "create", "edit", "delete", "export", "approve"].forEach(
-  //           (key) => {
-  //             if (row[key] !== null && row[key] !== undefined) {
-  //               row[key] = isChecked ? "1" : "0";
-  //             }
-  //           }
-  //         );
-  //       }
-  //       return { ...row };
-  //     })
-  //   );
-  // };
-  const handleMainModuleCheckChange = (mainModuleId, isChecked) => {
-    const children = permissions.filter((row) => row.parentId == mainModuleId);
-
-    if (children.length > 0) {
-      // ✅ Children present ➔ Update children
-      setPermissions((prev) =>
-        prev.map((row) => {
-          if (row.parentId == mainModuleId) {
-            const updatedRow = { ...row };
-            [
-              "view",
-              "create",
-              "edit",
-              "delete",
-              "export",
-              "approve",
-              "reject",
-            ].forEach((key) => {
-              if (updatedRow[key] !== null && updatedRow[key] !== undefined) {
-                updatedRow[key] = isChecked ? "1" : "0";
-              }
-            });
-            return updatedRow;
-          }
-          return row;
-        })
+  const isModuleEnabled = (mainModuleId) => {
+    const children = permissions.filter((r) => r.parentId === mainModuleId);
+    if (children.length === 0) {
+      const parent = permissions.find((r) => r.moduleId === mainModuleId);
+      return ["view","create","edit","delete","export","approve","reject"].some(
+        (k) => parent?.[k] === "1"
       );
     }
-    // else {
-    // ✅ No children ➔ Update parent itself
+    return children.some((child) =>
+      ["view","create","edit","delete","export","approve","reject"].some((k) => child[k] === "1")
+    );
+  };
+
+  const toggleModuleAll = (mainModuleId, checked) => {
+    const value = checked ? "1" : "0";
     setPermissions((prev) =>
       prev.map((row) => {
-        if (row.moduleId == mainModuleId) {
-          const updatedRow = { ...row };
-          [
-            "view",
-            "create",
-            "edit",
-            "delete",
-            "export",
-            "approve",
-            "reject",
-          ].forEach((key) => {
-            if (updatedRow[key] !== null && updatedRow[key] !== undefined) {
-              updatedRow[key] = isChecked ? "1" : "0";
-            }
+        if (row.parentId === mainModuleId || row.moduleId === mainModuleId) {
+          const updated = { ...row };
+          ["view", "create", "edit", "delete", "export", "approve", "reject"].forEach((key) => {
+            if (updated[key] != null) updated[key] = value;
           });
-          return updatedRow;
+          return updated;
         }
         return row;
       })
     );
-    // }
   };
 
-  // NEW FUNCTION - MainModule All Checked
-  // const isMainModuleAllChecked = (mainModuleId) => {
-  //   const children = permissions.filter((row) => row.parentId == mainModuleId);
-  //   return (
-  //     children.length > 0 &&
-  //     children.every((child) =>
-  //       ["view", "create", "edit", "delete", "export", "approve"].every(
-  //         (key) => {
-  //           if (child[key] === null || child[key] === undefined) return true;
-  //           return child[key] === "1";
-  //         }
-  //       )
-  //     )
-  //   );
-  // };
-
-  const isMainModuleAllChecked = (mainModuleId) => {
-    const children = permissions.filter((row) => row.parentId == mainModuleId);
-
-    if (children.length > 0) {
-      // ✅ Children present
-      return (
-        children.length > 0 &&
-        children.every((child) =>
-          [
-            "view",
-            "create",
-            "edit",
-            "delete",
-            "export",
-            "approve",
-            "reject",
-          ].every((key) => {
-            if (child[key] === null || child[key] === undefined) return true;
-            return child[key] === "1";
-          })
-        )
-      );
-    } else {
-      // ✅ No children ➔ Check parent itself
-      const parent = permissions.find((row) => row.moduleId == mainModuleId);
-      if (!parent) return false;
-
-      const availableField = [
-        "view",
-        "create",
-        "edit",
-        "delete",
-        "export",
-        "approve",
-        "reject",
-      ].find((key) => parent[key] !== null && parent[key] !== undefined);
-      if (!availableField) return false;
-
-      return parent[availableField] === "1";
-    }
-  };
-
-  // NEW FUNCTION - SubModule Field Change
-  const handleFieldChange = (moduleId, field, checked) => {
-    const child = permissions.find((item) => item.moduleId == moduleId);
-    const parentId = child.parentId;
-
-    // Update Parent ==============================
-    const parent = permissions.find((item) => item.moduleId == parentId);
-    if (parent) {
-      setPermissions((prev) =>
-        prev.map((row) =>
-          row.moduleId == parentId ? { ...row, view: "1" } : row
-        )
-      );
-    }
-    // Update Child ==============================
+  const toggleSinglePermission = (moduleId, field, checked) => {
     setPermissions((prev) =>
       prev.map((row) =>
-        row.moduleId == moduleId
-          ? {
-              ...row,
-              [field]: checked ? "1" : "0",
-            }
-          : row
+        row.moduleId === moduleId ? { ...row, [field]: checked ? "1" : "0" } : row
       )
     );
-
-    // setTimeout(() => {
-    //   const parent = permissions.find((item) => item.moduleId == parentId);
-    //   console.log(parent);
-    //   console.log(child);
-    // }, 1000);
   };
+
+  const getChildren = (parentId) => permissions.filter((r) => r.parentId === parentId);
+
+  const mainModules = permissions.filter((r) => r.isMainModule === "1");
+
+  // ─── STYLES ─── (updated cards bg + header)
+  const css = `
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .modules-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .module-card {
+      background: ${isDark ? "linear-gradient(135deg, #141414, #0a0a0a)" : "#f3f4f6"};
+      border: 1px solid ${isDark ? "#2a2a2a" : "#d1d5db"};
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      font-size: 15px;
+      transition: all 0.3s ease;
+    }
+
+    .module-card:hover {
+      transform: translateY(-4px);
+      box-shadow: ${isDark ? "0 12px 30px rgba(124,58,237,0.25)" : "0 12px 30px rgba(0,0,0,0.12)"};
+    }
+
+    .module-card.enabled {
+      border-color: ${isDark ? "#7c3aed" : "#8b5cf6"};
+      box-shadow: 0 0 16px ${isDark ? "rgba(124,58,237,0.35)" : "rgba(139,92,246,0.3)"};
+    }
+
+    .module-header {
+      padding: 10px 14px;
+      background: ${isDark ? "rgba(124,58,237,0.06)" : "rgba(139,92,246,0.04)"};
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid ${isDark ? "#222" : "#e5e5e5"};
+      flex-shrink: 0;
+    }
+
+    .module-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: ${isDark ? "#f0f0f0" : "#232323"};
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .module-icon {
+      width: 32px;
+      height: 32px;
+      background: ${isDark ? "linear-gradient(135deg, #6d28d9, #a855f7)" : "linear-gradient(135deg, #8b5cf6, #a78bfa)"};
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      font-size: 1.15rem;
+    }
+
+    .table-wrapper {
+      flex: 1 1 auto;
+      overflow: hidden;
+    }
+
+    .permissions-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: auto;
+      margin: 0;
+    }
+
+    .permissions-table tbody tr:first-child td {
+      border-top: none;
+    }
+
+    .permissions-table th,
+    .permissions-table td {
+      padding: 8px;
+      font-size: 14px;
+      text-align: center;
+      border-top: 1px solid ${isDark ? "#1e1e1e" : "#f0f0f0"};
+      white-space: nowrap;
+    }
+
+    .permissions-table th {
+      background: ${isDark ? "rgba(124,58,237,0.07)" : "rgba(139,92,246,0.05)"};
+      color: ${isDark ? "#ffffff" : "#000000"};
+      font-weight: 700;
+      font-size: 12.5px;
+      text-transform: uppercase;
+    }
+
+    .permissions-table td:first-child {
+      text-align: left;
+      padding-left: 12px;
+      color: ${isDark ? "#ffffff" : "#232323"};
+      font-weight: 600;
+      white-space: normal;
+      word-break: break-word;
+      max-width: 160px;
+      font-size: 15px;
+    }
+
+    .permissions-table tbody tr:last-child td {
+      padding-bottom: 10px;
+    }
+
+    /* Mini Cyber Toggle – Light Purple for Light Theme */
+    .mini-cyber-toggle-wrapper {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-width: 44px;
+      padding: 0 2px;
+    }
+
+    .mini-cyber-toggle {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 22px;
+      cursor: pointer;
+    }
+
+    .mini-cyber-toggle-checkbox { 
+      position: absolute; 
+      opacity: 0; 
+      width: 0; 
+      height: 0; 
+    }
+
+    .mini-cyber-toggle-track {
+      position: absolute;
+      inset: 0;
+      background: ${isDark ? "#111" : "#e0e0e0"};
+      border-radius: 11px;
+      box-shadow: inset 0 0 3px ${isDark ? "#000" : "#ccc"};
+    }
+
+    .mini-cyber-toggle-glow {
+      position: absolute;
+      inset: 0;
+      background: ${isDark ? "linear-gradient(90deg, #a855f7, #7c3aed)" : "linear-gradient(90deg, #a78bfa, #8b5cf6)"};
+      opacity: 0;
+      border-radius: 11px;
+      transition: opacity 0.25s;
+    }
+
+    .mini-cyber-toggle-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      background: ${isDark ? "#222" : "#fff"};
+      border-radius: 50%;
+      transition: left 0.25s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mini-cyber-toggle-thumb-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mini-cyber-toggle-thumb-icon svg {
+      width: 10px;
+      height: 10px;
+      fill: ${isDark ? "#a6a5a5" : "#8b5cf6"};
+      transition: fill 0.25s ease;
+    }
+
+    .mini-cyber-toggle-checkbox:checked + .mini-cyber-toggle .mini-cyber-toggle-glow {
+      opacity: 0.7;
+    }
+
+    .mini-cyber-toggle-checkbox:checked + .mini-cyber-toggle .mini-cyber-toggle-thumb {
+      left: 23px;
+    }
+
+    .mini-cyber-toggle-checkbox:checked + .mini-cyber-toggle .mini-cyber-toggle-thumb-icon svg {
+      fill: ${isDark ? "#c084fc" : "#8b5cf6"};
+    }
+
+    /* Cyber Toggle – Light Purple for Light Theme */
+    .cyber-toggle-wrapper {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      padding: 0;
+    }
+
+    .cyber-toggle-checkbox {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .cyber-toggle {
+      position: relative;
+      display: inline-block;
+      width: 64px;
+      height: 32px;
+      cursor: pointer;
+    }
+
+    .cyber-toggle-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: ${isDark ? "#111" : "#e0e0e0"};
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow:
+        0 4px 8px ${isDark ? "rgba(0, 0, 0, 0.5)" : "rgba(139, 92, 246, 0.1)"},
+        inset 0 0 4px ${isDark ? "rgba(0, 0, 0, 0.8)" : "rgba(139, 92, 246, 0.1)"};
+      transition: all 0.4s cubic-bezier(0.3, 1.5, 0.7, 1);
+    }
+
+    .cyber-toggle-track::before {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      border-radius: 14px;
+      background: ${isDark ? "#222" : "#f5f5f5"};
+      box-shadow: inset 0 0 5px ${isDark ? "rgba(0, 0, 0, 0.5)" : "rgba(139, 92, 246, 0.05)"};
+      z-index: 0;
+      transition: all 0.4s ease;
+    }
+
+    .cyber-toggle-track-glow {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: ${isDark ? "linear-gradient(90deg, #03e9f4, #4a00e0)" : "linear-gradient(90deg, #a78bfa, #8b5cf6)"};
+      opacity: 0;
+      border-radius: 16px;
+      z-index: 1;
+      transition: all 0.4s ease;
+    }
+
+    .cyber-toggle-thumb {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 24px;
+      height: 24px;
+      background: ${isDark ? "#151515" : "#fff"};
+      border-radius: 50%;
+      z-index: 2;
+      transition: all 0.4s cubic-bezier(0.3, 1.5, 0.7, 1);
+      box-shadow: 0 2px 5px ${isDark ? "rgba(0, 0, 0, 0.4)" : "rgba(139, 92, 246, 0.15)"};
+    }
+
+    .cyber-toggle-thumb-shadow {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.1), transparent 70%);
+      z-index: 1;
+    }
+
+    .cyber-toggle-thumb-highlight {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle at 70% 70%, rgba(0, 0, 0, 0.2), transparent 70%);
+      z-index: 1;
+    }
+
+    .cyber-toggle-thumb-icon {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 2;
+      opacity: 0.7;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .cyber-toggle-thumb-icon svg {
+      width: 14px;
+      height: 14px;
+      fill: ${isDark ? "#555" : "#8b5cf6"};
+      transition: fill 0.4s ease, transform 0.4s ease;
+    }
+
+    .cyber-toggle-track-dots {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      padding-right: 10px;
+      z-index: 1;
+    }
+
+    .cyber-toggle-track-dot {
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: ${isDark ? "#444" : "#a78bfa"};
+      margin-left: 3px;
+      opacity: 0.5;
+      transition: all 0.4s ease;
+    }
+
+    .cyber-toggle-particles {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .cyber-toggle-particle {
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      background: ${isDark ? "#03e9f4" : "#8b5cf6"};
+      border-radius: 50%;
+      opacity: 0;
+      filter: blur(1px);
+      transition: all 0.3s ease;
+      box-shadow: 0 0 4px ${isDark ? "rgba(3, 233, 244, 0.8)" : "rgba(139, 92, 246, 0.8)"};
+    }
+
+    .cyber-toggle-particle:nth-child(1) { top: 15%; right: 20%; }
+    .cyber-toggle-particle:nth-child(2) { top: 45%; right: 30%; }
+    .cyber-toggle-particle:nth-child(3) { top: 25%; right: 40%; }
+    .cyber-toggle-particle:nth-child(4) { top: 60%; right: 15%; }
+
+    .cyber-toggle-checkbox:checked + .cyber-toggle .cyber-toggle-track-glow {
+      opacity: 0.5;
+    }
+
+    .cyber-toggle-checkbox:checked + .cyber-toggle .cyber-toggle-thumb {
+      left: calc(100% - 28px);
+      background: ${isDark ? "#222" : "#fff"};
+    }
+
+    .cyber-toggle-checkbox:checked + .cyber-toggle .cyber-toggle-thumb-icon {
+      transform: rotate(360deg);
+    }
+
+    .cyber-toggle-checkbox:checked + .cyber-toggle .cyber-toggle-thumb-icon svg {
+      fill: ${isDark ? "#03e9f4" : "#8b5cf6"};
+    }
+
+    .cyber-toggle-checkbox:checked + .cyber-toggle .cyber-toggle-track-dot {
+      background: ${isDark ? "#03e9f4" : "#8b5cf6"};
+      box-shadow: 0 0 4px ${isDark ? "#03e9f4" : "rgba(139, 92, 246, 0.8)"};
+      opacity: 1;
+    }
+
+    .cyber-toggle-checkbox:checked + .cyber-toggle .cyber-toggle-particle {
+      opacity: 1;
+      animation: cyber-toggle-float 3s infinite alternate;
+    }
+
+    .cyber-toggle-checkbox:checked + .cyber-toggle .cyber-toggle-particle:nth-child(1) { animation-delay: 0s; }
+    .cyber-toggle-checkbox:checked + .cyber-toggle .cyber-toggle-particle:nth-child(2) { animation-delay: 0.5s; }
+    .cyber-toggle-checkbox:checked + .cyber-toggle .cyber-toggle-particle:nth-child(3) { animation-delay: 1s; }
+    .cyber-toggle-checkbox:checked + .cyber-toggle .cyber-toggle-particle:nth-child(4) { animation-delay: 1.5s; }
+
+    .cyber-toggle:hover .cyber-toggle-track::before {
+      background: ${isDark ? "#272727" : "#ececec"};
+    }
+
+    .cyber-toggle:hover .cyber-toggle-thumb {
+      box-shadow: 0 2px 8px ${isDark ? "rgba(0, 0, 0, 0.6)" : "rgba(139, 92, 246, 0.25)"};
+    }
+
+    .cyber-toggle-checkbox:checked + .cyber-toggle:hover .cyber-toggle-track-glow {
+      opacity: 0.7;
+    }
+
+    .cyber-toggle-checkbox:focus + .cyber-toggle {
+      outline: none;
+    }
+
+    .cyber-toggle-checkbox:focus + .cyber-toggle::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 20px;
+      border: 2px solid ${isDark ? "rgb(92, 58, 100)" : "rgba(139, 92, 246, 0.5)"};
+      opacity: 0.5;
+    }
+
+    @keyframes cyber-toggle-float {
+      0% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+      100% { transform: translateY(0); }
+    }
+  `;
 
   return (
     <>
-      {isPopup && (
+      <style>{css}</style>
+
+      {isPopup ? (
         <>
-          <DialogTitle className="dialog-title">
-            <div className="dialog-title-icon">
-              <span className="close-icon" onClick={handleModalClose1}>
-                X
-              </span>
-              <span className="title">Role Permission</span>
-            </div>
+          <DialogTitle style={{ padding: 0, background: "transparent" }}>
             <div
               style={{
                 display: "flex",
-                justifyContent: "flex-end",
-                gap: "10px",
-                marginBottom: "10px",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "16px 24px",
+                background: isDark ? "#1a1a2e" : "#ffffff",
+                borderBottom: `1px solid ${isDark ? "#3a3a5c" : "#e5e7eb"}`,
+                color: isDark ? "#e0e0ff" : "#111827",
+                borderTopLeftRadius: "12px",
+                borderTopRightRadius: "12px",
               }}
             >
-              <button
-                onClick={toggleSelectAll}
-                style={{
-                  background: selectAll ? "#d63031" : "#00b894",
-                  color: "white",
-                  padding: "6px 12px",
-                  border: "none",
-                  borderRadius: "12px",
-                  fontWeight: "bold",
-                  fontSize: "13px",
-                }}
-              >
-                {selectAll ? "Unselect All" : "Select All"}
-              </button>
+              {/* Back button + Title */}
+              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                <IconButton
+                  onClick={handleModalClose1}
+                  size="small"
+                  sx={{
+                    color: isDark ? "#e0e0ff" : "#374151",
+                    backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.04)",
+                    "&:hover": {
+                      backgroundColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)",
+                    },
+                  }}
+                >
+                  <ArrowBackIcon />
+                </IconButton>
+                <span style={{ fontSize: "1.45rem", fontWeight: 700 }}>
+                  Role Permissions
+                </span>
+              </div>
 
-              <button className="universal-btn" onClick={savePermission}>
-                Save Changes
-              </button>
+              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                <span style={{ fontSize: "1.05rem", color: isDark ? "#f9f9f9" : "#495057", fontWeight: 500 }}>
+                  Select All
+                </span>
+                <CyberToggle
+                  checked={globalToggle}
+                  onChange={handleGlobalToggleChange}
+                  label="global-select-all"
+                />
+                <button 
+                  className="universal-btn-secondary" 
+                  onClick={handleModalClose1}
+                  style={{ 
+                    background: isDark ? "#2a2a3e" : "#e5e7eb",
+                    color: isDark ? "#e0e0ff" : "#374151",
+                    border: `1px solid ${isDark ? "#4a4a6a" : "#d1d5db"}`,
+                    padding: "8px 20px",
+                    borderRadius: "6px",
+                    cursor: "pointer",
+                    fontSize: "1rem",
+                    fontWeight: 500,
+                    transition: "all 0.3s ease"
+                  }}
+                  onMouseEnter={(e) => {
+                    e.target.style.background = isDark ? "#3a3a5c" : "#d1d5db";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.target.style.background = isDark ? "#2a2a3e" : "#e5e7eb";
+                  }}
+                >
+                  Cancel
+                </button>
+                <button className="universal-btn" onClick={triggerHiddenSubmit}>
+                  Save
+                </button>
+              </div>
             </div>
           </DialogTitle>
 
-          <DialogContent style={{ overflow: "hidden", paddingBottom: "120px" }}>
-            <div
-              style={{
-                position: "absolute",
-                width: "calc(100% - 50px)",
-                height: "calc(100vh - 90px)",
-                marginTop: "5px",
-                overflow: "auto",
-                // backgroundColor: "transparent",
-                borderRadius: "12px",
-              }}
-            >
+          <DialogContent style={{ 
+            padding: "20px", 
+            background: isDark ? "#0f0f1a" : "#ffffff"
+          }}>
+            <div style={{ maxHeight: "78vh", overflowY: "auto" }}>
               <Form noValidate validated={validated} onSubmit={handleSubmit}>
-                {/* <Row>
-                              <Col sm="12"> */}
-                <Form.Group className="mb-2">
-                  <Form.Label className="color-white">Designation</Form.Label>
+                <Form.Group className="mb-4">
+                  <Form.Label style={{ fontSize: "1.1rem", fontWeight: 500, color: isDark ? "#ffffff" : "#212529" }}>
+                    Designation Name
+                  </Form.Label>
                   <Form.Control
-                    type="text"
-                    name="designationName"
-                    value={saveData.designationName}
-                    placeholder="Enter Designation Name"
-                    onChange={inputHandleChange}
                     required
-                    className="universal-input-one"
+                    value={formData.designationName}
+                    onChange={handleDesignationChange}
+                    placeholder="Enter designation name"
+                    style={{
+                      fontSize: "1.05rem",
+                      width: "60%",
+                      maxWidth: "400px",
+                      background: isDark ? "#1e1e38" : "#ffffff",
+                      border: `1px solid ${isDark ? "#3a3a5c" : "#ccc"}`,
+                      color: isDark ? "#ffffff" : "#212529",
+                      borderRadius: "8px",
+                      padding: "12px",
+                    }}
                   />
-                  <Form.Control.Feedback type={"invalid"}>
-                    Please provide valid designation name.
+                  <Form.Control.Feedback type="invalid" style={{ color: "#ff6b6b" }}>
+                    Please enter designation name
                   </Form.Control.Feedback>
                 </Form.Group>
 
-                <button
-                  variant="contained"
-                  color="info"
-                  type="submit"
-                  style={{
-                    display: "none",
-                    height: "30px",
-                    width: "100px",
-                    fontWeight: "bold",
-                    fontSize: "14px",
-                    lineHeight: "30px",
-                  }}
-                  className="universal-btn"
-                  id="subId"
-                >
-                  Save
+                <button type="submit" id="hidden-submit-btn" style={{ display: "none" }}>
+                  hidden
                 </button>
               </Form>
 
-              <Accordion
-                defaultActiveKey="0"
-                style={{ backgroundColor: "transparent" }}
-              >
-                {permissions.map((row, idx) => {
+              <div className="modules-grid">
+                {mainModules.map((mod) => {
+                  const children = getChildren(mod.moduleId);
+                  if (children.length === 0) return null;
+
+                  const enabled = isModuleEnabled(mod.moduleId);
+
+                  const visibleKeys = ["view", "create", "edit", "delete", "export", "approve", "reject"].filter(
+                    (key) => children.some((c) => c[key] === "1" || c[key] === "0")
+                  );
+
+                  if (visibleKeys.length === 0) return null;
+
                   return (
-                    row.isMainModule == "1" && (
-                      <Accordion.Item
-                        eventKey={idx}
-                        style={{
-                          backgroundColor: "transparent",
-                          border: "1px solid #5f5f5f",
-                          padding: "0",
-                        }}
-                        key={idx}
-                        className="mb-2"
-                      >
-                        <Accordion.Header>
-                          <div className="d-flex align-items-center justify-content-start gap-2">
-                            <input
-                              type="checkbox"
-                              className="custom-checkbox"
-                              checked={isMainModuleAllChecked(row.moduleId)}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleMainModuleCheckChange(
-                                  row.moduleId,
-                                  e.target.checked
-                                );
-                              }}
-                              style={{ position: "relative", top: "1px" }}
-                            />
+                    <div key={mod.moduleId} className={`module-card ${enabled ? "enabled" : ""}`}>
+                      <div className="module-header">
+                        <div className="module-title">
+                          <div className="module-icon">{mod.moduleName.charAt(0)}</div>
+                          {mod.moduleName}
+                        </div>
+                        <CyberToggle
+                          checked={enabled}
+                          onChange={(e) => toggleModuleAll(mod.moduleId, e.target.checked)}
+                          label={mod.moduleName}
+                        />
+                      </div>
 
-                            <div
-                              style={{
-                                flex: 1,
-                                cursor: "pointer",
-                              }}
-                              onClick={(e) => {
-                                // Manually trigger toggle
-                                const button = e.currentTarget
-                                  .closest(".accordion-item")
-                                  ?.querySelector(".accordion-button");
-                                if (button) button.click();
-                              }}
-                              className="color-white"
-                            >
-                              {row.moduleName}
-                            </div>
-                          </div>
-                        </Accordion.Header>
-                        <Accordion.Body
-                          style={{ borderTop: "1px solid #2b2b2c" }}
-                        >
-                          <table className="role-table">
-                            {checkExisting(permissions, row.moduleId) ? (
-                              <thead>
-                                <tr>
-                                  <th>Module Name</th>
-                                  <th className="text-align-center">View</th>
-                                  <th className="text-align-center">Create</th>
-                                  <th className="text-align-center">Edit</th>
-                                  <th className="text-align-center">Delete</th>
-                                  <th className="text-align-center">Export</th>
-                                  <th className="text-align-center">Approve</th>
-                                  <th className="text-align-center">Reject</th>
-                                </tr>
-                              </thead>
-                            ) : (
-                              <span className="color-gray">
-                                No Sub Module Found!
-                              </span>
-                            )}
-
-                            <tbody>
-                              {permissions.map((r1, idx1) => {
-                                return (
-                                  row.moduleId == r1.parentId && (
-                                    <tr key={idx1}>
-                                      <td>{r1.moduleName}</td>
-                                      {[
-                                        "view",
-                                        "create",
-                                        "edit",
-                                        "delete",
-                                        "export",
-                                        "approve",
-                                        "reject",
-                                      ].map((key) =>
-                                        r1.isMainModule == "1" ? (
-                                          <td
-                                            key={key}
-                                            className="text-align-center"
-                                          ></td>
-                                        ) : r1[key] === null ||
-                                          r1[key] === "null" ||
-                                          r1[key] === "" ||
-                                          r1[key] === "undefined" ||
-                                          r1[key] === undefined ? (
-                                          <td
-                                            key={key}
-                                            className="text-align-center"
-                                          >
-                                            <span className="color-gray">
-                                              -
-                                            </span>
-                                          </td>
-                                        ) : (
-                                          <td
-                                            key={key}
-                                            className="text-align-center"
-                                          >
-                                            <input
-                                              type="checkbox"
-                                              className="custom-checkbox"
-                                              checked={r1[key] === "1"}
-                                              onChange={(e) =>
-                                                handleFieldChange(
-                                                  r1.moduleId,
-                                                  key,
-                                                  e.target.checked
-                                                )
-                                              }
-                                            />
-                                          </td>
-                                        )
-                                      )}
-                                    </tr>
-                                  )
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                        </Accordion.Body>
-                      </Accordion.Item>
-                    )
+                      <div className="table-wrapper">
+                        <table className="permissions-table">
+                          <thead>
+                            <tr>
+                              <th>Submodule</th>
+                              {visibleKeys.map((key) => (
+                                <th key={key}>{key.charAt(0).toUpperCase() + key.slice(1)}</th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {children.map((child) => (
+                              <tr key={child.moduleId}>
+                                <td>{child.moduleName}</td>
+                                {visibleKeys.map((key) => (
+                                  <td key={key}>
+                                    <MiniCyberToggle
+                                      checked={child[key] === "1"}
+                                      onChange={(e) =>
+                                        toggleSinglePermission(child.moduleId, key, e.target.checked)
+                                      }
+                                    />
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
                   );
                 })}
-              </Accordion>
+              </div>
             </div>
           </DialogContent>
         </>
-      )}
+      ) : (
+        <div style={{ padding: "12px 16px", background: isDark ? "linear-gradient(135deg, #0f0f1a, #141422)" : "#ffffff" }}>
+          <div className="modules-grid">
+            {mainModules.map((mod) => {
+              const children = getChildren(mod.moduleId);
+              if (children.length === 0) return null;
 
-      {!isPopup && (
-        <>
-          <div className="dialog-title mb-2">
-            <div className="dialog-title-icon">
-              <span className="close-icon" onClick={handleModalClose1}>
-                X
-              </span>
-              <span className="title">Role Permission</span>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: "10px",
-                marginBottom: "10px",
-              }}
-            >
-              <button
-                onClick={toggleSelectAll}
-                style={{
-                  background: selectAll ? "#d63031" : "#00b894",
-                  color: "white",
-                  padding: "6px 12px",
-                  border: "none",
-                  borderRadius: "12px",
-                  fontWeight: "bold",
-                  fontSize: "13px",
-                }}
-              >
-                {selectAll ? "Unselect All" : "Select All"}
-              </button>
+              const enabled = isModuleEnabled(mod.moduleId);
 
-              <button className="universal-btn" onClick={savePermission}>
-                Save Changes
-              </button>
-            </div>
+              const visibleKeys = ["view", "create", "edit", "delete", "export", "approve", "reject"].filter(
+                (key) => children.some((c) => c[key] === "1" || c[key] === "0")
+              );
+
+              if (visibleKeys.length === 0) return null;
+
+              return (
+                <div key={mod.moduleId} className={`module-card ${enabled ? "enabled" : ""}`}>
+                  <div className="module-header">
+                    <div className="module-title">
+                      <div className="module-icon">{mod.moduleName.charAt(0)}</div>
+                      {mod.moduleName}
+                    </div>
+                    <CyberToggle
+                      checked={enabled}
+                      onChange={(e) => toggleModuleAll(mod.moduleId, e.target.checked)}
+                      label={mod.moduleName}
+                    />
+                  </div>
+
+                  <div className="table-wrapper">
+                    <table className="permissions-table">
+                      <thead>
+                        <tr>
+                          <th>Submodule</th>
+                          {visibleKeys.map((key) => (
+                            <th key={key}>{key.charAt(0).toUpperCase() + key.slice(1)}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {children.map((child) => (
+                          <tr key={child.moduleId}>
+                            <td>{child.moduleName}</td>
+                            {visibleKeys.map((key) => (
+                              <td key={key}>
+                                <MiniCyberToggle
+                                  checked={child[key] === "1"}
+                                  onChange={(e) =>
+                                    toggleSinglePermission(child.moduleId, key, e.target.checked)
+                                  }
+                                />
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-          <div
-            style={{
-              position: "absolute",
-              width: "calc(100% - 50px)",
-              height: "calc(100vh - 90px)",
-              marginTop: "5px",
-              overflow: "auto",
-              // backgroundColor: "transparent",
-              borderRadius: "12px",
-            }}
-          >
-            <Accordion
-              defaultActiveKey="0"
-              style={{ backgroundColor: "transparent" }}
-            >
-              {permissions.map((row, idx) => {
-                return (
-                  row.isMainModule == "1" && (
-                    <Accordion.Item
-                      eventKey={idx}
-                      style={{
-                        backgroundColor: "transparent",
-                        border: "1px solid #5f5f5f",
-                        padding: "0",
-                      }}
-                      key={idx}
-                      className="mb-2"
-                    >
-                      <Accordion.Header>
-                        <div className="d-flex align-items-center justify-content-start gap-2">
-                          <input
-                            type="checkbox"
-                            className="custom-checkbox"
-                            checked={isMainModuleAllChecked(row.moduleId)}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleMainModuleCheckChange(
-                                row.moduleId,
-                                e.target.checked
-                              );
-                            }}
-                            style={{ position: "relative", top: "1px" }}
-                          />
-
-                          <div
-                            style={{
-                              flex: 1,
-                              cursor: "pointer",
-                              color: "#fff",
-                            }}
-                            onClick={(e) => {
-                              // Manually trigger toggle
-                              const button = e.currentTarget
-                                .closest(".accordion-item")
-                                ?.querySelector(".accordion-button");
-                              if (button) button.click();
-                            }}
-                          >
-                            {row.moduleName}
-                          </div>
-                        </div>
-                      </Accordion.Header>
-                      <Accordion.Body
-                        style={{ borderTop: "1px solid #2b2b2c" }}
-                      >
-                        <table className="role-table">
-                          {checkExisting(permissions, row.moduleId) ? (
-                            <thead>
-                              <tr>
-                                <th>Module Name</th>
-                                <th className="text-align-center">View</th>
-                                <th className="text-align-center">Create</th>
-                                <th className="text-align-center">Edit</th>
-                                <th className="text-align-center">Delete</th>
-                                <th className="text-align-center">Export</th>
-                                <th className="text-align-center">Approve</th>
-                                <th className="text-align-center">Reject</th>
-                              </tr>
-                            </thead>
-                          ) : (
-                            <span className="color-gray">
-                              No Sub Module Found!
-                            </span>
-                          )}
-
-                          <tbody>
-                            {permissions.map((r1, idx1) => {
-                              return (
-                                row.moduleId == r1.parentId && (
-                                  <tr key={idx1}>
-                                    <td>{r1.moduleName}</td>
-                                    {[
-                                      "view",
-                                      "create",
-                                      "edit",
-                                      "delete",
-                                      "export",
-                                      "approve",
-                                      "reject",
-                                    ].map((key) =>
-                                      r1.isMainModule == "1" ? (
-                                        <td
-                                          key={key}
-                                          className="text-align-center"
-                                        ></td>
-                                      ) : r1[key] === null ||
-                                        r1[key] === "null" ||
-                                        r1[key] === "" ||
-                                        r1[key] === "undefined" ||
-                                        r1[key] === undefined ? (
-                                        <td
-                                          key={key}
-                                          className="text-align-center"
-                                        >
-                                          <span className="color-gray">-</span>
-                                        </td>
-                                      ) : (
-                                        <td
-                                          key={key}
-                                          className="text-align-center"
-                                        >
-                                          <input
-                                            type="checkbox"
-                                            className="custom-checkbox"
-                                            checked={r1[key] === "1"}
-                                            onChange={(e) =>
-                                              handleFieldChange(
-                                                r1.moduleId,
-                                                key,
-                                                e.target.checked
-                                              )
-                                            }
-                                          />
-                                        </td>
-                                      )
-                                    )}
-                                  </tr>
-                                )
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </Accordion.Body>
-                    </Accordion.Item>
-                  )
-                );
-              })}
-            </Accordion>
-          </div>
-        </>
+        </div>
       )}
     </>
   );
