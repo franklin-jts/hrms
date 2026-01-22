@@ -727,13 +727,29 @@ const Dashboard = () => {
                             <h3 className="text-purple font-weight-200 mb-0">Processing Time Trends</h3>
                             <span className="color-gray font-weight-200">Last 6 months</span>
                         </div>
-                        <div style={{ height: "280px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            {tdsAllRecord.processingTrends.length > 0 ? (
-                                <BarChart data={tdsAllRecord.processingTrends} />
-                            ) : (
-                                <p className="color-gray">No trend data available yet</p>
-                            )}
-                        </div>
+                       <div 
+  style={{ 
+    height: "360px",           // ← Medium size (was 280px)
+    width: "100%",
+    padding: "10px 0",
+    background: "rgba(30, 30, 50, 0.3)",
+    borderRadius: "12px",
+    margin: "16px 0"
+  }}
+>
+  <div style={{ height: "100%", width: "100%" }}>
+    {tdsAllRecord.processingTrends.length > 0 ? (
+      <BarChart 
+        data={tdsAllRecord.processingTrends}
+        // You can also pass height prop if your BarChart component supports it
+      />
+    ) : (
+      <div className="h-100 d-flex align-items-center justify-content-center">
+        <p className="color-gray">No trend data available yet</p>
+      </div>
+    )}
+  </div>
+</div>
                     </div>
                 </Col>
             </Row>
