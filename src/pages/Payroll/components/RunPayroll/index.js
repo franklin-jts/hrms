@@ -61,18 +61,18 @@ import {
   calculateEarnedSalaryPath,
   savePaymentHistoryPath,
   saveFinalizePayrollPath,
+  getPayrollModelListPath,
 } from "../../../../services/config.js";
 import {
   commonSaveData,
   commonSaveDataOne,
   initCommonState,
+  commonGetData,
 } from "../../../../redux/slices/commonSlice.js";
 
 import Widgets from "../../../../components/Widgets/index.js";
 
 import { HasPermission } from "../../../../services/hasPermission.js";
-
-import RunPayrollSalary from "../../../../components/Excel/RunPayrollSalary";
 
 const paginationPageSize = 10;
 const paginationPageSizeSelector = [10, 20, 50, 100];
@@ -93,6 +93,7 @@ const RunPayroll = () => {
   const [branch, setBranch] = useState([]);
   const [depart, setDepart] = useState([]);
   const [shift, setShift] = useState([]);
+  const [models, setModels] = useState([]);
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
 
@@ -115,6 +116,7 @@ const RunPayroll = () => {
     payrollMonth: "",
     branchId: "",
     shiftId: "",
+    modelId: "",
   });
 
   const [startLeavingDate, setStartLeavingDate] = useState(null);
@@ -126,6 +128,11 @@ const RunPayroll = () => {
   };
 
   const [maxMonth, setMaxMonth] = useState("");
+
+  const fetchModels = useCallback(() => {
+    dispatch(commonGetData(getPayrollModelListPath + user.user_id));
+  }, [user.user_id, dispatch]);
+
   useEffect(() => {
     const date = new Date();
     const year = date.getFullYear();
@@ -135,39 +142,32 @@ const RunPayroll = () => {
       ...prev,
       payrollMonth: `${year}-${month}`,
     }));
-    
-  }, []);
 
-  const getData = useCallback(() => {
+    fetchModels();
+    // Initialize data
     dispatch(fetchBranchData(user.user_id));
     dispatch(fetchDepartmentData(user.user_id));
     dispatch(fetchData(user.user_id));
 
-    const date = new Date();
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    
-    handlePaymentHistory(`${year}-${month}-01`);
+    // Trigger initial load
+    getRunPayroll(`${year}-${month}`, "", "", "");
   }, []);
 
-  // useEffect(() => {
-  //   getData();
-  // }, []);
-
-  const getRunPayroll = (payrollMonth, branchId, shiftId) => {
-    if (state.payrollMonth != "" || state.branchId != "") {
+  const getRunPayroll = useCallback((payrollMonth, branchId, shiftId, modelId) => {
+    if (payrollMonth) {
       const data = {
         path: calculateEarnedSalaryPath,
         data: {
           userId: user.user_id,
           selectedDate: `${payrollMonth}-01`,
-          branchId: branchId,
-          shiftId: shiftId,
+          branchId: branchId || "",
+          shiftId: shiftId || "",
+          modelId: modelId || "",
         },
       };
       dispatch(commonSaveDataOne(data));
     }
-  };
+  }, [user.user_id, dispatch]);
 
   const handlePaymentHistory = (date) => {
     const data = {
@@ -175,39 +175,36 @@ const RunPayroll = () => {
       data: {
         userId: user.user_id,
         selectedDate: `${date}-01`,
-        branchId: "",
-        shiftId: "",
+        branchId: state.branchId || "",
+        shiftId: state.shiftId || "",
         staffId: "",
+        modelId: state.modelId || "",
       },
     };
     dispatch(commonSaveData(data));
   };
 
   const handelChange = ({ target: { name, value } }) => {
-    setState((prev) => ({
-      ...prev,
+    const updatedState = {
+      ...state,
       [name]: value,
-    }));
-    if (name == "payrollMonth") {
-      getRunPayroll(value, state.branchId, state.shiftId);
+    };
+
+    setState(updatedState);
+
+    // Always trigger API call with updated state
+    getRunPayroll(
+      name === "payrollMonth" ? value : updatedState.payrollMonth,
+      name === "branchId" ? value : updatedState.branchId,
+      name === "shiftId" ? value : updatedState.shiftId,
+      name === "modelId" ? value : updatedState.modelId
+    );
+
+    // Also update payment history when month changes
+    if (name === "payrollMonth") {
       handlePaymentHistory(value);
-      return;
-    }
-    if (name == "branchId") {
-      getRunPayroll(state.payrollMonth, value, state.shiftId);
-      return;
-    }
-    if (name == "shiftId") {
-      getRunPayroll(state.payrollMonth, state.branchId, value);
-      return;
     }
   };
-
-  useEffect(() => {
-    if (state.payrollMonth) {
-      getRunPayroll(state.payrollMonth, state.branchId, state.shiftId);
-    }
-  }, [state.payrollMonth, state.branchId]);
 
   useEffect(() => {
     if (branchState.brnGetSuccess) {
@@ -225,24 +222,26 @@ const RunPayroll = () => {
       dispatch(initShiftState());
     }
 
-    if (commonStore.commonSuccessOne) {
-      if (searchQuery != "") {
-        searchEmployees(searchQuery, commonStore.commonDataOne.staffDetails)
-      } else {
-        setRunPayrollList(commonStore.commonDataOne.staffDetails);
-        setRunPayrollListOne(commonStore.commonDataOne.staffDetails);
-        dispatch(initCommonState());
-        getData();
-      }
-
-    }
-    if (commonStore.commonSuccess) {
-      // getRunPayroll(state.payrollMonth, state.branchId, state.shiftId);
-      // toast.success(commonStore.commonMessage);
-
+    // Handle models data from commonGetData
+    if (commonStore.commonGetSuccess && commonStore.commonGetData) {
+      setModels(commonStore.commonGetData || []);
       dispatch(initCommonState());
     }
-    if (commonStore.commonError) {
+
+    // Handle run payroll data response
+    if (commonStore.commonSuccessOne) {
+      const staffDetails = commonStore.commonDataOne?.staffDetails || [];
+      if (searchQuery !== "") {
+        searchEmployees(searchQuery, staffDetails);
+      } else {
+        setRunPayrollList(staffDetails);
+        setRunPayrollListOne(staffDetails);
+      }
+      dispatch(initCommonState());
+    }
+
+    // Handle other common states
+    if (commonStore.commonSuccess || commonStore.commonError) {
       dispatch(initCommonState());
     }
   }, [branchState, departState, shiftState, commonStore]);
@@ -286,7 +285,7 @@ const RunPayroll = () => {
   );
   const [selectedRowsData, setSelectedRowsData] = useState([]);
   const gridRef = useRef(null);
-  // Function to track selected rows on change
+
   const onSelectionChanged = useCallback(() => {
     const selectedNodes = gridRef.current.api.getSelectedNodes();
     const selectedData = selectedNodes.map((node) => node.data);
@@ -329,13 +328,42 @@ const RunPayroll = () => {
     }
   };
 
+  // Function to format date to DD-MM format
+  const formatDateToDDMM = (dateString) => {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    return `${day}-${month}`;
+  };
+
+  // Function to format full date to DD/MM/YYYY format
+  const formatDateToDDMMYYYY = (dateString) => {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
+    return `${day}/${month}/${year}`;
+  };
+
+  // Function to calculate days between two dates
+  const calculateDaysBetween = (startDate, endDate) => {
+    if (!startDate || !endDate) return 0;
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    const diffTime = Math.abs(end - start);
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1; // +1 to include both start and end dates
+    return diffDays;
+  };
+
   const columns = useMemo(
     () => [
       {
         headerName: "",
         field: "checkbox",
 
-        checkboxSelection: (params) => params.data?.CostToCompany > 0, // ✅ Enable only if CostToCompany > 0
+        checkboxSelection: (params) => params.data?.CostToCompany > 0,
         headerCheckboxSelection: true,
         headerCheckboxSelectionFilteredOnly: false,
 
@@ -367,10 +395,9 @@ const RunPayroll = () => {
         cellRenderer: (row) => {
           return (
             <span
-              // className="navigate-link"
               onClick={() => redirectToRunPayroll(row.data)}
               className="table-link d-flex align-items-center justify-content-start gap-2"
-              style={{cursor: "pointer"}}
+              style={{ cursor: "pointer" }}
             >
               <div
                 style={{
@@ -382,17 +409,13 @@ const RunPayroll = () => {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: getInitialColor(row.data.staffName), // 🎯 Apply color
-                  color: "white", // Text contrast
+                  backgroundColor: getInitialColor(row.data.staffName),
+                  color: "white",
                   fontWeight: "bold",
                   fontSize: "12px",
                 }}
               >
                 {getInitials(row.data.staffName)}
-                {/* <img
-                  src={Avatar}
-                  style={{ width: "40px", height: "40px", borderRadius: "50%" }}
-                /> */}
               </div>
               {getCapitalizeWord(row.data.staffName)}
             </span>
@@ -405,6 +428,35 @@ const RunPayroll = () => {
         filter: true,
         cellRenderer: (row) => {
           return <span> {row.data.jobTitle ? row.data.jobTitle : "-"} </span>;
+        },
+      },
+      {
+        headerName: "Attendance Cycle",
+        field: "attendanceCycle",
+        width: "130px",
+        filter: true,
+        cellRenderer: (row) => {
+          // Check if salaryCountDays exists and has cycleTypeValue
+          if (row.data.salaryCountDays && row.data.salaryCountDays.cycleTypeValue) {
+            const cycleType = row.data.salaryCountDays.cycleTypeValue;
+            // Format the cycle type for display
+            let displayText = cycleType;
+            if (cycleType === "CalendarMonth") {
+              displayText = "Calendar Month";
+            } else if (cycleType === "FinancialYear") {
+              displayText = "Financial Year";
+            } else if (cycleType === "Custom") {
+              displayText = "Custom Cycle";
+            } else if (cycleType === "Weekly") {
+              displayText = "Weekly";
+            } else if (cycleType === "BiWeekly") {
+              displayText = "Bi-Weekly";
+            } else if (cycleType === "Monthly") {
+              displayText = "Monthly";
+            }
+            return <span>{displayText}</span>;
+          }
+          return <span>-</span>;
         },
       },
       {
@@ -561,7 +613,6 @@ const RunPayroll = () => {
           return (
             <div>
               <span>{rowData.data.employeeId}</span>
-              {/* <div className="gray-box"></div> */}
             </div>
           );
         },
@@ -573,7 +624,6 @@ const RunPayroll = () => {
           return (
             <div>
               <span>{rowData.data.staffName}</span>
-              {/* <div className="orange-box"></div> */}
             </div>
           );
         },
@@ -585,7 +635,6 @@ const RunPayroll = () => {
           return (
             <div>
               <span>{rowData.data.CostToCompany}</span>
-              {/* <div className="green-box"></div> */}
             </div>
           );
         },
@@ -664,13 +713,13 @@ const RunPayroll = () => {
   };
 
   const resetFilter = () => {
-    // setRunPayrollList(runPayrollListOne);
     setState((prev) => ({
       ...prev,
       branchId: "",
       shiftId: "",
+      modelId: "",
     }));
-    getRunPayroll(state.payrollMonth, "", "");
+    getRunPayroll(state.payrollMonth, "", "", "");
     setSearchQuery("");
     document.querySelector("#filterCheckbox").checked = false;
   };
@@ -715,7 +764,7 @@ const RunPayroll = () => {
   };
 
   const handleSaveSalary = () => {
-    getRunPayroll(state.payrollMonth, state.branchId, state.shiftId);
+    getRunPayroll(state.payrollMonth, state.branchId, state.shiftId, state.modelId);
     const salaryC = JSON.parse(localStorage.getItem("ctc-added")) || {};
     setSalaryCtc(salaryC);
     setIsAddCtcActive(false);
@@ -728,7 +777,7 @@ const RunPayroll = () => {
     }
   };
   const [formType, setFormType] = useState("");
-  // Download FUnctions ---------------------------
+
   const [isDownload, setIsDownload] = useState(false);
   const handleDownloadOpen = () => {
     setIsDownload(true);
@@ -744,8 +793,6 @@ const RunPayroll = () => {
   const [fileFormat, setFileFormat] = useState("");
 
   const downloadFileInFormat = () => {
-    // const data = formType == "form_22" ? [] : [];
-
     if (fileFormat == "csv") {
       downloadCSV(
         formattedRunPayrollSalarySlip(runPayrollList),
@@ -763,18 +810,22 @@ const RunPayroll = () => {
   };
 
   const clearFilter = () => {
+    const date = new Date();
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const defaultMonth = `${year}-${month}`;
+
     setSearchQuery("")
-    setState((pre) => ({
-      ...pre,
-      payrollMonth: `${year_1}-${month_1}`,
+    setState({
+      payrollMonth: defaultMonth,
       branchId: "",
       shiftId: "",
       departmentId: "",
-    }))
-    getRunPayroll(`${year_1}-${month_1}`, "", "", "");
+      modelId: "",
+    })
+    getRunPayroll(defaultMonth, "", "", "");
   }
 
-  // HTML ELEMENT RENDERING ---------------------------------------------------
   return (
     <div
       style={{
@@ -799,7 +850,7 @@ const RunPayroll = () => {
                     value={searchQuery}
                     onChange={(e) => searchEmployees(e.target.value, runPayrollListOne)}
                     placeholder="Search"
-                    style={{ width: "450px" }}
+                    style={{ width: "200px" }}
                     className="universal-input"
                   />
                 </Form.Group>
@@ -814,7 +865,76 @@ const RunPayroll = () => {
                     className="universal-input"
                   />
                 </Form.Group>
+                <Form.Group>
+                  <Form.Select
+                    name="modelId"
+                    value={state.modelId}
+                    onChange={handelChange}
+                    className="universal-input"
+                    style={{ width: "220px" }}
+                  >
+                    <option value="">{state.modelId ? "All Models" : "Select Model"}</option>
+                    {models.map((row, idx) => {
+                      // Get model name
+                      const modelName = row.payrollModelName || row.modelName || row.name || `Model ${idx + 1}`;
 
+                      // Get attendance cycle string
+                      const attendanceCycle = row.attendanceCycle || row.cycleType || '';
+
+                      let displayText = modelName;
+
+                      // If attendanceCycle contains pipe separator, extract the date range
+                      if (attendanceCycle && attendanceCycle.includes('|')) {
+                        const parts = attendanceCycle.split('|');
+                        if (parts.length >= 2) {
+                          // parts[0] = cycle type (CalendarMonth, FixedDate, CustomDate)
+                          // parts[1] = date range (e.g., "01-31", "02-01")
+                          const dateRange = parts[1];
+
+                          // Format date range to ensure 2 digits
+                          if (dateRange.includes('-')) {
+                            const [startDay, endDay] = dateRange.split('-');
+                            const formattedStart = startDay.padStart(2, '0');
+                            const formattedEnd = endDay.padStart(2, '0');
+                            const formattedDateRange = `${formattedStart}-${formattedEnd}`;
+
+                            displayText = `${modelName} (${formattedDateRange})`;
+                          }
+                        }
+                      }
+                      // Also check if payrollModelName itself contains the date info
+                      else if (modelName && modelName.includes('|')) {
+                        const parts = modelName.split('|');
+                        if (parts.length >= 3) {
+                          // Format: "Model Name | CycleType | DateRange"
+                          const cleanModelName = parts[0].trim();
+                          const dateRange = parts[2].trim();
+
+                          if (dateRange.includes('-')) {
+                            const [startDay, endDay] = dateRange.split('-');
+                            const formattedStart = startDay.padStart(2, '0');
+                            const formattedEnd = endDay.padStart(2, '0');
+                            const formattedDateRange = `${formattedStart}-${formattedEnd}`;
+
+                            displayText = `${cleanModelName} (${formattedDateRange})`;
+                          } else {
+                            displayText = cleanModelName;
+                          }
+                        }
+                      }
+
+                      return (
+                        <option
+                          value={row.payrollModelId || row.id || idx}
+                          key={idx}
+                          title={displayText}
+                        >
+                          {displayText}
+                        </option>
+                      );
+                    })}
+                  </Form.Select>
+                </Form.Group>
                 <Form.Group>
                   <Form.Select
                     name="branchId"
@@ -839,7 +959,7 @@ const RunPayroll = () => {
                     value={state.shiftId}
                     onChange={handelChange}
                     className="universal-input"
-                    style={{width: "180px"}}
+                    style={{ width: "180px" }}
                   >
                     <option value="">{state.shiftId ? "All Shift" : "Select Shift"}</option>
                     {shift.map((row, idx) => {
@@ -850,8 +970,6 @@ const RunPayroll = () => {
                       );
                     })}
                   </Form.Select>
-
-
                 </Form.Group>
 
                 <Form.Group>
@@ -861,7 +979,8 @@ const RunPayroll = () => {
                       state.payrollMonth != `${year_1}-${month_1}` ||
                       state.shiftId ||
                       state.departmentId ||
-                      state.branchId) && <button type="button" className="clear" onClick={clearFilter}>
+                      state.branchId ||
+                      state.modelId) && <button type="button" className="clear" onClick={clearFilter}>
                       <MdClear /> Clear
                     </button>
                   }
@@ -902,7 +1021,7 @@ const RunPayroll = () => {
                     paginationPageSize={paginationPageSize}
                     onGridReady={onGridReady}
                     ref={gridRef}
-                    rowSelection="multiple" // ✅ Allow multiple rows to be selected
+                    rowSelection="multiple"
                     onSelectionChanged={onSelectionChanged}
                     suppressRowClickSelection={true}
                     isRowSelectable={(rowNode) =>
@@ -927,7 +1046,7 @@ const RunPayroll = () => {
                           icon={<MdOutlineFileDownload />}
                         />
 
-                        <ButtonCom
+                        {/* <ButtonCom
                           class_name="p_btn universal-btn height_35"
                           text="Import Earnings Salary"
                           width="auto"
@@ -943,14 +1062,10 @@ const RunPayroll = () => {
                           type="button"
                           url_or_onclick={null}
                           icon={<MdOutlineFileDownload />}
-                        />
+                        /> */}
                       </>
                     )
                     : null}
-
-                  {/* <button className="universal-btn">
-                    <CiMenuKebab />
-                  </button> */}
                 </div>
               </div>
             </Col>
@@ -960,7 +1075,7 @@ const RunPayroll = () => {
 
       <Dialog
         open={isDownload}
-        maxWidth="xs" // 'xs', 'sm', 'md', 'lg', 'xl'
+        maxWidth="xs"
         fullWidth
         onClose={handleDownloadClose}
         aria-labelledby="alert-dialog-title"
@@ -1007,7 +1122,6 @@ const RunPayroll = () => {
               {getCapitalizeWord(staffName)}
             </span>
           </div>
-          {/* <span>{state.payrollMonth}</span> */}
         </div>
         <div className="date-hamberger-body">
           {Object.keys(addCtc).length > 0 ? (
@@ -1027,7 +1141,6 @@ const RunPayroll = () => {
               <div className="ctc-content-title mt-3">
                 <span style={{ color: "#000" }}>Earnings</span>
               </div>
-              {/* ------------------------------------------ */}
               <div className="ctc-content-subtitle">
                 <span>BASIC</span>{" "}
                 <span>
@@ -1036,7 +1149,6 @@ const RunPayroll = () => {
                 </span>
               </div>
               {addAllowance?.length > 0 &&
-                //  row.name != "Dearness Allowance"
                 addAllowance
                   .filter((row, idx) => row.name == "Dearness Allowance")
                   .map((row, idx) => {
@@ -1059,7 +1171,6 @@ const RunPayroll = () => {
               </div>
 
               {addAllowance?.length > 0 &&
-                //  row.name != "Dearness Allowance"
                 addAllowance
                   .filter((row, idx) => row.name != "Dearness Allowance")
                   .map((row, idx) => {
@@ -1081,11 +1192,9 @@ const RunPayroll = () => {
                 </span>
               </div>
 
-              {/* ============================ */}
               <div className="ctc-content-title mt-3">
                 <span style={{ color: "#000" }}>Employer Contribution</span>
               </div>
-              {/* ------------------------------------------ */}
               <div className="ctc-content-subtitle">
                 <span>Employer PF</span>{" "}
                 <span>
@@ -1132,18 +1241,9 @@ const RunPayroll = () => {
                   );
                 })}
 
-              {/* ============================ */}
               <div className="ctc-content-title mt-3">
                 <span style={{ color: "#000" }}>Deductions</span>
               </div>
-              {/* ------------------------------------------ */}
-              {/* <div className="ctc-content-subtitle">
-                <span>Insurance</span>{" "}
-                <span>
-                  <LiaRupeeSignSolid /> 750
-                </span>
-              </div> */}
-
               <div className="ctc-content-subtitle">
                 <span>Employee PF</span>{" "}
                 <span>
@@ -1207,7 +1307,6 @@ const RunPayroll = () => {
         </div>
       </div>
 
-      {/* ----------------------------------- */}
       <div
         className={
           isAddCtcActive
@@ -1224,11 +1323,9 @@ const RunPayroll = () => {
             />
 
             <span style={{ marginLeft: "10px", color: "#fff" }}>
-              {/* {addPreIncentive.fullName} */}
               {staffName}
             </span>
           </div>
-          {/* <span>{state.payrollMonth}</span> */}
         </div>
 
         <div className="right-slider-menubar-body">
@@ -1242,8 +1339,6 @@ const RunPayroll = () => {
           )}
         </div>
       </div>
-
-      {/* ------------------------------------- */}
 
       <div
         className={
@@ -1598,14 +1693,11 @@ const RunPayroll = () => {
             )}
 
             <div className="d-flex align-items-center justify-content-end mt-3 mb-4">
-              {/* <button className="not-verify-btn" onClick={saveFinalize}>
-                      Verify Salary
-                    </button> */}
             </div>
           </div>
         </div>
       </div>
-      {/* ------------------------------------- */}
+
       <ToastContainer
         position="top-right"
         autoClose={2000}
@@ -1616,142 +1708,3 @@ const RunPayroll = () => {
 };
 
 export default RunPayroll;
-
-/*
-
-Sl No,	EMP Code,	Candidate Name,	DOJ,	DOL,	Account Number,	Designation,	IFSC,	Opening, Balance for Current Month/Year,	Utilised in current month,	Leave Balance,	LWD,	Basic,	DA,	HRA,	Conveyance,	Medical Allowance,	Special Allowance,	Statutory Bonus,	Fixed Gross Salary,	Fixed Take Home,	Fixed PF,	Fixed ESIC,	Fixed CTC,	Total days,	LOP,	Arrears,	Payable days,	Earned- Basic,	Earned - DA,	Earned -HRA,	Earned - Conveyance,	Earned - Medical Allowance,	Earned - Special Allowance,	Incentives,	Earned Bonus,	Earned -Gross per month,	Employee PF,	Employee ESIC,	Employer PF,	Employer ESIC,	Insurance,	PT,	CTC,	TADA,	NFA,	Attendance bonus,	Variable Pay,	TOTAL CTC,	Advance,	Other Deduction,	Arrear,	Assets deduction,	TOTAL DEDUCTIONS,	NET PAYABLE,	Remarks,	Full and final settlement
-1	JTS0035	Praveen Kumar	30-Sep-2023			Test Rider		14	0	14	0	10000	5000	7500	0	0	2135	0	24635	22835	1800	0	27335	31	0	0	31	10000	5000	7500	0	0	2135	0	0	24635	1800	0	1950	0	750	0	27335	0	0	1500	0	28835	0	0	0	0	1800	24335		
-
-
-
-
-
-
-
-
-
-{
-    "CostToCompany": 65430,
-    "basicPay": 52000,
-    "hraPay": 387.1,
-    "otherAllowance": 2732.9,
-    "allowanceList": [
-        {
-            "name": "Special Allowance",
-            "monthlyAmount": "7280.00",
-            "yearlyAmount": "87360.00"
-        },
-        {
-            "name": "Dearness Allowance",
-            "monthlyAmount": "2600.00",
-            "yearlyAmount": "31200.00"
-        },
-        {
-            "name": "Other Allowance",
-            "monthlyAmount": "0.00",
-            "yearlyAmount": "0.00"
-        }
-    ],
-    const transformed = {};
-allowanceList.forEach(item => {
-  transformed[item.name] = {
-    monthlyAmount: item.monthlyAmount,
-    yearlyAmount: item.yearlyAmount
-  };
-});
-
-for (let key in data) {
-  console.log(`${key}: ${data[key]}`);
-}
-    "newAllowanceList": [
-        {
-            "name": "Insurance",
-            "monthlyAmount": "500.00",
-            "yearlyAmount": "6000.00"
-        }
-    ],
-    "netSalary": 62980,
-    "totalEmployeePF": 1800,
-    "totalEmployerPF": 1800,
-    "totalEmployeeESI": 0,
-    "totalEmployerESI": 0,
-    "totalProfessionalTax": 200,
-    "totalEmployeeContributions": 2020,
-    "totalEmployerContributions": 2450,
-    "totalEmployeeLWF": 20,
-    "totalEmployerLWF": 0,
-    "totalEDLICharges": 75,
-    "totalAdminCharges": 75,
-    "payDaysCount": 4,
-    "totalAdvancePayAmount": 0,
-    "fixedBasicPay": 52000,
-    "fixedHraPay": 387.0967741935484,
-    "fixedTakeHome": 62980,
-    "fixedPF": "",
-    "fixedESI": 0,
-    "fixedCTC": 65430,
-    "staffId": "4",
-    "staffName": "Bhushan",
-    "jobTitle": "AWS Developer",
-    "employeeId": "JST0004",
-    "dateOfJoin": "2025-06-28",
-    "dateOfLeaving": "",
-    "accountNumber": "",
-    "bankIFSC": "",
-    "empStaffDetails": {
-        "staff_id": "4",
-        "payrollModelId": "58",
-        "payrollMonthYear": "2025-04-01",
-        "grossAmount": "65000",
-        "grossMonthlyOrYearly": "0",
-        "payrollType": "monthly",
-        "status": "1"
-    },
-    "salaryCountDays": {
-        "userId": 20,
-        "staffId": "4",
-        "selectedDate": "2025-07-01",
-        "payrollModelId": "58",
-        "grossPayAmount": "65000",
-        "totalDaysInMonth": 31,
-        "perDay": 1,
-        "totalWorkingDays": 30,
-        "presentDaysCount": 0,
-        "doublePresentDaysCount": 0,
-        "absentDaysCount": 26,
-        "weekOffDaysCount": 4,
-        "holidayDaysCount": 0,
-        "halfDayDaysCount": 0,
-        "leaveDaysCount": 0,
-        "cycleTypeValue": "CalendarMonth",
-        "advanceAmount": 0,
-        "workBasicAmount": 0,
-        "bonusAmount": 0,
-        "incentiveAmount": 0,
-        "reimburseAmount": 0,
-        "otherEarningsAmount": 0,
-        "otherDeductionsAmount": 0,
-        "casualLeaveCount": 0,
-        "sickLeaveCount": 0,
-        "otherLeaveCount": 0,
-        "OvertimeHours": [],
-        "overtimePayAmount": {
-            "totalAmount": 0,
-            "OvertimeDetailsAmount": {
-                "WorkingdayAmount": 0,
-                "HolidayAmount": 0,
-                "WeekoffAmount": 0
-            }
-        },
-        "earlyFinePayAmount": 0,
-        "lateFinePayAmount": 0,
-        "finalizePayrollStaff": 0,
-        "finalizeDate": null,
-        "paidAmount": 0,
-        "tdsAmount": 0
-    }
-}
-
-
-
-*/
