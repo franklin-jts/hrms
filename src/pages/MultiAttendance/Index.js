@@ -2067,8 +2067,8 @@ const AttendanceRegularization = ({
                   sm={12}
                   className="mb-3"
                   style={{
-                    border: "1px solid lightgray",
-                    borderRadius: "7px",
+                    // border: "0.5px solid lightgray",
+                    // borderRadius: "7px",
                     padding: "10px",
                   }}
                 >
@@ -4538,8 +4538,8 @@ const UpdateGeneralSetting = ({
                   sm={12}
                   className="mb-3"
                   style={{
-                    border: "1px solid lightgray",
-                    borderRadius: "7px",
+                    // border: "1px solid lightgray",
+                    // borderRadius: "7px",
                     padding: "10px",
                   }}
                 >
@@ -5233,8 +5233,8 @@ const UpdateAttendanceRegularization = ({
                   sm={12}
                   className="mb-3"
                   style={{
-                    border: "1px solid lightgray",
-                    borderRadius: "7px",
+                    // border: "1px solid lightgray",
+                    // borderRadius: "7px",
                     padding: "10px",
                   }}
                 >
@@ -5275,8 +5275,8 @@ const UpdateAttendanceRegularization = ({
                 <Col
                   sm="12"
                   style={{
-                    border: "1px solid lightgray",
-                    borderRadius: "7px",
+                    // border: "1px solid lightgray",
+                    // borderRadius: "7px",
                     padding: "10px",
                   }}
                   className="mb-3"
@@ -5370,8 +5370,8 @@ const UpdateAttendanceRegularization = ({
                 <Col
                   sm="12"
                   style={{
-                    border: "1px solid lightgray",
-                    borderRadius: "7px",
+                    // border: "1px solid lightgray",
+                    // borderRadius: "7px",
                     padding: "10px",
                   }}
                   className="mb-3"
@@ -5778,8 +5778,8 @@ const UpdateAttendanceRegularization = ({
                   sm={12}
                   className="mb-3"
                   style={{
-                    border: "1px solid lightgray",
-                    borderRadius: "7px",
+                    // border: "1px solid lightgray",
+                    // borderRadius: "7px",
                     padding: "10px",
                   }}
                 >
