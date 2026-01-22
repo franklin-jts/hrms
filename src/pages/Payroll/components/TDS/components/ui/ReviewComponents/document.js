@@ -253,9 +253,9 @@ const DocumentDashboard = () => {
             </div>
 
             <div style={{ marginTop: "24px", paddingTop: "24px", borderTop: "1px solid #1f2937" }}>
-              <h4 style={{ fontWeight: "600", color: "#ffffff", marginBottom: "12px" }}>Trust Score Summary</h4>
+              <h4 style={{ fontWeight: "600", color: "#ffffff", marginBottom: "12px" }}></h4>
               <div style={{ textAlign: "center" }}>
-                <p style={{ fontSize: "60px", fontWeight: "bold", color: "#86efac", marginBottom: "8px" }}>89%</p>
+                <p style={{ fontSize: "60px", fontWeight: "bold", color: "#86efac", marginBottom: "8px" }}></p>
                 <p style={{ fontSize: "14px", color: "#9ca3af" }}>Weighted average confidence across all proofs</p>
               </div>
             </div>
