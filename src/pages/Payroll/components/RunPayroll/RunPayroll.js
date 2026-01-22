@@ -923,370 +923,83 @@ const RunPayroll = () => {
           </div>
         </div>
         {/* ---------------------------------- */}
-       <div className="run-payroll-body-content">
-  <div className="payroll-dashboard">
-    <div className="payroll-header-section">
-      <h3 className="payroll-title">Payroll Components</h3>
-      <p className="payroll-subtitle">Click on any component to manage settings</p>
-    </div>
-    
-    <div className="payroll-cards-grid">
-      {/* First Row - 5 Cards */}
-      <div className="payroll-card-wrapper" onClick={() => toggleAddDetails("isWorkBasisPay")}>
-        <div className="payroll-item-card blue-card">
-          <div className="card-icon-box">
-            <TfiMenuAlt className="card-icon" />
+        <div className="run-payroll-body-content">
+          <div className="body-flex">
+            <div
+              className="content-column-flex"
+              onClick={() => toggleAddDetails("isWorkBasisPay")}
+            >
+              <TfiMenuAlt className="icon" />
+              <span className="color-white">Work Basis Pay</span>
+            </div>
+            <div
+              className="content-column-flex"
+              onClick={() => toggleAddDetails("isIncentives")}
+            >
+              <LiaHandHoldingUsdSolid className="icon" />
+              <span className="color-white">Incentives</span>
+            </div>
+            <div
+              className="content-column-flex"
+              onClick={() => toggleAddDetails("isReimbursement")}
+            >
+              <ReplayIcon className="icon" />
+              <span className="color-white">Reimbursement</span>
+            </div>
+            <div
+              className="content-column-flex"
+              onClick={() => toggleAddDetails("isBonusWage")}
+            >
+              <IoDiamondOutline className="icon" />
+              <span className="color-white">Bonus Wage</span>
+            </div>
+            <div
+              className="content-column-flex"
+              onClick={() => toggleAddDetails("isOvertimePay")}
+            >
+              <LuTimerReset className="icon" />
+              <span className="color-white">Overtime Pay</span>
+            </div>
           </div>
-          <div className="card-content">
-            <h4 className="card-title">Work Basis Pay</h4>
-            <p className="card-description">Regular salary based on work</p>
+          {/* Options --------------- */}
+          <div className="body-flex">
+            <div
+              className="content-column-flex"
+              onClick={() => toggleAddDetails("isOtherEarning")}
+            >
+              <PiCurrencyCircleDollar className="icon" />
+              <span className="color-white">Other Earning</span>
+            </div>
+            <div
+              className="content-column-flex"
+              onClick={() => toggleAddDetails("isEarlyFine")}
+            >
+              <RxTimer className="icon" />
+              <span className="color-white">Early Fine</span>
+            </div>
+            <div
+              className="content-column-flex"
+              onClick={() => toggleAddDetails("isLateFine")}
+            >
+              <RxTimer className="icon" />
+              <span className="color-white">Late Fine</span>
+            </div>
+            <div
+              className="content-column-flex"
+              onClick={() => toggleAddDetails("isDeductions")}
+            >
+              <CiWallet className="icon" />
+              <span className="color-white">Deductions</span>
+            </div>
+            {/* <div
+              className="content-column-flex"
+              onClick={() => toggleAddDetails("isLoans")}
+            >
+              <CiWallet className="icon" />
+              <span className="color-white">Loans</span>
+            </div> */}
           </div>
-          <div className="card-badge">Salary</div>
         </div>
-      </div>
-
-      <div className="payroll-card-wrapper" onClick={() => toggleAddDetails("isIncentives")}>
-        <div className="payroll-item-card green-card">
-          <div className="card-icon-box">
-            <LiaHandHoldingUsdSolid className="card-icon" />
-          </div>
-          <div className="card-content">
-            <h4 className="card-title">Incentives</h4>
-            <p className="card-description">Performance-based rewards</p>
-          </div>
-          <div className="card-badge">Bonus</div>
-        </div>
-      </div>
-
-      <div className="payroll-card-wrapper" onClick={() => toggleAddDetails("isReimbursement")}>
-        <div className="payroll-item-card purple-card">
-          <div className="card-icon-box">
-            <ReplayIcon className="card-icon" />
-          </div>
-          <div className="card-content">
-            <h4 className="card-title">Reimbursement</h4>
-            <p className="card-description">Expense reimbursements</p>
-          </div>
-          <div className="card-badge">Expenses</div>
-        </div>
-      </div>
-
-      <div className="payroll-card-wrapper" onClick={() => toggleAddDetails("isBonusWage")}>
-        <div className="payroll-item-card gold-card">
-          <div className="card-icon-box">
-            <IoDiamondOutline className="card-icon" />
-          </div>
-          <div className="card-content">
-            <h4 className="card-title">Bonus Wage</h4>
-            <p className="card-description">Additional bonus payments</p>
-          </div>
-          <div className="card-badge">Extra</div>
-        </div>
-      </div>
-
-      <div className="payroll-card-wrapper" onClick={() => toggleAddDetails("isOvertimePay")}>
-        <div className="payroll-item-card orange-card">
-          <div className="card-icon-box">
-            <LuTimerReset className="card-icon" />
-          </div>
-          <div className="card-content">
-            <h4 className="card-title">Overtime Pay</h4>
-            <p className="card-description">Overtime compensation</p>
-          </div>
-          <div className="card-badge">OT</div>
-        </div>
-      </div>
-
-      {/* Second Row - 4 Cards */}
-      <div className="payroll-card-wrapper" onClick={() => toggleAddDetails("isOtherEarning")}>
-        <div className="payroll-item-card teal-card">
-          <div className="card-icon-box">
-            <PiCurrencyCircleDollar className="card-icon" />
-          </div>
-          <div className="card-content">
-            <h4 className="card-title">Other Earning</h4>
-            <p className="card-description">Additional earnings</p>
-          </div>
-          <div className="card-badge">Misc</div>
-        </div>
-      </div>
-
-      <div className="payroll-card-wrapper" onClick={() => toggleAddDetails("isEarlyFine")}>
-        <div className="payroll-item-card red-card">
-          <div className="card-icon-box">
-            <RxTimer className="card-icon" />
-          </div>
-          <div className="card-content">
-            <h4 className="card-title">Early Fine</h4>
-            <p className="card-description">Early departure penalties</p>
-          </div>
-          <div className="card-badge">Penalty</div>
-        </div>
-      </div>
-
-      <div className="payroll-card-wrapper" onClick={() => toggleAddDetails("isLateFine")}>
-        <div className="payroll-item-card red-card">
-          <div className="card-icon-box">
-            <RxTimer className="card-icon" />
-          </div>
-          <div className="card-content">
-            <h4 className="card-title">Late Fine</h4>
-            <p className="card-description">Late arrival penalties</p>
-          </div>
-          <div className="card-badge">Penalty</div>
-        </div>
-      </div>
-
-      <div className="payroll-card-wrapper" onClick={() => toggleAddDetails("isDeductions")}>
-        <div className="payroll-item-card gray-card">
-          <div className="card-icon-box">
-            <CiWallet className="card-icon" />
-          </div>
-          <div className="card-content">
-            <h4 className="card-title">Deductions</h4>
-            <p className="card-description">Salary deductions</p>
-          </div>
-          <div className="card-badge">Tax/Other</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <style jsx>{`
-    .run-payroll-body-content {
-      padding: 30px;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      border-radius: 16px;
-      margin: 25px 0;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-    }
-
-    .payroll-dashboard {
-      max-width: 1400px;
-      margin: 0 auto;
-    }
-
-    .payroll-header-section {
-      text-align: center;
-      margin-bottom: 40px;
-      padding-bottom: 20px;
-      border-bottom: 2px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .payroll-title {
-      font-size: 32px;
-      font-weight: 700;
-      color: white;
-      margin-bottom: 10px;
-      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-    }
-
-    .payroll-subtitle {
-      font-size: 16px;
-      color: rgba(255, 255, 255, 0.8);
-      max-width: 600px;
-      margin: 0 auto;
-      line-height: 1.6;
-    }
-
-    .payroll-cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 25px;
-      justify-content: center;
-    }
-
-    .payroll-card-wrapper {
-      cursor: pointer;
-      transition: transform 0.3s ease;
-    }
-
-    .payroll-card-wrapper:hover {
-      transform: translateY(-5px);
-    }
-
-    .payroll-item-card {
-      background: rgba(255, 255, 255, 0.1);
-      backdrop-filter: blur(10px);
-      border-radius: 20px;
-      padding: 25px;
-      height: 180px;
-      position: relative;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      transition: all 0.3s ease;
-    }
-
-    .payroll-card-wrapper:hover .payroll-item-card {
-      background: rgba(255, 255, 255, 0.15);
-      border-color: rgba(255, 255, 255, 0.25);
-      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
-    }
-
-    .card-icon-box {
-      width: 70px;
-      height: 70px;
-      border-radius: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 20px;
-      position: relative;
-      z-index: 1;
-      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
-    }
-
-    .blue-card .card-icon-box {
-      background: linear-gradient(135deg, #3498db, #2980b9);
-    }
-
-    .green-card .card-icon-box {
-      background: linear-gradient(135deg, #2ecc71, #27ae60);
-    }
-
-    .purple-card .card-icon-box {
-      background: linear-gradient(135deg, #9b59b6, #8e44ad);
-    }
-
-    .gold-card .card-icon-box {
-      background: linear-gradient(135deg, #f39c12, #d35400);
-    }
-
-    .orange-card .card-icon-box {
-      background: linear-gradient(135deg, #e67e22, #d35400);
-    }
-
-    .teal-card .card-icon-box {
-      background: linear-gradient(135deg, #1abc9c, #16a085);
-    }
-
-    .red-card .card-icon-box {
-      background: linear-gradient(135deg, #e74c3c, #c0392b);
-    }
-
-    .gray-card .card-icon-box {
-      background: linear-gradient(135deg, #95a5a6, #7f8c8d);
-    }
-
-    .card-icon {
-      font-size: 32px;
-      color: white;
-    }
-
-    .card-content {
-      position: relative;
-      z-index: 1;
-    }
-
-    .card-title {
-      font-size: 18px;
-      font-weight: 600;
-      color: white;
-      margin-bottom: 8px;
-    }
-
-    .card-description {
-      font-size: 14px;
-      color: rgba(255, 255, 255, 0.7);
-      line-height: 1.5;
-      margin: 0;
-    }
-
-    .card-badge {
-      position: absolute;
-      top: 20px;
-      right: 20px;
-      background: rgba(255, 255, 255, 0.2);
-      color: white;
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.5px;
-      backdrop-filter: blur(5px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    /* Hover Effects */
-    .payroll-item-card::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: linear-gradient(45deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    }
-
-    .payroll-card-wrapper:hover .payroll-item-card::before {
-      opacity: 1;
-    }
-
-    /* Responsive Design */
-    @media (max-width: 1200px) {
-      .payroll-cards-grid {
-        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-        gap: 20px;
-      }
-    }
-
-    @media (max-width: 768px) {
-      .run-payroll-body-content {
-        padding: 20px;
-      }
-
-      .payroll-title {
-        font-size: 28px;
-      }
-
-      .payroll-cards-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 15px;
-      }
-
-      .payroll-item-card {
-        height: 160px;
-        padding: 20px;
-      }
-
-      .card-icon-box {
-        width: 60px;
-        height: 60px;
-        margin-bottom: 15px;
-      }
-
-      .card-icon {
-        font-size: 28px;
-      }
-
-      .card-title {
-        font-size: 16px;
-      }
-
-      .card-description {
-        font-size: 13px;
-      }
-    }
-
-    @media (max-width: 576px) {
-      .payroll-cards-grid {
-        grid-template-columns: 1fr;
-        max-width: 350px;
-        margin: 0 auto;
-      }
-
-      .payroll-title {
-        font-size: 24px;
-      }
-
-      .payroll-subtitle {
-        font-size: 14px;
-      }
-    }
-  `}</style>
-</div>
 
         {/* ---------------------------------- */}
       </div>
