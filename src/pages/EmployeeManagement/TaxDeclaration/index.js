@@ -395,7 +395,7 @@ const VerificationCheckList = ({ user, userDetails, commonState }) => {
     "lender_pan": null,
     "sec_80c_1": null,
     "sec_80c_2": null,
-    "sec_80c_3": null,
+    "sec_80c_3": null,    
     "sec_80c_4": null,
     "sec_80c_5": null,
     "sec_80c_6": null,
