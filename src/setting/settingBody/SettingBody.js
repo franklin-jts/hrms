@@ -183,7 +183,7 @@ const CompanyDetails = () => {
             />
           )}
           {/* ---------------------------- */}
-          {accessModules.includes("14") && (
+          {/* {accessModules.includes("14") && (
             <SettingCards
               icon={<SummarizeOutlinedIcon sx={{ scale: 1.1 }} />}
               title={"My Company Reports"}
@@ -194,7 +194,7 @@ const CompanyDetails = () => {
                 </Link>
               }
             />
-          )}
+          )} */}
         </>
       }
     />
