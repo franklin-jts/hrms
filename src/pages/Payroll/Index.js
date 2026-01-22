@@ -49,11 +49,7 @@ const Payroll = () => {
   // }, []);
 
   const tabs = [
-    {
-      tab: "Payroll Configuration",
-      path: "payroll-configurations",
-      isAccess: HasPermission("Payroll Configurations", "view"),
-    },
+  
     {
       tab: "Payroll Summary",
       path: "payroll-summary",
@@ -84,6 +80,11 @@ const Payroll = () => {
       tab: "Payment History",
       path: "payment-history",
       isAccess: HasPermission("Payment History", "view"),
+    },
+     {
+      tab: "Payroll Configuration",
+      path: "payroll-configurations",
+      isAccess: HasPermission("Payroll Configurations", "view"),
     },
   ];
 
