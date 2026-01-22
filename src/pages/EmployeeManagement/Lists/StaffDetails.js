@@ -488,46 +488,69 @@ const StaffDetails = ({
       </div>
 
       {/* Format Selector */}
-      {showCheckboxes && (
-        <div className="mt-4 px-10">
-          <div className="d-flex align-items-center gap-6 bg-gray-800 p-4 rounded-lg border border-gray-700">
-            <span className="text-white font-medium">Download Format:</span>
-            <Form.Select
-              value={downloadType}
-              onChange={handleDownloadTypeChange}
-              className="w-56"
-              style={{ backgroundColor: "#2d3748", color: "white", borderColor: "#4a5568" }}
-            >
-              <option value="csv">CSV</option>
-              <option value="pdf">PDF</option>
-              <option value="xlsx">Excel</option>
-            </Form.Select>
-            <span className="text-gray-400">
-              {selectedRows.length > 0 ? `${selectedRows.length} selected` : "All employees"}
-            </span>
-          </div>
-        </div>
-      )}
+     {showCheckboxes && (
+  <div className="mt-1 px-0">
+    <div className="d-flex align-items-center bg-gray-800 p-1 rounded">
+      <span className="text-white text-xs me-1">Format</span>
 
-      {/* Table Header */}
-      <div className="employee-grid-row mt-4 mb-3" style={{ marginTop: "-20px", padding: "0 40px" }}>
+      <Form.Select
+        value={downloadType}
+        onChange={handleDownloadTypeChange}
+        className="text-xs py-0 px-1 border-0 shadow-none focus:ring-0"
+        style={{
+          width: "58px",
+          backgroundColor: "#27282b00",
+          color: "white",
+          fontSize: "0.72rem",
+          height: "26px",
+          minWidth: "unset",
+          padding: "0 4px",
+          outline: "none",
+        }}
+      >
+        <option value="csv">CSV</option>
+        <option value="pdf">PDF</option>
+        <option value="xlsx">XLS</option>
+      </Form.Select>
+
+      <span className="text-gray-400 text-xs ms-1">
+        {selectedRows.length > 0 ? selectedRows.length : ""}
+      </span>
+    </div>
+  </div>
+)}
+      {/* Table Header - FIXED with CSS Grid */}
+      <div
+        className="employee-grid-header mt-4 mb-3"
+        style={{
+          marginTop: "-20px",
+          padding: "0 40px",
+          display: "grid",
+          gridTemplateColumns: showCheckboxes ?
+            "50px 60px 120px 40px 1fr 150px 150px 200px" :
+            "60px 120px 40px 1fr 150px 150px 200px",
+          gap: "15px",
+          alignItems: "center",
+          width: "100%"
+        }}
+      >
         {showCheckboxes && (
-          <div className="font-14 font-weight-400 color-gray emp-checkbox flex items-center">
+          <span className="font-14 font-weight-400 color-gray emp-checkbox" style={{ justifySelf: "center" }}>
             <Form.Check
               type="checkbox"
               checked={allChecked}
               onChange={handleAllCheck}
               style={{ transform: "scale(1.1)" }}
             />
-          </div>
+          </span>
         )}
         <span className="font-14 font-weight-400 color-gray emp-sno">SNo</span>
         <span className="font-14 font-weight-400 color-gray emp-id">Employee ID</span>
-        <div className="font-14 font-weight-400 color-gray"></div>
+        <div className="font-14 font-weight-400 color-gray" style={{ justifySelf: "center" }}></div>
         <span className="font-14 font-weight-400 color-gray emp-name">Full Name</span>
         <span className="font-14 font-weight-400 color-gray emp-job">Designation</span>
         <span className="font-14 font-weight-400 color-gray emp-branch">Branch</span>
-        <div className="font-14 font-weight-400 color-gray emp-actions">Actions</div>
+        <div className="font-14 font-weight-400 color-gray emp-actions" style={{ justifySelf: "flex-end" }}>Actions</div>
       </div>
 
       {/* Employee List */}
@@ -562,9 +585,25 @@ const StaffDetails = ({
                         }}
                         onClick={() => toggleAccordion(item)}
                       >
-                        <div className="employee-grid-row" style={{ padding: "0 40px" }}>
+                        <div
+                          className="employee-grid-row"
+                          style={{
+                            padding: "0 40px",
+                            display: "grid",
+                            gridTemplateColumns: showCheckboxes ?
+                              "50px 60px 120px 40px 1fr 150px 150px 200px" :
+                              "60px 120px 40px 1fr 150px 150px 200px",
+                            gap: "15px",
+                            alignItems: "center",
+                            width: "100%"
+                          }}
+                        >
                           {showCheckboxes && (
-                            <div className="emp-checkbox" onClick={(e) => e.stopPropagation()}>
+                            <div
+                              className="emp-checkbox"
+                              onClick={(e) => e.stopPropagation()}
+                              style={{ justifySelf: "center" }}
+                            >
                               <Form.Check
                                 type="checkbox"
                                 checked={isSelected}
@@ -582,6 +621,7 @@ const StaffDetails = ({
                               width: "32px",
                               height: "32px",
                               fontSize: "12px",
+                              justifySelf: "center"
                             }}
                           >
                             {getInitials(item.full_name) ?? "-"}
@@ -598,7 +638,7 @@ const StaffDetails = ({
                           </span>
                           <span className="emp-job color-white font-14">{item.job_title ?? "-"}</span>
                           <span className="emp-branch color-white font-14">{item.branchName ?? "-"}</span>
-                          <div className="emp-actions color-white d-flex align-items-center gap-3">
+                          <div className="emp-actions color-white d-flex align-items-center gap-3" style={{ justifySelf: "flex-end" }}>
                             <select
                               className={item.status == "1" ? "statusGreen" : "statusOrange"}
                               value={item.status}
@@ -713,7 +753,7 @@ const StaffDetails = ({
                           <div>
                             <div className="d-flex align-items-center gap-2">
                               <h5 className="mb-0 fw-semibold color-white">
-                                {noticePeriodData.full_name}
+                                {noticePeriodData.full_name} 
                               </h5>
                               <Badge bg="success" pill className="align-middle">
                                 {noticePeriodData.status == "1" ? "Active" : "InActive"}
