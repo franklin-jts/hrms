@@ -29,7 +29,7 @@
 }
 
 .more-setting-container .main-tab button {
-  border: none;
+  /* border: none; */
   text-align: left;
   height: 60px;
   width: 60px;
@@ -53,7 +53,7 @@
 .more-setting-container .main-tab-body {
   position: relative;
   padding-bottom: 30px;
-  border-radius: 7px;
+  /* border-radius: 7px; */
   height: 91vh;
   width: 100%;
   background-color: #fff;
@@ -66,20 +66,20 @@
   background-color: #fff;
   padding: 8px 20px;
   margin-bottom: 5px;
-  border-radius: 7px;
+  /* border-radius: 7px; */
 }
 
 .more-setting-form-container {
   background-color: #fff;
   padding: 20px;
-  border-radius: 7px;
+  /* border-radius: 7px; */
 }
 
 .more-setting-form-container .flex-form {
-  display: flex;
+  /* display: flex; */
   align-items: center;
-  border: 1px solid lightgray;
-  border-radius: 7px;
+  /* border: 1px solid lightgray; */
+  /* border-radius: 7px; */
   padding: 10px;
   background-color: #fff;
 }
@@ -166,8 +166,8 @@
 
 .MarkAttendanceform-radio {
   font-weight: 500;
-  border: 1px solid rgb(156, 156, 156);
-  border-radius: 7px;
+  /* border: 1px solid rgb(156, 156, 156); */
+  /* border-radius: 7px; */
   padding: 10px;
   margin-top: 10px;
   display: flex;
@@ -206,8 +206,8 @@
 
 .drop-container {
   position: relative;
-  border: 1px solid lightgray;
-  border-radius: 7px;
+  /* border: 1px solid lightgray; */
+  /* border-radius: 7px; */
   padding: 20px;
   bottom: 20px;
   top: -16px;
@@ -304,7 +304,7 @@
   background-color: transparent !important;
   color: var(--primary-text-color) !important;
   border: 1px solid rgb(66, 66, 66) !important;
-  border-radius: 7px;
+  /* border-radius: 7px; */
 }
 
 .rmsc.custom-multi-select.m-select .dropdown-container .dropdown-content div {
@@ -320,7 +320,7 @@
   background-color: var(--card-bg-color) !important;
   color: var(--primary-text-color) !important;
   border: 1px solid rgb(66, 66, 66) !important;
-  border-radius: 7px;
+  /* border-radius: 7px; */
 }
 
 
