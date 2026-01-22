@@ -1539,8 +1539,8 @@ const AttendanceRegularization = ({
                   sm={12}
                   className="mb-3"
                   style={{
-                    border: "1px solid lightgray",
-                    borderRadius: "7px",
+                    // border: "1px solid lightgray",
+                    // borderRadius: "7px",
                     padding: "10px",
                   }}
                 >
