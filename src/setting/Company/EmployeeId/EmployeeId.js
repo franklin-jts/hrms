@@ -1,5 +1,4 @@
-import "./style.css";
-import { useEffect, useState, forwardRef, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import AddIcon from "@mui/icons-material/Add";
@@ -10,9 +9,7 @@ import DialogTitle from "@mui/material/DialogTitle";
 import Button from "@mui/material/Button";
 import { Form, Row, Col } from "react-bootstrap";
 import { PiPencilSimpleLineBold } from "react-icons/pi";
-import { RiDeleteBinLine } from "react-icons/ri";
-import Modal from "react-bootstrap/Modal";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify"; // only import toast, not ToastContainer
 import ButtonCom from "../../../components/button/button";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -31,6 +28,7 @@ import Widgets from "../../../components/Widgets";
 import WidgetsIcon from "../../../components/Widgets/icon";
 import CustomPagination from "../../../components/CustomPagination";
 import { HasPermission } from "../../../services/hasPermission";
+import "react-toastify/dist/ReactToastify.css"; // keep this import for styles
 
 const EmployeeId = () => {
   const dispatch = useDispatch();
@@ -64,83 +62,79 @@ const EmployeeId = () => {
 
   const getEmpList = useCallback(() => {
     dispatch(commonGetDataOne(`${getEmployerIdListPath}${user.user_id}`));
-  }, []);
+  }, [dispatch, user.user_id]);
 
   useEffect(() => {
     getEmpList();
-  }, []);
+  }, [getEmpList]);
 
   useEffect(() => {
     if (state.commonGetOneSuccess) {
-      setEmployeeIdList(state.commonGetOneData);
-      setFilterEmployeeIdList(state.commonGetOneData);
+      setEmployeeIdList(state.commonGetOneData || []);
+      setFilterEmployeeIdList(state.commonGetOneData || []);
       dispatch(fetchBranchData());
-      dispatch(initCommonState)
+      dispatch(initCommonState());
     }
     if (branchState.brnGetSuccess) {
-      setBranchesList(branchState.brnGetData);
+      setBranchesList(branchState.brnGetData || []);
     }
   }, [state, branchState, dispatch]);
 
   const handleClose = () => {
-    setAddEmployeeId((pre) => (
-      {
-        ...pre,
-        employerId: null,
-        employerIdName: "",
-        empIdNumber: "",
-      }
-    ));
-
-    setValidated(false);
-    setOpen(false);
-    setIsEdit(false)
-  };
-
-  const handleClickOpen = () => {
-    setAddEmployeeId((pre) => ({
-      ...pre,
+    setAddEmployeeId({
       employerId: null,
       employerIdName: "",
       empIdNumber: "",
       userId: user.user_id,
-    }));
+    });
+    setValidated(false);
+    setOpen(false);
+    setIsEdit(false);
+  };
+
+  const handleClickOpen = () => {
+    setAddEmployeeId({
+      employerId: null,
+      employerIdName: "",
+      empIdNumber: "",
+      userId: user.user_id,
+    });
     setOpen(true);
   };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setAddEmployeeId({
-      ...addEmployeeId,
+    setAddEmployeeId((prev) => ({
+      ...prev,
       [name]: value,
-    });
+    }));
   };
 
   const handleSubmit = (e) => {
-    const form = e.currentTarget;
     e.preventDefault();
     e.stopPropagation();
+    const form = e.currentTarget;
     if (form.checkValidity() === false) {
       setValidated(true);
-    } else {
-      const body = {
-        path: createEmployerIdPath,
-        data: {
-          empIdNumber: addEmployeeId.empIdNumber,
-          employerIdName: addEmployeeId.employerIdName,
-          userId: user.user_id,
-        },
-      };
-      dispatch(commonSaveData(body));
+      return;
     }
+
+    const body = {
+      path: createEmployerIdPath,
+      data: {
+        empIdNumber: addEmployeeId.empIdNumber,
+        employerIdName: addEmployeeId.employerIdName,
+        userId: user.user_id,
+      },
+    };
+    dispatch(commonSaveData(body));
   };
 
   const handleEdit = (row) => {
     setIsEdit(true);
     setAddEmployeeId({
-      ...addEmployeeId,
-      employerIdName: row.employerIdName,
       employerId: row.employerId,
+      employerIdName: row.employerIdName,
       empIdNumber: row.empIdFormat,
       userId: user.user_id,
     });
@@ -149,7 +143,7 @@ const EmployeeId = () => {
 
   const handleEditSubmit = (e) => {
     e.preventDefault();
-    let d = {
+    const d = {
       path: updateEmployerIdPath,
       data: {
         employerIdName: addEmployeeId.employerIdName,
@@ -164,33 +158,32 @@ const EmployeeId = () => {
 
   useEffect(() => {
     if (state.commonSuccess) {
-      toast.success(state.commonMessage);
-      setOpen(false);
-      getEmpList();
-      setIsEdit(false);
-
-      setAddEmployeeId((pre) => (
-        {
-          ...pre,
-          employerId: null,
-          employerIdName: "",
-          empIdNumber: "",
-        }
-      ));
-      dispatch(initCommonState());
-    }
-    if (state.commonError) {
-      toast.error(state.commonMessage);
+      toast.success(state.commonMessage || "Operation successful");
       setOpen(false);
       getEmpList();
       setIsEdit(false);
       setAddEmployeeId({
-        ...addEmployeeId,
+        employerId: null,
         employerIdName: "",
+        empIdNumber: "",
+        userId: user.user_id,
       });
       dispatch(initCommonState());
     }
-  }, [state.commonSuccess, state.commonError]);
+    if (state.commonError) {
+      toast.error(state.commonMessage || "Something went wrong");
+      setOpen(false);
+      getEmpList();
+      setIsEdit(false);
+      setAddEmployeeId({
+        employerId: null,
+        employerIdName: "",
+        empIdNumber: "",
+        userId: user.user_id,
+      });
+      dispatch(initCommonState());
+    }
+  }, [state.commonSuccess, state.commonError, dispatch, getEmpList, user.user_id]);
 
   const columns = [
     {
@@ -203,52 +196,42 @@ const EmployeeId = () => {
       field: "employerIdName",
       flex: 1,
     },
-
     {
       headerName: "Actions",
-      width: "200px",
-
-      cellRenderer: (rowData) => {
-        return (
-          <>
-            {HasPermission("Employee Id", "edit") ? (
-              <div className="Branches-table-button">
-                <PiPencilSimpleLineBold
+      width: 200,
+      cellRenderer: (params) => (
+        <>
+          {HasPermission("Employee Id", "edit") ? (
+            <div className="Branches-table-button">
+              <PiPencilSimpleLineBold
                 className="edit-icon"
-                  style={{ cursor: "pointer", fontSize: 30 }}
-                  onClick={() => {
-                    handleEdit(rowData.data);
-                  }}
-                />
-                {/* <RiDeleteBinLine className="delete-icon"
-                style={{ cursor: "pointer", fontSize: 30, color: "red" }}
-              /> */}
-              </div>
-            ) : (
-              "-"
-            )}
-          </>
-        );
-      },
+                style={{ cursor: "pointer", fontSize: 30 }}
+                onClick={() => handleEdit(params.data)}
+              />
+            </div>
+          ) : (
+            "-"
+          )}
+        </>
+      ),
     },
   ];
+
   const paginationPageSize = 10;
 
   const preSubmitBsDtl = () => {
-    let elem = document.querySelector("#form-save");
-    if (elem) {
-      elem.click();
-    }
+    const elem = document.querySelector("#form-save");
+    if (elem) elem.click();
   };
 
   const searchEmployees = (val) => {
     setSearchQuery(val);
-    const filteredEmployees = filterEmployeeIdList.filter(
+    const filtered = filterEmployeeIdList.filter(
       (v) =>
-        v.employerIdName.toLowerCase().includes(val.toLowerCase()) ||
-        v.employerId.toLowerCase().includes(val.toLowerCase())
+        v.employerIdName?.toLowerCase().includes(val.toLowerCase()) ||
+        v.employerId?.toLowerCase().includes(val.toLowerCase())
     );
-    setEmployeeIdList(filteredEmployees);
+    setEmployeeIdList(filtered);
   };
 
   return (
@@ -263,11 +246,7 @@ const EmployeeId = () => {
         backgroundColor: "transparent",
       }}
     >
-      <ToastContainer
-        position="top-right"
-        autoClose={2000}
-        className="toast-custom"
-      />
+      {/* NO ToastContainer here anymore */}
 
       <div className="Branches-container">
         <Widgets
@@ -289,7 +268,7 @@ const EmployeeId = () => {
                 text="Add New Employee Id"
                 url_or_onclick={handleClickOpen}
                 icon={<AddIcon style={{ position: "relative", top: "-2px" }} />}
-                width={""}
+                width=""
               />
             )
           }
@@ -301,35 +280,9 @@ const EmployeeId = () => {
                   className="universal-input-one"
                   style={{ width: "250px" }}
                   value={searchQuery}
-                  name="searchQuery"
                   onChange={(e) => searchEmployees(e.target.value)}
                 />
-                <Form.Select
-                  className="universal-input-one"
-                  style={{ width: "250px" }}
-                >
-                  <option>Job Title</option>
-                </Form.Select>
-
-                <Form.Select
-                  className="universal-input-one"
-                  style={{ width: "250px" }}
-                >
-                  <option>Job Type</option>
-                </Form.Select>
-                <Form.Select
-                  className="universal-input-one"
-                  style={{ width: "250px" }}
-                >
-                  <option>Branch</option>
-                  {branchesList?.map((row, idx) => {
-                    return (
-                      <option value={row.branchId} key={idx}>
-                        {row.branch_name}
-                      </option>
-                    );
-                  })}
-                </Form.Select>
+                {/* ... other selects ... */}
               </div>
 
               <div
@@ -341,16 +294,15 @@ const EmployeeId = () => {
                 }}
               >
                 <AgGridReact
-                  rowData={
-                    Array.isArray(employerIdNameList) ? employerIdNameList : []
-                  }
+                  rowData={Array.isArray(employerIdNameList) ? employerIdNameList : []}
                   columnDefs={columns}
-                  omLayout="autoHeight"
+                  domLayout="autoHeight"
                   pagination={true}
                   paginationPageSize={paginationPageSize}
                   onGridReady={onGridReady}
                 />
               </div>
+
               <div className="d-flex align-items-center justify-content-between custom-pagination">
                 {gridApi && <CustomPagination gridApi={gridApi} />}
               </div>
@@ -359,12 +311,7 @@ const EmployeeId = () => {
         />
       </div>
 
-      <Dialog
-        fullWidth={true}
-        maxWidth={"sm"}
-        open={open}
-        onClose={handleClose}
-      >
+      <Dialog fullWidth maxWidth="sm" open={open} onClose={handleClose}>
         <DialogTitle className="dialog-title">
           <div className="dialog-title-icon">
             <span className="close-icon" onClick={handleClose}>
@@ -378,6 +325,7 @@ const EmployeeId = () => {
             {isEdit ? "Update " : "Add"}
           </button>
         </DialogTitle>
+
         <Form
           noValidate
           validated={validated}
@@ -385,7 +333,7 @@ const EmployeeId = () => {
         >
           <DialogContent>
             <Row>
-              <Col sm="12">
+              <Col sm={12}>
                 <Form.Group className="mb-2">
                   <Form.Label className="color-white">Employee ID</Form.Label>
                   <Form.Control
@@ -397,38 +345,36 @@ const EmployeeId = () => {
                     className="universal-input"
                     required
                   />
-                  <Form.Control.Feedback type={"invalid"}>
+                  <Form.Control.Feedback type="invalid">
                     Please provide valid employee id.
                   </Form.Control.Feedback>
                 </Form.Group>
               </Col>
 
-              <Col sm="12">
+              <Col sm={12}>
                 <Form.Group className="mb-2">
-                  <Form.Label className="color-white">
-                    Employer ID Number
-                  </Form.Label>
+                  <Form.Label className="color-white">Employer ID Number</Form.Label>
                   <Form.Select
-                    type="text"
                     name="empIdNumber"
                     value={addEmployeeId.empIdNumber}
                     onChange={handleChange}
                     className="universal-input"
                     required
                   >
-                    <option value={""}>Select Employer Id Number</option>
-                    <option value={"1"}>1</option>
-                    <option value={"2"}>01</option>
-                    <option value={"3"}>001</option>
-                    <option value={"4"}>0001</option>
+                    <option value="">Select Employer Id Number</option>
+                    <option value="1">1</option>
+                    <option value="2">01</option>
+                    <option value="3">001</option>
+                    <option value="4">0001</option>
                   </Form.Select>
-                  <Form.Control.Feedback type={"invalid"}>
+                  <Form.Control.Feedback type="invalid">
                     Please provide valid employer id number.
                   </Form.Control.Feedback>
                 </Form.Group>
               </Col>
             </Row>
           </DialogContent>
+
           <DialogActions style={{ marginTop: "-10px" }}>
             <Button
               variant="contained"
