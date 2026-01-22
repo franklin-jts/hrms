@@ -45,7 +45,7 @@ const customStyles = {
 
   control: (provided, state) => ({
     ...provided,
-    border: "1px solid gray", // Remove border
+    // border: "1px solid gray", // Remove border
     boxShadow: "none", // Remove shadow on focus
     backgroundColor: "transparent",
   }),
@@ -1580,8 +1580,8 @@ const AttendanceRegularization = ({
                   sm={12}
                   className="mb-3"
                   style={{
-                    border: "1px solid lightgray",
-                    borderRadius: "7px",
+                    // border: "1px solid lightgray",
+                    // borderRadius: "7px",
                     padding: "10px",
                   }}
                 >
