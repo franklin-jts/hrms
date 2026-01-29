@@ -9,7 +9,6 @@ import DialogTitle from "@mui/material/DialogTitle";
 import Button from "@mui/material/Button";
 import { Form, Row, Col } from "react-bootstrap";
 import { PiPencilSimpleLineBold } from "react-icons/pi";
-import { toast } from "react-toastify"; // only import toast, not ToastContainer
 import ButtonCom from "../../../components/button/button";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -28,7 +27,6 @@ import Widgets from "../../../components/Widgets";
 import WidgetsIcon from "../../../components/Widgets/icon";
 import CustomPagination from "../../../components/CustomPagination";
 import { HasPermission } from "../../../services/hasPermission";
-import "react-toastify/dist/ReactToastify.css"; // keep this import for styles
 
 const EmployeeId = () => {
   const dispatch = useDispatch();
@@ -45,6 +43,9 @@ const EmployeeId = () => {
   const [filterEmployeeIdList, setFilterEmployeeIdList] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [branchesList, setBranchesList] = useState([]);
+  const [notificationOpen, setNotificationOpen] = useState(false);
+  const [notificationMessage, setNotificationMessage] = useState("");
+  const [notificationTitle, setNotificationTitle] = useState("");
 
   const [addEmployeeId, setAddEmployeeId] = useState({
     employerId: null,
@@ -69,13 +70,13 @@ const EmployeeId = () => {
   }, [getEmpList]);
 
   useEffect(() => {
-    if (state.commonGetOneSuccess) {
+    if (state?.commonGetOneSuccess) {
       setEmployeeIdList(state.commonGetOneData || []);
       setFilterEmployeeIdList(state.commonGetOneData || []);
       dispatch(fetchBranchData());
       dispatch(initCommonState());
     }
-    if (branchState.brnGetSuccess) {
+    if (branchState?.brnGetSuccess) {
       setBranchesList(branchState.brnGetData || []);
     }
   }, [state, branchState, dispatch]);
@@ -157,8 +158,12 @@ const EmployeeId = () => {
   };
 
   useEffect(() => {
-    if (state.commonSuccess) {
-      toast.success(state.commonMessage || "Operation successful");
+    const { commonSuccess, commonError, commonMessage } = state || {};
+    
+    if (commonSuccess) {
+      setNotificationTitle("Success");
+      setNotificationMessage(commonMessage || "Operation successful");
+      setNotificationOpen(true);
       setOpen(false);
       getEmpList();
       setIsEdit(false);
@@ -169,9 +174,18 @@ const EmployeeId = () => {
         userId: user.user_id,
       });
       dispatch(initCommonState());
+      
+      // Auto close after 2 seconds for success
+      const timer = setTimeout(() => {
+        setNotificationOpen(false);
+      }, 2000);
+      return () => clearTimeout(timer);
     }
-    if (state.commonError) {
-      toast.error(state.commonMessage || "Something went wrong");
+    
+    if (commonError) {
+      setNotificationTitle("Error");
+      setNotificationMessage(commonMessage || "Something went wrong");
+      setNotificationOpen(true);
       setOpen(false);
       getEmpList();
       setIsEdit(false);
@@ -182,8 +196,14 @@ const EmployeeId = () => {
         userId: user.user_id,
       });
       dispatch(initCommonState());
+      
+      // Auto close after 3 seconds for error
+      const timer = setTimeout(() => {
+        setNotificationOpen(false);
+      }, 3000);
+      return () => clearTimeout(timer);
     }
-  }, [state.commonSuccess, state.commonError, dispatch, getEmpList, user.user_id]);
+  }, [state?.commonSuccess, state?.commonError, dispatch, getEmpList, user.user_id]);
 
   const columns = [
     {
@@ -228,11 +248,121 @@ const EmployeeId = () => {
     setSearchQuery(val);
     const filtered = filterEmployeeIdList.filter(
       (v) =>
-        v.employerIdName?.toLowerCase().includes(val.toLowerCase()) ||
-        v.employerId?.toLowerCase().includes(val.toLowerCase())
+        v?.employerIdName?.toLowerCase().includes(val.toLowerCase()) ||
+        v?.employerId?.toString().toLowerCase().includes(val.toLowerCase())
     );
     setEmployeeIdList(filtered);
   };
+
+  const handleCloseNotification = () => {
+    setNotificationOpen(false);
+  };
+
+  // CSS Styles for the notification modal
+  useEffect(() => {
+    const style = document.createElement('style');
+    style.innerHTML = `
+      .notification-modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(0, 0, 0, 0.4);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+        animation: fadeIn 0.2s ease-out;
+      }
+      
+      .notification-modal {
+        background: white;
+        border-radius: 8px;
+        width: 320px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        overflow: hidden;
+        animation: slideUp 0.3s ease-out;
+      }
+      
+      .notification-modal-header {
+        padding: 20px;
+        text-align: center;
+        border-bottom: 1px solid #e0e0e0;
+      }
+      
+      .notification-modal-title {
+        font-size: 20px;
+        font-weight: 600;
+        color: #333;
+        margin: 0;
+      }
+      
+      .notification-modal-content {
+        padding: 30px 20px;
+        text-align: center;
+      }
+      
+      .notification-modal-message {
+        font-size: 16px;
+        color: #666;
+        line-height: 1.5;
+        margin: 0;
+      }
+      
+      .notification-modal-close {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        background: #f5f5f5;
+        border: none;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 18px;
+        color: #666;
+        padding: 0;
+        transition: background 0.2s;
+      }
+      
+      .notification-modal-close:hover {
+        background: #e0e0e0;
+      }
+      
+      .success-modal .notification-modal-title {
+        color: #4CAF50;
+      }
+      
+      .error-modal .notification-modal-title {
+        color: #f44336;
+      }
+      
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      
+      @keyframes slideUp {
+        from { 
+          opacity: 0;
+          transform: translateY(20px) scale(0.95);
+        }
+        to { 
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+    `;
+    document.head.appendChild(style);
+    
+    return () => {
+      document.head.removeChild(style);
+    };
+  }, []);
 
   return (
     <div
@@ -246,7 +376,27 @@ const EmployeeId = () => {
         backgroundColor: "transparent",
       }}
     >
-      {/* NO ToastContainer here anymore */}
+      {/* Notification Modal - Center of screen */}
+      {notificationOpen && (
+        <div className="notification-modal-overlay" onClick={handleCloseNotification}>
+          <div 
+            className={`notification-modal ${notificationTitle === "Success" ? "success-modal" : "error-modal"}`} 
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button className="notification-modal-close" onClick={handleCloseNotification}>
+              ×
+            </button>
+            <div className="notification-modal-header">
+              <h3 className="notification-modal-title">{notificationTitle}</h3>
+            </div>
+            <div className="notification-modal-content">
+              <p className="notification-modal-message">
+                {notificationMessage}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="Branches-container">
         <Widgets
