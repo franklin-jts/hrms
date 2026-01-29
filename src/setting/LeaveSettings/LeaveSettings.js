@@ -1,9 +1,10 @@
 import "./Style.css";
 import React, { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import AddIcon from "@mui/icons-material/Add";
 import { MdDelete } from "react-icons/md";
+import { IoIosArrowUp, IoIosArrowDown } from "react-icons/io";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
@@ -25,6 +26,7 @@ import {
 } from "../../redux/slices/commonSlice";
 import {
   insertLeavePath,
+  updateLeavePath,
   deleteLeavePath,
   getLeavePath,
 } from "../../services/config";
@@ -32,21 +34,34 @@ import Widgets from "../../components/Widgets";
 import WidgetsIcon from "../../components/Widgets/icon";
 
 const LeaveSettings = () => {
-  const { id } = useParams();
+  const navigate = useNavigate();
+  const params = useParams();
   const dispatch = useDispatch();
   const state = useSelector((state) => state.common);
   
-  // Global theme from Redux
+  // Get theme from Redux store
   const themeStore = useSelector((state) => state.theme);
-  const isDark = themeStore?.theme === "dark" || !themeStore?.theme; // fallback to dark
+  const isDark = themeStore?.theme === "dark" || !themeStore?.theme;
 
-  const user = JSON.parse(localStorage.getItem("user_data") || "{}");
+  const user = localStorage.getItem("user_data")
+    ? JSON.parse(localStorage.getItem("user_data"))
+    : null;
 
-  const getPath = `${getLeavePath}${id}`;
+  const insertPath = insertLeavePath;
+  const updatePath = updateLeavePath;
+  const deletePath = deleteLeavePath;
+  const getPath = `${getLeavePath}${params.id}`;
+
+  const [open, setOpen] = useState(false);
+  const [validated, setValidated] = useState(false);
 
   const [leaveList, setLeaveList] = useState([]);
+  const [carryforwardChecked, setCarryforwardChecked] = useState(false);
+  const [encashmentChecked, setEncashmentChecked] = useState(false);
+  const [allEncashmentChecked, setAllEncashmentChecked] = useState(false);
+  const [allCarryforwardChecked, setAllCarryforwardChecked] = useState(false);
   const [carryforward, setCarryforward] = useState({
-    userId: user?.user_id || "",
+    userId: user.user_id,
     leaveId: "",
     leaveName: "",
     periodFrom: "",
@@ -58,159 +73,369 @@ const LeaveSettings = () => {
     allLeaveEncashment: "0",
     allowMaxLeaveEncashment: "",
   });
-
   const [leaveData, setLeaveData] = useState({
-    userId: user?.user_id || "",
+    userId: user?.user_id,
     leaveId: "",
     leaveName: "",
     leaveBalance: "",
-    leavePeriod: "1",
+    leavePeriod: "",
+    periodFrom: "",
+    periodTo: "",
   });
 
-  const [open, setOpen] = useState(false);
-  const [showDelete, setShowDelete] = useState(false);
+  const [count, setCount] = useState(0);
+  const [show, setShow] = useState(false);
+  const [isEdit, setIsEdit] = useState(false);
   const [delId, setDelId] = useState(null);
-  const [validated, setValidated] = useState(false);
+  const [validatedLeave, setValidatedLeave] = useState(false);
 
-  const [carryforwardEnabled, setCarryforwardEnabled] = useState(false);
-  const [encashmentEnabled, setEncashmentEnabled] = useState(false);
-
-  // Fetch data
-  const fetchData = useCallback(() => {
-    dispatch(commonGetData(getPath));
-  }, [dispatch, getPath]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  useEffect(() => {
-    if (state.commonGetSuccess && state.commonGetData?.leaves) {
-      const casual = state.commonGetData.leaves.find(
-        (v) => v.leaveName === "Casual Leave"
-      ) || {};
-
+  const handleToggleCarryforward = (event) => {
+    if (event.target.checked) {
       setCarryforward({
         ...carryforward,
-        leaveId: casual.leaveId || "",
-        leaveName: casual.leaveName || "",
-        periodFrom: state.commonGetData.periodFrom || "",
-        periodTo: state.commonGetData.periodTo || "",
-        leaveCarryforward: casual.leave_carryforward || "0",
-        allLeaveCarryForward: casual.all_leave_carryforward || "0",
-        allowMaxLeaveCarryForward: casual.allow_max_leave_carryforward || "",
-        leaveEncashment: casual.leave_encashment || "0",
-        allLeaveEncashment: casual.all_leave_encashment || "0",
-        allowMaxLeaveEncashment: casual.allow_max_leave_encashment || "",
+        leaveCarryforward: 1,
+      });
+    } else {
+      setCarryforward({
+        ...carryforward,
+        leaveCarryforward: 0,
+        allLeaveCarryForward: 0,
+      });
+      setAllCarryforwardChecked(false);
+    }
+    setCarryforwardChecked(event.target.checked);
+    setCount(1);
+  };
+
+  const handleToggleAllCarryforward = (event) => {
+    if (event.target.checked) {
+      setCarryforward({
+        ...carryforward,
+        allLeaveCarryForward: 1,
+      });
+    } else {
+      setCarryforward({
+        ...carryforward,
+        allLeaveCarryForward: 0,
+      });
+    }
+    setAllCarryforwardChecked(event.target.checked);
+    setCount(1);
+  };
+
+  const handleToggleEncashment = (event) => {
+    if (event.target.checked) {
+      setCarryforward({
+        ...carryforward,
+        leaveEncashment: 1,
+      });
+    } else {
+      setCarryforward({
+        ...carryforward,
+        leaveEncashment: 0,
+        allLeaveEncashment: 0,
+      });
+      setAllEncashmentChecked(false);
+    }
+    setCount(1);
+    setEncashmentChecked(event.target.checked);
+  };
+
+  const handleToggleAllEncashment = (event) => {
+    if (event.target.checked) {
+      setCarryforward({
+        ...carryforward,
+        allLeaveEncashment: 1,
+      });
+    } else {
+      setCarryforward({
+        ...carryforward,
+        allLeaveEncashment: 0,
+      });
+    }
+    setAllEncashmentChecked(event.target.checked);
+    setCount(1);
+  };
+
+  const handleLeaveChanges = (event) => {
+    const { name, value } = event.target;
+    setCarryforward({
+      ...carryforward,
+      [name]: value,
+    });
+    setCount(1);
+  };
+
+  const [carryforwardSubmit, setCarryforwardSubmit] = useState(false);
+  const submitLeaveCarryForward = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const form = e.currentTarget;
+    if (form.checkValidity() === false) {
+      setValidatedLeave(true);
+    } else {
+      const data = {
+        path: updatePath,
+        data: JSON.parse(localStorage.getItem("carryforward")),
+      };
+      setCarryforwardSubmit(true);
+      dispatch(commonSaveData(data));
+    }
+  };
+
+  const getLeaveList = useCallback(() => {
+    dispatch(commonGetData(getPath));
+  }, []);
+
+  useEffect(() => {
+    getLeaveList();
+  }, []);
+
+  useEffect(() => {
+    if (state.commonGetSuccess) {
+      let arr = state.commonGetData?.leaves?.filter(
+        (v) => v.leaveName == "Casual Leave"
+      );
+      setCarryforward({
+        ...carryforward,
+        leaveId: arr[0].leaveId,
+        leaveName: arr[0].leaveName,
+        periodFrom: state.commonGetData.periodFrom,
+        periodTo: state.commonGetData.periodTo,
+
+        leaveCarryforward: arr[0].leave_carryforward,
+        allLeaveCarryForward: arr[0].all_leave_carryforward,
+        allowMaxLeaveCarryForward: arr[0].allow_max_leave_carryforward,
+
+        leaveEncashment: arr[0].leave_encashment,
+        allLeaveEncashment: arr[0].all_leave_encashment,
+        allowMaxLeaveEncashment: arr[0].allow_max_leave_encashment,
       });
 
-      setCarryforwardEnabled(casual.leave_carryforward === "1");
-      setEncashmentEnabled(casual.leave_encashment === "1");
+      setCarryforwardChecked(arr[0].leave_carryforward == "1" ? true : false);
+      setAllCarryforwardChecked(
+        arr[0].all_leave_carryforward == "1" ? true : false
+      );
+      setEncashmentChecked(arr[0].leave_encashment == "1" ? true : false);
+      setAllEncashmentChecked(
+        arr[0].all_leave_encashment == "1" ? true : false
+      );
 
-      setLeaveList(state.commonGetData.leaves || []);
-      setLeaveData((prev) => ({
-        ...prev,
-        leavePeriod: state.commonGetData.leavePeriod || "1",
-      }));
+      setLeaveData({
+        ...leaveData,
+        leavePeriod: state.commonGetData?.leavePeriod,
+      });
 
+      setLeaveList(state.commonGetData.leaves);
       dispatch(initState());
     }
-  }, [state.commonGetSuccess, state.commonGetData, dispatch]);
+  }, [state.commonGetSuccess]);
 
-  // Handlers
-  const handleCarryforwardToggle = (e) => {
-    const checked = e.target.checked;
-    setCarryforwardEnabled(checked);
-    setCarryforward((prev) => ({
-      ...prev,
-      leaveCarryforward: checked ? "1" : "0",
-      ...(checked ? {} : { allLeaveCarryForward: "0", allowMaxLeaveCarryForward: "" }),
-    }));
-  };
-
-  const handleEncashmentToggle = (e) => {
-    const checked = e.target.checked;
-    setEncashmentEnabled(checked);
-    setCarryforward((prev) => ({
-      ...prev,
-      leaveEncashment: checked ? "1" : "0",
-      ...(checked ? {} : { allLeaveEncashment: "0", allowMaxLeaveEncashment: "" }),
-    }));
-  };
-
-  const handleCarryforwardChange = (e) => {
-    const { name, value } = e.target;
-    setCarryforward((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleLeaveBalanceChange = (e, index) => {
-    const newList = [...leaveList];
-    newList[index] = { ...newList[index], leaveBalance: e.target.value };
-    setLeaveList(newList);
-  };
-
-  const handleDelete = (leaveId) => {
-    setDelId(leaveId);
-    setShowDelete(true);
-  };
-
-  const confirmDelete = () => {
-    dispatch(
-      commonSaveData({
-        path: deleteLeavePath,
-        data: { userId: user?.user_id, leaveId: delId },
-      })
-    );
-    setShowDelete(false);
-  };
-
-  const handleSaveAll = () => {
-    dispatch(
-      commonSaveData({
-        path: insertLeavePath,
-        data: {
-          moduleId: id,
-          leavePeriod: leaveData.leavePeriod,
-          leaveModule: leaveList,
-        },
-      })
-    );
-  };
-
-  const handleAddLeave = () => {
+  const handleClickOpen = () => {
+    setIsEdit(false);
     setOpen(true);
   };
 
-  const handleSubmitNewLeave = (e) => {
-    e.preventDefault();
-    if (!e.currentTarget.checkValidity()) {
-      setValidated(true);
-      return;
-    }
-
-    const newLeave = {
-      leaveId: "",
-      leaveName: leaveData.leaveName,
-      leaveBalance: leaveData.leaveBalance,
-    };
-
-    setLeaveList([...leaveList, newLeave]);
-    setOpen(false);
-    setLeaveData({ ...leaveData, leaveName: "", leaveBalance: "" });
+  const handleClose = () => {
+    setLeaveData({
+      ...leaveData,
+      leaveName: "",
+      leaveBalance: "",
+    });
     setValidated(false);
+    setOpen(false);
+  };
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setLeaveData({
+      ...leaveData,
+      [name]: value,
+    });
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const form = e.currentTarget;
+    if (form.checkValidity() === false) {
+      setValidated(true);
+    } else {
+      const newArr = [...leaveList];
+      newArr.push({
+        leaveId: "",
+        leaveName: leaveData.leaveName,
+        leaveBalance: leaveData.leaveBalance,
+      });
+      const d = {
+        path: insertPath,
+        data: {
+          moduleId: params.id,
+          leavePeriod: leaveData.leavePeriod,
+          leaveModule: newArr,
+        },
+      };
+
+      dispatch(commonSaveData(d));
+    }
   };
 
   useEffect(() => {
     if (state.commonSuccess) {
-      toast.success(state.commonMessage || "Saved");
-      fetchData();
+      handleClose();
+      dispatch(initState());
+      setLeaveData({
+        ...leaveData,
+        leaveName: "",
+        leaveBalance: "",
+      });
+      getLeaveList();
+      if (carryforwardSubmit) {
+        setCarryforwardSubmit(false);
+        localStorage.removeItem("carryforward");
+      }
+      if (count == 1) {
+        let elm = document.getElementById("leave-button");
+        if (elm) {
+          setTimeout(() => {
+            elm.click();
+            setCount(0);
+          }, 1000);
+        }
+      }
+    }
+  }, [state.commonSuccess]);
+
+  const handleModalClose = () => setShow(false);
+  const handleShow = () => setShow(true);
+
+  const handleEdit = (row) => {
+    setIsEdit(true);
+    setLeaveData({
+      ...leaveData,
+      leaveId: row.leaveId,
+      leaveName: row.leave_name,
+      leaveBalance: row.leave_balance,
+      leavePeriod: row.leavePeriod,
+    });
+    handleClickOpen();
+  };
+
+  const handelArrayChange = (e, index) => {
+    const { name, value } = e.target;
+    const newArr = [...leaveList];
+    const updatedItem = { ...newArr[index], [name]: value };
+    newArr[index] = updatedItem;
+    setLeaveList(newArr);
+  };
+
+  const handleIncrease = (index) => {
+    const newArr = [...leaveList];
+    const currentValue = parseInt(newArr[index].leaveBalance || 0);
+    newArr[index] = { 
+      ...newArr[index], 
+      leaveBalance: (currentValue + 1).toString() 
+    };
+    setLeaveList(newArr);
+  };
+
+  const handleDecrease = (index) => {
+    const newArr = [...leaveList];
+    const currentValue = parseInt(newArr[index].leaveBalance || 0);
+    if (currentValue > 0) {
+      newArr[index] = { 
+        ...newArr[index], 
+        leaveBalance: (currentValue - 1).toString() 
+      };
+      setLeaveList(newArr);
+    }
+  };
+
+  const handleEditSubmit = (e) => {
+    e.preventDefault();
+    const d = {
+      path: insertPath,
+      data: {
+        moduleId: params.id,
+        leavePeriod: leaveData.leavePeriod,
+        leaveModule: leaveList,
+      },
+    };
+    dispatch(commonSaveData(d));
+  };
+
+  const handleDelete = (id) => {
+    setDelId(id);
+    handleShow();
+  };
+
+  const handleDeleteSubmit = () => {
+    let d = {
+      path: deletePath,
+      data: {
+        userId: user?.user_id,
+        leaveId: delId,
+      },
+    };
+    dispatch(commonSaveData(d));
+    handleModalClose();
+  };
+
+  useEffect(() => {
+    if (state.commonSuccess) {
+      toast.success(state.commonMessage);
+      setOpen(false);
+      getLeaveList();
+      setIsEdit(false);
       dispatch(initCommonState());
     }
     if (state.commonError) {
-      toast.error(state.commonMessage || "Error");
+      toast.error(state.commonMessage);
+      setOpen(false);
+      getLeaveList();
       dispatch(initCommonState());
     }
-  }, [state.commonSuccess, state.commonError, fetchData, dispatch]);
+  }, [state.commonSuccess, state.commonError]);
+
+  const [isNavigate, setIsNavigate] = useState(false);
+
+  const handleUpdate = () => {
+    setIsNavigate(true);
+    const d = {
+      path: insertPath,
+      data: {
+        moduleId: params.id,
+        leavePeriod: leaveData.leavePeriod,
+        leaveModule: leaveList,
+      },
+    };
+    localStorage.setItem("carryforward", JSON.stringify(carryforward));
+    dispatch(commonSaveData(d));
+  };
+
+  const preSubmit = () => {
+    let elem = document.querySelector("#newLeaveId");
+    if (elem) {
+      elem.click();
+    }
+  };
+
+  // Enhanced theme colors
+  const backgroundColor = isDark ? "#0a0514" : "#f5f7fa";
+  const cardBackground = isDark ? "#1a1429" : "#ffffff";
+  const textColor = isDark ? "#ffffff" : "#1a202c";
+  const lightTextColor = isDark ? "#e0e0ff" : "#2d3748";
+  const borderColor = isDark ? "#2a2342" : "#e2e8f0";
+  const inputBackground = isDark ? "#0f0b1a" : "#ffffff";
+  const headerBackground = isDark ? "#1a1429" : "#ffffff";
+  const mutedTextColor = isDark ? "#9ca3af" : "#718096";
+  const sectionBorderColor = isDark ? "#2a2342" : "#e2e8f0";
+  const innerBackground = isDark ? "#0f0b1a" : "#f7fafc";
+  const switchBorderColor = isDark ? "#3d3358" : "#cbd5e0";
+  const selectBackground = isDark ? "#0f0b1a" : "#ffffff";
+  const accentColor = isDark ? "#8b5cf6" : "#7c3aed";
+  const accentHover = isDark ? "#9d6dff" : "#6d28d9";
 
   return (
     <Widgets
@@ -225,256 +450,458 @@ const LeaveSettings = () => {
         />
       }
       body={
-        <div style={{ padding: "24px", maxWidth: "1200px", margin: "0 auto" }}>
+        <div style={{ 
+          padding: "24px", 
+          maxWidth: "1400px", 
+          margin: "0 auto",
+          backgroundColor: backgroundColor,
+          minHeight: "100vh"
+        }}>
           {/* Header Controls */}
           <div
             style={{
               display: "flex",
               flexWrap: "wrap",
-              gap: "16px",
               alignItems: "center",
+              gap: "16px",
+              padding: "20px 24px",
+              background: headerBackground,
+              borderRadius: "16px",
               marginBottom: "32px",
-              background: isDark ? "#0a0023" : "#f8f9fa",
-              padding: "16px 20px",
-              borderRadius: "12px",
-              border: `1px solid ${isDark ? "#0a0023" : "#dee2e6"}`,
+              border: `1px solid ${borderColor}`,
+              boxShadow: isDark 
+                ? "0 4px 20px rgba(0,0,0,0.4)" 
+                : "0 4px 20px rgba(0,0,0,0.06)",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "12px", color: isDark ? "#ffffff" : "#212529" }}>
-              <span>Period From</span>
+            {/* Period From and To */}
+            <div style={{ display: "flex", alignItems: "center", gap: "12px", color: textColor }}>
+              <span style={{ fontWeight: 500 }}>Period From</span>
               <Form.Select
                 value={carryforward.periodFrom}
                 name="periodFrom"
-                onChange={handleCarryforwardChange}
+                onChange={handleLeaveChanges}
                 style={{
-                  width: "140px",
-                  background: isDark ? "#0a0023" : "#ffffff",
-                  color: isDark ? "#e0e0ff" : "#212529",
-                  border: `1px solid ${isDark ? "#3a3a5c" : "#ced4da"}`,
-                  borderRadius: "6px",
+                  width: "150px",
+                  padding: "10px 14px",
+                  border: `1px solid ${borderColor}`,
+                  borderRadius: "10px",
+                  backgroundColor: selectBackground,
+                  color: textColor,
+                  fontWeight: 500,
+                  cursor: "pointer"
                 }}
               >
-                <option value="">—</option>
-                <option value="1">January</option>
-                <option value="2">February</option>
-                <option value="3">March</option>
-                <option value="4">April</option>
-                <option value="5">May</option>
-                <option value="6">June</option>
-                <option value="7">July</option>
-                <option value="8">August</option>
-                <option value="9">September</option>
-                <option value="10">October</option>
-                <option value="11">November</option>
-                <option value="12">December</option>
+                <option value="">Select start</option>
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => (
+                  <option key={month} value={month}>
+                    {new Date(2000, month - 1).toLocaleString('default', { month: 'long' })}
+                  </option>
+                ))}
               </Form.Select>
-
-              <span>To</span>
+              
+              <span style={{ fontWeight: 500 }}>To</span>
               <Form.Select
                 value={carryforward.periodTo}
                 name="periodTo"
-                onChange={handleCarryforwardChange}
+                onChange={handleLeaveChanges}
                 style={{
-                  width: "140px",
-                  background: isDark ? "#0a0023" : "#ffffff",
-                  color: isDark ? "#e0e0ff" : "#212529",
-                  border: `1px solid ${isDark ? "#3a3a5c" : "#ced4da"}`,
-                  borderRadius: "6px",
+                  width: "150px",
+                  padding: "10px 14px",
+                  border: `1px solid ${borderColor}`,
+                  borderRadius: "10px",
+                  backgroundColor: selectBackground,
+                  color: textColor,
+                  fontWeight: 500,
+                  cursor: "pointer"
                 }}
               >
-                <option value="">—</option>
-                <option value="1">January</option>
-                {/* ... other months ... */}
-                <option value="12">December</option>
+                <option value="">Select end</option>
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => (
+                  <option key={month} value={month}>
+                    {new Date(2000, month - 1).toLocaleString('default', { month: 'long' })}
+                  </option>
+                ))}
               </Form.Select>
             </div>
 
-            <Form.Select
-              value={leaveData.leavePeriod}
-              onChange={(e) => setLeaveData({ ...leaveData, leavePeriod: e.target.value })}
-              style={{
-                width: "160px",
-                background: isDark ? "#0a0023" : "#ffffff",
-                color: isDark ? "#e0e0ff" : "#212529",
-                border: `1px solid ${isDark ? "#3a3a5c" : "#ced4da"}`,
-                borderRadius: "6px",
-              }}
-            >
-              <option value="1">Yearly</option>
-              <option value="2">Monthly</option>
-            </Form.Select>
+            {/* Leave Period */}
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              <span style={{ color: textColor, fontWeight: 500 }}>Leave Period</span>
+              <Form.Select
+                value={leaveData.leavePeriod}
+                name="leavePeriod"
+                onChange={handleChange}
+                style={{
+                  width: "130px",
+                  padding: "10px 14px",
+                  border: `1px solid ${borderColor}`,
+                  borderRadius: "10px",
+                  backgroundColor: selectBackground,
+                  color: textColor,
+                  fontWeight: 500,
+                  cursor: "pointer"
+                }}
+              >
+                <option value="1">Yearly</option>
+                <option value="2">Monthly</option>
+              </Form.Select>
+            </div>
 
-            <ButtonCom
-              type="button"
-              class_name="universal-btn"
-              text="Save Settings"
-              url_or_onclick={handleSaveAll}
-              icon={<PiPencilSimpleLineBold />}
-            />
+            {/* Buttons */}
+            <div style={{ marginLeft: "auto", display: "flex", gap: "12px" }}>
+              <ButtonCom
+                type="button"
+                class_name="universal-btn"
+                text="Save Settings"
+                url_or_onclick={handleUpdate}
+                icon={<PiPencilSimpleLineBold />}
+              />
 
-            <ButtonCom
-              type="button"
-              class_name="universal-btn"
-              text="Add Leave Type"
-              url_or_onclick={handleAddLeave}
-              icon={<AddIcon />}
-            />
+              <ButtonCom
+                type="button"
+                class_name="universal-btn"
+                text="Add Leave Type"
+                url_or_onclick={handleClickOpen}
+                icon={<AddIcon />}
+              />
+            </div>
           </div>
 
-          {/* Leave Types & Balances – Two Column Cards */}
+          {/* Leave Types & Balances Section */}
           <div style={{ marginBottom: "40px" }}>
             <h3 style={{ 
-              color: isDark ? "#ffffff" : "#212529", 
+              color: textColor, 
               marginBottom: "24px",
-              fontWeight: 600 
+              fontWeight: 700,
+              fontSize: "1.5rem"
             }}>
               Leave Types & Balances
             </h3>
 
-            <Row>
+            <div style={{ 
+              display: "grid", 
+              gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", 
+              gap: "24px" 
+            }}>
               {leaveList.map((row, idx) => (
-                <Col md={6} key={row.leaveId || idx} className="mb-4">
-                  <div
-                    style={{
-                      background: isDark ? "#0a0023" : "#ffffff",
-                      borderRadius: "12px",
-                      padding: "20px",
-                      border: `1px solid ${isDark ? "#0a0023" : "#dee2e6"}`,
-                      boxShadow: isDark 
-                        ? "0 6px 20px rgba(0,0,0,0.6)" 
-                        : "0 6px 20px rgba(0,0,0,0.08)",
-                      transition: "transform 0.2s ease, box-shadow 0.2s ease",
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.transform = "translateY(-4px)";
-                      e.currentTarget.style.boxShadow = isDark 
-                        ? "0 12px 30px rgba(124,58,237,0.25)" 
-                        : "0 12px 30px rgba(0,0,0,0.12)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.transform = "translateY(0)";
-                      e.currentTarget.style.boxShadow = isDark 
-                        ? "0 6px 20px rgba(0,0,0,0.6)" 
-                        : "0 6px 20px rgba(0,0,0,0.08)";
-                    }}
-                  >
+                <div
+                  key={row.leaveId || idx}
+                  style={{
+                    background: cardBackground,
+                    borderRadius: "16px",
+                    padding: "24px",
+                    border: `1px solid ${borderColor}`,
+                    boxShadow: isDark 
+                      ? "0 8px 24px rgba(0,0,0,0.5)" 
+                      : "0 8px 24px rgba(0,0,0,0.08)",
+                    transition: "all 0.3s ease",
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform = "translateY(-6px)";
+                    e.currentTarget.style.boxShadow = isDark 
+                      ? "0 16px 40px rgba(139,92,246,0.3)" 
+                      : "0 16px 40px rgba(124,58,237,0.15)";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = "translateY(0)";
+                    e.currentTarget.style.boxShadow = isDark 
+                      ? "0 8px 24px rgba(0,0,0,0.5)" 
+                      : "0 8px 24px rgba(0,0,0,0.08)";
+                  }}
+                >
+                  <div style={{ 
+                    display: "flex", 
+                    justifyContent: "space-between", 
+                    alignItems: "center",
+                    marginBottom: "20px" 
+                  }}>
+                    <h5 style={{ 
+                      margin: 0, 
+                      color: lightTextColor, 
+                      fontWeight: 700,
+                      fontSize: "1.2rem",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px"
+                    }}>
+                      <span style={{
+                        width: "6px",
+                        height: "6px",
+                        borderRadius: "50%",
+                        background: accentColor,
+                        display: "inline-block"
+                      }}></span>
+                      {row.leaveName}
+                    </h5>
+
+                    {row.leaveName !== "Casual Leave" && row.leaveName !== "Sick Leave" && (
+                      <div
+                        onClick={() => handleDelete(row.leaveId)}
+                        style={{ 
+                          width: "36px",
+                          height: "36px",
+                          borderRadius: "10px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          cursor: "pointer",
+                          transition: "all 0.2s ease",
+                          background: isDark ? "rgba(171, 68, 239, 0.1)" : "rgba(239,68,68,0.05)"
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.background = "rgba(239,68,68,0.2)";
+                          e.currentTarget.style.transform = "scale(1.1)";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.background = isDark ? "rgba(239,68,68,0.1)" : "rgba(239,68,68,0.05)";
+                          e.currentTarget.style.transform = "scale(1)";
+                        }}
+                      >
+                        <MdDelete style={{ color: "#ef4444", fontSize: "20px" }} />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Leave Balance Control - Integrated Field with PLUS/MINUS Symbols */}
+                  <div style={{ marginBottom: "16px" }}>
                     <div style={{ 
                       display: "flex", 
-                      justifyContent: "space-between", 
                       alignItems: "center",
-                      marginBottom: "16px" 
+                      justifyContent: "space-between"
                     }}>
-                      <h5 style={{ 
-                        margin: 0, 
-                        color: isDark ? "#e0e0ff" : "#212529", 
-                        fontWeight: 600,
-                        fontSize: "1.1rem"
+                      <span style={{ 
+                        color: mutedTextColor, 
+                        fontSize: "0.9rem",
+                        fontWeight: 500
                       }}>
-                        {row.leaveName}
-                      </h5>
-
-                      {row.leaveName !== "Casual Leave" && row.leaveName !== "Sick Leave" && (
-                        <MdDelete
-                          onClick={() => handleDelete(row.leaveId)}
-                          style={{ 
-                            color: "#f87171", 
-                            fontSize: "22px", 
-                            cursor: "pointer" 
+                        Balance
+                      </span>
+                      
+                      <div style={{ 
+                        display: "flex", 
+                        alignItems: "center",
+                        background: inputBackground,
+                        borderRadius: "10px",
+                        border: `1px solid ${borderColor}`,
+                        overflow: "hidden",
+                        transition: "all 0.2s ease",
+                        minWidth: "200px"
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.borderColor = accentColor;
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.borderColor = borderColor;
+                      }}>
+                        {/* Decrease Button (-) */}
+                        {(row.leaveName === "Casual Leave" || row.leaveName === "Sick Leave") && (
+                          <button
+                            onClick={() => handleDecrease(idx)}
+                            style={{
+                              width: "40px",
+                              height: "40px",
+                              border: "none",
+                              background: "transparent",
+                              color: textColor,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              cursor: "pointer",
+                              fontSize: "24px",
+                              fontWeight: "bold",
+                              transition: "all 0.2s ease",
+                              borderRight: `1px solid ${borderColor}`
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.background = isDark ? "#2a2342" : "#f0f4f8";
+                              e.currentTarget.style.color = accentColor;
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.background = "transparent";
+                              e.currentTarget.style.color = textColor;
+                            }}
+                          >
+                            <span style={{ marginTop: "-2px" }}>-</span>
+                          </button>
+                        )}
+                        
+                        {/* Input Field */}
+                        <input
+                          type="number"
+                          min="0"
+                          name="leaveBalance"
+                          value={row.leaveBalance || "0"}
+                          onChange={(e) => handelArrayChange(e, idx)}
+                          style={{
+                            width: "60px",
+                            padding: "8px 12px",
+                            textAlign: "center",
+                            background: "transparent",
+                            color: textColor,
+                            border: "none",
+                            fontSize: "1rem",
+                            fontWeight: 600,
+                            outline: "none",
+                            flex: 1
+                          }}
+                          onFocus={(e) => {
+                            e.target.parentElement.style.borderColor = accentColor;
+                          }}
+                          onBlur={(e) => {
+                            e.target.parentElement.style.borderColor = borderColor;
                           }}
                         />
-                      )}
-                    </div>
-
-                    <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                      <input
-                        type="number"
-                        min="0"
-                        value={row.leaveBalance ?? "0"}
-                        onChange={(e) => handleLeaveBalanceChange(e, idx)}
-                        style={{
-                          width: "100px",
-                          padding: "10px 12px",
-                          textAlign: "center",
-                          background: isDark ? "#1e1e38" : "#f8f9fa",
-                          color: isDark ? "#e0e0ff" : "#212529",
-                          border: `1px solid ${isDark ? "#3a3a5c" : "#ced4da"}`,
-                          borderRadius: "8px",
-                          fontSize: "1.1rem",
-                        }}
-                      />
-                      <span style={{ 
-                        color: isDark ? "#aaa" : "#495057", 
-                        fontSize: "1rem" 
-                      }}>
-                        days
-                      </span>
+                        
+                        {/* Days Label */}
+                        <span style={{ 
+                          color: mutedTextColor, 
+                          fontSize: "0.9rem",
+                          padding: "0 12px",
+                          display: "flex",
+                          alignItems: "center",
+                          height: "40px",
+                          fontWeight: 500,
+                          borderLeft: `1px solid ${borderColor}`,
+                          minWidth: "50px"
+                        }}>
+                          days
+                        </span>
+                        
+                        {/* Increase Button (+) */}
+                        {(row.leaveName === "Casual Leave" || row.leaveName === "Sick Leave") && (
+                          <button
+                            onClick={() => handleIncrease(idx)}
+                            style={{
+                              width: "40px",
+                              height: "40px",
+                              border: "none",
+                              background: "transparent",
+                              color: textColor,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              cursor: "pointer",
+                              fontSize: "24px",
+                              fontWeight: "bold",
+                              transition: "all 0.2s ease",
+                              borderLeft: `1px solid ${borderColor}`
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.background = isDark ? "#2a2342" : "#f0f4f8";
+                              e.currentTarget.style.color = accentColor;
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.background = "transparent";
+                              e.currentTarget.style.color = textColor;
+                            }}
+                          >
+                            <span style={{ marginTop: "-2px" }}>+</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </Col>
+                </div>
               ))}
-            </Row>
+            </div>
           </div>
 
-          {/* Advanced Leave Rules */}
+          {/* Advanced Leave Rules Section */}
           <div style={{ 
-            background: isDark ? "#0a0023" : "#ffffff", 
-            borderRadius: "12px", 
-            padding: "24px", 
-            border: `1px solid ${isDark ? "#333350" : "#dee2e6"}` 
+            background: cardBackground, 
+            borderRadius: "16px", 
+            padding: "28px", 
+            border: `1px solid ${sectionBorderColor}`,
+            marginBottom: "40px",
+            boxShadow: isDark 
+              ? "0 8px 24px rgba(0,0,0,0.5)" 
+              : "0 8px 24px rgba(0,0,0,0.08)"
           }}>
             <h3 style={{ 
-              color: isDark ? "#ffffff" : "#212529", 
-              marginBottom: "24px",
-              fontWeight: 600 
+              color: textColor, 
+              marginBottom: "28px",
+              fontWeight: 700,
+              fontSize: "1.5rem"
             }}>
               Advanced Leave Rules
             </h3>
 
-            {/* Carryforward */}
+            {/* Carryforward Section */}
             <div style={{ marginBottom: "32px" }}>
               <div style={{ 
                 display: "flex", 
                 justifyContent: "space-between", 
                 alignItems: "center", 
-                marginBottom: "16px" 
+                marginBottom: "20px",
+                padding: "16px 20px",
+                background: innerBackground,
+                borderRadius: "12px",
+                border: `1px solid ${borderColor}`
               }}>
-                <span style={{ 
-                  fontSize: "1.1rem", 
-                  color: isDark ? "#ffffff" : "#212529" 
-                }}>
-                  Allow Leave Carryforward
-                </span>
+                <div>
+                  <span style={{ 
+                    fontSize: "1.15rem", 
+                    color: textColor,
+                    fontWeight: 600,
+                    display: "block",
+                    marginBottom: "4px"
+                  }}>
+                    Allow Leave Carryforward
+                  </span>
+                  <span style={{ 
+                    fontSize: "0.85rem", 
+                    color: mutedTextColor
+                  }}>
+                    Enable employees to carry forward unused leaves
+                  </span>
+                </div>
                 <Switch
-                  checked={carryforwardEnabled}
-                  onChange={handleCarryforwardToggle}
-                  color="primary"
+                  checked={carryforwardChecked}
+                  onChange={handleToggleCarryforward}
+                  sx={{
+                    '& .MuiSwitch-switchBase.Mui-checked': {
+                      color: accentColor,
+                    },
+                    '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                      backgroundColor: accentColor,
+                    },
+                  }}
                 />
               </div>
 
-              {carryforwardEnabled && (
+              {carryforwardChecked && (
                 <div style={{
-                  background: isDark ? "#1a1a2e" : "#f8f9fa",
-                  padding: "20px",
-                  borderRadius: "10px",
-                  border: `1px solid ${isDark ? "#3a3a5c" : "#dee2e6"}`,
+                  background: innerBackground,
+                  padding: "24px",
+                  borderRadius: "12px",
+                  border: `1px solid ${switchBorderColor}`,
+                  marginLeft: "20px"
                 }}>
-                  {/* Your carryforward content here */}
                   <div style={{ 
                     display: "flex", 
                     justifyContent: "space-between", 
                     alignItems: "center", 
-                    marginBottom: "16px" 
+                    marginBottom: "20px",
+                    padding: "12px 16px",
+                    background: cardBackground,
+                    borderRadius: "10px"
                   }}>
-                    <span style={{ color: isDark ? "#e0e0ff" : "#212529" }}>
+                    <span style={{ color: lightTextColor, fontWeight: 500 }}>
                       Carry forward all unused leaves
                     </span>
                     <Switch
-                      checked={carryforward.allLeaveCarryForward === "1"}
-                      onChange={(e) => setCarryforward(p => ({
-                        ...p,
-                        allLeaveCarryForward: e.target.checked ? "1" : "0"
-                      }))}
+                      checked={allCarryforwardChecked}
+                      onChange={handleToggleAllCarryforward}
                       size="small"
+                      sx={{
+                        '& .MuiSwitch-switchBase.Mui-checked': {
+                          color: accentColor,
+                        },
+                        '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                          backgroundColor: accentColor,
+                        },
+                      }}
                     />
                   </div>
 
@@ -482,77 +909,115 @@ const LeaveSettings = () => {
                     display: "flex", 
                     alignItems: "center", 
                     gap: "12px", 
-                    color: isDark ? "#e0e0ff" : "#212529" 
+                    color: lightTextColor,
+                    padding: "12px 16px",
+                    background: cardBackground,
+                    borderRadius: "10px"
                   }}>
-                    <span>Maximum carry-forward limit:</span>
+                    <span style={{ fontWeight: 500 }}>Maximum carry-forward limit:</span>
                     <input
                       type="number"
                       min="0"
                       value={carryforward.allowMaxLeaveCarryForward}
-                      onChange={handleCarryforwardChange}
+                      onChange={handleLeaveChanges}
                       name="allowMaxLeaveCarryForward"
                       placeholder="Unlimited"
                       style={{
-                        width: "110px",
-                        padding: "8px 12px",
-                        background: isDark ? "#1e1e38" : "#ffffff",
-                        color: isDark ? "#e0e0ff" : "#212529",
-                        border: `1px solid ${isDark ? "#3a3a5c" : "#ced4da"}`,
-                        borderRadius: "8px",
-                        textAlign: "right",
+                        width: "120px",
+                        padding: "10px 14px",
+                        background: inputBackground,
+                        color: textColor,
+                        border: `2px solid ${borderColor}`,
+                        borderRadius: "10px",
+                        textAlign: "center",
+                        fontWeight: 600,
+                        outline: "none",
+                        transition: "all 0.2s ease"
                       }}
+                      onFocus={(e) => e.target.style.borderColor = accentColor}
+                      onBlur={(e) => e.target.style.borderColor = borderColor}
                     />
-                    <span>days</span>
+                    <span style={{ color: mutedTextColor }}>days</span>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Encashment */}
+            {/* Encashment Section */}
             <div>
               <div style={{ 
                 display: "flex", 
                 justifyContent: "space-between", 
                 alignItems: "center", 
-                marginBottom: "16px" 
+                marginBottom: "20px",
+                padding: "16px 20px",
+                background: innerBackground,
+                borderRadius: "12px",
+                border: `1px solid ${borderColor}`
               }}>
-                <span style={{ 
-                  fontSize: "1.1rem", 
-                  color: isDark ? "#ffffff" : "#212529" 
-                }}>
-                  Allow Leave Encashment
-                </span>
+                <div>
+                  <span style={{ 
+                    fontSize: "1.15rem", 
+                    color: textColor,
+                    fontWeight: 600,
+                    display: "block",
+                    marginBottom: "4px"
+                  }}>
+                    Allow Leave Encashment
+                  </span>
+                  <span style={{ 
+                    fontSize: "0.85rem", 
+                    color: mutedTextColor
+                  }}>
+                    Enable employees to encash unused paid leaves
+                  </span>
+                </div>
                 <Switch
-                  checked={encashmentEnabled}
-                  onChange={handleEncashmentToggle}
-                  color="primary"
+                  checked={encashmentChecked}
+                  onChange={handleToggleEncashment}
+                  sx={{
+                    '& .MuiSwitch-switchBase.Mui-checked': {
+                      color: accentColor,
+                    },
+                    '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                      backgroundColor: accentColor,
+                    },
+                  }}
                 />
               </div>
 
-              {encashmentEnabled && (
+              {encashmentChecked && (
                 <div style={{
-                  background: isDark ? "#1a1a2e" : "#f8f9fa",
-                  padding: "20px",
-                  borderRadius: "10px",
-                  border: `1px solid ${isDark ? "#3a3a5c" : "#dee2e6"}`,
+                  background: innerBackground,
+                  padding: "24px",
+                  borderRadius: "12px",
+                  border: `1px solid ${switchBorderColor}`,
+                  marginLeft: "20px"
                 }}>
-                  {/* Your encashment content here */}
                   <div style={{ 
                     display: "flex", 
                     justifyContent: "space-between", 
                     alignItems: "center", 
-                    marginBottom: "16px" 
+                    marginBottom: "20px",
+                    padding: "12px 16px",
+                    background: cardBackground,
+                    borderRadius: "10px"
                   }}>
-                    <span style={{ color: isDark ? "#e0e0ff" : "#212529" }}>
+                    <span style={{ color: lightTextColor, fontWeight: 500 }}>
                       Encash all unused paid leaves
                     </span>
                     <Switch
-                      checked={carryforward.allLeaveEncashment === "1"}
-                      onChange={(e) => setCarryforward(p => ({
-                        ...p,
-                        allLeaveEncashment: e.target.checked ? "1" : "0"
-                      }))}
+                      checked={allEncashmentChecked}
+                      onChange={handleToggleAllEncashment}
                       size="small"
+                      sx={{
+                        '& .MuiSwitch-switchBase.Mui-checked': {
+                          color: accentColor,
+                        },
+                        '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                          backgroundColor: accentColor,
+                        },
+                      }}
                     />
                   </div>
 
@@ -560,93 +1025,213 @@ const LeaveSettings = () => {
                     display: "flex", 
                     alignItems: "center", 
                     gap: "12px", 
-                    color: isDark ? "#e0e0ff" : "#212529" 
+                    color: lightTextColor,
+                    padding: "12px 16px",
+                    background: cardBackground,
+                    borderRadius: "10px"
                   }}>
-                    <span>Maximum encashment limit:</span>
+                    <span style={{ fontWeight: 500 }}>Maximum encashment limit:</span>
                     <input
                       type="number"
                       min="0"
                       value={carryforward.allowMaxLeaveEncashment}
-                      onChange={handleCarryforwardChange}
+                      onChange={handleLeaveChanges}
                       name="allowMaxLeaveEncashment"
                       placeholder="Unlimited"
                       style={{
-                        width: "110px",
-                        padding: "8px 12px",
-                        background: isDark ? "#1e1e38" : "#ffffff",
-                        color: isDark ? "#e0e0ff" : "#212529",
-                        border: `1px solid ${isDark ? "#3a3a5c" : "#ced4da"}`,
-                        borderRadius: "8px",
-                        textAlign: "right",
+                        width: "120px",
+                        padding: "10px 14px",
+                        background: inputBackground,
+                        color: textColor,
+                        border: `2px solid ${borderColor}`,
+                        borderRadius: "10px",
+                        textAlign: "center",
+                        fontWeight: 600,
+                        outline: "none",
+                        transition: "all 0.2s ease"
                       }}
+                      onFocus={(e) => e.target.style.borderColor = accentColor}
+                      onBlur={(e) => e.target.style.borderColor = borderColor}
                     />
-                    <span>days</span>
+                    <span style={{ color: mutedTextColor }}>days</span>
                   </div>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Modals */}
-          <Modal show={showDelete} onHide={() => setShowDelete(false)}>
-            <Modal.Header closeButton>
-              <Modal.Title>Delete Leave Type</Modal.Title>
+          {/* Delete Confirmation Modal */}
+          <Modal show={show} onHide={handleModalClose} backdrop="static" centered>
+            <Modal.Header 
+              closeButton 
+              style={{ 
+                backgroundColor: cardBackground,
+                borderBottom: `1px solid ${borderColor}`,
+                color: textColor
+              }}
+            >
+              <Modal.Title style={{ fontWeight: 700 }}>Delete Leave Type</Modal.Title>
             </Modal.Header>
-            <Modal.Body>Are you sure you want to delete this leave type?</Modal.Body>
-            <Modal.Footer>
-              <Button variant="secondary" onClick={() => setShowDelete(false)}>
+            <Modal.Body style={{ 
+              backgroundColor: cardBackground,
+              color: textColor,
+              padding: "24px"
+            }}>
+              Are you sure you want to delete this leave type? This action cannot be undone.
+            </Modal.Body>
+            <Modal.Footer style={{ 
+              backgroundColor: cardBackground,
+              borderTop: `1px solid ${borderColor}`
+            }}>
+              <Button
+                style={{
+                  backgroundColor: isDark ? "#2a2342" : "#e2e8f0",
+                  color: isDark ? "#fff" : "#1a202c",
+                  marginRight: "8px",
+                  padding: "10px 20px",
+                  borderRadius: "10px",
+                  border: "none",
+                  fontWeight: 600
+                }}
+                onClick={handleModalClose}
+              >
                 Cancel
               </Button>
-              <Button variant="danger" onClick={confirmDelete}>
+              <Button
+                style={{ 
+                  backgroundColor: "#ef4444", 
+                  color: "#fff",
+                  padding: "10px 20px",
+                  borderRadius: "10px",
+                  border: "none",
+                  fontWeight: 600
+                }}
+                onClick={handleDeleteSubmit}
+              >
                 Delete
               </Button>
             </Modal.Footer>
           </Modal>
 
-          <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm">
-            <DialogTitle>Add New Leave Type</DialogTitle>
-            <DialogContent>
-              <Form noValidate validated={validated} onSubmit={handleSubmitNewLeave}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Leave Name *</Form.Label>
-                  <Form.Control
-                    required
-                    value={leaveData.leaveName}
-                    onChange={(e) => setLeaveData({ ...leaveData, leaveName: e.target.value })}
-                  />
-                  <Form.Control.Feedback type="invalid">
-                    Please enter leave name
-                  </Form.Control.Feedback>
-                </Form.Group>
+          {/* Add/Edit Leave Modal */}
+          <Dialog fullWidth={true} maxWidth={"sm"} open={open}>
+            <DialogTitle className="dialog-title" style={{ 
+              backgroundColor: cardBackground,
+              color: textColor,
+              borderBottom: `1px solid ${borderColor}`
+            }}>
+              <div className="dialog-title-icon">
+                <span className="close-icon" onClick={() => setOpen(false)} style={{ color: textColor }}>
+                  ✕
+                </span>
+                <span className="title" style={{ color: textColor, fontWeight: 700 }}>
+                  {isEdit ? "Edit Leave Type" : "Add New Leave Type"}
+                </span>
+              </div>
+              <button className="universal-btn" onClick={preSubmit}>
+                {isEdit ? "Update Leave" : "Add Leave"}
+              </button>
+            </DialogTitle>
 
-                <Form.Group className="mb-3">
-                  <Form.Label>Default Balance (days) *</Form.Label>
-                  <Form.Control
-                    required
-                    type="number"
-                    min="0"
-                    value={leaveData.leaveBalance}
-                    onChange={(e) => setLeaveData({ ...leaveData, leaveBalance: e.target.value })}
-                  />
-                  <Form.Control.Feedback type="invalid">
-                    Please enter valid balance
-                  </Form.Control.Feedback>
-                </Form.Group>
-
-                <DialogActions>
-                  <Button onClick={() => setOpen(false)}>Cancel</Button>
-                  <Button type="submit" variant="contained">
-                    Add Leave
+            <div style={{ 
+              overflow: "auto",
+              backgroundColor: cardBackground
+            }}>
+              <Form
+                noValidate
+                validated={validated}
+                onSubmit={isEdit ? handleEditSubmit : handleSubmit}
+              >
+                <DialogContent style={{ backgroundColor: cardBackground, padding: "24px" }}>
+                  <Row>
+                    <Col sm="12">
+                      <Form.Group className="mb-3">
+                        <Form.Label style={{ color: textColor, fontWeight: 600 }}>
+                          Leave Name <span style={{ color: "#ef4444" }}> *</span>
+                        </Form.Label>
+                        <Form.Control
+                          type="text"
+                          name="leaveName"
+                          value={leaveData.leaveName}
+                          placeholder="Enter Leave Name"
+                          className="universal-input-one"
+                          onChange={handleChange}
+                          required
+                          style={{
+                            backgroundColor: inputBackground,
+                            color: textColor,
+                            borderColor: borderColor,
+                            padding: "12px 16px",
+                            borderRadius: "10px",
+                            border: `2px solid ${borderColor}`,
+                            outline: "none"
+                          }}
+                          onFocus={(e) => e.target.style.borderColor = accentColor}
+                          onBlur={(e) => e.target.style.borderColor = borderColor}
+                        />
+                        <Form.Control.Feedback type={"invalid"}>
+                          Please provide valid leave name.
+                        </Form.Control.Feedback>
+                      </Form.Group>
+                    </Col>
+                    <Col sm="12">
+                      <Form.Group className="mb-3">
+                        <Form.Label style={{ color: textColor, fontWeight: 600 }}>
+                          Leave Balance
+                          <span style={{ color: "#ef4444" }}> *</span>
+                        </Form.Label>
+                        <Form.Control
+                          type="number"
+                          name="leaveBalance"
+                          value={leaveData.leaveBalance}
+                          placeholder="Enter Balance"
+                          className="universal-input-one"
+                          onChange={handleChange}
+                          required
+                          style={{
+                            backgroundColor: inputBackground,
+                            color: textColor,
+                            borderColor: borderColor,
+                            padding: "12px 16px",
+                            borderRadius: "10px",
+                            border: `2px solid ${borderColor}`,
+                            outline: "none"
+                          }}
+                          onFocus={(e) => e.target.style.borderColor = accentColor}
+                          onBlur={(e) => e.target.style.borderColor = borderColor}
+                        />
+                        <Form.Control.Feedback type={"invalid"}>
+                          Please provide valid value.
+                        </Form.Control.Feedback>
+                      </Form.Group>
+                    </Col>
+                  </Row>
+                </DialogContent>
+                <DialogActions style={{ backgroundColor: cardBackground, padding: "16px 24px" }}>
+                  <Button
+                    variant="contained"
+                    color="info"
+                    type="submit"
+                    style={{
+                      display: "none",
+                    }}
+                    id="newLeaveId"
+                  >
+                    Save &nbsp;
+                    {state.commonLoading && (
+                      <Spinner animation="border" variant="light" size="sm" />
+                    )}
                   </Button>
                 </DialogActions>
               </Form>
-            </DialogContent>
+            </div>
           </Dialog>
 
-          <ToastContainer 
-            position="top-right" 
-            autoClose={2500} 
-            theme={isDark ? "dark" : "light"} 
+          <ToastContainer
+            position="top-right"
+            autoClose={2000}
+            theme={isDark ? "dark" : "light"}
+            className="toast-custom"
           />
         </div>
       }
