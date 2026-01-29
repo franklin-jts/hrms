@@ -14,6 +14,7 @@ import { PiPencilSimpleLineBold } from "react-icons/pi";
 import { MdOutlineAssignmentTurnedIn } from "react-icons/md";
 import { PiUserCheck } from "react-icons/pi";
 import { RiDeleteBinLine } from "react-icons/ri";
+import { IoIosArrowUp, IoIosArrowDown } from "react-icons/io";
 import Modal from "react-bootstrap/Modal";
 import { ToastContainer, toast } from "react-toastify";
 import { AgGridReact } from "ag-grid-react";
@@ -454,6 +455,164 @@ const Shifts = () => {
           weekOffDays: [],
         },
       ]);
+    }
+  };
+
+  // Add increase/decrease handlers for Fixed shift
+  const handleBreakDurationIncrease = (index) => {
+    const newArr = [...fixedData];
+    const currentValue = parseInt(newArr[index].breakDuration || 0);
+    if (currentValue < 120) {
+      newArr[index] = {
+        ...newArr[index],
+        breakDuration: (currentValue + 1).toString()
+      };
+      setFixedData(newArr);
+      setIsAlert(true);
+    }
+  };
+
+  const handleBreakDurationDecrease = (index) => {
+    const newArr = [...fixedData];
+    const currentValue = parseInt(newArr[index].breakDuration || 0);
+    if (currentValue > 0) {
+      newArr[index] = {
+        ...newArr[index],
+        breakDuration: (currentValue - 1).toString()
+      };
+      setFixedData(newArr);
+      setIsAlert(true);
+    }
+  };
+
+  const handleMandatoryHrsIncrease = (index) => {
+    const newArr = [...fixedData];
+    const currentValue = parseInt(newArr[index].gracePeriod || 0);
+    if (currentValue < 9) {
+      newArr[index] = {
+        ...newArr[index],
+        gracePeriod: (currentValue + 1).toString()
+      };
+      setFixedData(newArr);
+      setIsAlert(true);
+    }
+  };
+
+  const handleMandatoryHrsDecrease = (index) => {
+    const newArr = [...fixedData];
+    const currentValue = parseInt(newArr[index].gracePeriod || 0);
+    if (currentValue > 0) {
+      newArr[index] = {
+        ...newArr[index],
+        gracePeriod: (currentValue - 1).toString()
+      };
+      setFixedData(newArr);
+      setIsAlert(true);
+    }
+  };
+
+  const handleLateByIncrease = (index) => {
+    const newArr = [...fixedData];
+    const currentValue = parseInt(newArr[index].lateByHours || 0);
+    if (currentValue < 8) {
+      newArr[index] = {
+        ...newArr[index],
+        lateByHours: (currentValue + 1).toString()
+      };
+      setFixedData(newArr);
+      setIsAlert(true);
+    }
+  };
+
+  const handleLateByDecrease = (index) => {
+    const newArr = [...fixedData];
+    const currentValue = parseInt(newArr[index].lateByHours || 0);
+    if (currentValue > 0) {
+      newArr[index] = {
+        ...newArr[index],
+        lateByHours: (currentValue - 1).toString()
+      };
+      setFixedData(newArr);
+      setIsAlert(true);
+    }
+  };
+
+  // Add increase/decrease handlers for Flexible shift
+  const handleFlexibleBreakDurationIncrease = (index) => {
+    const newArr = [...flexibleData];
+    const currentValue = parseInt(newArr[index].breakDuration || 0);
+    if (currentValue < 120) {
+      newArr[index] = {
+        ...newArr[index],
+        breakDuration: (currentValue + 1).toString()
+      };
+      setFlexibleData(newArr);
+      setIsAlert(true);
+    }
+  };
+
+  const handleFlexibleBreakDurationDecrease = (index) => {
+    const newArr = [...flexibleData];
+    const currentValue = parseInt(newArr[index].breakDuration || 0);
+    if (currentValue > 0) {
+      newArr[index] = {
+        ...newArr[index],
+        breakDuration: (currentValue - 1).toString()
+      };
+      setFlexibleData(newArr);
+      setIsAlert(true);
+    }
+  };
+
+  const handleFlexibleGrossHoursIncrease = (index) => {
+    const newArr = [...flexibleData];
+    const currentValue = parseInt(newArr[index].grossHours || 0);
+    if (currentValue < 10) {
+      newArr[index] = {
+        ...newArr[index],
+        grossHours: (currentValue + 1).toString()
+      };
+      setFlexibleData(newArr);
+      setIsAlert(true);
+    }
+  };
+
+  const handleFlexibleGrossHoursDecrease = (index) => {
+    const newArr = [...flexibleData];
+    const currentValue = parseInt(newArr[index].grossHours || 0);
+    if (currentValue > 0) {
+      newArr[index] = {
+        ...newArr[index],
+        grossHours: (currentValue - 1).toString()
+      };
+      setFlexibleData(newArr);
+      setIsAlert(true);
+    }
+  };
+
+  const handleFlexibleLateByIncrease = (index) => {
+    const newArr = [...flexibleData];
+    const currentValue = parseInt(newArr[index].lateByHours || 0);
+    if (currentValue < 8) {
+      newArr[index] = {
+        ...newArr[index],
+        lateByHours: (currentValue + 1).toString()
+      };
+      setFlexibleData(newArr);
+      setIsAlert(true);
+    }
+  };
+
+  const handleFlexibleLateByDecrease = (index) => {
+    const newArr = [...flexibleData];
+    const currentValue = parseInt(newArr[index].lateByHours || 0);
+    if (currentValue > 0) {
+      newArr[index] = {
+        ...newArr[index],
+        lateByHours: (currentValue - 1).toString()
+      };
+      setFlexibleData(newArr);
+      setIsAlert(true);
     }
   };
 
@@ -1778,86 +1937,308 @@ const Shifts = () => {
                                     </div>
                                   </div>
 
-                                  <div className="break-duration-container">
-                                    <label className="title color-white">
-                                      Break Duration
-                                    </label>
-                                    <div className="input-container">
-                                      <InputGroup className="time-input">
-                                        <Form.Control
-                                          name="breakDuration"
-                                          value={row.breakDuration}
-                                          onChange={(e) =>
-                                            handleBreakDuration(e, idx)
-                                          }
-                                          className="universal-input-one"
-                                          placeholder="120"
-                                          required
-                                        />
-                                        <InputGroup.Text
-                                          id="basic-addon2"
-                                          style={{ cursor: "pointer" }}
-                                          className="universal-input-one"
-                                        >
-                                          mins
-                                        </InputGroup.Text>
-                                      </InputGroup>
-                                    </div>
-                                  </div>
+<div className="break-duration-container">
+  <label className="title color-white">
+    Break Duration
+  </label>
+  <div className="input-container">
+    <div style={{ display: "flex", alignItems: "center" }}>
+      
+      <div style={{
+        display: "flex",
+        flexDirection: "column",
+        marginRight: "6px"
+      }}>
+        {/* + Button */}
+        <button
+          type="button"
+          onClick={() => handleBreakDurationIncrease(idx)}
+          disabled={parseInt(row.breakDuration || 0) >= 120}
+          style={{
+            background: "rgba(255, 255, 255, 0.1)",
+            border: "1px solid rgba(255, 255, 255, 0.3)",
+            color: "#fff",
+            fontSize: "14px",
+            fontWeight: "600",
+            cursor: "pointer",
+            padding: "0",
+            width: "24px",
+            height: "17px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: "4px 4px 0 0",
+            transition: "all 0.2s ease"
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.background = "rgba(102, 126, 234, 0.5)"}
+          onMouseLeave={(e) => e.currentTarget.style.background = "rgba(255, 255, 255, 0.1)"}
+        >
+          <span style={{ lineHeight: "1", marginTop: "-1px" }}>+</span>
+        </button>
+        
+        {/* - Button */}
+        <button
+          type="button"
+          onClick={() => handleBreakDurationDecrease(idx)}
+          disabled={parseInt(row.breakDuration || 0) <= 0}
+          style={{
+            background: "rgba(255, 255, 255, 0.1)",
+            border: "1px solid rgba(255, 255, 255, 0.3)",
+            color: "#fff",
+            fontSize: "14px",
+            fontWeight: "600",
+            cursor: "pointer",
+            padding: "0",
+            width: "24px",
+            height: "17px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: "0 0 4px 4px",
+            transition: "all 0.2s ease"
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.background = "rgba(102, 126, 234, 0.5)"}
+          onMouseLeave={(e) => e.currentTarget.style.background = "rgba(255, 255, 255, 0.1)"}
+        >
+          <span style={{ lineHeight: "1", marginTop: "-1px" }}>−</span>
+        </button>
+      </div>
 
-                                  <div className="break-duration-container">
-                                    <label className="title color-white">
-                                      Mandatory work (Hours)
-                                    </label>
-                                    <div className="input-container">
-                                      <InputGroup className="time-input">
-                                        <Form.Control
-                                          name="gracePeriod"
-                                          value={row.gracePeriod}
-                                          onChange={(e) =>
-                                            handleMandatoryHrs(e, idx)
-                                          }
-                                          placeholder="e.g:1"
-                                          required
-                                          className="universal-input-one"
-                                        />
-                                        <InputGroup.Text
-                                          id="basic-addon2"
-                                          style={{ cursor: "pointer" }}
-                                          className="universal-input-one"
-                                        >
-                                          hours
-                                        </InputGroup.Text>
-                                      </InputGroup>
-                                    </div>
-                                  </div>
+      <InputGroup className="time-input" style={{ width: "auto" }}>
+        <Form.Control
+          name="breakDuration"
+          value={row.breakDuration}
+          onChange={(e) => handleBreakDuration(e, idx)}
+          className="universal-input-one"
+          placeholder="60"
+          required
+          style={{ 
+            width: "50px", 
+            textAlign: "center",
+            padding: "4px 6px",
+            fontSize: "14px"
+          }}
+        />
+        <InputGroup.Text
+          id="basic-addon2"
+          style={{ 
+            cursor: "pointer",
+            padding: "4px 8px",
+            fontSize: "14px"
+          }}
+          className="universal-input-one"
+        >
+          mins
+        </InputGroup.Text>
+      </InputGroup>
+      
+    </div>
+  </div>
+</div>
 
-                                  <div className="break-duration-container">
-                                    <label className="title color-white">
-                                      If Late By (Hours)
-                                    </label>
-                                    <div className="input-container">
-                                      <InputGroup className="time-input">
-                                        <Form.Control
-                                          name="lateByHours"
-                                          value={row.lateByHours}
-                                          onChange={(e) =>
-                                            handleFixedLateBy(e, idx)
-                                          }
-                                          placeholder="e.g:1"
-                                          required
-                                          className="universal-input-one"
-                                        />
-                                        <InputGroup.Text
-                                          id="basic-addon2"
-                                          style={{ cursor: "pointer" }}
-                                          className="universal-input-one"
-                                        >
-                                          hours
-                                        </InputGroup.Text>
-                                      </InputGroup>
-                                    </div>
-                                  </div>
+<div className="break-duration-container">
+  <label className="title color-white">
+    Mandatory work (Hours)
+  </label>
+  <div className="input-container">
+    <div style={{ display: "flex", alignItems: "center" }}>
+      
+      <div style={{
+        display: "flex",
+        flexDirection: "column",
+        marginRight: "6px"
+      }}>
+        {/* + Button */}
+        <button
+          type="button"
+          onClick={() => handleMandatoryHrsIncrease(idx)}
+          disabled={parseInt(row.gracePeriod || 0) >= 9}
+          style={{
+            background: "rgba(255, 255, 255, 0.1)",
+            border: "1px solid rgba(255, 255, 255, 0.3)",
+            color: "#fff",
+            fontSize: "14px",
+            fontWeight: "600",
+            cursor: "pointer",
+            padding: "0",
+            width: "24px",
+            height: "17px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: "4px 4px 0 0",
+            transition: "all 0.2s ease"
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.background = "rgba(102, 126, 234, 0.5)"}
+          onMouseLeave={(e) => e.currentTarget.style.background = "rgba(255, 255, 255, 0.1)"}
+        >
+          <span style={{ lineHeight: "1", marginTop: "-1px" }}>+</span>
+        </button>
+        
+        {/* - Button */}
+        <button
+          type="button"
+          onClick={() => handleMandatoryHrsDecrease(idx)}
+          disabled={parseInt(row.gracePeriod || 0) <= 0}
+          style={{
+            background: "rgba(255, 255, 255, 0.1)",
+            border: "1px solid rgba(255, 255, 255, 0.3)",
+            color: "#fff",
+            fontSize: "14px",
+            fontWeight: "600",
+            cursor: "pointer",
+            padding: "0",
+            width: "24px",
+            height: "17px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: "0 0 4px 4px",
+            transition: "all 0.2s ease"
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.background = "rgba(102, 126, 234, 0.5)"}
+          onMouseLeave={(e) => e.currentTarget.style.background = "rgba(255, 255, 255, 0.1)"}
+        >
+          <span style={{ lineHeight: "1", marginTop: "-1px" }}>−</span>
+        </button>
+      </div>
+
+      <InputGroup className="time-input" style={{ width: "auto" }}>
+        <Form.Control
+          name="gracePeriod"
+          value={row.gracePeriod}
+          onChange={(e) => handleMandatoryHrs(e, idx)}
+          className="universal-input-one"
+          placeholder="8"
+          required
+          style={{ 
+            width: "50px", 
+            textAlign: "center",
+            padding: "4px 6px",
+            fontSize: "14px"
+          }}
+        />
+        <InputGroup.Text
+          id="basic-addon2"
+          style={{ 
+            cursor: "pointer",
+            padding: "4px 8px",
+            fontSize: "14px"
+          }}
+          className="universal-input-one"
+        >
+          hours
+        </InputGroup.Text>
+      </InputGroup>
+      
+    </div>
+  </div>
+</div>
+
+
+ {/* If Late By (Hours) */}
+<div className="break-duration-container">
+  <label className="title color-white" style={{ fontSize: "12px", marginBottom: "2px" }}>
+    If Late By (Hours)
+  </label>
+  <div className="input-container">
+    <div style={{ display: "flex", alignItems: "center" }}>
+      
+      {/* Increment/Decrement Buttons */}
+      <div style={{
+        display: "flex",
+        flexDirection: "column",
+        marginRight: "4px"
+      }}>
+        {/* + Button */}
+        <button
+          type="button"
+          onClick={() => handleLateByIncrease(idx)}
+          disabled={parseInt(row.lateByHours || 0) >= 8}
+          style={{
+            background: "rgba(255, 255, 255, 0.1)",
+            border: "1px solid rgba(255, 255, 255, 0.3)",
+            color: "#fff",
+            fontSize: "10px",
+            fontWeight: "600",
+            cursor: "pointer",
+            padding: "0",
+            width: "20px",
+            height: "14px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: "3px 3px 0 0",
+            transition: "all 0.2s ease"
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.background = "rgba(102, 126, 234, 0.5)"}
+          onMouseLeave={(e) => e.currentTarget.style.background = "rgba(255, 255, 255, 0.1)"}
+        >
+          <span style={{ lineHeight: "1" }}>+</span>
+        </button>
+        
+        {/* - Button */}
+        <button
+          type="button"
+          onClick={() => handleLateByDecrease(idx)}
+          disabled={parseInt(row.lateByHours || 0) <= 0}
+          style={{
+            background: "rgba(255, 255, 255, 0.1)",
+            border: "1px solid rgba(255, 255, 255, 0.3)",
+            color: "#fff",
+            fontSize: "10px",
+            fontWeight: "600",
+            cursor: "pointer",
+            padding: "0",
+            width: "20px",
+            height: "14px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: "0 0 3px 3px",
+            transition: "all 0.2s ease"
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.background = "rgba(102, 126, 234, 0.5)"}
+          onMouseLeave={(e) => e.currentTarget.style.background = "rgba(255, 255, 255, 0.1)"}
+        >
+          <span style={{ lineHeight: "1" }}>−</span>
+        </button>
+      </div>
+
+      {/* Input with unit */}
+      <InputGroup className="time-input" style={{ width: "auto" }}>
+        <Form.Control
+          name="lateByHours"
+          value={row.lateByHours}
+          onChange={(e) => handleFixedLateBy(e, idx)}
+          className="universal-input-one"
+          placeholder="1"
+          required
+          style={{ 
+            width: "40px", 
+            height: "28px",
+            textAlign: "center",
+            padding: "2px 4px",
+            fontSize: "11px"
+          }}
+        />
+        <InputGroup.Text
+          id="basic-addon2"
+          style={{ 
+            cursor: "pointer",
+            padding: "2px 6px",
+            fontSize: "11px",
+            height: "28px"
+          }}
+          className="universal-input-one"
+        >
+          hours
+        </InputGroup.Text>
+      </InputGroup>
+      
+    </div>
+  </div>
+</div>
                                 </>
                               )}
 
@@ -1958,25 +2339,52 @@ const Shifts = () => {
                                           If Late By (Hours)
                                         </label>
                                         <div className="input-container">
-                                          <InputGroup className="time-input">
-                                            <Form.Control
-                                              name="lateByHours"
-                                              value={row.lateByHours}
-                                              onChange={(e) =>
-                                                handleFixedLateBy(e, idx)
-                                              }
-                                              placeholder="e.g:1"
-                                              required
-                                              className="universal-input-one"
-                                            />
-                                            <InputGroup.Text
-                                              id="basic-addon2"
-                                              style={{ cursor: "pointer" }}
-                                              className="universal-input-one"
-                                            >
-                                              hours
-                                            </InputGroup.Text>
-                                          </InputGroup>
+                                          <div style={{ display: "flex", alignItems: "center" }}>
+                                            <div style={{
+                                              display: "flex",
+                                              flexDirection: "column",
+                                              marginRight: "8px"
+                                            }}>
+                                              <IoIosArrowUp
+                                                onClick={() => handleLateByIncrease(idx)}
+                                                style={{
+                                                  color: "#faf8ff",
+                                                  fontSize: "20px",
+                                                  cursor: "pointer",
+                                                  marginBottom: "-5px"
+                                                }}
+                                              />
+                                              <IoIosArrowDown
+                                                onClick={() => handleLateByDecrease(idx)}
+                                                style={{
+                                                  color: "#ffffff",
+                                                  fontSize: "20px",
+                                                  cursor: "pointer",
+                                                  marginTop: "-5px"
+                                                }}
+                                              />
+                                            </div>
+                                            <InputGroup className="time-input">
+                                              <Form.Control
+                                                name="lateByHours"
+                                                value={row.lateByHours}
+                                                onChange={(e) =>
+                                                  handleFixedLateBy(e, idx)
+                                                }
+                                                placeholder="e.g:1"
+                                                required
+                                                className="universal-input-one"
+                                                style={{ width: "100px" }}
+                                              />
+                                              <InputGroup.Text
+                                                id="basic-addon2"
+                                                style={{ cursor: "pointer" }}
+                                                className="universal-input-one"
+                                              >
+                                                hours
+                                              </InputGroup.Text>
+                                            </InputGroup>
+                                          </div>
                                         </div>
                                       </div>
                                     )}
@@ -2051,25 +2459,52 @@ const Shifts = () => {
                                         Break Duration
                                       </label>
                                       <div className="input-container">
-                                        <InputGroup className="time-input">
-                                          <Form.Control
-                                            name="breakDuration"
-                                            value={row.breakDuration}
-                                            onChange={(e) =>
-                                              handleBreakDuration(e, idx)
-                                            }
-                                            placeholder="120"
-                                            required
-                                            className="universal-input-one"
-                                          />
-                                          <InputGroup.Text
-                                            id="basic-addon2"
-                                            style={{ cursor: "pointer" }}
-                                            className="universal-input-one"
-                                          >
-                                            mins
-                                          </InputGroup.Text>
-                                        </InputGroup>
+                                        <div style={{ display: "flex", alignItems: "center" }}>
+                                          <div style={{
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            marginRight: "8px"
+                                          }}>
+                                            <IoIosArrowUp
+                                              onClick={() => handleBreakDurationIncrease(idx)}
+                                              style={{
+                                                color: "#faf8ff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginBottom: "-5px"
+                                              }}
+                                            />
+                                            <IoIosArrowDown
+                                              onClick={() => handleBreakDurationDecrease(idx)}
+                                              style={{
+                                                color: "#ffffff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginTop: "-5px"
+                                              }}
+                                            />
+                                          </div>
+                                          <InputGroup className="time-input">
+                                            <Form.Control
+                                              name="breakDuration"
+                                              value={row.breakDuration}
+                                              onChange={(e) =>
+                                                handleBreakDuration(e, idx)
+                                              }
+                                              placeholder="120"
+                                              required
+                                              className="universal-input-one"
+                                              style={{ width: "100px" }}
+                                            />
+                                            <InputGroup.Text
+                                              id="basic-addon2"
+                                              style={{ cursor: "pointer" }}
+                                              className="universal-input-one"
+                                            >
+                                              mins
+                                            </InputGroup.Text>
+                                          </InputGroup>
+                                        </div>
                                       </div>
                                     </div>
 
@@ -2078,25 +2513,52 @@ const Shifts = () => {
                                         Mandatory work (Hours)
                                       </label>
                                       <div className="input-container">
-                                        <InputGroup className="time-input">
-                                          <Form.Control
-                                            name="gracePeriod"
-                                            value={row.gracePeriod}
-                                            onChange={(e) =>
-                                              handleMandatoryHrs(e, idx)
-                                            }
-                                            placeholder="e.g:1"
-                                            required
-                                            className="universal-input-one"
-                                          />
-                                          <InputGroup.Text
-                                            id="basic-addon2"
-                                            style={{ cursor: "pointer" }}
-                                            className="universal-input-one"
-                                          >
-                                            hours
-                                          </InputGroup.Text>
-                                        </InputGroup>
+                                        <div style={{ display: "flex", alignItems: "center" }}>
+                                          <div style={{
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            marginRight: "8px"
+                                          }}>
+                                            <IoIosArrowUp
+                                              onClick={() => handleMandatoryHrsIncrease(idx)}
+                                              style={{
+                                                color: "#faf8ff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginBottom: "-5px"
+                                              }}
+                                            />
+                                            <IoIosArrowDown
+                                              onClick={() => handleMandatoryHrsDecrease(idx)}
+                                              style={{
+                                                color: "#ffffff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginTop: "-5px"
+                                              }}
+                                            />
+                                          </div>
+                                          <InputGroup className="time-input">
+                                            <Form.Control
+                                              name="gracePeriod"
+                                              value={row.gracePeriod}
+                                              onChange={(e) =>
+                                                handleMandatoryHrs(e, idx)
+                                              }
+                                              placeholder="e.g:1"
+                                              required
+                                              className="universal-input-one"
+                                              style={{ width: "100px" }}
+                                            />
+                                            <InputGroup.Text
+                                              id="basic-addon2"
+                                              style={{ cursor: "pointer" }}
+                                              className="universal-input-one"
+                                            >
+                                              hours
+                                            </InputGroup.Text>
+                                          </InputGroup>
+                                        </div>
                                       </div>
                                     </div>
                                     {/* Late by hours */}
@@ -2105,25 +2567,52 @@ const Shifts = () => {
                                         If Late By (Hours)
                                       </label>
                                       <div className="input-container">
-                                        <InputGroup className="time-input">
-                                          <Form.Control
-                                            name="lateByHours"
-                                            value={row.lateByHours}
-                                            onChange={(e) =>
-                                              handleFixedLateBy(e, idx)
-                                            }
-                                            placeholder="e.g:1"
-                                            required
-                                            className="universal-input-one"
-                                          />
-                                          <InputGroup.Text
-                                            id="basic-addon2"
-                                            style={{ cursor: "pointer" }}
-                                            className="universal-input-one"
-                                          >
-                                            hours
-                                          </InputGroup.Text>
-                                        </InputGroup>
+                                        <div style={{ display: "flex", alignItems: "center" }}>
+                                          <div style={{
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            marginRight: "8px"
+                                          }}>
+                                            <IoIosArrowUp
+                                              onClick={() => handleLateByIncrease(idx)}
+                                              style={{
+                                                color: "#faf8ff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginBottom: "-5px"
+                                              }}
+                                            />
+                                            <IoIosArrowDown
+                                              onClick={() => handleLateByDecrease(idx)}
+                                              style={{
+                                                color: "#ffffff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginTop: "-5px"
+                                              }}
+                                            />
+                                          </div>
+                                          <InputGroup className="time-input">
+                                            <Form.Control
+                                              name="lateByHours"
+                                              value={row.lateByHours}
+                                              onChange={(e) =>
+                                                handleFixedLateBy(e, idx)
+                                              }
+                                              placeholder="e.g:1"
+                                              required
+                                              className="universal-input-one"
+                                              style={{ width: "100px" }}
+                                            />
+                                            <InputGroup.Text
+                                              id="basic-addon2"
+                                              style={{ cursor: "pointer" }}
+                                              className="universal-input-one"
+                                            >
+                                              hours
+                                            </InputGroup.Text>
+                                          </InputGroup>
+                                        </div>
                                       </div>
                                     </div>
                                   </>
@@ -2197,25 +2686,52 @@ const Shifts = () => {
                                         Break Duration
                                       </label>
                                       <div className="input-container">
-                                        <InputGroup className="time-input">
-                                          <Form.Control
-                                            name="breakDuration"
-                                            value={row.breakDuration}
-                                            onChange={(e) =>
-                                              handleBreakDuration(e, idx)
-                                            }
-                                            placeholder="120"
-                                            required
-                                            className="universal-input-one"
-                                          />
-                                          <InputGroup.Text
-                                            id="basic-addon2"
-                                            style={{ cursor: "pointer" }}
-                                            className="universal-input-one"
-                                          >
-                                            mins
-                                          </InputGroup.Text>
-                                        </InputGroup>
+                                        <div style={{ display: "flex", alignItems: "center" }}>
+                                          <div style={{
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            marginRight: "8px"
+                                          }}>
+                                            <IoIosArrowUp
+                                              onClick={() => handleBreakDurationIncrease(idx)}
+                                              style={{
+                                                color: "#faf8ff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginBottom: "-5px"
+                                              }}
+                                            />
+                                            <IoIosArrowDown
+                                              onClick={() => handleBreakDurationDecrease(idx)}
+                                              style={{
+                                                color: "#ffffff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginTop: "-5px"
+                                              }}
+                                            />
+                                          </div>
+                                          <InputGroup className="time-input">
+                                            <Form.Control
+                                              name="breakDuration"
+                                              value={row.breakDuration}
+                                              onChange={(e) =>
+                                                handleBreakDuration(e, idx)
+                                              }
+                                              placeholder="120"
+                                              required
+                                              className="universal-input-one"
+                                              style={{ width: "100px" }}
+                                            />
+                                            <InputGroup.Text
+                                              id="basic-addon2"
+                                              style={{ cursor: "pointer" }}
+                                              className="universal-input-one"
+                                            >
+                                              mins
+                                            </InputGroup.Text>
+                                          </InputGroup>
+                                        </div>
                                       </div>
                                     </div>
 
@@ -2224,44 +2740,42 @@ const Shifts = () => {
                                         Mandatory work (Hours)
                                       </label>
                                       <div className="input-container">
-                                        <InputGroup className="time-input">
-                                          <Form.Control
-                                            name="gracePeriod"
-                                            value={row.gracePeriod}
-                                            onChange={(e) =>
-                                              handleMandatoryHrs(e, idx)
-                                            }
-                                            placeholder="e.g:1"
-                                            required
-                                            className="universal-input-one"
-                                          />
-                                          <InputGroup.Text
-                                            id="basic-addon2"
-                                            style={{ cursor: "pointer" }}
-                                            className="universal-input-one"
-                                          >
-                                            hours
-                                          </InputGroup.Text>
-                                        </InputGroup>
-                                      </div>
-                                    </div>
-                                    {/* Late by hours */}
-                                    {row.weekOff !== 1 && (
-                                      <div className="break-duration-container">
-                                        <label className="title color-white">
-                                          If Late By (Hours)
-                                        </label>
-                                        <div className="input-container">
+                                        <div style={{ display: "flex", alignItems: "center" }}>
+                                          <div style={{
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            marginRight: "8px"
+                                          }}>
+                                            <IoIosArrowUp
+                                              onClick={() => handleMandatoryHrsIncrease(idx)}
+                                              style={{
+                                                color: "#faf8ff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginBottom: "-5px"
+                                              }}
+                                            />
+                                            <IoIosArrowDown
+                                              onClick={() => handleMandatoryHrsDecrease(idx)}
+                                              style={{
+                                                color: "#ffffff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginTop: "-5px"
+                                              }}
+                                            />
+                                          </div>
                                           <InputGroup className="time-input">
                                             <Form.Control
-                                              name="lateByHours"
-                                              value={row.lateByHours}
+                                              name="gracePeriod"
+                                              value={row.gracePeriod}
                                               onChange={(e) =>
-                                                handleFixedLateBy(e, idx)
+                                                handleMandatoryHrs(e, idx)
                                               }
                                               placeholder="e.g:1"
                                               required
                                               className="universal-input-one"
+                                              style={{ width: "100px" }}
                                             />
                                             <InputGroup.Text
                                               id="basic-addon2"
@@ -2271,6 +2785,62 @@ const Shifts = () => {
                                               hours
                                             </InputGroup.Text>
                                           </InputGroup>
+                                        </div>
+                                      </div>
+                                    </div>
+                                    {/* Late by hours */}
+                                    {row.weekOff !== 1 && (
+                                      <div className="break-duration-container">
+                                        <label className="title color-white">
+                                          If Late By (Hours)
+                                        </label>
+                                        <div className="input-container">
+                                          <div style={{ display: "flex", alignItems: "center" }}>
+                                            <div style={{
+                                              display: "flex",
+                                              flexDirection: "column",
+                                              marginRight: "8px"
+                                            }}>
+                                              <IoIosArrowUp
+                                                onClick={() => handleLateByIncrease(idx)}
+                                                style={{
+                                                  color: "#faf8ff",
+                                                  fontSize: "20px",
+                                                  cursor: "pointer",
+                                                  marginBottom: "-5px"
+                                                }}
+                                              />
+                                              <IoIosArrowDown
+                                                onClick={() => handleLateByDecrease(idx)}
+                                                style={{
+                                                  color: "#ffffff",
+                                                  fontSize: "20px",
+                                                  cursor: "pointer",
+                                                  marginTop: "-5px"
+                                                }}
+                                              />
+                                            </div>
+                                            <InputGroup className="time-input">
+                                              <Form.Control
+                                                name="lateByHours"
+                                                value={row.lateByHours}
+                                                onChange={(e) =>
+                                                  handleFixedLateBy(e, idx)
+                                                }
+                                                placeholder="e.g:1"
+                                                required
+                                                className="universal-input-one"
+                                                style={{ width: "100px" }}
+                                              />
+                                              <InputGroup.Text
+                                                id="basic-addon2"
+                                                style={{ cursor: "pointer" }}
+                                                className="universal-input-one"
+                                              >
+                                                hours
+                                              </InputGroup.Text>
+                                            </InputGroup>
+                                          </div>
                                         </div>
                                       </div>
                                     )}
@@ -2433,25 +3003,52 @@ const Shifts = () => {
                                       Gross Hours
                                     </label>
                                     <div className="input-container">
-                                      <InputGroup className="time-input">
-                                        <Form.Control
-                                          name="grossHours"
-                                          value={row.grossHours}
-                                          onChange={(e) =>
-                                            handleMandatoryHrsFlexible(e, idx)
-                                          }
-                                          placeholder="9"
-                                          required
-                                          className="universal-input-one"
-                                        />
-                                        <InputGroup.Text
-                                          id="basic-addon2"
-                                          style={{ cursor: "pointer" }}
-                                          className="universal-input-one"
-                                        >
-                                          Hours
-                                        </InputGroup.Text>
-                                      </InputGroup>
+                                      <div style={{ display: "flex", alignItems: "center" }}>
+                                        <div style={{
+                                          display: "flex",
+                                          flexDirection: "column",
+                                          marginRight: "8px"
+                                        }}>
+                                          <IoIosArrowUp
+                                            onClick={() => handleFlexibleGrossHoursIncrease(idx)}
+                                            style={{
+                                              color: "#faf8ff",
+                                              fontSize: "20px",
+                                              cursor: "pointer",
+                                              marginBottom: "-5px"
+                                            }}
+                                          />
+                                          <IoIosArrowDown
+                                            onClick={() => handleFlexibleGrossHoursDecrease(idx)}
+                                            style={{
+                                              color: "#ffffff",
+                                              fontSize: "20px",
+                                              cursor: "pointer",
+                                              marginTop: "-5px"
+                                            }}
+                                          />
+                                        </div>
+                                        <InputGroup className="time-input">
+                                          <Form.Control
+                                            name="grossHours"
+                                            value={row.grossHours}
+                                            onChange={(e) =>
+                                              handleMandatoryHrsFlexible(e, idx)
+                                            }
+                                            placeholder="9"
+                                            required
+                                            className="universal-input-one"
+                                            style={{ width: "100px" }}
+                                          />
+                                          <InputGroup.Text
+                                            id="basic-addon2"
+                                            style={{ cursor: "pointer" }}
+                                            className="universal-input-one"
+                                          >
+                                            Hours
+                                          </InputGroup.Text>
+                                        </InputGroup>
+                                      </div>
                                     </div>
                                   </div>
 
@@ -2460,25 +3057,52 @@ const Shifts = () => {
                                       Break Duration
                                     </label>
                                     <div className="input-container">
-                                      <InputGroup className="time-input">
-                                        <Form.Control
-                                          name="breakDuration"
-                                          value={row.breakDuration}
-                                          onChange={(e) =>
-                                            handleBreakDurationFlexible(e, idx)
-                                          }
-                                          placeholder="120"
-                                          required
-                                          className="universal-input-one"
-                                        />
-                                        <InputGroup.Text
-                                          id="basic-addon2"
-                                          style={{ cursor: "pointer" }}
-                                          className="universal-input-one"
-                                        >
-                                          mins
-                                        </InputGroup.Text>
-                                      </InputGroup>
+                                      <div style={{ display: "flex", alignItems: "center" }}>
+                                        <div style={{
+                                          display: "flex",
+                                          flexDirection: "column",
+                                          marginRight: "8px"
+                                        }}>
+                                          <IoIosArrowUp
+                                            onClick={() => handleFlexibleBreakDurationIncrease(idx)}
+                                            style={{
+                                              color: "#faf8ff",
+                                              fontSize: "20px",
+                                              cursor: "pointer",
+                                              marginBottom: "-5px"
+                                            }}
+                                          />
+                                          <IoIosArrowDown
+                                            onClick={() => handleFlexibleBreakDurationDecrease(idx)}
+                                            style={{
+                                              color: "#ffffff",
+                                              fontSize: "20px",
+                                              cursor: "pointer",
+                                              marginTop: "-5px"
+                                            }}
+                                          />
+                                        </div>
+                                        <InputGroup className="time-input">
+                                          <Form.Control
+                                            name="breakDuration"
+                                            value={row.breakDuration}
+                                            onChange={(e) =>
+                                              handleBreakDurationFlexible(e, idx)
+                                            }
+                                            placeholder="120"
+                                            required
+                                            className="universal-input-one"
+                                            style={{ width: "100px" }}
+                                          />
+                                          <InputGroup.Text
+                                            id="basic-addon2"
+                                            style={{ cursor: "pointer" }}
+                                            className="universal-input-one"
+                                          >
+                                            mins
+                                          </InputGroup.Text>
+                                        </InputGroup>
+                                      </div>
                                     </div>
                                   </div>
 
@@ -2487,25 +3111,52 @@ const Shifts = () => {
                                       If Late By (Hours)
                                     </label>
                                     <div className="input-container">
-                                      <InputGroup className="time-input">
-                                        <Form.Control
-                                          name="lateByHours"
-                                          value={row.lateByHours}
-                                          onChange={(e) =>
-                                            handleFlexibleLateBy(e, idx)
-                                          }
-                                          placeholder="e.g:1"
-                                          required
-                                          className="universal-input-one"
-                                        />
-                                        <InputGroup.Text
-                                          id="basic-addon2"
-                                          style={{ cursor: "pointer" }}
-                                          className="universal-input-one"
-                                        >
-                                          hours
-                                        </InputGroup.Text>
-                                      </InputGroup>
+                                      <div style={{ display: "flex", alignItems: "center" }}>
+                                        <div style={{
+                                          display: "flex",
+                                          flexDirection: "column",
+                                          marginRight: "8px"
+                                        }}>
+                                          <IoIosArrowUp
+                                            onClick={() => handleFlexibleLateByIncrease(idx)}
+                                            style={{
+                                              color: "#faf8ff",
+                                              fontSize: "20px",
+                                              cursor: "pointer",
+                                              marginBottom: "-5px"
+                                            }}
+                                          />
+                                          <IoIosArrowDown
+                                            onClick={() => handleFlexibleLateByDecrease(idx)}
+                                            style={{
+                                              color: "#ffffff",
+                                              fontSize: "20px",
+                                              cursor: "pointer",
+                                              marginTop: "-5px"
+                                            }}
+                                          />
+                                        </div>
+                                        <InputGroup className="time-input">
+                                          <Form.Control
+                                            name="lateByHours"
+                                            value={row.lateByHours}
+                                            onChange={(e) =>
+                                              handleFlexibleLateBy(e, idx)
+                                            }
+                                            placeholder="e.g:1"
+                                            required
+                                            className="universal-input-one"
+                                            style={{ width: "100px" }}
+                                          />
+                                          <InputGroup.Text
+                                            id="basic-addon2"
+                                            style={{ cursor: "pointer" }}
+                                            className="universal-input-one"
+                                          >
+                                            hours
+                                          </InputGroup.Text>
+                                        </InputGroup>
+                                      </div>
                                     </div>
                                   </div>
                                 </>
@@ -2592,25 +3243,52 @@ const Shifts = () => {
                                         Gross Hours
                                       </label>
                                       <div className="input-container">
-                                        <InputGroup className="time-input">
-                                          <Form.Control
-                                            name="grossHours"
-                                            value={row.grossHours}
-                                            onChange={(e) =>
-                                              handleMandatoryHrsFlexible(e, idx)
-                                            }
-                                            placeholder="9"
-                                            required
-                                            className="universal-input-one"
-                                          />
-                                          <InputGroup.Text
-                                            id="basic-addon2"
-                                            style={{ cursor: "pointer" }}
-                                            className="universal-input-one"
-                                          >
-                                            Hours
-                                          </InputGroup.Text>
-                                        </InputGroup>
+                                        <div style={{ display: "flex", alignItems: "center" }}>
+                                          <div style={{
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            marginRight: "8px"
+                                          }}>
+                                            <IoIosArrowUp
+                                              onClick={() => handleFlexibleGrossHoursIncrease(idx)}
+                                              style={{
+                                                color: "#faf8ff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginBottom: "-5px"
+                                              }}
+                                            />
+                                            <IoIosArrowDown
+                                              onClick={() => handleFlexibleGrossHoursDecrease(idx)}
+                                              style={{
+                                                color: "#ffffff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginTop: "-5px"
+                                              }}
+                                            />
+                                          </div>
+                                          <InputGroup className="time-input">
+                                            <Form.Control
+                                              name="grossHours"
+                                              value={row.grossHours}
+                                              onChange={(e) =>
+                                                handleMandatoryHrsFlexible(e, idx)
+                                              }
+                                              placeholder="9"
+                                              required
+                                              className="universal-input-one"
+                                              style={{ width: "100px" }}
+                                            />
+                                            <InputGroup.Text
+                                              id="basic-addon2"
+                                              style={{ cursor: "pointer" }}
+                                              className="universal-input-one"
+                                            >
+                                              Hours
+                                            </InputGroup.Text>
+                                          </InputGroup>
+                                        </div>
                                       </div>
                                     </div>
 
@@ -2619,28 +3297,55 @@ const Shifts = () => {
                                         Break Duration
                                       </label>
                                       <div className="input-container">
-                                        <InputGroup className="time-input">
-                                          <Form.Control
-                                            name="breakDuration"
-                                            value={row.breakDuration}
-                                            onChange={(e) =>
-                                              handleBreakDurationFlexible(
-                                                e,
-                                                idx
-                                              )
-                                            }
-                                            placeholder="120"
-                                            required
-                                            className="universal-input-one"
-                                          />
-                                          <InputGroup.Text
-                                            id="basic-addon2"
-                                            style={{ cursor: "pointer" }}
-                                            className="universal-input-one"
-                                          >
-                                            mins
-                                          </InputGroup.Text>
-                                        </InputGroup>
+                                        <div style={{ display: "flex", alignItems: "center" }}>
+                                          <div style={{
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            marginRight: "8px"
+                                          }}>
+                                            <IoIosArrowUp
+                                              onClick={() => handleFlexibleBreakDurationIncrease(idx)}
+                                              style={{
+                                                color: "#faf8ff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginBottom: "-5px"
+                                              }}
+                                            />
+                                            <IoIosArrowDown
+                                              onClick={() => handleFlexibleBreakDurationDecrease(idx)}
+                                              style={{
+                                                color: "#ffffff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginTop: "-5px"
+                                              }}
+                                            />
+                                          </div>
+                                          <InputGroup className="time-input">
+                                            <Form.Control
+                                              name="breakDuration"
+                                              value={row.breakDuration}
+                                              onChange={(e) =>
+                                                handleBreakDurationFlexible(
+                                                  e,
+                                                  idx
+                                                )
+                                              }
+                                              placeholder="120"
+                                              required
+                                              className="universal-input-one"
+                                              style={{ width: "100px" }}
+                                            />
+                                            <InputGroup.Text
+                                              id="basic-addon2"
+                                              style={{ cursor: "pointer" }}
+                                              className="universal-input-one"
+                                            >
+                                              mins
+                                            </InputGroup.Text>
+                                          </InputGroup>
+                                        </div>
                                       </div>
                                     </div>
 
@@ -2649,25 +3354,52 @@ const Shifts = () => {
                                         If Late By (Hours)
                                       </label>
                                       <div className="input-container">
-                                        <InputGroup className="time-input">
-                                          <Form.Control
-                                            name="lateByHours"
-                                            value={row.lateByHours}
-                                            onChange={(e) =>
-                                              handleFlexibleLateBy(e, idx)
-                                            }
-                                            placeholder="e.g:1"
-                                            required
-                                            className="universal-input-one"
-                                          />
-                                          <InputGroup.Text
-                                            id="basic-addon2"
-                                            style={{ cursor: "pointer" }}
-                                            className="universal-input-one"
-                                          >
-                                            hours
-                                          </InputGroup.Text>
-                                        </InputGroup>
+                                        <div style={{ display: "flex", alignItems: "center" }}>
+                                          <div style={{
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            marginRight: "8px"
+                                          }}>
+                                            <IoIosArrowUp
+                                              onClick={() => handleFlexibleLateByIncrease(idx)}
+                                              style={{
+                                                color: "#faf8ff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginBottom: "-5px"
+                                              }}
+                                            />
+                                            <IoIosArrowDown
+                                              onClick={() => handleFlexibleLateByDecrease(idx)}
+                                              style={{
+                                                color: "#ffffff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginTop: "-5px"
+                                              }}
+                                            />
+                                          </div>
+                                          <InputGroup className="time-input">
+                                            <Form.Control
+                                              name="lateByHours"
+                                              value={row.lateByHours}
+                                              onChange={(e) =>
+                                                handleFlexibleLateBy(e, idx)
+                                              }
+                                              placeholder="e.g:1"
+                                              required
+                                              className="universal-input-one"
+                                              style={{ width: "100px" }}
+                                            />
+                                            <InputGroup.Text
+                                              id="basic-addon2"
+                                              style={{ cursor: "pointer" }}
+                                              className="universal-input-one"
+                                            >
+                                              hours
+                                            </InputGroup.Text>
+                                          </InputGroup>
+                                        </div>
                                       </div>
                                     </div>
                                   </>
@@ -2683,25 +3415,52 @@ const Shifts = () => {
                                         Gross Hours
                                       </label>
                                       <div className="input-container">
-                                        <InputGroup className="time-input">
-                                          <Form.Control
-                                            name="grossHours"
-                                            value={row.grossHours}
-                                            onChange={(e) =>
-                                              handleMandatoryHrsFlexible(e, idx)
-                                            }
-                                            placeholder="9"
-                                            required
-                                            className="universal-input-one"
-                                          />
-                                          <InputGroup.Text
-                                            id="basic-addon2"
-                                            style={{ cursor: "pointer" }}
-                                            className="universal-input-one"
-                                          >
-                                            Hours
-                                          </InputGroup.Text>
-                                        </InputGroup>
+                                        <div style={{ display: "flex", alignItems: "center" }}>
+                                          <div style={{
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            marginRight: "8px"
+                                          }}>
+                                            <IoIosArrowUp
+                                              onClick={() => handleFlexibleGrossHoursIncrease(idx)}
+                                              style={{
+                                                color: "#faf8ff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginBottom: "-5px"
+                                              }}
+                                            />
+                                            <IoIosArrowDown
+                                              onClick={() => handleFlexibleGrossHoursDecrease(idx)}
+                                              style={{
+                                                color: "#ffffff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginTop: "-5px"
+                                              }}
+                                            />
+                                          </div>
+                                          <InputGroup className="time-input">
+                                            <Form.Control
+                                              name="grossHours"
+                                              value={row.grossHours}
+                                              onChange={(e) =>
+                                                handleMandatoryHrsFlexible(e, idx)
+                                              }
+                                              placeholder="9"
+                                              required
+                                              className="universal-input-one"
+                                              style={{ width: "100px" }}
+                                            />
+                                            <InputGroup.Text
+                                              id="basic-addon2"
+                                              style={{ cursor: "pointer" }}
+                                              className="universal-input-one"
+                                            >
+                                              Hours
+                                            </InputGroup.Text>
+                                          </InputGroup>
+                                        </div>
                                       </div>
                                     </div>
                                     <div className="break-duration-container">
@@ -2709,28 +3468,55 @@ const Shifts = () => {
                                         Break Duration
                                       </label>
                                       <div className="input-container">
-                                        <InputGroup className="time-input">
-                                          <Form.Control
-                                            name="breakDuration"
-                                            value={row.breakDuration}
-                                            onChange={(e) =>
-                                              handleBreakDurationFlexible(
-                                                e,
-                                                idx
-                                              )
-                                            }
-                                            placeholder="120"
-                                            required
-                                            className="universal-input-one"
-                                          />
-                                          <InputGroup.Text
-                                            id="basic-addon2"
-                                            style={{ cursor: "pointer" }}
-                                            className="universal-input-one"
-                                          >
-                                            mins
-                                          </InputGroup.Text>
-                                        </InputGroup>
+                                        <div style={{ display: "flex", alignItems: "center" }}>
+                                          <div style={{
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            marginRight: "8px"
+                                          }}>
+                                            <IoIosArrowUp
+                                              onClick={() => handleFlexibleBreakDurationIncrease(idx)}
+                                              style={{
+                                                color: "#faf8ff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginBottom: "-5px"
+                                              }}
+                                            />
+                                            <IoIosArrowDown
+                                              onClick={() => handleFlexibleBreakDurationDecrease(idx)}
+                                              style={{
+                                                color: "#ffffff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginTop: "-5px"
+                                              }}
+                                            />
+                                          </div>
+                                          <InputGroup className="time-input">
+                                            <Form.Control
+                                              name="breakDuration"
+                                              value={row.breakDuration}
+                                              onChange={(e) =>
+                                                handleBreakDurationFlexible(
+                                                  e,
+                                                  idx
+                                                )
+                                              }
+                                              placeholder="120"
+                                              required
+                                              className="universal-input-one"
+                                              style={{ width: "100px" }}
+                                            />
+                                            <InputGroup.Text
+                                              id="basic-addon2"
+                                              style={{ cursor: "pointer" }}
+                                              className="universal-input-one"
+                                            >
+                                              mins
+                                            </InputGroup.Text>
+                                          </InputGroup>
+                                        </div>
                                       </div>
                                     </div>
                                     <div className="break-duration-container">
@@ -2738,25 +3524,52 @@ const Shifts = () => {
                                         If Late By (Hours)
                                       </label>
                                       <div className="input-container">
-                                        <InputGroup className="time-input">
-                                          <Form.Control
-                                            name="lateByHours"
-                                            value={row.lateByHours}
-                                            onChange={(e) =>
-                                              handleFlexibleLateBy(e, idx)
-                                            }
-                                            placeholder="e.g:1"
-                                            required
-                                            className="universal-input-one"
-                                          />
-                                          <InputGroup.Text
-                                            id="basic-addon2"
-                                            style={{ cursor: "pointer" }}
-                                            className="universal-input-one"
-                                          >
-                                            hours
-                                          </InputGroup.Text>
-                                        </InputGroup>
+                                        <div style={{ display: "flex", alignItems: "center" }}>
+                                          <div style={{
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            marginRight: "8px"
+                                          }}>
+                                            <IoIosArrowUp
+                                              onClick={() => handleFlexibleLateByIncrease(idx)}
+                                              style={{
+                                                color: "#faf8ff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginBottom: "-5px"
+                                              }}
+                                            />
+                                            <IoIosArrowDown
+                                              onClick={() => handleFlexibleLateByDecrease(idx)}
+                                              style={{
+                                                color: "#ffffff",
+                                                fontSize: "20px",
+                                                cursor: "pointer",
+                                                marginTop: "-5px"
+                                              }}
+                                            />
+                                          </div>
+                                          <InputGroup className="time-input">
+                                            <Form.Control
+                                              name="lateByHours"
+                                              value={row.lateByHours}
+                                              onChange={(e) =>
+                                                handleFlexibleLateBy(e, idx)
+                                              }
+                                              placeholder="e.g:1"
+                                              required
+                                              className="universal-input-one"
+                                              style={{ width: "100px" }}
+                                            />
+                                            <InputGroup.Text
+                                              id="basic-addon2"
+                                              style={{ cursor: "pointer" }}
+                                              className="universal-input-one"
+                                            >
+                                              hours
+                                            </InputGroup.Text>
+                                          </InputGroup>
+                                        </div>
                                       </div>
                                     </div>
                                   </>
