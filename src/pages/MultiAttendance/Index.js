@@ -4368,7 +4368,7 @@ const UpdateGeneralSetting = ({
         onSubmit={submitHandle}
         style={{ padding: "0 10px", paddingBottom: "30px" }}
       >
-        <Form.Group className="mb-4">
+        <Form.Group className="mb-4  border-black">
           <Row>
             <Col sm="12" className="flex-form universal-bg-color transparent-bg">
               <div style={{ cursor: "default", backgroundColor: "transparent" }} className="transparent-bg">
