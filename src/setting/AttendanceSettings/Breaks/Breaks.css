@@ -20,3 +20,31 @@
   width: 40px;
   height: 40px;
 }
+
+
+
+/* For the hour/minute input alignment */
+.hour-minute-container {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 8px;
+}
+
+/* Radio button alignment */
+.radio-with-icon {
+  display: flex;
+  align-items: center;
+}
+
+/* Modal title */
+.dialog-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  padding: 16px 24px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.dark-mode .dialog-title {
+  border-bottom: 1px solid #311d3f;
+}
