@@ -23,23 +23,12 @@ import AddIcon from "@mui/icons-material/Add";
 // MUI --------------------
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
-import AppBar from "@mui/material/AppBar";
-import Toolbar from "@mui/material/Toolbar";
-import IconButton from "@mui/material/IconButton";
-import Typography from "@mui/material/Typography";
-import CloseIcon from "@mui/icons-material/Close";
-import Slide from "@mui/material/Slide";
 import Widgets from "../../../components/Widgets";
 import WidgetsIcon from "../../../components/Widgets/icon";
 import CustomPagination from "../../../components/CustomPagination";
 import { HasPermission } from "../../../services/hasPermission";
 
-const Transition = React.forwardRef(function Transition(props, ref) {
-  return <Slide direction="up" ref={ref} {...props} />;
-});
-
 const paginationPageSize = 10;
-const paginationPageSizeSelector = [10, 20, 50, 100];
 
 const Branch = () => {
   const [mapStatus, setMapStatus] = useState("");
@@ -75,8 +64,14 @@ const Branch = () => {
   useEffect(() => {
     if (state.brnGetSuccess) {
       setBranches(state.brnGetData);
+      // Auto-size columns after data is loaded
+      if (gridApi) {
+        setTimeout(() => {
+          gridApi.sizeColumnsToFit();
+        }, 100);
+      }
     }
-  }, [state]);
+  }, [state, gridApi]);
   // Dialog functions for create new branch  ---------------------------------------------
 
   const [showMapStatus, setShowMapStatus] = useState(false);
@@ -154,25 +149,117 @@ const Branch = () => {
     }
   }, [commonState.commonSuccess, commonState.commonError]);
 
+  // Custom cell renderer for serial number
+  const SerialNumberCellRenderer = (props) => {
+    return (
+      <div className="serial-number-cell" style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        height: '100%',
+        width: '100%',
+        fontWeight: '500'
+      }}>
+        {props.node.rowIndex + 1}
+      </div>
+    );
+  };
+
+  // Custom cell renderer for address column
+  const AddressCellRenderer = (props) => {
+    return (
+      <div className="address-cell-wrapper">
+        <div className="address-text">
+          {props.value}
+        </div>
+      </div>
+    );
+  };
+
   const columns = [
-    { headerName: "Branch Name", field: "branch_name", flex: 1 },
-    { headerName: "Radius", field: "radius" },
+    { 
+      headerName: "S.No", 
+      field: "serialNumber",
+      width: 80,
+      minWidth: 70,
+      maxWidth: 100,
+      cellRenderer: SerialNumberCellRenderer,
+      cellStyle: { 
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontWeight: '500'
+      },
+      sortable: false,
+      filter: false,
+      resizable: false,
+      pinned: 'left'
+    },
+    { 
+      headerName: "Branch Name", 
+      field: "branch_name", 
+      flex: 1,
+      minWidth: 150,
+      cellStyle: { 
+        display: 'flex',
+        alignItems: 'center'
+      }
+    },
+    { 
+      headerName: "Radius", 
+      field: "radius",
+      width: 100,
+      minWidth: 80,
+      maxWidth: 120,
+      cellStyle: { 
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center'
+      },
+      cellRenderer: (params) => {
+        return (
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '100%',
+            height: '100%'
+          }}>
+            {params.value}
+          </div>
+        );
+      }
+    },
     {
       headerName: "Address",
       field: "branch_address",
-      flex: 1,
+      flex: 3,
+      minWidth: 300,
       autoHeight: true,
+      wrapText: true,
+      cellRenderer: AddressCellRenderer,
+      cellStyle: { 
+        whiteSpace: 'normal',
+        wordBreak: 'break-word',
+        lineHeight: '1.5',
+        display: 'flex',
+        alignItems: 'flex-start',
+        paddingTop: '10px',
+        paddingBottom: '10px'
+      }
     },
     {
       headerName: "Action",
       field: "id",
-      width: 200,
+      width: 140,
+      minWidth: 130,
+      maxWidth: 150,
       cellRenderer: (rowData) => (
         <div className="Branches-table-button">
           {HasPermission("Branchs", "edit") && (
             <PiPencilSimpleLineBold
               onClick={() => handleEdit(rowData.data)}
-              style={{ cursor: "pointer", fontSize: 30 }}
+              style={{ cursor: "pointer", fontSize: 30, marginRight: "10px" }}
               className="edit-icon"
             />
           )}
@@ -187,8 +274,30 @@ const Branch = () => {
             "-"}
         </div>
       ),
+      cellStyle: { 
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center'
+      },
+      sortable: false,
+      filter: false,
+      pinned: 'right'
     },
   ];
+
+  // Default column definition
+  const defaultColDef = {
+    resizable: true,
+    sortable: true,
+    filter: true,
+    wrapText: true,
+    autoHeight: true,
+    cellStyle: { 
+      whiteSpace: 'normal',
+      wordBreak: 'break-word',
+      lineHeight: '1.5'
+    }
+  };
 
   return (
     <div
@@ -230,14 +339,33 @@ const Branch = () => {
             <>
               <div
                 className="ag-theme-quartz custom-grid"
-                style={{ height: "calc(100vh - 230px)", width: "100%" }}
+                style={{ 
+                  height: "calc(100vh - 230px)", 
+                  width: "100%"
+                }}
               >
                 <AgGridReact
                   rowData={Array.isArray(branches) ? branches : []}
                   columnDefs={columns}
+                  defaultColDef={defaultColDef}
                   pagination
                   paginationPageSize={paginationPageSize}
                   onGridReady={onGridReady}
+                  onFirstDataRendered={(params) => {
+                    params.api.sizeColumnsToFit();
+                  }}
+                  getRowHeight={(params) => {
+                    // Calculate row height based on address length
+                    if (params.data && params.data.branch_address) {
+                      const addressLength = params.data.branch_address.length;
+                      if (addressLength > 100) {
+                        return 80;
+                      } else if (addressLength > 50) {
+                        return 60;
+                      }
+                    }
+                    return 48; // default height
+                  }}
                 />
               </div>
               <div className="d-flex align-items-center justify-content-between custom-pagination">
@@ -254,30 +382,7 @@ const Branch = () => {
         maxWidth={"md"}
         open={openDialog}
         onClose={handleCloseDialog}
-        // disableScrollLock={false}
-        // TransitionComponent={Transition}
-        // className="universal-bg-color"
-        // PaperProps={{
-        //   sx: {
-        //     backgroundColor: "transparent",
-        //   },
-        // }}
       >
-        {/* <AppBar sx={{ position: "relative", backgroundColor: "#010113" }}>
-          <Toolbar>
-            <IconButton
-              edge="end"
-              color="inherit"
-              onClick={handleCloseDialog}
-              aria-label="close"
-            >
-              <CloseIcon />
-            </IconButton>
-            <Typography sx={{ ml: 2, flex: 1 }} variant="h6" component="div">
-              {isEdit ? "Update Branch" : "Add New Branch"}
-            </Typography>
-          </Toolbar>
-        </AppBar> */}
         {/* Map is rendering here */}
         <BranchMap
           isEdit={isEdit}
