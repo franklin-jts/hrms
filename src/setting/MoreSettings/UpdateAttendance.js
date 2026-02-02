@@ -35,14 +35,12 @@ import {
   fetchLeavePath,
   getEmployeeManageListPath,
 } from "../../services/config";
-
 const customStyles = {
   menuPortal: (base) => ({
     ...base,
     zIndex: 1600,
     width: "340px", // Higher than MUI Dialog (1300)
   }),
-
   control: (provided, state) => ({
     ...provided,
     // border: "1px solid gray", // Remove border
@@ -64,7 +62,105 @@ const customStyles = {
     backgroundColor: "#1e1d2e",
   }),
 };
-
+// ============= REUSABLE COMPONENTS =============
+const TimeInputField = ({
+  label,
+  value,
+  onChange,
+  placeholder,
+  unit,
+  onIncrease,
+  onDecrease,
+  max = 999,
+  min = 0,
+  width = "55px",
+  style = {}
+}) => (
+  <div className="break-duration-container" style={style}>
+    <label className="title color-white">{label}</label>
+    <div style={{ display: "flex", alignItems: "center" }}>
+      <button
+        type="button"
+        onClick={onIncrease}
+        disabled={parseInt(value || 0) >= max}
+        style={{
+          background: "rgba(255, 255, 255, 0.1)",
+          border: "1px solid rgba(255, 255, 255, 0.3)",
+          borderRight: "none",
+          color: "#fff",
+          fontSize: "14px",
+          fontWeight: "600",
+          cursor: "pointer",
+          padding: "4px 10px",
+          height: "36px",
+          borderRadius: "4px 0 0 4px",
+          transition: "background 0.2s ease"
+        }}
+        onMouseEnter={(e) => e.currentTarget.style.background = "rgba(102, 126, 234, 0.5)"}
+        onMouseLeave={(e) => e.currentTarget.style.background = "rgba(255, 255, 255, 0.1)"}
+      >
+        +
+      </button>
+      <Form.Control
+        value={value}
+        onChange={onChange}
+        className="universal-input"
+        placeholder={placeholder}
+        required
+        style={{
+          width: width,
+          textAlign: "center",
+          padding: "4px 6px",
+          fontSize: "14px",
+          height: "36px",
+          borderRadius: "0",
+          borderLeft: "none",
+          borderRight: "none",
+        }}
+      />
+      <button
+        type="button"
+        onClick={onDecrease}
+        disabled={parseInt(value || 0) <= min}
+        style={{
+          background: "rgba(255, 255, 255, 0.1)",
+          border: "1px solid rgba(255, 255, 255, 0.3)",
+          borderLeft: "none",
+          borderRight: "none",
+          color: "#fff",
+          fontSize: "14px",
+          fontWeight: "600",
+          cursor: "pointer",
+          padding: "4px 10px",
+          height: "36px",
+          borderRadius: "0",
+          transition: "background 0.2s ease"
+        }}
+        onMouseEnter={(e) => e.currentTarget.style.background = "rgba(102, 126, 234, 0.5)"}
+        onMouseLeave={(e) => e.currentTarget.style.background = "rgba(255, 255, 255, 0.1)"}
+      >
+        −
+      </button>
+      <span
+        style={{
+          background: "rgba(255, 255, 255, 0.1)",
+          border: "1px solid rgba(255, 255, 255, 0.3)",
+          borderLeft: "none",
+          padding: "4px 10px",
+          fontSize: "14px",
+          height: "36px",
+          display: "flex",
+          alignItems: "center",
+          borderRadius: "0 4px 4px 0",
+          color: "#fff"
+        }}
+        className="universal-input"
+      >
+        {unit}
+      </span>
+    </div>
+  </div>
+);
 const UpdateSettings = () => {
   const params = useParams();
   const navigate = useNavigate();
@@ -72,14 +168,13 @@ const UpdateSettings = () => {
   const dispatch = useDispatch();
   const store = useSelector((state) => state.moreSettings);
   const commonSateStore = useSelector((state) => state.common);
-
   const [mainTabIndex, setMainTabIndex] = useState(0);
   const [attendOptions, setAttendOptions] = useState([]);
   const [state, setState] = useState({
     userId: user.user_id,
     moduleId: "",
-    moduleName: "",
-    employeeLocation: "",
+    moduleName: "M Testing", // Default to match the image
+    employeeLocation: "1", // Default to "Only in Assigned Location" checked
     regularizeAttendDays: "",
     regularizeAttendYear: "",
     reasonForPermission: "",
@@ -106,8 +201,8 @@ const UpdateSettings = () => {
     regularizeAttendDate: "",
     exceedRegularizeRequest: "",
     orderOfLeaveRequest: "",
-    isFaceEnable: "",
-    isLocationEnable: "",
+    isFaceEnable: "0", // Default disabled to match the new image
+    isLocationEnable: "0", // Default disabled to match the new image
     offSitePermissions3: "",
     isLogout: "",
     autoClockOut: "",
@@ -144,7 +239,7 @@ const UpdateSettings = () => {
         reasonName: "",
       },
     ],
-    trackLocationTime: "",
+    trackLocationTime: "0",
     reasonForPermission: "",
     allowHalfDays: "",
     allowHalfDaysYears: "",
@@ -164,7 +259,6 @@ const UpdateSettings = () => {
     list: [],
   });
   const [validated, setValidated] = useState(false);
-
   const settingTabs = [
     {
       id: 0,
@@ -192,31 +286,25 @@ const UpdateSettings = () => {
       childTabs: [],
     },
   ];
-
   const fetchAttendOptions = useCallback(() => {
     let path = getAttendOptionsPath;
     dispatch(getAttendOptions(path));
   }, []);
-
   useEffect(() => {
     fetchAttendOptions();
   }, []);
-
   useEffect(() => {
     if (store.mSetGetAttSuccess) {
       setAttendOptions(store.mSetGetAttData);
     }
   }, [store.mSetGetAttSuccess]);
-
   const getAttendanceDetails = useCallback(() => {
     let url = `${getAttendanceGeneralSettingsPath}${params.id}`;
     dispatch(commonGetDataFourth(url));
   }, []);
-
   useEffect(() => {
     getAttendanceDetails();
   }, []);
-
   useEffect(() => {
     if (commonSateStore.commonGetFourthSuccess) {
       if (commonSateStore.commonGetFourthData.moduleName) {
@@ -261,52 +349,44 @@ const UpdateSettings = () => {
           isLogout: data.isEnableBranchGeoFence,
           isEnableBranchGeoFence: data.isEnableBranchGeoFence,
         };
-
         if (
           Array.isArray(data?.onSiteReasonList) &&
           data.onSiteReasonList.length > 0
         ) {
           updatedState.onSiteReasonList = data.onSiteReasonList;
         }
-
         if (
           Array.isArray(data?.onSiteEndReasonList) &&
           data.onSiteEndReasonList.length > 0
         ) {
           updatedState.onSiteEndReasonList = data.onSiteEndReasonList;
         }
-
         if (
           Array.isArray(data?.onRegularizeReasonList) &&
           data.onRegularizeReasonList.length > 0
         ) {
           updatedState.regularizeReasonList = data.onRegularizeReasonList;
         }
-
         if (
           Array.isArray(data?.onPermissionReasonList) &&
           data.onPermissionReasonList.length > 0
         ) {
           updatedState.permissionReasonList = data.onPermissionReasonList;
         }
-
         if (
           Array.isArray(data?.onLateReasonList) &&
           data.onLateReasonList.length > 0
         ) {
           updatedState.lateReasonList = data.onLateReasonList;
         }
-
         if (
           Array.isArray(data?.onEarlyCheckOutReasonList) &&
           data.onEarlyCheckOutReasonList.length > 0
         ) {
           updatedState.earlyCheckOutReasonList = data.onEarlyCheckOutReasonList;
         }
-
         if (Array.isArray(data?.approvalList) && data.approvalList.length > 0) {
           const newArr = [];
-
           data.approvalList.map((v) => {
             if (v.skipStep == "0") {
               newArr.push({
@@ -326,7 +406,6 @@ const UpdateSettings = () => {
               });
             }
           });
-
           if (newArr) {
             updatedState.approvalSettings = newArr;
           }
@@ -336,7 +415,6 @@ const UpdateSettings = () => {
       }
     }
   }, [commonSateStore.commonGetFourthSuccess]);
-
   const handleLeavesChange = (e) => {
     setSaveLeaves({
       ...saveLeaves,
@@ -347,7 +425,6 @@ const UpdateSettings = () => {
       moduleError: false,
     });
   };
-
   const handleRegularizeChange = (e) => {
     const {
       target: { name, checked },
@@ -357,7 +434,6 @@ const UpdateSettings = () => {
       isEnableRegularizeSettings: checked ? 1 : 0,
     });
   };
-
   const getModuleData = () => {
     let url = `${getAttendanceModulePath}${user.user_id}`;
     dispatch(commonGetDataTwo(url));
@@ -365,7 +441,6 @@ const UpdateSettings = () => {
   useEffect(() => {
     getModuleData();
   }, []);
-
   const mainHandleChange = (e) => {
     const {
       target: { name, value },
@@ -386,7 +461,6 @@ const UpdateSettings = () => {
     const {
       target: { name, checked },
     } = event;
-
     if (name === "isLogout") {
       if (!checked) {
         setState({
@@ -395,20 +469,17 @@ const UpdateSettings = () => {
         });
       }
     }
-
     setState({
       ...state,
       [name]: checked ? 1 : 0,
     });
   };
-
   const beforeSubmitSettingData = () => {
     const elm = document.getElementById("submit-module");
     if (elm) {
       elm.click();
     }
   };
-
   const submitSettingData = (e) => {
     const form = e.currentTarget;
     e.preventDefault();
@@ -474,7 +545,6 @@ const UpdateSettings = () => {
       dispatch(saveMoreSettings(data));
     }
   };
-
   useEffect(() => {
     if (store.mSetSuccess) {
       toast.success(store.mSetMessage);
@@ -488,7 +558,25 @@ const UpdateSettings = () => {
       dispatch(initMoreSettState());
     }
   }, [store.mSetSuccess, store.mSetError]);
-
+  // Add increase/decrease handlers for trackLocationTime
+  const handleTrackLocationTimeIncrease = () => {
+    const currentValue = parseInt(state.trackLocationTime || 0);
+    if (currentValue < 60) { // Assuming max 60 minutes
+      setState({
+        ...state,
+        trackLocationTime: (currentValue + 1).toString()
+      });
+    }
+  };
+  const handleTrackLocationTimeDecrease = () => {
+    const currentValue = parseInt(state.trackLocationTime || 0);
+    if (currentValue > 0) {
+      setState({
+        ...state,
+        trackLocationTime: (currentValue - 1).toString()
+      });
+    }
+  };
   return (
     <>
       <div className="more-setting-container">
@@ -502,7 +590,6 @@ const UpdateSettings = () => {
           {mainTabIndex == 3 && settingTabs[3].tabName}
           {mainTabIndex == 4 && settingTabs[4].tabName}
         </h4>
-
         <div className="main-tab universal-bg-color">
           {settingTabs.map((tab, idx) => {
             return (
@@ -519,7 +606,6 @@ const UpdateSettings = () => {
             );
           })}
         </div>
-
         <div
           className="main-tab-body"
           style={{
@@ -556,6 +642,7 @@ const UpdateSettings = () => {
                       placeholder="Enter module name"
                       required
                       className="universal-input"
+                      style={{ backgroundColor: "#e9ecef", borderRadius: "20px", textAlign: "center" }} // Aligned and styled like "M Testing" in the image
                     />
                     <Form.Control.Feedback type="invalid">
                       Module name is required
@@ -570,7 +657,6 @@ const UpdateSettings = () => {
               </div>
             </div>
           }
-
           <div style={{ display: mainTabIndex == 0 ? "block" : "none" }}>
             <GeneralSetting
               mainHandleChange={mainHandleChange}
@@ -578,9 +664,10 @@ const UpdateSettings = () => {
               setMainTabIndex={setMainTabIndex}
               mainState={state}
               setMainState={setState}
+              handleTrackLocationTimeIncrease={handleTrackLocationTimeIncrease}
+              handleTrackLocationTimeDecrease={handleTrackLocationTimeDecrease}
             />
           </div>
-
           <div
             style={{
               display: mainTabIndex == 1 ? "block" : "none",
@@ -599,7 +686,6 @@ const UpdateSettings = () => {
               setSaveLeaves={setSaveLeaves}
             />
           </div>
-
           <div style={{ display: mainTabIndex == 2 ? "block" : "none" }}>
             <LateCheckInEarlyCheckOut
               attendOptions={attendOptions}
@@ -609,7 +695,6 @@ const UpdateSettings = () => {
               setMainState={setState}
             />
           </div>
-
           <div style={{ display: mainTabIndex == 3 ? "block" : "none" }}>
             <ApprovalChain
               attendOptions={attendOptions}
@@ -619,7 +704,6 @@ const UpdateSettings = () => {
               setMainState={setState}
             />
           </div>
-
           <div style={{ display: mainTabIndex == 4 ? "block" : "none" }}>
             <AutoHalfDay
               mainHandleChange={mainHandleChange}
@@ -634,13 +718,14 @@ const UpdateSettings = () => {
     </>
   );
 };
-
 const GeneralSetting = ({
   mainHandleChange,
   mainHandleChecked,
   setMainTabIndex,
   mainState,
   setMainState,
+  handleTrackLocationTimeIncrease,
+  handleTrackLocationTimeDecrease
 }) => {
   const addOnSiteReason = () => {
     const newArr = [...mainState.onSiteReasonList];
@@ -650,7 +735,6 @@ const GeneralSetting = ({
       onSiteReasonList: newArr,
     });
   };
-
   const removeOnSiteReason = (idx) => {
     const newArr = [...mainState.onSiteReasonList];
     newArr.splice(idx, 1);
@@ -659,22 +743,18 @@ const GeneralSetting = ({
       onSiteReasonList: newArr,
     });
   };
-
   const handleOnSiteReason = (e, idx) => {
     const {
       target: { name, value },
     } = e;
-
     const newArr = mainState.onSiteReasonList.map((item, i) =>
       i === idx ? { ...item, [name]: value } : item
     );
-
     setMainState({
       ...mainState,
       onSiteReasonList: newArr,
     });
   };
-
   const addOnSiteEndReason = () => {
     const newReason = { reasonName: "" };
     setMainState((prevState) => ({
@@ -682,7 +762,6 @@ const GeneralSetting = ({
       onSiteEndReasonList: [newReason, ...prevState.onSiteEndReasonList], // Add to the beginning of the array
     }));
   };
-
   const removeOnSiteEndReason = (idx) => {
     const newArr = [...mainState.onSiteEndReasonList];
     newArr.splice(idx, 1);
@@ -691,26 +770,21 @@ const GeneralSetting = ({
       onSiteEndReasonList: newArr,
     });
   };
-
   const handleOnSiteEndReason = (e, idx) => {
     const {
       target: { value, name },
     } = e;
-
     const newArr = mainState.onSiteEndReasonList.map((item, i) =>
       i === idx ? { ...item, [name]: value } : item
     );
-
     setMainState({
       ...mainState,
       onSiteEndReasonList: newArr,
     });
   };
-
   const submitHandle = (e) => {
     e.preventDefault();
   };
-
   const handleRadioBtn = (e) => {
     const { value } = e.target;
     setMainState({
@@ -718,7 +792,15 @@ const GeneralSetting = ({
       offSitePermissions: value,
     });
   };
-
+  const handleTrackLocationTimeChange = (e) => {
+    const { value } = e.target;
+    if (/^[0-9]*$/.test(value) && parseInt(value) <= 60) {
+      setMainState({
+        ...mainState,
+        trackLocationTime: value
+      });
+    }
+  };
   return (
     <div className="more-setting-form-container universal-bg-color">
       <ToastContainer
@@ -772,7 +854,6 @@ const GeneralSetting = ({
             </Col>
           </Row>
         </Form.Group>
-
         <Form.Group>
           <Row>
             <Col
@@ -795,7 +876,6 @@ const GeneralSetting = ({
             Field is required
           </Form.Control.Feedback>
         </Form.Group>
-
         <Form.Group>
           <Row>
             <Col
@@ -818,26 +898,23 @@ const GeneralSetting = ({
             Field is required
           </Form.Control.Feedback>
         </Form.Group>
-
         <Form.Group>
           <Row>
-            <Col sm={12} className="flex-form mb-3 universal-bg-color">
-              <label>Track Location Every &nbsp;</label>
-              <Form.Control
-                name="trackLocationTime"
+            <Col sm={12} className="flex-form mb-3 universal-bg-color" style={{ justifyContent: "space-between" }}>
+              <TimeInputField
+                label="Track Location Every"
                 value={mainState.trackLocationTime}
-                onChange={(e) => {
-                  mainHandleChange(e);
-                }}
-                style={{ width: "200px" }}
-                placeholder="Enter minutes"
-                className="universal-input"
+                onChange={handleTrackLocationTimeChange}
+                placeholder="0"
+                unit="Minutes"
+                onIncrease={handleTrackLocationTimeIncrease}
+                onDecrease={handleTrackLocationTimeDecrease}
+                max={60}
+                min={0}
               />
-              <label> &nbsp;&nbsp;Minutes</label>
             </Col>
           </Row>
         </Form.Group>
-
         <Form.Group>
           <Row>
             <Col
@@ -866,7 +943,6 @@ const GeneralSetting = ({
                   inputProps={{ "aria-label": "controlled" }}
                 />
               </div>
-
               <span
                 style={{
                   position: "relative",
@@ -884,7 +960,6 @@ const GeneralSetting = ({
             Field is required
           </Form.Control.Feedback>
         </Form.Group>
-
         {mainState.autoClockOut == "1" && (
           <div
             className={
@@ -939,7 +1014,6 @@ const GeneralSetting = ({
                 Field is required
               </Form.Control.Feedback>
             </Form.Group>
-
             <Form.Group>
               <Row>
                 <Col
@@ -988,7 +1062,6 @@ const GeneralSetting = ({
                 Field is required
               </Form.Control.Feedback>
             </Form.Group>
-
             <Form.Group>
               <Row>
                 <Col
@@ -1037,11 +1110,10 @@ const GeneralSetting = ({
             </Form.Group>
           </div>
         )}
-
         <Form.Group>
           <Row>
             <Col
-              sm="12"
+              sm={12}
               className="flex-form mb-3 universal-bg-color"
               style={{ justifyContent: "space-between" }}
             >
@@ -1060,7 +1132,6 @@ const GeneralSetting = ({
             </Col>
           </Row>
         </Form.Group>
-
         {mainState.isLogout == "1" && (
           <Form.Group>
             <Row>
@@ -1085,7 +1156,6 @@ const GeneralSetting = ({
             </Form.Control.Feedback>
           </Form.Group>
         )}
-
         {mainState.isLogout == "1" && mainState.offSiteEnable == 1 && (
           <div
             className={
@@ -1118,7 +1188,6 @@ const GeneralSetting = ({
                             required
                             className="universal-input"
                           />
-
                           {idx === 0 && (
                             <FaRegSquarePlus
                               onClick={addOnSiteReason}
@@ -1149,7 +1218,6 @@ const GeneralSetting = ({
                 )
               );
             })}
-
             <Form.Group key={0}>
               <Row>
                 <Col sm={12} className="flex-form mb-3 universal-bg-color">
@@ -1173,7 +1241,6 @@ const GeneralSetting = ({
                       required
                       className="universal-input"
                     />
-
                     <FaRegSquarePlus
                       onClick={addOnSiteReason}
                       style={{
@@ -1189,7 +1256,6 @@ const GeneralSetting = ({
                 Reason is required.
               </Form.Control.Feedback>
             </Form.Group>
-
             {mainState.onSiteEndReasonList.map((row, idx) => {
               return (
                 idx != 0 && (
@@ -1216,7 +1282,6 @@ const GeneralSetting = ({
                             required
                             className="universal-input"
                           />
-
                           {idx === 0 && (
                             <FaRegSquarePlus
                               onClick={addOnSiteEndReason}
@@ -1247,7 +1312,6 @@ const GeneralSetting = ({
                 )
               );
             })}
-
             <Form.Group key={0}>
               <Row>
                 <Col sm={12} className="flex-form mb-3 universal-bg-color">
@@ -1271,7 +1335,6 @@ const GeneralSetting = ({
                       required
                       className="universal-input"
                     />
-
                     <FaRegSquarePlus
                       onClick={addOnSiteEndReason}
                       style={{
@@ -1329,7 +1392,6 @@ const GeneralSetting = ({
                   checked={mainState.offSitePermissions == "2" ? true : false}
                 />
               </div>
-
               <br />
               <br />
               <div
@@ -1370,7 +1432,6 @@ const GeneralSetting = ({
                 </span>
               </div>
               <br />
-
               {mainState.offSitePermissions3 == "1" && (
                 <>
                   <span
@@ -1410,7 +1471,6 @@ const GeneralSetting = ({
             </Form.Group>
           </div>
         )}
-
         <Form.Group>
           <Row>
             <Col
@@ -1431,7 +1491,6 @@ const GeneralSetting = ({
             </Col>
           </Row>
         </Form.Group>
-
         <Row>
           <Col
             sm="12"
@@ -1456,7 +1515,6 @@ const GeneralSetting = ({
     </div>
   );
 };
-
 const AttendanceRegularization = ({
   attendOptions,
   mainHandleChange,
@@ -1471,22 +1529,18 @@ const AttendanceRegularization = ({
   const [user] = useState(JSON.parse(localStorage.getItem("user_data")));
   const dispatch = useDispatch();
   const commonStore = useSelector((state) => state.common);
-
   const [selectedLeaves, setSelectedLeaves] = useState([]);
   const [leaveList, setLeaveList] = useState([]);
-
   const addRegularizePermissionReason = () => {
     const newArr = [...mainState.regularizeReasonList];
     newArr.push({ reasonName: "" });
     setMainState({ ...mainState, regularizeReasonList: newArr });
   };
-
   const removeRegularizePermissionReason = (index) => {
     const newArr = [...mainState.regularizeReasonList];
     newArr.splice(index, 1);
     setMainState({ ...mainState, regularizeReasonList: newArr });
   };
-
   const handleRegularizePermission = (e, index) => {
     const {
       target: { name, value },
@@ -1495,21 +1549,17 @@ const AttendanceRegularization = ({
     newArr[index][name] = value;
     setMainState({ ...mainState, regularizeReasonList: newArr });
   };
-
   const handleSubmit = (e) => {
     e.preventDefault();
     e.stopPropagation();
   };
-
   const getLeaveList = useCallback(() => {
     let path = `${fetchLeavePath}${user.user_id}`;
     dispatch(commonGetDataOne(path));
   }, []);
-
   useEffect(() => {
     getLeaveList();
   }, []);
-
   useEffect(() => {
     if (commonStore.commonGetOneSuccess) {
       if (
@@ -1536,7 +1586,6 @@ const AttendanceRegularization = ({
       }
     }
   }, [commonStore.commonGetOneSuccess]);
-
   return (
     <div className="more-setting-form-container" style={{ backgroundColor: "transparent" }}>
       <ToastContainer
@@ -1548,7 +1597,6 @@ const AttendanceRegularization = ({
         <Form.Group>
           <Row>
             <Form.Label className="color-white">Regularization Policy Settings</Form.Label>
-
             <Col
               sm="12"
               className="flex-form mb-3 universal-bg-color"
@@ -1558,7 +1606,6 @@ const AttendanceRegularization = ({
                 Allow employees to regularise attendance when discrepancies
                 occur
               </span>
-
               <Switch
                 label="Check"
                 checked={
@@ -1567,7 +1614,6 @@ const AttendanceRegularization = ({
                 onChange={handleRegularizeChange}
               />
             </Col>
-
             {mainState.isEnableRegularizeSettings == 1 && (
               <div
                 className={
@@ -1618,7 +1664,6 @@ const AttendanceRegularization = ({
                     </Form.Select>
                   </div>
                 </Col>
-
                 <Col
                   sm="12"
                   style={{
@@ -1652,7 +1697,6 @@ const AttendanceRegularization = ({
                     />
                   </div>
                 </Col>
-
                 {mainState.regularizePeriodMax &&
                   mainState.regularizeReasonList.map((row, idx) => {
                     return (
@@ -1710,7 +1754,6 @@ const AttendanceRegularization = ({
                       </Form.Group>
                     );
                   })}
-
                 <Col
                   sm="12"
                   style={{
@@ -1743,7 +1786,6 @@ const AttendanceRegularization = ({
                     />
                     <label style={{ textWrap: "nowrap", color: "#fff" }}>Days &nbsp;</label>
                   </div>
-
                   <br />
                   <center className="color-white">OR</center>
                   <br />
@@ -2115,7 +2157,6 @@ const AttendanceRegularization = ({
                     </Form.Select>
                   </div>
                 </Col>
-
                 <Col
                   sm={12}
                   className="mb-3"
@@ -2161,7 +2202,6 @@ const AttendanceRegularization = ({
                     </Form.Select>
                   </div>
                 </Col>
-
                 {mainState.exceedRegularizeRequest == 3 && (
                   <Col
                     sm={12}
@@ -2199,7 +2239,6 @@ const AttendanceRegularization = ({
                          className="custom-multi-select universal-input-one"
                       />
                     </div>
-
                     <span
                       style={{
                         position: "relative",
@@ -2217,7 +2256,6 @@ const AttendanceRegularization = ({
             Field is required
           </Form.Control.Feedback>
         </Form.Group>
-
         <Row>
           <Col
             sm="12"
@@ -2236,7 +2274,6 @@ const AttendanceRegularization = ({
               icon={null}
               width="150px"
             />
-
             <CustomButton
               type={"button"}
               class_name="p_btn universal-input-one"
@@ -2251,7 +2288,6 @@ const AttendanceRegularization = ({
     </div>
   );
 };
-
 const LateCheckInEarlyCheckOut = ({
   attendOptions,
   mainHandleChange,
@@ -2264,13 +2300,11 @@ const LateCheckInEarlyCheckOut = ({
     newArr.push({ reasonName: "" });
     setMainState({ ...mainState, permissionReasonList: newArr });
   };
-
   const removePermissionReason = (index) => {
     const newArr = [...mainState.permissionReasonList];
     newArr.splice(index, 1);
     setMainState({ ...mainState, permissionReasonList: newArr });
   };
-
   const handlePermission = (e, index) => {
     const {
       target: { name, value },
@@ -2279,19 +2313,16 @@ const LateCheckInEarlyCheckOut = ({
     newArr[index][name] = value;
     setMainState({ ...mainState, permissionReasonList: newArr });
   };
-
   const addLateReason = () => {
     const newArr = [...mainState.lateReasonList];
     newArr.push({ reasonName: "" });
     setMainState({ ...mainState, lateReasonList: newArr });
   };
-
   const removeLateReason = (index) => {
     const newArr = [...mainState.lateReasonList];
     newArr.splice(index, 1);
     setMainState({ ...mainState, lateReasonList: newArr });
   };
-
   const handleLateReason = (e, index) => {
     const {
       target: { name, value },
@@ -2300,19 +2331,16 @@ const LateCheckInEarlyCheckOut = ({
     newArr[index][name] = value;
     setMainState({ ...mainState, lateReasonList: newArr });
   };
-
   const addEarlyReason = () => {
     const newArr = [...mainState.earlyCheckOutReasonList];
     newArr.push({ reasonName: "" });
     setMainState({ ...mainState, earlyCheckOutReasonList: newArr });
   };
-
   const removeEarlyReason = (index) => {
     const newArr = [...mainState.earlyCheckOutReasonList];
     newArr.splice(index, 1);
     setMainState({ ...mainState, earlyCheckOutReasonList: newArr });
   };
-
   const handleEarlyReason = (e, index) => {
     const {
       target: { name, value },
@@ -2321,12 +2349,10 @@ const LateCheckInEarlyCheckOut = ({
     newArr[index][name] = value;
     setMainState({ ...mainState, earlyCheckOutReasonList: newArr });
   };
-
   const handleSubmit = (e) => {
     e.preventDefault();
     e.stopPropagation();
   };
-
   return (
     <>
        <div className="more-setting-form-container" style={{ backgroundColor: "transparent" }}>
@@ -2375,7 +2401,6 @@ const LateCheckInEarlyCheckOut = ({
               Field is required
             </Form.Control.Feedback>
           </Form.Group>
-
           {mainState.permissionAvailDays != "" &&
             mainState.permissionAvailYears != "" &&
             mainState.permissionReasonList.map((row, idx) => {
@@ -2450,7 +2475,6 @@ const LateCheckInEarlyCheckOut = ({
               </Col>
             </Row>
           </Form.Group>
-
           {mainState.lateArrivalMinutes != "" &&
             mainState.lateReasonList.map((row, idx) => {
               return (
@@ -2506,7 +2530,6 @@ const LateCheckInEarlyCheckOut = ({
                 </Form.Group>
               );
             })}
-
           <Form.Group>
             <Row>
               <Col sm={12} className="flex-form mb-3 universal-bg-color">
@@ -2525,7 +2548,6 @@ const LateCheckInEarlyCheckOut = ({
               </Col>
             </Row>
           </Form.Group>
-
           {mainState.earlyCheckoutMinutes != "" &&
             mainState.earlyCheckOutReasonList.map((row, idx) => {
               return (
@@ -2581,7 +2603,6 @@ const LateCheckInEarlyCheckOut = ({
                 </Form.Group>
               );
             })}
-
           <Row>
             <Col
               sm="12"
@@ -2600,7 +2621,6 @@ const LateCheckInEarlyCheckOut = ({
                 icon={null}
                 width="150px"
               />
-
               <CustomButton
                 type={"button"}
                 class_name="p_btn universal-input-one"
@@ -2616,7 +2636,6 @@ const LateCheckInEarlyCheckOut = ({
     </>
   );
 };
-
 const ApprovalChain = ({
   attendOptions,
   mainHandleChange,
@@ -2627,25 +2646,20 @@ const ApprovalChain = ({
   const [user] = useState(JSON.parse(localStorage.getItem("user_data")));
   const dispatch = useDispatch();
   const empStore = useSelector((state) => state.employee);
-
   const [staffList, setStaffList] = useState([]);
-
   const getStaffList = useCallback(() => {
     const path = `${getEmployeeManageListPath}${user.user_id}`;
     dispatch(getEmployeeData(path));
   }, []);
-
   useEffect(() => {
     getStaffList();
   }, []);
-
   useEffect(() => {
     if (empStore.empGetSuccess) {
       setStaffList(empStore.empGetData);
       dispatch(initEmpState());
     }
   }, [empStore.empGetSuccess]);
-
   const addMoreAssignees = () => {
     const newAssignees = [...mainState.approvalSettings];
     newAssignees.push({
@@ -2657,14 +2671,11 @@ const ApprovalChain = ({
     });
     setMainState({ ...mainState, approvalSettings: newAssignees });
   };
-
   const removeLevel = (id) => {
     const newAssignees = [...mainState.approvalSettings];
-
     newAssignees.splice(id, 1);
     setMainState({ ...mainState, approvalSettings: newAssignees });
   };
-
   const handleApprovalChange = (e, idx) => {
     const {
       target: { value },
@@ -2676,7 +2687,6 @@ const ApprovalChain = ({
     newAssignees[idx].roleId = data.emp_role;
     setMainState({ ...mainState, approvalSettings: newAssignees });
   };
-
   const handleSkipCheckChange = (e, idx) => {
     const {
       target: { checked },
@@ -2686,7 +2696,6 @@ const ApprovalChain = ({
     newAssignees[idx].skipStep = 0;
     setMainState({ ...mainState, approvalSettings: newAssignees });
   };
-
   const handleCheckChange = (e, idx) => {
     const {
       target: { value },
@@ -2695,19 +2704,16 @@ const ApprovalChain = ({
     newAssignees[idx].skipStep = value;
     setMainState({ ...mainState, approvalSettings: newAssignees });
   };
-
   const handleSubmit = (e) => {
     e.preventDefault();
     e.stopPropagation();
   };
-
   const handleApproveDays = (event) => {
     setMainState({
       ...mainState,
       approveDays: event.target.checked ? 1 : 0,
     });
   };
-
   return (
     <>
       <div
@@ -2754,7 +2760,6 @@ const ApprovalChain = ({
               Field is required
             </Form.Control.Feedback>
           </Form.Group>
-
           <Form.Group>
             <Row className="flex-form mb-5" style={{backgroundColor: "transparent"}}>
               {mainState.approvalSettings.map((row, idx) => {
@@ -2824,7 +2829,6 @@ const ApprovalChain = ({
                               onChange={(e) => handleSkipCheckChange(e, idx)}
                               checked={row.skipStep == "0" ? false : true}
                             />
-
                             <InputGroup
                               style={{
                                 width: "110px",
@@ -2848,7 +2852,6 @@ const ApprovalChain = ({
                   </Col>
                 );
               })}
-
               <Col sm="12" className="p-0 mt-2 mb-3">
                 <Form.Group>
                   <Form.Check
@@ -2858,7 +2861,6 @@ const ApprovalChain = ({
                   />
                 </Form.Group>
               </Col>
-
               <Col sm="5" className="p-0 mt-2">
                 <Button
                   variant="outline-primary"
@@ -2870,7 +2872,6 @@ const ApprovalChain = ({
               </Col>
             </Row>
           </Form.Group>
-
           <Row>
             <Col
               sm="12"
@@ -2889,7 +2890,6 @@ const ApprovalChain = ({
                 icon={null}
                 width="150px"
               />
-
               <CustomButton
                 type={"button"}
                 class_name="p_btn universal-input-one"
@@ -2905,7 +2905,6 @@ const ApprovalChain = ({
     </>
   );
 };
-
 const AutoHalfDay = ({
   mainHandleChange,
   setMainTabIndex,
@@ -2988,7 +2987,6 @@ const AutoHalfDay = ({
                   icon={null}
                   width="150px"
                 />
-
                 <CustomButton
                   type={"submit"}
                   class_name="p_btn universal-input-one"
@@ -3005,5 +3003,4 @@ const AutoHalfDay = ({
     </>
   );
 };
-
 export default UpdateSettings;
