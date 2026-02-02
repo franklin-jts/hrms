@@ -69,3 +69,60 @@
   background-color: rgb(61, 61, 64);
   color: #fff;
 }
+
+
+
+
+
+/* Branches.css - Add these styles */
+
+/* AG Grid specific styling for text wrapping */
+.ag-theme-quartz .ag-cell {
+  line-height: 1.5;
+  word-break: break-word;
+  white-space: normal;
+  display: flex;
+  align-items: center;
+}
+
+/* Ensure proper cell padding */
+.ag-theme-quartz .ag-cell-wrapper {
+  width: 100%;
+}
+
+/* Address column specific styling */
+.ag-cell.address-cell {
+  min-height: 60px;
+  display: flex;
+  align-items: flex-start;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+/* Row height adjustment for wrapped text */
+.ag-theme-quartz .ag-row {
+  min-height: 60px;
+}
+
+/* Action button container */
+.Branches-table-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+}
+
+/* Ensure grid container has proper overflow */
+.custom-grid {
+  overflow: hidden !important;
+}
+
+/* For better text rendering in cells */
+.ag-cell-value {
+  width: 100%;
+}
+
+/* Adjust header alignment */
+.ag-header-cell-label {
+  justify-content: center;
+}
