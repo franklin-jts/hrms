@@ -57,3 +57,21 @@
   width: 100%;
 }
 }
+
+
+
+/* Add to your attendanceStyle.css */
+.ag-cell {
+  display: flex;
+  align-items: center;
+  white-space: normal !important;
+  line-height: 1.5;
+  word-break: break-word;
+  padding: 8px 4px !important;
+}
+
+/* For long content with ellipsis */
+.ag-cell-wrap-text {
+  white-space: normal !important;
+  overflow: visible !important;
+}
