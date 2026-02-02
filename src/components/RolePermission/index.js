@@ -227,11 +227,11 @@ const RolePermission = ({
 
     .module-header {
       padding: 10px 14px;
-      background: ${isDark ? "rgba(124,58,237,0.06)" : "rgba(139,92,246,0.04)"};
+      background: ${isDark ? "rgb(30, 24, 48)" : "rgba(139,92,246,0.04)"};
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid ${isDark ? "#222" : "#e5e5e5"};
+      border-bottom: 1px solid ${isDark ? "#361d455e" : "#e5e5e5"};
       flex-shrink: 0;
     }
 
@@ -340,7 +340,7 @@ const RolePermission = ({
     .mini-cyber-toggle-glow {
       position: absolute;
       inset: 0;
-      background: ${isDark ? "linear-gradient(90deg, #a855f7, #7c3aed)" : "linear-gradient(90deg, #a78bfa, #8b5cf6)"};
+      background: ${isDark ? "linear-gradient(90deg, #423251, #7c3aed)" : "linear-gradient(90deg, #a78bfa, #8b5cf6)"};
       opacity: 0;
       border-radius: 11px;
       transition: opacity 0.25s;
@@ -441,7 +441,7 @@ const RolePermission = ({
       left: 0;
       right: 0;
       bottom: 0;
-      background: ${isDark ? "linear-gradient(90deg, #03e9f4, #4a00e0)" : "linear-gradient(90deg, #a78bfa, #8b5cf6)"};
+      background: ${isDark ? "linear-gradient(90deg, #a12eff, #4a00e0)" : "linear-gradient(90deg, #a78bfa, #8b5cf6)"};
       opacity: 0;
       border-radius: 16px;
       z-index: 1;
@@ -530,7 +530,7 @@ const RolePermission = ({
       position: absolute;
       width: 3px;
       height: 3px;
-      background: ${isDark ? "#03e9f4" : "#8b5cf6"};
+      background: ${isDark ? "#4f156e" : "#8b5cf6"};
       border-radius: 50%;
       opacity: 0;
       filter: blur(1px);
@@ -621,8 +621,8 @@ const RolePermission = ({
                 alignItems: "center",
                 justifyContent: "space-between",
                 padding: "16px 24px",
-                background: isDark ? "#1a1a2e" : "#ffffff",
-                borderBottom: `1px solid ${isDark ? "#3a3a5c" : "#e5e7eb"}`,
+                background: isDark ? "#1E1830" : "#ffffff",
+                borderBottom: `1px solid ${isDark ? "#40254a94" : "#e5e7eb"}`,
                 color: isDark ? "#e0e0ff" : "#111827",
                 borderTopLeftRadius: "12px",
                 borderTopRightRadius: "12px",
@@ -634,11 +634,9 @@ const RolePermission = ({
                   onClick={handleModalClose1}
                   size="small"
                   sx={{
-                    color: isDark ? "#e0e0ff" : "#374151",
-                    backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.04)",
-                    "&:hover": {
-                      backgroundColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)",
-                    },
+                    color: isDark ? "#ffffff" : "#374151",
+                    backgroundColor: isDark ? "rgb(167, 139, 250)" : "rgba(0,0,0,0.04)",
+                   
                   }}
                 >
                   <ArrowBackIcon />
@@ -661,9 +659,9 @@ const RolePermission = ({
                   className="universal-btn-secondary" 
                   onClick={handleModalClose1}
                   style={{ 
-                    background: isDark ? "#2a2a3e" : "#e5e7eb",
-                    color: isDark ? "#e0e0ff" : "#374151",
-                    border: `1px solid ${isDark ? "#4a4a6a" : "#d1d5db"}`,
+                    background: isDark ? "#382b45" : "#e5e7eb",
+                    color: isDark ? "#ffffff" : "#374151",
+                    border: `1px solid ${isDark ? "#36164981" : "#d1d5db"}`,
                     padding: "8px 20px",
                     borderRadius: "6px",
                     cursor: "pointer",
@@ -706,7 +704,7 @@ const RolePermission = ({
                       fontSize: "1.05rem",
                       width: "60%",
                       maxWidth: "400px",
-                      background: isDark ? "#1e1e38" : "#ffffff",
+                      background: isDark ? "#2e1e38b6" : "#ffffff",
                       border: `1px solid ${isDark ? "#3a3a5c" : "#ccc"}`,
                       color: isDark ? "#ffffff" : "#212529",
                       borderRadius: "8px",
