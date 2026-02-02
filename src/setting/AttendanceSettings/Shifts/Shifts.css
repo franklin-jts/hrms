@@ -269,3 +269,126 @@
   display: none !important;
 }
 
+
+
+
+
+/* Add to your Shifts.css */
+.break-duration-container {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.break-duration-container .title {
+  min-width: 180px;
+  text-align: right;
+}
+
+.break-duration-container .input-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.time-gross-container {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.time-gross-container .title {
+  min-width: 180px;
+  text-align: right;
+}
+
+.time-gross-container .input-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+
+/* Time Input Field Container */
+.time-input-field-container {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 15px;
+  background: rgba(255, 255, 255, 0.05);
+  /* border: 1px solid rgba(255, 255, 255, 0.1); */
+  border-radius: 8px;
+  padding: 12px 15px;
+}
+
+.time-input-label {
+  min-width: 180px;
+  display: flex;
+  align-items: center;
+}
+
+.time-input-label .title {
+  font-weight: 500;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.time-input-wrapper {
+  flex: 1;
+}
+
+.time-input-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.increment-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.increment-btn {
+  background: rgba(255, 255, 255, 0.1);
+  /* border: 1px ; */
+  color: #fff;
+  width: 26px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  padding: 0;
+}
+
+.increment-btn.up {
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+}
+
+.increment-btn.down {
+  border-radius: 0 0 4px 4px;
+}
+
+.increment-btn:hover:not(:disabled) {
+  background: rgba(102, 126, 234, 0.5);
+}
+
+.increment-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+.input-with-unit {
+  display: flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  overflow: hidden;
+}
