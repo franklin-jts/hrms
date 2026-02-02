@@ -70,159 +70,91 @@ const NumberInputField = ({
   max = 999,
   min = 0,
   width = "200px",
-  style = {}
-}) => (
-  <div style={{ ...style, display: "flex", flexDirection: "column", gap: "8px" }}>
-    <label className="color-white" style={{
-      fontSize: "14px",
-      fontWeight: "600",
-      minWidth: "180px",
-      marginBottom: "4px"
-    }}>
-      {label}
-    </label>
+  style = {},
+  theme = "light" // Add theme prop
+}) => {
+  const isDark = theme === "dark";
+  
+const getColors = () => ({
+  // Text colors
+  text: isDark ? "#ffffff" : "#26112c",
+  
+  // Border colors
+  border: isDark ? "rgba(255, 255, 255, 0.2)" : "rgba(74, 42, 82, 0.3)",
+  
+  // Background colors
+  background: isDark ? "rgba(255, 255, 255, 0.05)" : "rgba(74, 42, 82, 0.08)",
+  
+  // Button background colors - slightly darker in dark mode for better contrast
+  buttonBg: isDark ? "rgba(102, 126, 234, 0.2)" : "rgba(74, 42, 82, 0.1)", // Increased from 0.1 to 0.2
+  
+  // FIXED: Use white text for +- buttons in dark mode for better visibility
+  buttonText: isDark ? "#f6f6f6" : "#848383", // Changed from "#667eea" to "#ffffff"
+  
+  // Additional colors for better theming
+  buttonHover: isDark ? "rgba(102, 126, 234, 0.3)" : "rgba(74, 42, 82, 0.15)",
+  buttonActive: isDark ? "rgba(102, 126, 234, 0.4)" : "rgba(74, 42, 82, 0.2)",
+  // borderHover: isDark ? "rgba(255, 255, 255, 0.3)" : "rgba(74, 42, 82, 0.5)",
+  borderFocus: isDark ? "#667eea" : "#8a4daf",
+  placeholder: isDark ? "rgba(255, 255, 255, 0.5)" : "rgba(74, 42, 82, 0.5)",
+});
 
-    <div style={{
-      display: "flex",
-      alignItems: "center",
-      gap: "0px",
-      border: "1px solid rgba(255, 255, 255, 0.3)",
-      borderRadius: "6px",
-      padding: "0",
-      width: width,
-      backgroundColor: "rgba(255, 255, 255, 0.05)"
-    }}>
-      <button
-        type="button"
-        onClick={onIncrease}
-        disabled={parseInt(value || 0) >= max}
-        style={{
-          background: "rgba(255, 255, 255, 0.1)",
-          border: "none",
-          borderRight: "none",
-          color: "#fff",
-          fontSize: "18px",
-          fontWeight: "600",
-          cursor: "pointer",
-          padding: "0",
-          width: "40px",
-          height: "36px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          borderRadius: "6px 0 0 6px",
-          transition: "all 0.2s ease"
-        }}
-        onMouseEnter={(e) => e.currentTarget.style.background = "rgba(102, 126, 234, 0.5)"}
-        onMouseLeave={(e) => e.currentTarget.style.background = "rgba(255, 255, 255, 0.1)"}
-      >
-        <span style={{ lineHeight: "1" }}>+</span>
-      </button>
+  const colors = getColors();
 
-      <Form.Control
-        value={value}
-        onChange={onChange}
-        className="universal-input-one"
-        placeholder={placeholder}
-        required
-        style={{
-          width: "60px",
-          textAlign: "center",
-          padding: "6px 4px",
-          fontSize: "14px",
-          height: "36px",
-          border: "none",
-          borderRadius: "0",
-          backgroundColor: "transparent",
-          color: "#fff"
-        }}
-      />
-
-      <button
-        type="button"
-        onClick={onDecrease}
-        disabled={parseInt(value || 0) <= min}
-        style={{
-          background: "rgba(255, 255, 255, 0.1)",
-          border: "none",
-          borderRight: "none",
-          color: "#fff",
-          fontSize: "18px",
-          fontWeight: "600",
-          cursor: "pointer",
-          padding: "0",
-          width: "40px",
-          height: "36px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          borderRadius: "0",
-          transition: "all 0.2s ease"
-        }}
-        onMouseEnter={(e) => e.currentTarget.style.background = "rgba(102, 126, 234, 0.5)"}
-        onMouseLeave={(e) => e.currentTarget.style.background = "rgba(255, 255, 255, 0.1)"}
-      >
-        <span style={{ lineHeight: "1" }}>−</span>
-      </button>
-
-      <div
-        style={{
-          padding: "6px 12px",
-          fontSize: "14px",
-          height: "36px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: "rgba(255, 255, 255, 0.1)",
-          color: "#fff",
-          borderRadius: "0 6px 6px 0",
-          minWidth: "60px",
-          fontWeight: "500"
-        }}
-        className="universal-input-one"
-      >
-        {unit}
-      </div>
-    </div>
-  </div>
-);
-
-const ShiftTimingField = ({ row, idx, onChange, onChangeAmPm }) => (
-  <div className="shift-timing-container" style={{
-    display: "flex",
-    flexDirection: "column",
-    gap: "6px"
-  }}>
-    <label className="color-white" style={{
-      fontSize: "14px",
-      fontWeight: "600",
-      minWidth: "180px",
-      marginBottom: "4px"
-    }}>
-      Shift Timings
-    </label>
-
-    <div style={{
-      display: "flex",
-      alignItems: "center",
-      gap: "12px"
-    }}>
-      {/* Start Time */}
-      <div style={{
-        display: "inline-flex",
-        alignItems: "center",
-        border: "1px solid rgba(255,255,255,0.3)",
-        borderRadius: "6px",
-        background: "rgba(255,255,255,0.05)",
-        height: "36px",
-        overflow: "hidden"
+  return (
+    <div style={{ ...style, display: "flex", flexDirection: "column", gap: "8px" }}>
+      <label className="color-white" style={{
+        fontSize: "14px",
+        fontWeight: "600",
+        minWidth: "180px",
+        marginBottom: "4px",
+        color: colors.text,
       }}>
+        {label}
+      </label>
+
+      <div style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "0px",
+        border: `1px solid ${colors.border}`,
+        borderRadius: "6px",
+        padding: "0",
+        width: width,
+        backgroundColor: colors.background
+      }}>
+        <button
+          type="button"
+          onClick={onIncrease}
+          disabled={parseInt(value || 0) >= max}
+          style={{
+            background: colors.buttonBg,
+            border: "none",
+            borderRight: "none",
+            color: colors.buttonText,
+            fontSize: "18px",
+            fontWeight: "600",
+            cursor: "pointer",
+            padding: "0",
+            width: "40px",
+            height: "36px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: "6px 0 0 6px",
+            transition: "all 0.2s ease"
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.background = colors.buttonHover}
+          onMouseLeave={(e) => e.currentTarget.style.background = colors.buttonBg}
+        >
+          <span style={{ lineHeight: "1" }}>+</span>
+        </button>
+
         <Form.Control
-          value={row.shiftStartTime}
-          name="shiftStartTime"
-          onChange={(e) => onChange(e, idx)}
+          value={value}
+          onChange={onChange}
           className="universal-input-one"
-          placeholder="10:00"
+          placeholder={placeholder}
           required
           style={{
             width: "60px",
@@ -231,196 +163,351 @@ const ShiftTimingField = ({ row, idx, onChange, onChangeAmPm }) => (
             fontSize: "14px",
             height: "36px",
             border: "none",
-            borderRadius: "6px 0 0 6px",
-            backgroundColor: "transparent",
-            color: "#fff"
-          }}
-        />
-
-        <div
-          onClick={() => onChangeAmPm(idx, "from")}
-          style={{
-            cursor: "pointer",
-            padding: "6px 8px",
-            fontSize: "14px",
-            height: "36px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: "rgba(255, 255, 255, 0.1)",
-            color: "#fff",
             borderRadius: "0",
-            minWidth: "50px",
-            fontWeight: "600"
-          }}
-          className="universal-input-one"
-        >
-          {row.fromAmPm}
-        </div>
-      </div>
-
-      {/* Divider */}
-      <div style={{
-        color: "#fff",
-        fontSize: "16px",
-        fontWeight: "bold"
-      }}>
-        -
-      </div>
-
-      {/* End Time */}
-      <div style={{
-        display: "inline-flex",
-        alignItems: "center",
-        border: "1px solid rgba(255,255,255,0.3)",
-        borderRadius: "6px",
-        background: "rgba(255,255,255,0.05)",
-        height: "36px",
-        overflow: "hidden"
-      }}>
-        <Form.Control
-          value={row.shiftEndTime}
-          name="shiftEndTime"
-          onChange={(e) => onChange(e, idx)}
-          className="universal-input-one"
-          placeholder="07:00"
-          required
-          style={{
-            width: "60px",
-            textAlign: "center",
-            padding: "6px 4px",
-            fontSize: "14px",
-            height: "36px",
-            border: "none",
-            borderRadius: "6px 0 0 6px",
             backgroundColor: "transparent",
-            color: "#fff"
+            color: colors.text
           }}
         />
 
-        <div
-          onClick={() => onChangeAmPm(idx, "to")}
+        <button
+          type="button"
+          onClick={onDecrease}
+          disabled={parseInt(value || 0) <= min}
           style={{
+            background: colors.buttonBg,
+            border: "none",
+            borderRight: "none",
+            color: colors.buttonText,
+            fontSize: "18px",
+            fontWeight: "600",
             cursor: "pointer",
-            padding: "6px 8px",
+            padding: "0",
+            width: "40px",
+            height: "36px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: "0",
+            transition: "all 0.2s ease"
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.background = colors.buttonHover}
+          onMouseLeave={(e) => e.currentTarget.style.background = colors.buttonBg}
+        >
+          <span style={{ lineHeight: "1" }}>−</span>
+        </button>
+
+        <div
+          style={{
+            padding: "6px 12px",
             fontSize: "14px",
             height: "36px",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: "rgba(255, 255, 255, 0.1)",
-            color: "#fff",
+            backgroundColor: colors.buttonBg,
+            color: colors.buttonText,
             borderRadius: "0 6px 6px 0",
-            minWidth: "50px",
-            fontWeight: "600"
+            minWidth: "60px",
+            fontWeight: "500"
           }}
           className="universal-input-one"
         >
-          {row.toAmPm}
+          {unit}
         </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
-const WeekOffDaysSelector = ({ row, idx, type, onChange, selectIs, customStyles }) => (
-  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-    <label className="color-white" style={{
-      fontSize: "14px",
-      fontWeight: "600",
-      marginBottom: "4px"
+const ShiftTimingField = ({ row, idx, onChange, onChangeAmPm, theme = "light" }) => {
+  const isDark = theme === "dark";
+  
+ const getColors = () => ({
+  // Text colors
+  text: isDark ? "#ffffff" : "#26112c", // Pure white in dark, dark purple in light
+  
+  // Border colors
+  border: isDark ? "rgba(255, 255, 255, 0.2)" : "rgba(74, 42, 82, 0.3)", // Subtle white border in dark, purple border in light
+  
+  // Background colors
+  background: isDark ? "rgba(255, 255, 255, 0.05)" : "rgba(74, 42, 82, 0.08)", // Very subtle white overlay in dark, very light purple in light
+  
+  // Button background colors
+  buttonBg: isDark ? "rgba(102, 126, 234, 0.1)" : "rgba(74, 42, 82, 0.1)", // Light blue in dark, light purple in light
+  
+  // Button text colors
+  buttonText: isDark ? "#ffffff" : "#4a2a52", // White in dark, purple in light
+  
+  // Additional colors for better theming
+  buttonHover: isDark ? "rgba(102, 126, 234, 0.2)" : "rgba(74, 42, 82, 0.15)", // Hover states
+  buttonActive: isDark ? "rgba(102, 126, 234, 0.3)" : "rgba(74, 42, 82, 0.2)", // Active states
+  borderHover: isDark ? "rgba(255, 255, 255, 0.3)" : "rgba(74, 42, 82, 0.5)", // Border on hover
+  borderFocus: isDark ? "#667eea" : "#8a4daf", // Border on focus
+  placeholder: isDark ? "rgba(255, 255, 255, 0.5)" : "rgba(74, 42, 82, 0.5)", // Placeholder text
+});
+
+  const colors = getColors();
+
+  return (
+    <div className="shift-timing-container" style={{
+      display: "flex",
+      flexDirection: "column",
+      gap: "6px"
     }}>
-      Week Off Days
-    </label>
-    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-      <FormControl
-        style={{
-          width: "210px",
-        }}
-        className="universal-input-one"
-      >
-        <Select
-          closeMenuOnSelect={false}
-          components={animatedComponents}
-          value={row.weekOffDays}
-          name={"weekOffDays"}
-          isMulti
-          placeholder="Select week off days"
-          options={[
-            { label: "1st ", value: 1 },
-            { label: "2nd ", value: 2 },
-            { label: "3rd ", value: 3 },
-            { label: "Last ", value: 4 },
-            { label: "All ", value: 5 },
-          ]}
-          menuPlacement="auto"
-          onChange={(e) => onChange(e, idx, type)}
-          required
-          styles={{
-            ...customStyles,
-            // Override the problematic styles
-            menu: (provided) => ({
-              ...provided,
-              backgroundColor: "#1e1d2e",
-              border: "1px solid rgba(255, 255, 255, 0.1)",
-            }),
-            option: (provided, state) => ({
-              ...provided,
-              backgroundColor: state.isFocused ? "rgba(255, 255, 255, 0.1)" : "transparent",
-              color: "#fff",
-            }),
-            control: (provided) => ({
-              ...provided,
-              border: row.weekOffDays.length == 0 && !selectIs 
-                ? "1px solid red" 
-                : "1px solid rgba(255, 255, 255, 0.3)",
-              backgroundColor: "rgba(255, 255, 255, 0.05)",
-              borderRadius: "6px",
-              minHeight: "36px",
-            }),
-            singleValue: (provided) => ({
-              ...provided,
-              color: "#fff",
-            }),
-            input: (provided) => ({
-              ...provided,
-              color: "#fff",
-            }),
-            placeholder: (provided) => ({
-              ...provided,
-              color: "rgba(255, 255, 255, 0.6)",
-            }),
-            multiValue: (provided) => ({
-              ...provided,
-              backgroundColor: "rgba(99, 21, 135, 0.1)",
-            }),
-            multiValueLabel: (provided) => ({
-              ...provided,
-              color: "#fff",
-            }),
-            multiValueRemove: (provided) => ({
-              ...provided,
-              color: "#fff",
-              "&:hover": {
-                backgroundColor: "rgba(255, 255, 255, 0.2)",
-              }
-            }),
-          }}
-        />
-      </FormControl>
-      <span className="color-white" style={{ fontSize: "14px" }}>
-        {row.days == 1 && "Monday"}
-        {row.days == 2 && "Tuesday"}
-        {row.days == 3 && "Wednesday"}
-        {row.days == 4 && "Thursday"}
-        {row.days == 5 && "Friday"}
-        {row.days == 6 && "Saturday"}
-        {row.days == 7 && "Sunday"}
-      </span>
-    </div>
-  </div>
-);
+      <label className="color-white" style={{
+        fontSize: "14px",
+        fontWeight: "600",
+        minWidth: "180px",
+        marginBottom: "4px",
+        color: colors.text,
+      }}>
+        Shift Timings
+      </label>
 
+      <div style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "12px"
+      }}>
+        {/* Start Time */}
+        <div style={{
+          display: "inline-flex",
+          alignItems: "center",
+          border: `1px solid ${colors.border}`,
+          borderRadius: "6px",
+          background: colors.background,
+          height: "36px",
+          overflow: "hidden"
+        }}>
+          <Form.Control
+            value={row.shiftStartTime}
+            name="shiftStartTime"
+            onChange={(e) => onChange(e, idx)}
+            className="universal-input-one"
+            placeholder="10:00"
+            required
+            style={{
+              width: "60px",
+              textAlign: "center",
+              padding: "6px 4px",
+              fontSize: "14px",
+              height: "36px",
+              border: "none",
+              borderRadius: "6px 0 0 6px",
+              backgroundColor: "transparent",
+              color: colors.text
+            }}
+          />
+
+          <div
+            onClick={() => onChangeAmPm(idx, "from")}
+            style={{
+              cursor: "pointer",
+              padding: "6px 8px",
+              fontSize: "14px",
+              height: "36px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: colors.buttonBg,
+              color: colors.buttonText,
+              borderRadius: "0",
+              minWidth: "50px",
+              fontWeight: "600"
+            }}
+            className="universal-input-one"
+          >
+            {row.fromAmPm}
+          </div>
+        </div>
+
+        {/* Divider */}
+        <div style={{
+          color: colors.text,
+          fontSize: "16px",
+          fontWeight: "bold"
+        }}>
+          -
+        </div>
+
+        {/* End Time */}
+        <div style={{
+          display: "inline-flex",
+          alignItems: "center",
+          border: `1px solid ${colors.border}`,
+          borderRadius: "6px",
+          background: colors.background,
+          height: "36px",
+          overflow: "hidden"
+        }}>
+          <Form.Control
+            value={row.shiftEndTime}
+            name="shiftEndTime"
+            onChange={(e) => onChange(e, idx)}
+            className="universal-input-one"
+            placeholder="07:00"
+            required
+            style={{
+              width: "60px",
+              textAlign: "center",
+              padding: "6px 4px",
+              fontSize: "14px",
+              height: "36px",
+              border: "none",
+              borderRadius: "6px 0 0 6px",
+              backgroundColor: "transparent",
+              color: colors.text
+            }}
+          />
+
+          <div
+            onClick={() => onChangeAmPm(idx, "to")}
+            style={{
+              cursor: "pointer",
+              padding: "6px 8px",
+              fontSize: "14px",
+              height: "36px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: colors.buttonBg,
+              color: colors.buttonText,
+              borderRadius: "0 6px 6px 0",
+              minWidth: "50px",
+              fontWeight: "600"
+            }}
+            className="universal-input-one"
+          >
+            {row.toAmPm}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const WeekOffDaysSelector = ({ 
+  row, 
+  idx, 
+  type, 
+  onChange, 
+  selectIs, 
+  customStyles,
+  theme = "light" // Add theme prop
+}) => {
+  const isDark = theme === "dark";
+  
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+      <label className="color-white" style={{
+        fontSize: "14px",
+        fontWeight: "600",
+        marginBottom: "4px",
+        color: isDark ? "#fff" : "#26112c" // Add theme-aware color
+      }}>
+        Week Off Days
+      </label>
+      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+        <FormControl
+          style={{
+            width: "210px",
+          }}
+          className="universal-input-one"
+        >
+          <Select
+            closeMenuOnSelect={false}
+            components={animatedComponents}
+            value={row.weekOffDays}
+            name={"weekOffDays"}
+            isMulti
+            placeholder="Select week off days"
+            options={[
+              { label: "1st ", value: 1 },
+              { label: "2nd ", value: 2 },
+              { label: "3rd ", value: 3 },
+              { label: "Last ", value: 4 },
+              { label: "All ", value: 5 },
+            ]}
+            menuPlacement="auto"
+            onChange={(e) => onChange(e, idx, type)}
+            required
+            styles={{
+              ...customStyles, // Use the customStyles passed from parent
+              // Remove the hardcoded dark mode styles
+              menu: (provided) => ({
+                ...provided,
+                backgroundColor: isDark ? "#1e1d2e" : "#fff",
+                border: isDark ? "1px solid rgba(255, 255, 255, 0.1)" : "1px solid #ccc",
+              }),
+              option: (provided, state) => ({
+                ...provided,
+                backgroundColor: state.isFocused 
+                  ? (isDark ? "rgba(255, 255, 255, 0.1)" : "rgba(74, 42, 82, 0.1)")
+                  : "transparent",
+                color: isDark ? "#fff" : "#26112c",
+                "&:hover": {
+                  backgroundColor: isDark ? "rgba(255, 255, 255, 0.15)" : "rgba(74, 42, 82, 0.15)",
+                }
+              }),
+              control: (provided) => ({
+                ...provided,
+                border: row.weekOffDays.length == 0 && !selectIs 
+                  ? "1px solid red" 
+                  : isDark ? "1px solid rgba(255, 255, 255, 0.3)" : "1px solid rgba(74, 42, 82, 0.3)",
+                backgroundColor: isDark ? "rgba(255, 255, 255, 0.05)" : "rgba(255, 255, 255, 0.9)",
+                borderRadius: "6px",
+                minHeight: "36px",
+                "&:hover": {
+                  borderColor: isDark ? "rgba(255, 255, 255, 0.5)" : "rgba(74, 42, 82, 0.5)",
+                }
+              }),
+              singleValue: (provided) => ({
+                ...provided,
+                color: isDark ? "#fff" : "#26112c",
+              }),
+              input: (provided) => ({
+                ...provided,
+                color: isDark ? "#fff" : "#26112c",
+              }),
+              placeholder: (provided) => ({
+                ...provided,
+                color: isDark ? "rgba(255, 255, 255, 0.6)" : "rgba(74, 42, 82, 0.6)",
+              }),
+              multiValue: (provided) => ({
+                ...provided,
+                backgroundColor: isDark ? "rgba(102, 126, 234, 0.2)" : "rgba(74, 42, 82, 0.1)",
+              }),
+              multiValueLabel: (provided) => ({
+                ...provided,
+                color: isDark ? "#fff" : "#26112c",
+              }),
+              multiValueRemove: (provided) => ({
+                ...provided,
+                color: isDark ? "#fff" : "#26112c",
+                "&:hover": {
+                  backgroundColor: isDark ? "rgba(255, 255, 255, 0.2)" : "rgba(74, 42, 82, 0.2)",
+                  color: isDark ? "#fff" : "#26112c",
+                }
+              }),
+            }}
+          />
+        </FormControl>
+        <span className="color-white" style={{ 
+          fontSize: "14px",
+          color: isDark ? "#fff" : "#26112c" // Add theme-aware color
+        }}>
+          {row.days == 1 && "Monday"}
+          {row.days == 2 && "Tuesday"}
+          {row.days == 3 && "Wednesday"}
+          {row.days == 4 && "Thursday"}
+          {row.days == 5 && "Friday"}
+          {row.days == 6 && "Saturday"}
+          {row.days == 7 && "Sunday"}
+        </span>
+      </div>
+    </div>
+  );
+};
 const DayButtons = ({ row, idx, isFixed = true, onDayClick, onAddField }) => {
   const days = [
     { key: "sun", label: isFixed ? "SUN" : "S", value: 7 },
@@ -2257,14 +2344,15 @@ const Shifts = () => {
                                     flexDirection: "column",
                                     gap: "15px"
                                   }}>
-                                    <WeekOffDaysSelector
-                                      row={row}
-                                      idx={idx}
-                                      type="fixed"
-                                      onChange={handleWeekOffDaysChange}
-                                      selectIs={selectIs}
-                                      customStyles={customStyles}
-                                    />
+<WeekOffDaysSelector
+  row={row}
+  idx={idx}
+  type="flexible"
+  onChange={handleWeekOffDaysChange}
+  selectIs={selectIs}
+  customStyles={customStyles}
+  theme={themeStore?.theme || "light"} // Pass theme prop
+/>
 
                                     {/* Show Half Day field when specific week off days are selected (not "All") */}
                                     {row.weekOffDays && row.weekOffDays.length > 0 &&
