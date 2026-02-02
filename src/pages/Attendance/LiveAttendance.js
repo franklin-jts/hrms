@@ -4,7 +4,7 @@ import { Col, Form, Row } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 import { AgGridReact } from "ag-grid-react";
 import { MdClear } from 'react-icons/md';
-import { getInitials, getInitialColor,formatHeader } from "../../services/commonServices";
+import { getInitials, getInitialColor, formatHeader } from "../../services/commonServices";
 import CustomPagination from "../../components/CustomPagination";
 import TableSkeleton from "../../components/table/TableSkeleton.js";
 import {
@@ -108,7 +108,7 @@ const LiveAttendance = () => {
   const heading = [
     {
       headerName: "Employee ID",
-      width: "120px",
+      flex: 1,
       pinned: "left",
       cellRenderer: (rowData) => {
         return (
@@ -127,7 +127,7 @@ const LiveAttendance = () => {
     {
       headerName: "Staff Name",
       field: "staffName",
-      flex: 1,
+      flex: 2,
       pinned: "left",
       width: "350px",
       cellRenderer: (rowData) => {
@@ -450,7 +450,7 @@ const LiveAttendance = () => {
 
     const filteredEmployees = dataList?.filter(
       (v) => v.status?.toLowerCase().trim() === value.toLowerCase().trim()
-    )||[];
+    ) || [];
     setFilterEmployeeList(dataList)
     setStaffList(filteredEmployees);
   };
@@ -461,7 +461,7 @@ const LiveAttendance = () => {
       (v) =>
         v.staffName.toLowerCase().includes(val.toLowerCase()) ||
         v.employeeId.toLowerCase().includes(val.toLowerCase())
-    )||[];
+    ) || [];
     setStaffList(filteredEmployees);
     setFilterEmployeeList(dataList) //filterEmployeeList
   };
@@ -594,7 +594,7 @@ const LiveAttendance = () => {
 
       <div
         className="ag-theme-quartz custom-grid mt-3"
-        style={{ height: "calc(100vh - 360px)", width: "100%" }}
+        style={{  height: "70vh", width: "100%" }}
       >
         {liveAttendanceState.liveAttGetLoading ? (
           <TableSkeleton />
@@ -602,11 +602,27 @@ const LiveAttendance = () => {
           <AgGridReact
             rowData={Array.isArray(staffList) ? staffList : []}
             columnDefs={heading}
-            omLayout="autoHeight"
-            rowHeight={"45px"}
+            domLayout="normal" // Changed from omLayout="autoHeight"
+            rowHeight={60} // Increased from 45px for better spacing
+            headerHeight={50}
             pagination={true}
             paginationPageSize={paginationPageSize}
             onGridReady={onGridReady}
+            suppressCellFocus={true}
+            defaultColDef={{ // Add default column config
+              resizable: true,
+              sortable: true,
+              filter: true,
+              wrapText: true,
+              autoHeight: true,
+              cellStyle: {
+                display: 'flex',
+                alignItems: 'center',
+                whiteSpace: 'normal',
+                lineHeight: '1.5',
+                padding: '8px 4px'
+              }
+            }}
           />
         )}
       </div>
