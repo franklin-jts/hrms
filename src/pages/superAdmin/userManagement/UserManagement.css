@@ -38,7 +38,7 @@
 
 /* Target the text labels for the individual module checkboxes */
 .form-check-label {
-  color: rgb(192, 189, 189);
+  color: rgb(58, 56, 56);
 }
 .UserManagement-input{
     
@@ -48,8 +48,5 @@
 .UserManagement-input>label{
     width:150px;
 
-   
-}
-.UserManagement-input>input{
    
 }
