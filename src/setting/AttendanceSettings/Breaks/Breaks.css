@@ -48,3 +48,58 @@
 .dark-mode .dialog-title {
   border-bottom: 1px solid #311d3f;
 }
+
+/* Breaks.css - Add these styles */
+
+/* Theme-aware text colors */
+.color-white {
+  color: var(--text-color, #2e2c2c);
+}
+
+.color-black {
+  color: var(--text-color, #000000);
+}
+
+/* Theme-aware background colors */
+.theme-bg {
+  background-color: var(--background-color, #ffffff);
+}
+
+/* Theme-aware border colors */
+.theme-border {
+  border-color: var(--border-color, #e0e0e0);
+}
+
+/* Form label styling */
+.theme-label {
+  color: var(--label-color, #333333);
+  font-weight: 500;
+}
+
+/* Checkbox and Radio styling */
+.theme-check-label {
+  color: var(--text-color, #333333);
+  font-weight: 400;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* OR text styling */
+.or-text {
+  color: var(--text-color, #666666);
+  font-weight: 500;
+  font-style: italic;
+}
+
+/* Form control background */
+.theme-input {
+  background-color: var(--input-bg, #ffffff);
+  color: var(--input-color, #000000);
+  border: 1px solid var(--input-border, #ddd);
+}
+
+/* Modal header text */
+.modal-header-text {
+  color: var(--modal-header-color, #333333);
+}
