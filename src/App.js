@@ -4,15 +4,14 @@ import { useSelector } from "react-redux";
 
 import { ThemeProvider } from "./themeContext";
 import "./App.css";
-// import "./styles/toast.css"; // Add custom toast styles
 
 import routes from "./routes";
 import useGlobalSelectStyling from "./utils/SelectOption";
 import { SnackBar as AppSnackBar } from "./components/shared";
 
-//  Import Toast Provider and Global Toast Initializer
-import { ToastProvider } from "../src/CustomToast/ToastContext";
-import { useGlobalToast } from "./hooks/useGlobalToast";
+// ✅ CORRECT Toast imports - Use named exports
+import { ToastProvider } from "./CustomToast/ToastProvider";
+import CustomToastContainer from "../src/CustomToast/CustomToastContainer";
 
 // Lazy load routes with improved loading
 const PublicRoutes = lazy(() => 
@@ -37,7 +36,7 @@ const AppLoader = () => (
   </div>
 );
 
-//  Route Loader Component for individual routes
+// Route Loader Component for individual routes
 const RouteLoader = () => (
   <div className="route-loader">
     <div className="loader-spinner">
@@ -46,32 +45,17 @@ const RouteLoader = () => (
   </div>
 );
 
-//  Create a wrapper component to initialize global toast
-const AppContent = ({ children }) => {
-  useGlobalToast(); // Initialize global toast
-  return children;
-};
-
-//  Preload critical components for better UX
-const preloadComponents = () => {
-  // Preload auth-related components
-  import("./routes/publicRoutes");
-  import("./routes/privateRoutes");
-};
-
 function App() {
   useGlobalSelectStyling();
   const { isLoggedIn, superAdmin } = useSelector((state) => state.auth);
-  
-  // Preload components on app initialization
-
 
   const routeConfig = routes();
 
   return (
     <ThemeProvider>
+      {/* ✅ Wrap EVERYTHING with ToastProvider */}
       <ToastProvider>
-        <AppContent>
+        <div className="App">
           <Suspense fallback={<AppLoader />}>
             <Routes>
               {/* ---------- PUBLIC ROUTES ---------- */}
@@ -175,9 +159,14 @@ function App() {
                 )}
               </Route>
             </Routes>
+            
+            {/* ✅ Toast Container - Must be INSIDE ToastProvider */}
+            <CustomToastContainer />
+            
+            {/* Your existing SnackBar */}
             <AppSnackBar />
           </Suspense>
-        </AppContent>
+        </div>
       </ToastProvider>
     </ThemeProvider>
   );
