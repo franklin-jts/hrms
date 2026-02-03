@@ -1,4 +1,5 @@
 import "./Breaks.css";
+import { useToast } from '../../../CustomToast/customToast.js';
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
@@ -16,10 +17,12 @@ import { PiPencilSimpleLineBold } from "react-icons/pi";
 import { RiDeleteBinLine } from "react-icons/ri";
 import Modal from "react-bootstrap/Modal";
 import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import DataTable from "react-data-table-component";
 import { AgGridReact } from "ag-grid-react";
 import AssignEmployee from "../../../components/AssignEmployee";
 import { useDispatch, useSelector } from "react-redux";
+import { useTheme } from "../../../themeContext.js";
 import {
   commonSaveData,
   commonGetData,
@@ -59,12 +62,301 @@ import WidgetsIcon from "../../../components/Widgets/icon";
 import CustomPagination from "../../../components/CustomPagination";
 import { HasPermission } from "../../../services/hasPermission";
 
+
+const TOAST_COLORS = {
+  // 🌙 DARK MODE COLORS
+  dark: {
+    success: {
+      iconBg: "#2e7d32",              // ✅ Success icon background (green)
+      iconShadow: "rgba(46, 125, 50, 0.6)",
+    },
+    error: {
+      iconBg: "#d32f2f",              // ❌ Error icon background (red) - CHANGE THIS!
+      iconShadow: "rgba(211, 47, 47, 0.6)",
+    },
+    modal: {
+      background: "#2d1741",          // 🎨 Modal background - CHANGE THIS!
+      border: "#2e1440",              // 🔲 Modal border
+      titleText: "#ffffff",           // 📝 "Error!" / "Success!" text
+      messageText: "#d0d0d0",         // 💬 Message text
+      overlayBg: "rgba(0, 0, 0, 0.75)", // 🌫️ Backdrop overlay
+    }
+  },
+  
+  // ☀️ LIGHT MODE COLORS
+  light: {
+    success: {
+      iconBg: "#4caf50",
+      iconShadow: "rgba(76, 175, 80, 0.4)",
+    },
+    error: {
+      iconBg: "#f44336",
+      iconShadow: "rgba(244, 67, 54, 0.4)",
+    },
+    modal: {
+      background: "#ffffff",
+      border: "#e0e0e0",
+      titleText: "#333333",
+      messageText: "#0e0d0d",
+      overlayBg: "rgba(0, 0, 0, 0.5)",
+    }
+  }
+};
+
+// ============================================
+// 🎨 POPULAR COLOR PRESETS (Copy & Replace)
+// ============================================
+
+// 💡 PRESET 1: Softer Dark Mode (Less Intense)
+const PRESET_SOFT_DARK = {
+  error: {
+    iconBg: "#ef5350",              // Softer red
+    iconShadow: "rgba(239, 83, 80, 0.5)",
+  },
+  modal: {
+    background: "#2d2d2d",          // Lighter gray
+    border: "#444444",
+    titleText: "#ffffff",
+    messageText: "#cccccc",
+    overlayBg: "rgba(0, 0, 0, 0.65)",
+  }
+};
+
+// 🔥 PRESET 2: Vibrant Dark Mode (Bold & Bright)
+const PRESET_VIBRANT_DARK = {
+  error: {
+    iconBg: "#ff5252",              // Bright red
+    iconShadow: "rgba(255, 82, 82, 0.7)",
+  },
+  modal: {
+    background: "#1a1a1a",          // Darker black
+    border: "#ff5252",              // Red border
+    titleText: "#ffffff",
+    messageText: "#e8e8e8",
+    overlayBg: "rgba(0, 0, 0, 0.85)",
+  }
+};
+
+// 🌊 PRESET 3: Blue-Tinted Dark Mode (Modern)
+const PRESET_BLUE_DARK = {
+  error: {
+    iconBg: "#f44336",
+    iconShadow: "rgba(244, 67, 54, 0.6)",
+  },
+  modal: {
+    background: "#1a1f2e",          // Blue-gray
+    border: "#2d3748",
+    titleText: "#e2e8f0",
+    messageText: "#a0aec0",
+    overlayBg: "rgba(26, 31, 46, 0.75)",
+  }
+};
+
+// 🟠 PRESET 4: Orange-Red Error (Warmer)
+const PRESET_WARM_DARK = {
+  error: {
+    iconBg: "#ff6b35",              // Orange-red
+    iconShadow: "rgba(255, 107, 53, 0.6)",
+  },
+  modal: {
+    background: "#252525",
+    border: "#3a3a3a",
+    titleText: "#ffffff",
+    messageText: "#c0c0c0",
+    overlayBg: "rgba(0, 0, 0, 0.7)",
+  }
+};
+
+// 💜 PRESET 5: Purple-Tinted Dark (Premium)
+const PRESET_PURPLE_DARK = {
+  error: {
+    iconBg: "#d32f2f",
+    iconShadow: "rgba(211, 47, 47, 0.6)",
+  },
+  modal: {
+    background: "#1e1833",          // Purple-tinted
+    border: "#2d2448",
+    titleText: "#f0e7ff",
+    messageText: "#b8a9d4",
+    overlayBg: "rgba(30, 24, 51, 0.75)",
+  }
+};
+
+
+
+
+const ToastModal = ({ show, type, message, onClose, theme }) => {
+  if (!show) return null;
+
+  const getStyles = () => {
+    const isDark = theme === "dark";
+    const colors = isDark ? TOAST_COLORS.dark : TOAST_COLORS.light;
+    const typeColors = type === "success" ? colors.success : colors.error;
+    
+    return {
+      modalOverlay: {
+        position: "fixed",
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: colors.modal.overlayBg,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 9999,
+        backdropFilter: "blur(2px)",
+      },
+      modalContent: {
+        backgroundColor: colors.modal.background,
+        borderRadius: "12px",
+        padding: "25px",
+        width: "350px",
+        maxWidth: "90%",
+        textAlign: "center",
+        boxShadow: isDark 
+          ? "0 8px 32px rgba(0, 0, 0, 0.6)" 
+          : "0 8px 32px rgba(0, 0, 0, 0.15)",
+        border: `1px solid ${colors.modal.border}`,
+        animation: "slideIn 0.3s ease-out",
+      },
+      iconContainer: {
+        marginBottom: "15px",
+      },
+      icon: {
+        width: "70px",
+        height: "70px",
+        borderRadius: "50%",
+        backgroundColor: typeColors.iconBg,
+        color: "white",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: "32px",
+        fontWeight: "bold",
+        margin: "0 auto",
+        boxShadow: `0 4px 20px ${typeColors.iconShadow}`,
+        animation: "scaleIn 0.4s ease-out",
+      },
+      title: {
+        fontSize: "22px",
+        fontWeight: "600",
+        color: colors.modal.titleText,
+        marginBottom: "10px",
+      },
+      message: {
+        fontSize: "16px",
+        color: colors.modal.messageText,
+        lineHeight: "1.5",
+        padding: "10px 0",
+      },
+    };
+  };
+
+  const styles = getStyles();
+
+  return (
+    <div 
+      style={styles.modalOverlay} 
+      onClick={onClose}
+    >
+      <div 
+        style={styles.modalContent}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div style={styles.iconContainer}>
+          <div style={styles.icon}>
+            {type === "success" ? (
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            ) : (
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            )}
+          </div>
+        </div>
+        <div style={styles.title}>
+          {type === "success" ? "Success!" : "Error!"}
+        </div>
+        <div style={styles.message}>
+          {message}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Alternative: Minimal Toast
+const MinimalToast = ({ show, type, message, onClose, theme }) => {
+  if (!show) return null;
+
+  const isDark = theme === "dark";
+  const colors = isDark ? TOAST_COLORS.dark : TOAST_COLORS.light;
+  const typeColors = type === "success" ? colors.success : colors.error;
+
+  const getStyles = () => ({
+    modalOverlay: {
+      position: "fixed",
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: "transparent",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      zIndex: 9999,
+      pointerEvents: "none",
+    },
+    toastContent: {
+      backgroundColor: typeColors.iconBg,
+      borderRadius: "8px",
+      padding: "20px 24px",
+      width: "320px",
+      maxWidth: "90%",
+      textAlign: "center",
+      boxShadow: `0 6px 20px ${typeColors.iconShadow}`,
+      color: "white",
+      pointerEvents: "auto",
+      animation: "slideInBottom 0.3s ease-out",
+    },
+    iconContainer: {
+      marginBottom: "12px",
+      fontSize: "40px",
+      fontWeight: "bold",
+    },
+    message: {
+      fontSize: "16px",
+      fontWeight: "500",
+      lineHeight: "1.4",
+    },
+  });
+
+  const styles = getStyles();
+
+  return (
+    <div style={styles.modalOverlay} onClick={onClose}>
+      <div style={styles.toastContent} onClick={(e) => e.stopPropagation()}>
+        <div style={styles.iconContainer}>
+          {type === "success" ? "✓" : "✗"}
+        </div>
+        <div style={styles.message}>{message}</div>
+      </div>
+    </div>
+  );
+};
+
 const Breaks = () => {
   const dispatch = useDispatch();
   const state = useSelector((state) => state.common);
   const departmentStore = useSelector((state) => state.department);
   const branchStore = useSelector((state) => state.branch);
   const employeeState = useSelector((state) => state.employee);
+  
+  const { theme } = useTheme();
 
   const user = JSON.parse(localStorage.getItem("user_data")) || {};
 
@@ -117,6 +409,28 @@ const Breaks = () => {
   const [gridApi, setGridApi] = useState(null);
   const onGridReady = (params) => {
     setGridApi(params.api);
+  };
+
+  const [toastModal, setToastModal] = useState({
+    show: false,
+    type: "success",
+    message: "",
+  });
+
+  const showToastModal = (type, message) => {
+    setToastModal({
+      show: true,
+      type,
+      message,
+    });
+  };
+
+  const hideToastModal = () => {
+    setToastModal({
+      show: false,
+      type: "success",
+      message: "",
+    });
   };
 
   const getBreakList = useCallback(() => {
@@ -200,6 +514,38 @@ const Breaks = () => {
     setBreakData({
       ...breakData,
       [name]: value,
+    });
+  };
+
+  const incrementValue = (fieldName, maxValue = null) => {
+    const currentValue = parseInt(breakData[fieldName] || 0);
+    let newValue = currentValue + 1;
+    
+    if (fieldName === "break_hour" && newValue >= 13) {
+      newValue = 12;
+    } else if (fieldName === "break_minutes" && newValue >= 60) {
+      newValue = 59;
+    } else if (maxValue && newValue > maxValue) {
+      newValue = maxValue;
+    }
+    
+    setBreakData({
+      ...breakData,
+      [fieldName]: newValue.toString(),
+    });
+  };
+
+  const decrementValue = (fieldName) => {
+    const currentValue = parseInt(breakData[fieldName] || 0);
+    let newValue = currentValue - 1;
+    
+    if (newValue < 0) {
+      newValue = 0;
+    }
+    
+    setBreakData({
+      ...breakData,
+      [fieldName]: newValue.toString(),
     });
   };
 
@@ -316,19 +662,31 @@ const Breaks = () => {
 
   useEffect(() => {
     if (state.commonSuccess) {
-      toast.success(state.commonMessage);
+      showToastModal("success", state.commonMessage);
       setOpen(false);
       getBreakList();
       setIsEdit(false);
       closeAssign();
       dispatch(initCommonState());
+      
+      const timer = setTimeout(() => {
+        hideToastModal();
+      }, 2000);
+      
+      return () => clearTimeout(timer);
     }
     if (state.commonError) {
-      toast.error(state.commonMessage);
+      showToastModal("error", state.commonMessage);
       setOpen(false);
       getBreakList();
       closeAssign();
       dispatch(initCommonState());
+      
+      const timer = setTimeout(() => {
+        hideToastModal();
+      }, 2000);
+      
+      return () => clearTimeout(timer);
     }
 
     if (employeeState.empGetSuccessOne) {
@@ -355,6 +713,16 @@ const Breaks = () => {
   }, [state, employeeState]);
 
   const columns = [
+    {
+      headerName: "S.No",
+      valueGetter: (params) => {
+        const currentPage = gridApi ? Math.floor(gridApi.paginationGetCurrentPage()) : 0;
+        const pageSize = gridApi ? gridApi.paginationGetPageSize() : 10;
+        return currentPage * pageSize + (params.node.rowIndex + 1);
+      },
+      width: 80,
+      suppressSizeToFit: true,
+    },
     {
       headerName: "Break Name",
       cellRenderer: (row) => row.data.break_name,
@@ -450,11 +818,6 @@ const Breaks = () => {
     }))
   };
 
-  // const getEmployeeList = useCallback((breakId) => {
-  //   const path = getBreakStaffListPath(user.user_id, breakId);
-  //   dispatch(getEmployeeDataOne(path));
-  // }, []);
-
   useEffect(() => {
     const path = getBreakStaffListPath(user.user_id, breakId, dbState.branchId, dbState.departmentId);
     dispatch(getEmployeeDataOne(path));
@@ -465,7 +828,6 @@ const Breaks = () => {
   const handleAssignId = (data) => {
     setBreakId(data.breakId);
     setOutletName(data.break_name);
-    // getEmployeeList(data.breakId);
     setTimeout(() => {
       openAssign();
     });
@@ -531,8 +893,6 @@ const Breaks = () => {
     dispatch(commonSaveData(data));
   };
 
-
-
   const [backPath, setBackPath] = useState("/setting/")
 
   useEffect(() => {
@@ -542,6 +902,7 @@ const Breaks = () => {
       setBackPath("/setting/")
     }
   }, [])
+
   return (
     <div
       className="SettingBody"
@@ -552,6 +913,23 @@ const Breaks = () => {
         backgroundColor: "transparent",
       }}
     >
+      <ToastModal
+        show={toastModal.show}
+        type={toastModal.type}
+        message={toastModal.message}
+        onClose={hideToastModal}
+        theme={theme}
+      />
+
+      {/* Alternative minimal toast (uncomment to use) */}
+      {/* <MinimalToast
+        show={toastModal.show}
+        type={toastModal.type}
+        message={toastModal.message}
+        onClose={hideToastModal}
+        theme={theme}
+      /> */}
+
       <Modal show={show} onHide={handleModalClose} backdrop="static">
         <Modal.Header closeButton>
           <Modal.Title className="color-white">Delete Break</Modal.Title>
@@ -576,12 +954,6 @@ const Breaks = () => {
           </Button>
         </Modal.Footer>
       </Modal>
-
-      <ToastContainer
-        position="top-right"
-        autoClose={2000}
-        className="toast-custom"
-      />
 
       <div
         className="SettingBody-card mt-1"
@@ -624,10 +996,15 @@ const Breaks = () => {
                 <AgGridReact
                   rowData={Array.isArray(breakList) ? breakList : []}
                   columnDefs={columns}
-                  omLayout="autoHeight"
+                  domLayout="autoHeight"
                   pagination={true}
                   paginationPageSize={paginationPageSize}
                   onGridReady={onGridReady}
+                  onPaginationChanged={() => {
+                    if (gridApi) {
+                      gridApi.refreshCells({ force: true });
+                    }
+                  }}
                 />
               </div>
               <div className="d-flex align-items-center justify-content-between custom-pagination">
@@ -684,40 +1061,96 @@ const Breaks = () => {
                       </Form.Control.Feedback>
                     </Form.Group>
                   </Col>
-                  {/* <Col sm="12">
-                    <Form.Group className="mb-2">
-                      <Form.Label className="color-white">
-                        Break Type
-                        <span style={{ color: "red" }}> *</span>
-                      </Form.Label>
-                      <Form.Control
-                        type="text"
-                        name="breakType"
-                        value={breakData.breakType}
-                        placeholder="Enter break type"
-                        onChange={handleChange}
-                        className="universal-input"
-                        required
-                      />
-                      <Form.Control.Feedback type={"invalid"}>
-                        Please provide valid break type.
-                      </Form.Control.Feedback>
-                    </Form.Group>
-                  </Col> */}
                 </Row>
                 <Row>
                   <Col sm="6">
                     <Form.Group>
                       <Form.Label className="color-white">Hour</Form.Label>
-                      <Form.Control
-                        type="text"
-                        name="break_hour"
-                        value={breakData.break_hour}
-                        placeholder="Enter hours"
-                        onChange={handleChange}
-                        className="universal-input"
-                        required
-                      />
+                      <div style={{ position: "relative" }}>
+                        <Form.Control
+                          type="text"
+                          name="break_hour"
+                          value={breakData.break_hour}
+                          placeholder="Enter hours"
+                          onChange={handleChange}
+                          className="universal-input"
+                          required
+                          style={{ paddingRight: "45px" }}
+                        />
+                        <div style={{
+                          position: "absolute",
+                          right: "10px",
+                          top: "50%",
+                          transform: "translateY(-50%)",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "2px",
+                          zIndex: 10
+                        }}>
+                          <button
+                            type="button"
+                            onClick={() => incrementValue("break_hour")}
+                            style={{
+                              border: "1px solid rgba(255, 255, 255, 0.2)",
+                              background: "rgba(99, 102, 241, 0.1)",
+                              cursor: "pointer",
+                              padding: "0",
+                              fontSize: "14px",
+                              fontWeight: "bold",
+                              lineHeight: "1",
+                              color: "#ffffff",
+                              width: "22px",
+                              height: "18px",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              borderRadius: "3px",
+                              transition: "all 0.2s ease"
+                            }}
+                            onMouseOver={(e) => {
+                              e.currentTarget.style.background = "rgba(99, 102, 241, 0.2)";
+                              e.currentTarget.style.borderColor = "rgba(99, 102, 241, 0.4)";
+                            }}
+                            onMouseOut={(e) => {
+                              e.currentTarget.style.background = "rgba(99, 102, 241, 0.1)";
+                              e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.2)";
+                            }}
+                          >
+                            +
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => decrementValue("break_hour")}
+                            style={{
+                              border: "1px solid rgba(255, 255, 255, 0.2)",
+                              background: "rgba(99, 102, 241, 0.1)",
+                              cursor: "pointer",
+                              padding: "0",
+                              fontSize: "16px",
+                              fontWeight: "bold",
+                              lineHeight: "1",
+                              color: "#ffffff",
+                              width: "22px",
+                              height: "18px",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              borderRadius: "3px",
+                              transition: "all 0.2s ease"
+                            }}
+                            onMouseOver={(e) => {
+                              e.currentTarget.style.background = "rgba(99, 102, 241, 0.2)";
+                              e.currentTarget.style.borderColor = "rgba(99, 102, 241, 0.4)";
+                            }}
+                            onMouseOut={(e) => {
+                              e.currentTarget.style.background = "rgba(99, 102, 241, 0.1)";
+                              e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.2)";
+                            }}
+                          >
+                            −
+                          </button>
+                        </div>
+                      </div>
                       <Form.Control.Feedback type={"invalid"}>
                         Please provide valid hours.
                       </Form.Control.Feedback>
@@ -725,16 +1158,92 @@ const Breaks = () => {
                   </Col>
                   <Col sm="6">
                     <Form.Group>
-                      <Form.Label className="color-white">Minuts</Form.Label>
-                      <Form.Control
-                        type="text"
-                        name="break_minutes"
-                        value={breakData.break_minutes}
-                        placeholder="Enter minutes"
-                        onChange={handleChange}
-                        className="universal-input"
-                        required
-                      />
+                      <Form.Label className="color-white">Minutes</Form.Label>
+                      <div style={{ position: "relative" }}>
+                        <Form.Control
+                          type="text"
+                          name="break_minutes"
+                          value={breakData.break_minutes}
+                          placeholder="Enter minutes"
+                          onChange={handleChange}
+                          className="universal-input"
+                          required
+                          style={{ paddingRight: "45px" }}
+                        />
+                        <div style={{
+                          position: "absolute",
+                          right: "10px",
+                          top: "50%",
+                          transform: "translateY(-50%)",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "4px",
+                          zIndex: 10
+                        }}>
+                          <button
+                            type="button"
+                            onClick={() => incrementValue("break_minutes")}
+                            style={{
+                              border: "1px solid rgba(255, 255, 255, 0.2)",
+                              background: "rgba(99, 102, 241, 0.1)",
+                              cursor: "pointer",
+                              padding: "0",
+                              fontSize: "14px",
+                              fontWeight: "bold",
+                              lineHeight: "1",
+                              color: "#ffffff",
+                              width: "22px",
+                              height: "18px",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              borderRadius: "3px",
+                              transition: "all 0.2s ease"
+                            }}
+                            onMouseOver={(e) => {
+                              e.currentTarget.style.background = "rgba(99, 102, 241, 0.2)";
+                              e.currentTarget.style.borderColor = "rgba(99, 102, 241, 0.4)";
+                            }}
+                            onMouseOut={(e) => {
+                              e.currentTarget.style.background = "rgba(99, 102, 241, 0.1)";
+                              e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.2)";
+                            }}
+                          >
+                            +
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => decrementValue("break_minutes")}
+                            style={{
+                              border: "1px solid rgba(255, 255, 255, 0.2)",
+                              background: "rgba(99, 102, 241, 0.1)",
+                              cursor: "pointer",
+                              padding: "0",
+                              fontSize: "16px",
+                              fontWeight: "bold",
+                              lineHeight: "1",
+                              color: "#ffffff",
+                              width: "22px",
+                              height: "18px",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              borderRadius: "3px",
+                              transition: "all 0.2s ease"
+                            }}
+                            onMouseOver={(e) => {
+                              e.currentTarget.style.background = "rgba(99, 102, 241, 0.2)";
+                              e.currentTarget.style.borderColor = "rgba(99, 102, 241, 0.4)";
+                            }}
+                            onMouseOut={(e) => {
+                              e.currentTarget.style.background = "rgba(99, 102, 241, 0.1)";
+                              e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.2)";
+                            }}
+                          >
+                            −
+                          </button>
+                        </div>
+                      </div>
                       <Form.Control.Feedback type={"invalid"}>
                         Please provide valid minutes.
                       </Form.Control.Feedback>
@@ -892,6 +1401,41 @@ const Breaks = () => {
           dataList={filterEmployeeList}
         />
       </div>
+
+      <style>{`
+        @keyframes slideIn {
+          from {
+            opacity: 0;
+            transform: translateY(-20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @keyframes scaleIn {
+          from {
+            transform: scale(0.8);
+            opacity: 0;
+          }
+          to {
+            transform: scale(1);
+            opacity: 1;
+          }
+        }
+
+        @keyframes slideInBottom {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      `}</style>
     </div>
   );
 };
