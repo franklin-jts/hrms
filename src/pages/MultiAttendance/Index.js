@@ -4152,122 +4152,186 @@ const UpdateSettings = ({ isUpdate, setIsUpdate, updateId, updateData }) => {
             Update
           </button>
         </DialogTitle>
-        <DialogContent>
-          <Box sx={{ width: "100%", typography: "body1" }}>
-            <TabContext value={updateValue}>
-              <Box sx={{ borderBottom: "1px solid gray" }}>
-                <TabList
-                  onChange={handleUpdateChange}
-                  aria-label="lab API tabs example"
-                  textColor="inherit"
-                  indicatorColor="none"
-                  sx={{
-                    "& .MuiTab-root": {
-                      color: theme == "light" ?
-                        "#000" : "#fff !important", // Unselected tab color
-                    },
-                    "& .Mui-selected": {
-                      color: theme == "light" ?
-                        "#313030ff" : "#8660F8 !important", // Selected tab color
-                    },
-                    "& .MuiTabs-indicator": {
-                      backgroundColor: theme == "light" ?
-                        "#313030ff !important" : "#8660F8 !important", // Indicator line color
-                    },
-                  }}
-                >
-                  <Tab label="General Setting" value="1" />
-                  <Tab label="Regularization" value="2" />
-                  <Tab label="Permission Settings" value="3" />
-                  <Tab label="Approval Chain" value="4" />
-                  <Tab label="Auto Half Day" value="5" />
-                </TabList>
-              </Box>
-              <TabPanel value="1">
-                <Form
-                  noValidate
-                  validated={validated}
-                  onSubmit={submitSettingData}
-                  style={{
-                    width: mainTabIndex == 0 ? "58.4%" : "60%",
-                    margin: "0 auto",
-                  }}
-                >
-                  <Form.Group>
-                    <Form.Control
-                      name="moduleName"
-                      value={state.moduleName}
-                      onChange={mainHandleChange}
-                      placeholder="Enter module name"
-                      required
-                      className="universal-input"
-                    />
-                    <Form.Control.Feedback type="invalid">
-                      Module name is required
-                    </Form.Control.Feedback>
-                  </Form.Group>
-                  <button
-                    type="submit"
-                    id="submit-module"
-                    style={{ display: "none" }}
-                  ></button>
-                </Form>
-                <UpdateGeneralSetting
-                  mainHandleChange={mainHandleChange}
-                  mainHandleChecked={mainHandleChecked}
-                  setMainTabIndex={setMainTabIndex}
-                  mainState={state}
-                  setMainState={setState}
-                  setUpdateValue={setUpdateValue}
-                />
-              </TabPanel>
-              <TabPanel value="2">
-                <UpdateAttendanceRegularization
-                  attendOptions={attendOptions}
-                  mainHandleChange={mainHandleChange}
-                  mainState={state}
-                  setMainTabIndex={setMainTabIndex}
-                  setMainState={setState}
-                  handleRegularizeChange={handleRegularizeChange}
-                  handleLeavesChange={handleLeavesChange}
-                  saveLeaves={saveLeaves}
-                  setSaveLeaves={setSaveLeaves}
-                  setUpdateValue={setUpdateValue}
-                />
-              </TabPanel>
-              <TabPanel value="3">
-                <UpdateLateCheckInEarlyCheckOut
-                  attendOptions={attendOptions}
-                  mainHandleChange={mainHandleChange}
-                  mainState={state}
-                  setMainTabIndex={setMainTabIndex}
-                  setMainState={setState}
-                  setUpdateValue={setUpdateValue}
-                />
-              </TabPanel>
-              <TabPanel value="4">
-                <UpdateApprovalChain
-                  attendOptions={attendOptions}
-                  mainHandleChange={mainHandleChange}
-                  setMainTabIndex={setMainTabIndex}
-                  mainState={state}
-                  setMainState={setState}
-                  setUpdateValue={setUpdateValue}
-                />
-              </TabPanel>
-              <TabPanel value="5">
-                <UpdateAutoHalfDay
-                  mainHandleChange={mainHandleChange}
-                  setMainTabIndex={setMainTabIndex}
-                  mainState={state}
-                  beforeSubmitSettingData={beforeSubmitSettingData}
-                  store={store}
-                  setUpdateValue={setUpdateValue}
-                />
-              </TabPanel>
-            </TabContext>
-          </Box>
-        </DialogContent>
+       <DialogContent>
+  <Box sx={{ width: "100%", typography: "body1" }}>
+    <TabContext value={updateValue}>
+      {/* MODULE NAME SECTION - ABOVE TABS */}
+      <Box sx={{ 
+        marginBottom: "10px",
+        paddingBottom: "10px",
+        borderBottom: theme === "light" ? "1px solid #e0e0e0" : "1px solid #444"
+      }}>
+        <Form
+          noValidate
+          validated={validated}
+          onSubmit={submitSettingData}
+        >
+          <Form.Group style={{ margin: 0 }}>
+            <Form.Label 
+              style={{ 
+                color: theme === "light" ? "#333" : "#fff",
+                fontWeight: "600",
+                marginBottom: "8px",
+                display: "block",
+                textAlign: "left",
+                fontSize: "16px"
+              }}
+            >
+              Module Name
+            </Form.Label>
+            <Form.Control
+              name="moduleName"
+              value={state.moduleName}
+              onChange={mainHandleChange}
+              placeholder="Enter module name"
+              required
+              style={{
+                backgroundColor: theme === "light" ? "#f0f0f0" : "#1906285d",
+                border: theme === "light" ? "1px solid #ddd" : "1px solid #444",
+                borderRadius: "8px",
+                padding: "10px 15px",
+                textAlign: "left",
+                width: "100%",
+                maxWidth: "300px",
+                color: theme === "light" ? "#333" : "#fff",
+                fontSize: "14px"
+              }}
+            />
+            <Form.Control.Feedback type="invalid">
+              Module name is required
+            </Form.Control.Feedback>
+          </Form.Group>
+          <button
+            type="submit"
+            id="submit-module"
+            style={{ display: "none" }}
+          ></button>
+        </Form>
+      </Box>
+
+      {/* TABS SECTION */}
+      <Box sx={{ borderBottom: "1px solid gray", marginBottom: "10px" }}>
+        <TabList
+          onChange={handleUpdateChange}
+          aria-label="lab API tabs example"
+          textColor="inherit"
+          indicatorColor="none"
+          sx={{
+            "& .MuiTab-root": {
+              color: theme == "light" ?
+                "#000" : "#fff !important",
+              fontWeight: "500",
+              fontSize: "14px",
+              textTransform: "none",
+              minHeight: "40px"
+            },
+            "& .Mui-selected": {
+              color: theme == "light" ?
+                "#313030ff" : "#8660F8 !important",
+              fontWeight: "600"
+            },
+            "& .MuiTabs-indicator": {
+              backgroundColor: theme == "light" ?
+                "#313030ff !important" : "#8660F8 !important",
+              height: "3px"
+            },
+          }}
+        >
+          <Tab label="General Setting" value="1" />
+          <Tab label="Regularization" value="2" />
+          <Tab label="Permission Settings" value="3" />
+          <Tab label="Approval Chain" value="4" />
+          <Tab label="Auto Half Day" value="5" />
+        </TabList>
+      </Box>
+
+      {/* TAB PANELS */}
+      <TabPanel value="1" sx={{ padding: 0 }}>
+        <Box sx={{ 
+          width: "100%",
+          margin: "0"
+        }}>
+          <UpdateGeneralSetting
+            mainHandleChange={mainHandleChange}
+            mainHandleChecked={mainHandleChecked}
+            setMainTabIndex={setMainTabIndex}
+            mainState={state}
+            setMainState={setState}
+            setUpdateValue={setUpdateValue}
+          />
+        </Box>
+      </TabPanel>
+
+      <TabPanel value="2" sx={{ padding: 0 }}>
+        <Box sx={{ 
+          width: "100%",
+          margin: "0"
+        }}>
+          <UpdateAttendanceRegularization
+            attendOptions={attendOptions}
+            mainHandleChange={mainHandleChange}
+            mainState={state}
+            setMainTabIndex={setMainTabIndex}
+            setMainState={setState}
+            handleRegularizeChange={handleRegularizeChange}
+            handleLeavesChange={handleLeavesChange}
+            saveLeaves={saveLeaves}
+            setSaveLeaves={setSaveLeaves}
+            setUpdateValue={setUpdateValue}
+          />
+        </Box>
+      </TabPanel>
+
+      <TabPanel value="3" sx={{ padding: 0 }}>
+        <Box sx={{ 
+          width: "100%",
+          margin: "0"
+        }}>
+          <UpdateLateCheckInEarlyCheckOut
+            attendOptions={attendOptions}
+            mainHandleChange={mainHandleChange}
+            mainState={state}
+            setMainTabIndex={setMainTabIndex}
+            setMainState={setState}
+            setUpdateValue={setUpdateValue}
+          />
+        </Box>
+      </TabPanel>
+
+      <TabPanel value="4" sx={{ padding: 0 }}>
+        <Box sx={{ 
+          width: "100%",
+          margin: "0"
+        }}>
+          <UpdateApprovalChain
+            attendOptions={attendOptions}
+            mainHandleChange={mainHandleChange}
+            setMainTabIndex={setMainTabIndex}
+            mainState={state}
+            setMainState={setState}
+            setUpdateValue={setUpdateValue}
+          />
+        </Box>
+      </TabPanel>
+
+      <TabPanel value="5" sx={{ padding: 0 }}>
+        <Box sx={{ 
+          width: "100%",
+          margin: "0"
+        }}>
+          <UpdateAutoHalfDay
+            mainHandleChange={mainHandleChange}
+            setMainTabIndex={setMainTabIndex}
+            mainState={state}
+            beforeSubmitSettingData={beforeSubmitSettingData}
+            store={store}
+            setUpdateValue={setUpdateValue}
+          />
+        </Box>
+      </TabPanel>
+    </TabContext>
+  </Box>
+</DialogContent>
       </Dialog>
     </>
   );
