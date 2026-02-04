@@ -1,53 +1,166 @@
-// src/components/CustomToast/CustomToast.jsx
+// src/CustomToast/CustomToastContainer.js
 import React from 'react';
 import './CustomToast.css';
 
-const CustomToast = ({ type = 'success', message, title, onClose }) => {
-  const getIcon = () => {
-    switch (type) {
+const CustomToastContainer = ({ toast, removeToast }) => {
+  if (!toast) return null;
+
+  const { type, message } = toast;
+
+  // Styles for centered toast (2x4 size - approx 200x400px)
+  const getToastStyles = () => {
+    switch(type) {
       case 'success':
-        return (
-          <svg className="toast-icon success" width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z" fill="currentColor"/>
-          </svg>
-        );
+        return {
+          backgroundColor: '#d1fae5',
+          border: '1px solid #10b981',
+          color: '#065f46'
+        };
       case 'error':
-        return (
-          <svg className="toast-icon error" width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2C6.47 2 2 6.47 2 12C2 17.53 6.47 22 12 22C17.53 22 22 17.53 22 12C22 6.47 17.53 2 12 2ZM13 17H11V15H13V17ZM13 13H11V7H13V13Z" fill="currentColor"/>
-          </svg>
-        );
+        return {
+          backgroundColor: '#f8e2fe',
+          border: '1px solid #ef4444',
+          color: '#7f1d1d'
+        };
       case 'warning':
-        return (
-          <svg className="toast-icon warning" width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M1 21H23L12 2L1 21ZM13 18H11V16H13V18ZM13 14H11V10H13V14Z" fill="currentColor"/>
-          </svg>
-        );
+        return {
+          backgroundColor: '#fef3c7',
+          border: '1px solid #f59e0b',
+          color: '#92400e'
+        };
       case 'info':
-        return (
-          <svg className="toast-icon info" width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM13 17H11V15H13V17ZM13 13H11V7H13V13Z" fill="currentColor"/>
-          </svg>
-        );
+        return {
+          backgroundColor: '#dbeafe',
+          border: '1px solid #3b82f6',
+          color: '#1e40af'
+        };
       default:
-        return null;
+        return {
+          backgroundColor: '#f3f4f6',
+          border: '1px solid #6b7280',
+          color: '#374151'
+        };
     }
   };
 
+  const getTitle = () => {
+    switch(type) {
+      case 'success': return 'Success!';
+      case 'error': return 'Error!';
+      case 'warning': return 'Warning!';
+      case 'info': return 'Info';
+      default: return 'Notification';
+    }
+  };
+
+  const getIcon = () => {
+    switch(type) {
+      case 'success': return '✓';
+      case 'error': return '✕';
+      case 'warning': return '⚠';
+      case 'info': return 'ℹ';
+      default: return '📢';
+    }
+  };
+
+  const getIconColor = () => {
+    switch(type) {
+      case 'success': return '#059669';
+      case 'error': return '#dc2626';
+      case 'warning': return '#d97706';
+      case 'info': return '#2563eb';
+      default: return '#4b5563';
+    }
+  };
+
+  const styles = getToastStyles();
+
   return (
-    <div className={`custom-toast ${type}`}>
-      <div className="toast-header">
+    <div 
+      className="custom-toast centered-toast"
+      style={{
+        position: 'fixed',
+        top: '50%',
+        left: '50%',
+        transform: 'translate(-50%, -50%)', // This centers it perfectly
+        zIndex: 9999,
+        padding: '24px',
+        borderRadius: '12px',
+        boxShadow: '0 10px 25px rgba(0, 0, 0, 0.2)',
+        width: '200px',  // Approximately 2 units wide
+        minHeight: '100px', // Approximately 4 units tall (adjustable)
+        maxWidth: '220px',
+        animation: 'fadeInScale 0.3s ease-out',
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        textAlign: 'center',
+        ...styles
+      }}
+    >
+      {/* Close button positioned absolutely at top right */}
+      <button
+        onClick={removeToast}
+        style={{
+          position: 'absolute',
+          top: '8px',
+          right: '8px',
+          background: 'transparent',
+          border: 'none',
+          color: '#6b7280',
+          cursor: 'pointer',
+          fontSize: '20px',
+          padding: '0',
+          width: '24px',
+          height: '24px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: '4px',
+          transition: 'background-color 0.2s',
+          fontWeight: '300'
+        }}
+        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(0, 0, 0, 0.05)'}
+        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+      >
+        ×
+      </button>
+      
+      {/* Icon */}
+      <div style={{
+        fontSize: '32px',
+        fontWeight: 'bold',
+        color: getIconColor(),
+        marginBottom: '12px',
+        marginTop: '8px'
+      }}>
         {getIcon()}
-        <div className="toast-title">{title || type.charAt(0).toUpperCase() + type.slice(1)}</div>
-        <button className="toast-close" onClick={onClose}>
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-            <path d="M14 1.41L12.59 0L7 5.59L1.41 0L0 1.41L5.59 7L0 12.59L1.41 14L7 8.41L12.59 14L14 12.59L8.41 7L14 1.41Z" fill="currentColor"/>
-          </svg>
-        </button>
       </div>
-      <div className="toast-message">{message}</div>
+      
+      {/* Title */}
+      <div style={{
+        fontSize: '18px',
+        fontWeight: '700',
+        color: getIconColor(),
+        lineHeight: '1.4',
+        marginBottom: '8px'
+      }}>
+        {getTitle()}
+      </div>
+      
+      {/* Message */}
+      <div style={{
+        fontSize: '13px',
+        lineHeight: '1.4',
+        color: styles.color,
+        fontWeight: '400',
+        wordBreak: 'break-word'
+      }}>
+        {message}
+      </div>
     </div>
   );
 };
 
-export default CustomToast;
+export default CustomToastContainer;
