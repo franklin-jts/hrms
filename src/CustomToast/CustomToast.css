@@ -1,94 +1,98 @@
-/* CustomToast.css */
-.custom-toast-overlay {
+/* src/CustomToast/CustomToast.css */
+.toast-overlay-center {
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
+  background-color: rgba(0, 0, 0, 0.4);
   display: flex;
   justify-content: center;
   align-items: center;
   z-index: 99999;
-  pointer-events: none;
+  animation: fadeIn 0.2s ease;
 }
 
-.custom-toast-container {
-  min-width: 350px;
-  max-width: 500px;
-  padding: 20px 25px;
+.toast-modal-center {
+  background: white;
   border-radius: 12px;
-  border: 1px solid;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  animation: toastSlideIn 0.3s ease-out;
-  pointer-events: auto;
-  backdrop-filter: blur(5px);
+  width: 400px;
+  max-width: 90%;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  padding: 24px;
+  animation: slideUp 0.3s ease;
 }
 
-.custom-toast-content {
+.toast-modal-center.success {
+  border-left: 5px solid #28a745;
+}
+
+.toast-modal-center.error {
+  border-left: 5px solid #dc3545;
+}
+
+.toast-modal-center.warning {
+  border-left: 5px solid #ffc107;
+}
+
+.toast-modal-center.info {
+  border-left: 5px solid #17a2b8;
+}
+
+.toast-modal-header {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.toast-icon {
+  font-size: 28px !important;
+}
+
+.toast-modal-title {
+  margin: 0;
   flex: 1;
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
 }
 
-.custom-toast-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.custom-toast-message {
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.4;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-}
-
-.custom-toast-close {
+.toast-modal-close {
   background: none;
   border: none;
   cursor: pointer;
-  padding: 5px;
+  color: #6c757d;
+  padding: 4px;
+  border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: inherit;
-  opacity: 0.7;
-  transition: opacity 0.2s;
-  border-radius: 4px;
 }
 
-.custom-toast-close:hover {
-  opacity: 1;
-  background-color: rgba(0, 0, 0, 0.05);
+.toast-modal-close:hover {
+  background-color: #f8f9fa;
 }
 
-@keyframes toastSlideIn {
+.toast-modal-body p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #495057;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
   from {
-    transform: translateY(-30px);
+    transform: translateY(20px);
     opacity: 0;
   }
   to {
     transform: translateY(0);
     opacity: 1;
   }
-}
-
-@keyframes toastSlideOut {
-  from {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  to {
-    transform: translateY(-30px);
-    opacity: 0;
-  }
-}
-
-.toast-exit {
-  animation: toastSlideOut 0.3s ease-in forwards;
 }
