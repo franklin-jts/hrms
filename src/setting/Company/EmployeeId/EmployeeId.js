@@ -31,13 +31,17 @@ import Widgets from "../../../components/Widgets";
 import WidgetsIcon from "../../../components/Widgets/icon";
 import CustomPagination from "../../../components/CustomPagination";
 import { HasPermission } from "../../../services/hasPermission";
-import  { useToast } from '../../../CustomToast/ToastContext.js';
+import { useToastWrapper } from '../../../CustomToast/toastWrapper'; // Use wrapper
+import { TOAST_CONFIG } from '../../../CustomToast/toastconfig';
+import ToastContainerWrapper from '../../../CustomToast/ToastContainerWrapper';
+
 
 const EmployeeId = () => {
   const dispatch = useDispatch();
   const state = useSelector((state) => state.common);
   const branchState = useSelector((state) => state.branch);
-const toast = useToast();
+// const toast = useToast();
+  const customToast = useToastWrapper();
   const user = localStorage.getItem("user_data")
     ? JSON.parse(localStorage.getItem("user_data"))
     : [];
@@ -166,6 +170,7 @@ const toast = useToast();
   useEffect(() => {
     if (state.commonSuccess) {
       toast.success(state.commonMessage);
+      customToast.success(state.commonMessage);
       setOpen(false);
       getEmpList();
       setIsEdit(false);
