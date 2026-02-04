@@ -1,5 +1,7 @@
 import "./Shifts.css";
 import { useCallback, useEffect, useState, useMemo } from "react";
+import { useToast } from "../../../CustomToast/ToastContext"; 
+import { useGlobalToast } from "../../../hooks/useGlobalToast";
 import { Link } from "react-router-dom";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
@@ -16,6 +18,10 @@ import { PiUserCheck } from "react-icons/pi";
 import { RiDeleteBinLine } from "react-icons/ri";
 import { IoIosArrowUp, IoIosArrowDown } from "react-icons/io";
 import Modal from "react-bootstrap/Modal";
+
+import { featureFlags } from "../../../services/config";
+// import { useToast } from "../../../CustomToast/ToastProvider";
+
 import { ToastContainer, toast } from "react-toastify";
 import { AgGridReact } from "ag-grid-react";
 import Select from "react-select";
@@ -2079,11 +2085,11 @@ const Shifts = () => {
         </Modal.Footer>
       </Modal>
 
-      <ToastContainer
+      {/* <ToastContainer
         position="top-right"
         autoClose={2000}
         className="toast-custom"
-      />
+      /> */}
 
       <div
         className="SettingBody-card mt-1"
@@ -2093,12 +2099,34 @@ const Shifts = () => {
           className="Branches-body"
           style={{ borderRadius: "7px", backgroundColor: "transparent" }}
         >
-          <Widgets
+                   <Widgets
             icon={
               <WidgetsIcon
                 icon={
-                  <Link to={backPath} className="icon-color">
-                    <ArrowBackIcon />
+                  <Link to={backPath} style={{ textDecoration: 'none' }}>
+                    <div
+                      style={{
+
+                        border: "none",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        color: "#fff",
+                        width: "32px",
+                        height: "32px",
+                        borderRadius: "50%",
+                        transition: "all 0.2s ease",
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.opacity = "0.8";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.opacity = "1";
+                      }}
+                    >
+                      <ArrowBackIcon style={{ fontSize: "20px", color: "#fff" }} />
+                    </div>
                   </Link>
                 }
                 title="Company Shifts"
@@ -2131,559 +2159,532 @@ const Shifts = () => {
                     onGridReady={onGridReady}
                   />
                 </div>
-
                 <div className="d-flex align-items-center justify-content-between custom-pagination">
                   {gridApi && <CustomPagination gridApi={gridApi} />}
                 </div>
               </>
             }
           />
-
-          <Dialog
-            fullWidth={true}
-            maxWidth={"xl"}
-            open={open}
-            onClose={handleClose}
+<Dialog
+  fullWidth={true}
+  maxWidth={"xl"}
+  open={open}
+  onClose={handleClose}
+>
+  <DialogTitle
+    style={{
+      fontSize: "18px",
+      fontWeight: "bold",
+      display: "flex",
+      alignItems: "center",
+      gap: "10px",
+      color: themeStore.theme === "light" ? "#111" : "#fff",
+      backgroundColor: themeStore.theme === "light" ? "#fff" : "#1e1d2e",
+    }}
+  >
+    {isEdit && (
+      <button
+        type="button"
+        onClick={handleClose}
+        style={{
+          background: "linear-gradient(135deg, #a56eff, #6a4dff)",
+          border: "none",
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color: "#fff",
+          width: "32px",
+          height: "32px",
+          borderRadius: "50%",
+          transition: "all 0.2s ease",
+          boxShadow: "0 2px 4px rgba(0, 0, 0, 0.2)",
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.opacity = "0.8";
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.opacity = "1";
+        }}
+      >
+        <ArrowBackIcon style={{ fontSize: "20px" }} />
+      </button>
+    )}
+    {isEdit ? "Update Shift" : "Add New Shift"}
+  </DialogTitle>
+  <div style={{
+    overflow: "auto",
+    backgroundColor: themeStore.theme === "light" ? "#fff" : "#1e1d2e",
+    color: themeStore.theme === "light" ? "#111" : "#fff",
+  }}>
+    <Form noValidate validated={validated} onSubmit={handleSubmit}>
+      <DialogContent style={{ height: "400px" }}>
+        <Row>
+          <Col sm="4">
+            <Form.Group className="mb-2">
+              <Form.Label style={{ color: themeStore.theme === "light" ? "#111" : "#fff" }}>
+                Shift Name <span style={{ color: "red" }}> *</span>
+              </Form.Label>
+              <Form.Control
+                type="text"
+                name="shiftName"
+                value={shiftData.shiftName}
+                placeholder="Enter Shift Name"
+                onChange={handleChange}
+                required
+                readOnly={isEdit ? true : false}
+                className="universal-input-one"
+                style={{
+                  backgroundColor: themeStore.theme === "light" ? "#fff" : "rgba(255, 255, 255, 0.05)",
+                  color: themeStore.theme === "light" ? "#111" : "#fff",
+                  border: themeStore.theme === "light" ? "1px solid #ccc" : "1px solid rgba(255, 255, 255, 0.3)",
+                }}
+              />
+              <Form.Control.Feedback type={"invalid"}>
+                Please provide valid shift name.
+              </Form.Control.Feedback>
+            </Form.Group>
+          </Col>
+        </Row>
+        <Row className="mt-3">
+          <Form.Label style={{ color: themeStore.theme === "light" ? "#111" : "#fff" }}>
+            Select Shift Type
+          </Form.Label>
+          <Col
+            sm={6}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "20px",
+            }}
           >
-            <DialogTitle
-              style={{ 
-                fontSize: "18px", 
-                fontWeight: "bold",
-                display: "flex",
-                alignItems: "center",
-                gap: "10px",
-                color: themeStore.theme === "light" ? "#111" : "#fff",
-                backgroundColor: themeStore.theme === "light" ? "#fff" : "#1e1d2e",
-              }}
-            >
-              {isEdit && (
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    color: themeStore.theme === "light" ? "#111" : "#fff",
-                    padding: "4px",
-                    borderRadius: "4px",
-                    transition: "all 0.2s ease",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = themeStore.theme === "light" ? "#f0f0f0" : "#2a2a2a";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = "transparent";
-                  }}
-                >
-                  <ArrowBackIcon />
-                </button>
-              )}
-              {isEdit ? "Update Shift" : "Add New Shift"}
-            </DialogTitle>
-            <div style={{ 
-              overflow: "auto",
-              backgroundColor: themeStore.theme === "light" ? "#fff" : "#1e1d2e",
-              color: themeStore.theme === "light" ? "#111" : "#fff",
-            }}>
-              <Form noValidate validated={validated} onSubmit={handleSubmit}>
-                <DialogContent style={{ height: "400px" }}>
-                  <Row>
-                    <Col sm="4">
-                      <Form.Group className="mb-2">
-                        <Form.Label style={{ color: themeStore.theme === "light" ? "#111" : "#fff" }}>
-                          Shift Name <span style={{ color: "red" }}> *</span>
-                        </Form.Label>
-                        <Form.Control
-                          type="text"
-                          name="shiftName"
-                          value={shiftData.shiftName}
-                          placeholder="Enter Shift Name"
-                          onChange={handleChange}
-                          required
-                          readOnly={isEdit ? true : false}
-                          className="universal-input-one"
-                          style={{
-                            backgroundColor: themeStore.theme === "light" ? "#fff" : "rgba(255, 255, 255, 0.05)",
-                            color: themeStore.theme === "light" ? "#111" : "#fff",
-                            border: themeStore.theme === "light" ? "1px solid #ccc" : "1px solid rgba(255, 255, 255, 0.3)",
-                          }}
-                        />
-                        <Form.Control.Feedback type={"invalid"}>
-                          Please provide valid shift name.
-                        </Form.Control.Feedback>
-                      </Form.Group>
-                    </Col>
-                  </Row>
-                  <Row className="mt-3">
-                    <Form.Label style={{ color: themeStore.theme === "light" ? "#111" : "#fff" }}>
-                      Select Shift Type
-                    </Form.Label>
-                    <Col
-                      sm={6}
-                      style={{
+            <div className={"radio-div-containe"} onClick={() => handlePreType("1")}>
+              <div className={shiftType == "1" ? "radio-btn active" : "radio-btn"}>
+                <div className="center-circle"></div>
+              </div>
+              <span style={{ color: themeStore.theme === "light" ? "#111" : "#fff" }}>Fixed shift timing</span>
+            </div>
+            <div className={"radio-div-containe"} onClick={() => handlePreType("2")}>
+              <div className={shiftType == "2" ? "radio-btn active" : "radio-btn"}>
+                <div className="center-circle"></div>
+              </div>
+              <span style={{ color: themeStore.theme === "light" ? "#111" : "#fff" }}>Flexible work hours</span>
+            </div>
+          </Col>
+        </Row>
+        {/* Fixed Data ---------------------- */}
+        {shiftData.shiftType == "1" && (
+          <Row className="mt-3">
+            <Col sm="12">
+              {fixedData.map((row, idx) => (
+                <div className="shift-type-container mb-3" key={idx}>
+                  <DayButtons
+                    row={row}
+                    idx={idx}
+                    isFixed={true}
+                    onDayClick={selectDays}
+                    onAddField={addFixedDataFields}
+                  />
+                  {idx == 0 && (
+                    <div className="table-row-layout" style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: "40px",
+                      marginTop: "20px",
+                      flexWrap: "wrap"
+                    }}>
+                      <ShiftTimingField
+                        row={row}
+                        idx={idx}
+                        onChange={handleFixedTimeChange}
+                        onChangeAmPm={changeAmPm}
+                      />
+                      <NumberInputField
+                        label="Break Duration"
+                        value={row.breakDuration}
+                        onChange={(e) => handleBreakDuration(e, idx)}
+                        placeholder="60"
+                        unit="mins"
+                        onIncrease={() => handleBreakDurationIncrease(idx)}
+                        onDecrease={() => handleBreakDurationDecrease(idx)}
+                        max={120}
+                      />
+                      <NumberInputField
+                        label="Mandatory work (Hours)"
+                        value={row.gracePeriod}
+                        onChange={(e) => handleMandatoryHrs(e, idx)}
+                        placeholder="8"
+                        unit="hours"
+                        onIncrease={() => handleMandatoryHrsIncrease(idx)}
+                        onDecrease={() => handleMandatoryHrsDecrease(idx)}
+                        max={9}
+                      />
+                      <NumberInputField
+                        label="Half Day (Hours)"
+                        value={row.lateByHours}
+                        onChange={(e) => handleFixedLateBy(e, idx)}
+                        placeholder="1"
+                        unit="hours"
+                        onIncrease={() => handleLateByIncrease(idx)}
+                        onDecrease={() => handleLateByDecrease(idx)}
+                        max={8}
+                      />
+                    </div>
+                  )}
+                  {/* Week Off Checkbox and Logic for idx != 0 */}
+                  {idx != 0 && (
+                    <>
+                      <div className="week-off-container" style={{
                         display: "flex",
                         alignItems: "center",
-                        gap: "20px",
-                      }}
-                    >
-                      <div className={"radio-div-containe"} onClick={() => handlePreType("1")}>
-                        <div className={shiftType == "1" ? "radio-btn active" : "radio-btn"}>
-                          <div className="center-circle"></div>
-                        </div>
-                        <span style={{ color: themeStore.theme === "light" ? "#111" : "#fff" }}>Fixed shift timing</span>
+                        gap: "10px",
+                        marginBottom: "15px"
+                      }}>
+                        <label style={{
+                          fontSize: "14px",
+                          fontWeight: "600",
+                          minWidth: "100px",
+                          color: themeStore.theme === "light" ? "#111" : "#fff"
+                        }}>
+                          Week Off
+                        </label>
+                        <Form.Check
+                          type="checkbox"
+                          name="weekOff"
+                          checked={row.weekOff === 1 || row.weekOff == "1"}
+                          onChange={(e) => handleCheckChange(e, idx, "fixed")}
+                          className="week-off"
+                        />
                       </div>
-
-                      <div className={"radio-div-containe"} onClick={() => handlePreType("2")}>
-                        <div className={shiftType == "2" ? "radio-btn active" : "radio-btn"}>
-                          <div className="center-circle"></div>
+                      {/* Show Week Off Days selector when Week Off is checked */}
+                      {(row.weekOff === 1 || row.weekOff == "1") && (
+                        <div style={{
+                          marginBottom: "20px",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "15px"
+                        }}>
+                          <WeekOffDaysSelector
+                            row={row}
+                            idx={idx}
+                            type="flexible"
+                            onChange={handleWeekOffDaysChange}
+                            selectIs={selectIs}
+                            customStyles={customStyles}
+                            theme={themeStore?.theme || "light"} // Pass theme prop
+                          />
+                          {/* Show Half Day field when specific week off days are selected (not "All") */}
+                          {row.weekOffDays && row.weekOffDays.length > 0 &&
+                            row.weekOffDays.some(obj => obj.value != 5) && (
+                              <NumberInputField
+                                label="Half Day (Hours)"
+                                value={row.lateByHours}
+                                onChange={(e) => handleFixedLateBy(e, idx)}
+                                placeholder="e.g:1"
+                                unit="hours"
+                                onIncrease={() => handleLateByIncrease(idx)}
+                                onDecrease={() => handleLateByDecrease(idx)}
+                                max={8}
+                              />
+                            )}
                         </div>
-                        <span style={{ color: themeStore.theme === "light" ? "#111" : "#fff" }}>Flexible work hours</span>
-                      </div>
-                    </Col>
-                  </Row>
-
-                  {/* Fixed Data ---------------------- */}
-                  {shiftData.shiftType == "1" && (
-                    <Row className="mt-3">
-                      <Col sm="12">
-                        {fixedData.map((row, idx) => (
-                          <div className="shift-type-container mb-3" key={idx}>
-                            <DayButtons
+                      )}
+                      {/* Show regular shift details when Week Off is NOT checked */}
+                      {!(row.weekOff === 1 || row.weekOff == "1") && (
+                        <div className="regular-shift-details" style={{
+                          display: "flex",
+                          alignItems: "flex-start",
+                          gap: "40px",
+                          marginTop: "15px",
+                          flexWrap: "wrap"
+                        }}>
+                          <ShiftTimingField
+                            row={row}
+                            idx={idx}
+                            onChange={handleFixedTimeChange}
+                            onChangeAmPm={changeAmPm}
+                          />
+                          <NumberInputField
+                            label="Break Duration"
+                            value={row.breakDuration}
+                            onChange={(e) => handleBreakDuration(e, idx)}
+                            placeholder="120"
+                            unit="mins"
+                            onIncrease={() => handleBreakDurationIncrease(idx)}
+                            onDecrease={() => handleBreakDurationDecrease(idx)}
+                            max={120}
+                          />
+                          <NumberInputField
+                            label="Mandatory work (Hours)"
+                            value={row.gracePeriod}
+                            onChange={(e) => handleMandatoryHrs(e, idx)}
+                            placeholder="e.g:1"
+                            unit="hours"
+                            onIncrease={() => handleMandatoryHrsIncrease(idx)}
+                            onDecrease={() => handleMandatoryHrsDecrease(idx)}
+                            max={9}
+                          />
+                          <NumberInputField
+                            label="Half Day (Hours)"
+                            value={row.lateByHours}
+                            onChange={(e) => handleFixedLateBy(e, idx)}
+                            placeholder="e.g:1"
+                            unit="hours"
+                            onIncrease={() => handleLateByIncrease(idx)}
+                            onDecrease={() => handleLateByDecrease(idx)}
+                            max={8}
+                          />
+                        </div>
+                      )}
+                      {/* Show additional shift details when specific week off days are selected AND week off is checked */}
+                      {(row.weekOff === 1 || row.weekOff == "1") &&
+                        row.weekOffDays && row.weekOffDays.length > 0 &&
+                        row.weekOffDays.some(obj => obj.value != 5) && (
+                          <div className="partial-week-off-details" style={{
+                            display: "flex",
+                            alignItems: "flex-start",
+                            gap: "40px",
+                            marginTop: "15px",
+                            flexWrap: "wrap"
+                          }}>
+                            <ShiftTimingField
                               row={row}
                               idx={idx}
-                              isFixed={true}
-                              onDayClick={selectDays}
-                              onAddField={addFixedDataFields}
+                              onChange={handleFixedTimeChange}
+                              onChangeAmPm={changeAmPm}
                             />
-
-                            {idx == 0 && (
-                              <div className="table-row-layout" style={{
-                                display: "flex",
-                                alignItems: "flex-start",
-                                gap: "40px",
-                                marginTop: "20px",
-                                flexWrap: "wrap"
-                              }}>
-                                <ShiftTimingField
-                                  row={row}
-                                  idx={idx}
-                                  onChange={handleFixedTimeChange}
-                                  onChangeAmPm={changeAmPm}
-                                />
-
-                                <NumberInputField
-                                  label="Break Duration"
-                                  value={row.breakDuration}
-                                  onChange={(e) => handleBreakDuration(e, idx)}
-                                  placeholder="60"
-                                  unit="mins"
-                                  onIncrease={() => handleBreakDurationIncrease(idx)}
-                                  onDecrease={() => handleBreakDurationDecrease(idx)}
-                                  max={120}
-                                />
-
-                                <NumberInputField
-                                  label="Mandatory work (Hours)"
-                                  value={row.gracePeriod}
-                                  onChange={(e) => handleMandatoryHrs(e, idx)}
-                                  placeholder="8"
-                                  unit="hours"
-                                  onIncrease={() => handleMandatoryHrsIncrease(idx)}
-                                  onDecrease={() => handleMandatoryHrsDecrease(idx)}
-                                  max={9}
-                                />
-
-                                <NumberInputField
-                                  label="Half Day (Hours)"
-                                  value={row.lateByHours}
-                                  onChange={(e) => handleFixedLateBy(e, idx)}
-                                  placeholder="1"
-                                  unit="hours"
-                                  onIncrease={() => handleLateByIncrease(idx)}
-                                  onDecrease={() => handleLateByDecrease(idx)}
-                                  max={8}
-                                />
-                              </div>
-                            )}
-
-                            {/* Week Off Checkbox and Logic for idx != 0 */}
-                            {idx != 0 && (
-                              <>
-                                <div className="week-off-container" style={{
-                                  display: "flex",
-                                  alignItems: "center",
-                                  gap: "10px",
-                                  marginBottom: "15px"
-                                }}>
-                                  <label style={{
-                                    fontSize: "14px",
-                                    fontWeight: "600",
-                                    minWidth: "100px",
-                                    color: themeStore.theme === "light" ? "#111" : "#fff"
-                                  }}>
-                                    Week Off
-                                  </label>
-                                  <Form.Check
-                                    type="checkbox"
-                                    name="weekOff"
-                                    checked={row.weekOff === 1 || row.weekOff == "1"}
-                                    onChange={(e) => handleCheckChange(e, idx, "fixed")}
-                                    className="week-off"
-                                  />
-                                </div>
-
-                                {/* Show Week Off Days selector when Week Off is checked */}
-                                {(row.weekOff === 1 || row.weekOff == "1") && (
-                                  <div style={{
-                                    marginBottom: "20px",
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    gap: "15px"
-                                  }}>
-<WeekOffDaysSelector
-  row={row}
-  idx={idx}
-  type="flexible"
-  onChange={handleWeekOffDaysChange}
-  selectIs={selectIs}
-  customStyles={customStyles}
-  theme={themeStore?.theme || "light"} // Pass theme prop
-/>
-
-                                    {/* Show Half Day field when specific week off days are selected (not "All") */}
-                                    {row.weekOffDays && row.weekOffDays.length > 0 &&
-                                      row.weekOffDays.some(obj => obj.value != 5) && (
-                                        <NumberInputField
-                                          label="Half Day (Hours)"
-                                          value={row.lateByHours}
-                                          onChange={(e) => handleFixedLateBy(e, idx)}
-                                          placeholder="e.g:1"
-                                          unit="hours"
-                                          onIncrease={() => handleLateByIncrease(idx)}
-                                          onDecrease={() => handleLateByDecrease(idx)}
-                                          max={8}
-                                        />
-                                      )}
-                                  </div>
-                                )}
-
-                                {/* Show regular shift details when Week Off is NOT checked */}
-                                {!(row.weekOff === 1 || row.weekOff == "1") && (
-                                  <div className="regular-shift-details" style={{
-                                    display: "flex",
-                                    alignItems: "flex-start",
-                                    gap: "40px",
-                                    marginTop: "15px",
-                                    flexWrap: "wrap"
-                                  }}>
-                                    <ShiftTimingField
-                                      row={row}
-                                      idx={idx}
-                                      onChange={handleFixedTimeChange}
-                                      onChangeAmPm={changeAmPm}
-                                    />
-
-                                    <NumberInputField
-                                      label="Break Duration"
-                                      value={row.breakDuration}
-                                      onChange={(e) => handleBreakDuration(e, idx)}
-                                      placeholder="120"
-                                      unit="mins"
-                                      onIncrease={() => handleBreakDurationIncrease(idx)}
-                                      onDecrease={() => handleBreakDurationDecrease(idx)}
-                                      max={120}
-                                    />
-
-                                    <NumberInputField
-                                      label="Mandatory work (Hours)"
-                                      value={row.gracePeriod}
-                                      onChange={(e) => handleMandatoryHrs(e, idx)}
-                                      placeholder="e.g:1"
-                                      unit="hours"
-                                      onIncrease={() => handleMandatoryHrsIncrease(idx)}
-                                      onDecrease={() => handleMandatoryHrsDecrease(idx)}
-                                      max={9}
-                                    />
-
-                                    <NumberInputField
-                                      label="Half Day (Hours)"
-                                      value={row.lateByHours}
-                                      onChange={(e) => handleFixedLateBy(e, idx)}
-                                      placeholder="e.g:1"
-                                      unit="hours"
-                                      onIncrease={() => handleLateByIncrease(idx)}
-                                      onDecrease={() => handleLateByDecrease(idx)}
-                                      max={8}
-                                    />
-                                  </div>
-                                )}
-
-                                {/* Show additional shift details when specific week off days are selected AND week off is checked */}
-                                {(row.weekOff === 1 || row.weekOff == "1") &&
-                                  row.weekOffDays && row.weekOffDays.length > 0 &&
-                                  row.weekOffDays.some(obj => obj.value != 5) && (
-                                    <div className="partial-week-off-details" style={{
-                                      display: "flex",
-                                      alignItems: "flex-start",
-                                      gap: "40px",
-                                      marginTop: "15px",
-                                      flexWrap: "wrap"
-                                    }}>
-                                      <ShiftTimingField
-                                        row={row}
-                                        idx={idx}
-                                        onChange={handleFixedTimeChange}
-                                        onChangeAmPm={changeAmPm}
-                                      />
-
-                                      <NumberInputField
-                                        label="Break Duration"
-                                        value={row.breakDuration}
-                                        onChange={(e) => handleBreakDuration(e, idx)}
-                                        placeholder="120"
-                                        unit="mins"
-                                        onIncrease={() => handleBreakDurationIncrease(idx)}
-                                        onDecrease={() => handleBreakDurationDecrease(idx)}
-                                        max={120}
-                                      />
-
-                                      <NumberInputField
-                                        label="Mandatory work (Hours)"
-                                        value={row.gracePeriod}
-                                        onChange={(e) => handleMandatoryHrs(e, idx)}
-                                        placeholder="e.g:1"
-                                        unit="hours"
-                                        onIncrease={() => handleMandatoryHrsIncrease(idx)}
-                                        onDecrease={() => handleMandatoryHrsDecrease(idx)}
-                                        max={9}
-                                      />
-
-                                      <NumberInputField
-                                        label="Half Day (Hours)"
-                                        value={row.lateByHours}
-                                        onChange={(e) => handleFixedLateBy(e, idx)}
-                                        placeholder="e.g:1"
-                                        unit="hours"
-                                        onIncrease={() => handleLateByIncrease(idx)}
-                                        onDecrease={() => handleLateByDecrease(idx)}
-                                        max={8}
-                                      />
-                                    </div>
-                                  )}
-                              </>
-                            )}
-                          </div>
-                        ))}
-                      </Col>
-                    </Row>
-                  )}
-
-                  {/* Flexible Data ---------------------- */}
-                  {shiftData.shiftType == "2" && (
-                    <Row className="mt-3">
-                      <Col sm="12">
-                        {flexibleData.map((row, idx) => (
-                          <div className="shift-type-container mb-3" key={idx}>
-                            <DayButtons
-                              row={row}
-                              idx={idx}
-                              isFixed={false}
-                              onDayClick={selectFlexibleDays}
-                              onAddField={addFlexibleDataFields}
+                            <NumberInputField
+                              label="Break Duration"
+                              value={row.breakDuration}
+                              onChange={(e) => handleBreakDuration(e, idx)}
+                              placeholder="120"
+                              unit="mins"
+                              onIncrease={() => handleBreakDurationIncrease(idx)}
+                              onDecrease={() => handleBreakDurationDecrease(idx)}
+                              max={120}
                             />
-
-                            {idx == 0 && (
-                              <div className="table-row-layout" style={{
-                                display: "flex",
-                                alignItems: "flex-start",
-                                gap: "40px",
-                                marginTop: "20px",
-                                flexWrap: "wrap"
-                              }}>
-                                <NumberInputField
-                                  label="Gross Hours"
-                                  value={row.grossHours}
-                                  onChange={(e) => handleMandatoryHrsFlexible(e, idx)}
-                                  placeholder="9"
-                                  unit="Hours"
-                                  onIncrease={() => handleFlexibleGrossHoursIncrease(idx)}
-                                  onDecrease={() => handleFlexibleGrossHoursDecrease(idx)}
-                                  max={10}
-                                />
-
-                                <NumberInputField
-                                  label="Break Duration"
-                                  value={row.breakDuration}
-                                  onChange={(e) => handleBreakDurationFlexible(e, idx)}
-                                  placeholder="120"
-                                  unit="mins"
-                                  onIncrease={() => handleFlexibleBreakDurationIncrease(idx)}
-                                  onDecrease={() => handleFlexibleBreakDurationDecrease(idx)}
-                                  max={120}
-                                />
-
-                                <NumberInputField
-                                  label="Half Day (Hours)"
-                                  value={row.lateByHours}
-                                  onChange={(e) => handleFlexibleLateBy(e, idx)}
-                                  placeholder="e.g:1"
-                                  unit="hours"
-                                  onIncrease={() => handleFlexibleLateByIncrease(idx)}
-                                  onDecrease={() => handleFlexibleLateByDecrease(idx)}
-                                  max={8}
-                                />
-                              </div>
-                            )}
-
-                            {/* Week Off Logic for Flexible shift (idx != 0) */}
-                            {idx != 0 && (
-                              <>
-                                <div className="week-off-container" style={{
-                                  display: "flex",
-                                  alignItems: "center",
-                                  gap: "10px",
-                                  marginBottom: "15px"
-                                }}>
-                                  <label style={{
-                                    fontSize: "14px",
-                                    fontWeight: "600",
-                                    minWidth: "100px",
-                                    color: themeStore.theme === "light" ? "#111" : "#fff"
-                                  }}>
-                                    Week Off
-                                  </label>
-                                  <Form.Check
-                                    type="checkbox"
-                                    name="weekOff"
-                                    checked={row.weekOff === 1 || row.weekOff == "1"}
-                                    onChange={(e) => handleCheckChange(e, idx, "flexible")}
-                                    className="week-off"
-                                  />
-                                </div>
-
-                                {/* Show Week Off Days selector when Week Off is checked */}
-                                {(row.weekOff === 1 || row.weekOff == "1") && (
-                                  <WeekOffDaysSelector
-                                    row={row}
-                                    idx={idx}
-                                    type="flexible"
-                                    onChange={handleWeekOffDaysChange}
-                                    selectIs={selectIs}
-                                    customStyles={customStyles}
-                                  />
-                                )}
-
-                                {/* Show Gross Hours when Week Off is NOT checked */}
-                                {!(row.weekOff === 1 || row.weekOff == "1") && (
-                                  <NumberInputField
-                                    label="Gross Hours"
-                                    value={row.grossHours}
-                                    onChange={(e) => handleMandatoryHrsFlexible(e, idx)}
-                                    placeholder="9"
-                                    unit="Hours"
-                                    onIncrease={() => handleFlexibleGrossHoursIncrease(idx)}
-                                    onDecrease={() => handleFlexibleGrossHoursDecrease(idx)}
-                                    max={10}
-                                  />
-                                )}
-
-                                {/* Show full details when specific week off days are selected */}
-                                {row.weekOffDays && row.weekOffDays.length > 0 &&
-                                  row.weekOffDays.some(obj => obj.value != 5) && (
-                                    <div className="table-row-layout" style={{
-                                      display: "flex",
-                                      alignItems: "flex-start",
-                                      gap: "40px",
-                                      marginTop: "20px",
-                                      flexWrap: "wrap"
-                                    }}>
-                                      <NumberInputField
-                                        label="Gross Hours"
-                                        value={row.grossHours}
-                                        onChange={(e) => handleMandatoryHrsFlexible(e, idx)}
-                                        placeholder="8"
-                                        unit="Hours"
-                                        onIncrease={() => handleFlexibleGrossHoursIncrease(idx)}
-                                        onDecrease={() => handleFlexibleGrossHoursDecrease(idx)}
-                                        max={10}
-                                        width="140px"
-                                      />
-
-                                      <NumberInputField
-                                        label="Break Duration"
-                                        value={row.breakDuration}
-                                        onChange={(e) => handleBreakDurationFlexible(e, idx)}
-                                        placeholder="120"
-                                        unit="mins"
-                                        onIncrease={() => handleFlexibleBreakDurationIncrease(idx)}
-                                        onDecrease={() => handleFlexibleBreakDurationDecrease(idx)}
-                                        max={120}
-                                        width="140px"
-                                      />
-
-                                      <NumberInputField
-                                        label="Half Day (Hours)"
-                                        value={row.lateByHours}
-                                        onChange={(e) => handleFlexibleLateBy(e, idx)}
-                                        placeholder="1"
-                                        unit="hours"
-                                        onIncrease={() => handleFlexibleLateByIncrease(idx)}
-                                        onDecrease={() => handleFlexibleLateByDecrease(idx)}
-                                        max={8}
-                                        width="140px"
-                                      />
-                                    </div>
-                                  )}
-                              </>
-                            )}
+                            <NumberInputField
+                              label="Mandatory work (Hours)"
+                              value={row.gracePeriod}
+                              onChange={(e) => handleMandatoryHrs(e, idx)}
+                              placeholder="e.g:1"
+                              unit="hours"
+                              onIncrease={() => handleMandatoryHrsIncrease(idx)}
+                              onDecrease={() => handleMandatoryHrsDecrease(idx)}
+                              max={9}
+                            />
+                            <NumberInputField
+                              label="Half Day (Hours)"
+                              value={row.lateByHours}
+                              onChange={(e) => handleFixedLateBy(e, idx)}
+                              placeholder="e.g:1"
+                              unit="hours"
+                              onIncrease={() => handleLateByIncrease(idx)}
+                              onDecrease={() => handleLateByDecrease(idx)}
+                              max={8}
+                            />
                           </div>
-                        ))}
-                      </Col>
-                    </Row>
+                        )}
+                    </>
                   )}
-                </DialogContent>
-                <DialogActions style={{
-                  backgroundColor: themeStore.theme === "light" ? "#fff" : "#1e1d2e",
-                  borderTop: themeStore.theme === "light" ? "1px solid #e0e0e0" : "1px solid rgba(255, 255, 255, 0.1)"
-                }}>
-                  <Button
-                    onClick={handleClose}
-                    style={{
-                      fontWeight: "300",
-                      fontSize: "14px",
-                      height: "30px",
-                      width: "100px",
-                      backgroundColor: themeStore.theme === "light" ? "#f5f5f5" : "#2a2a2a",
-                      color: themeStore.theme === "light" ? "#111" : "#fff",
-                      border: themeStore.theme === "light" ? "1px solid #ccc" : "1px solid rgba(255, 255, 255, 0.2)",
-                    }}
-                    className="secondary-btn border-radius-8px"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    variant="contained"
-                    color="info"
-                    type="submit"
-                    style={{
-                      fontWeight: "300",
-                      height: "30px",
-                      width: "100px",
-                      backgroundColor: themeStore.theme === "light" ? "#1976d2" : "#667eea",
-                      color: "#fff",
-                    }}
-                    className="universal-btn border-radius-8px"
-                  >
-                    {isEdit ? "Update" : "Save"}
-                  </Button>
-                </DialogActions>
-              </Form>
-            </div>
-          </Dialog>
+                </div>
+              ))}
+            </Col>
+          </Row>
+        )}
+        {/* Flexible Data ---------------------- */}
+        {shiftData.shiftType == "2" && (
+          <Row className="mt-3">
+            <Col sm="12">
+              {flexibleData.map((row, idx) => (
+                <div className="shift-type-container mb-3" key={idx}>
+                  <DayButtons
+                    row={row}
+                    idx={idx}
+                    isFixed={false}
+                    onDayClick={selectFlexibleDays}
+                    onAddField={addFlexibleDataFields}
+                  />
+                  {idx == 0 && (
+                    <div className="table-row-layout" style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: "40px",
+                      marginTop: "20px",
+                      flexWrap: "wrap"
+                    }}>
+                      <NumberInputField
+                        label="Gross Hours"
+                        value={row.grossHours}
+                        onChange={(e) => handleMandatoryHrsFlexible(e, idx)}
+                        placeholder="9"
+                        unit="Hours"
+                        onIncrease={() => handleFlexibleGrossHoursIncrease(idx)}
+                        onDecrease={() => handleFlexibleGrossHoursDecrease(idx)}
+                        max={10}
+                      />
+                      <NumberInputField
+                        label="Break Duration"
+                        value={row.breakDuration}
+                        onChange={(e) => handleBreakDurationFlexible(e, idx)}
+                        placeholder="120"
+                        unit="mins"
+                        onIncrease={() => handleFlexibleBreakDurationIncrease(idx)}
+                        onDecrease={() => handleFlexibleBreakDurationDecrease(idx)}
+                        max={120}
+                      />
+                      <NumberInputField
+                        label="Half Day (Hours)"
+                        value={row.lateByHours}
+                        onChange={(e) => handleFlexibleLateBy(e, idx)}
+                        placeholder="e.g:1"
+                        unit="hours"
+                        onIncrease={() => handleFlexibleLateByIncrease(idx)}
+                        onDecrease={() => handleFlexibleLateByDecrease(idx)}
+                        max={8}
+                      />
+                    </div>
+                  )}
+                  {/* Week Off Logic for Flexible shift (idx != 0) */}
+                  {idx != 0 && (
+                    <>
+                      <div className="week-off-container" style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "10px",
+                        marginBottom: "15px"
+                      }}>
+                        <label style={{
+                          fontSize: "14px",
+                          fontWeight: "600",
+                          minWidth: "100px",
+                          color: themeStore.theme === "light" ? "#111" : "#fff"
+                        }}>
+                          Week Off
+                        </label>
+                        <Form.Check
+                          type="checkbox"
+                          name="weekOff"
+                          checked={row.weekOff === 1 || row.weekOff == "1"}
+                          onChange={(e) => handleCheckChange(e, idx, "flexible")}
+                          className="week-off"
+                        />
+                      </div>
+                      {/* Show Week Off Days selector when Week Off is checked */}
+                      {(row.weekOff === 1 || row.weekOff == "1") && (
+                        <WeekOffDaysSelector
+                          row={row}
+                          idx={idx}
+                          type="flexible"
+                          onChange={handleWeekOffDaysChange}
+                          selectIs={selectIs}
+                          customStyles={customStyles}
+                        />
+                      )}
+                      {/* Show Gross Hours when Week Off is NOT checked */}
+                      {!(row.weekOff === 1 || row.weekOff == "1") && (
+                        <NumberInputField
+                          label="Gross Hours"
+                          value={row.grossHours}
+                          onChange={(e) => handleMandatoryHrsFlexible(e, idx)}
+                          placeholder="9"
+                          unit="Hours"
+                          onIncrease={() => handleFlexibleGrossHoursIncrease(idx)}
+                          onDecrease={() => handleFlexibleGrossHoursDecrease(idx)}
+                          max={10}
+                        />
+                      )}
+                      {/* Show full details when specific week off days are selected */}
+                      {row.weekOffDays && row.weekOffDays.length > 0 &&
+                        row.weekOffDays.some(obj => obj.value != 5) && (
+                          <div className="table-row-layout" style={{
+                            display: "flex",
+                            alignItems: "flex-start",
+                            gap: "40px",
+                            marginTop: "20px",
+                            flexWrap: "wrap"
+                          }}>
+                            <NumberInputField
+                              label="Gross Hours"
+                              value={row.grossHours}
+                              onChange={(e) => handleMandatoryHrsFlexible(e, idx)}
+                              placeholder="8"
+                              unit="Hours"
+                              onIncrease={() => handleFlexibleGrossHoursIncrease(idx)}
+                              onDecrease={() => handleFlexibleGrossHoursDecrease(idx)}
+                              max={10}
+                              width="140px"
+                            />
+                            <NumberInputField
+                              label="Break Duration"
+                              value={row.breakDuration}
+                              onChange={(e) => handleBreakDurationFlexible(e, idx)}
+                              placeholder="120"
+                              unit="mins"
+                              onIncrease={() => handleFlexibleBreakDurationIncrease(idx)}
+                              onDecrease={() => handleFlexibleBreakDurationDecrease(idx)}
+                              max={120}
+                              width="140px"
+                            />
+                            <NumberInputField
+                              label="Half Day (Hours)"
+                              value={row.lateByHours}
+                              onChange={(e) => handleFlexibleLateBy(e, idx)}
+                              placeholder="1"
+                              unit="hours"
+                              onIncrease={() => handleFlexibleLateByIncrease(idx)}
+                              onDecrease={() => handleFlexibleLateByDecrease(idx)}
+                              max={8}
+                              width="140px"
+                            />
+                          </div>
+                        )}
+                    </>
+                  )}
+                </div>
+              ))}
+            </Col>
+          </Row>
+        )}
+      </DialogContent>
+      <DialogActions style={{
+        backgroundColor: themeStore.theme === "light" ? "#fff" : "#1e1d2e",
+        borderTop: themeStore.theme === "light" ? "1px solid #e0e0e0" : "1px solid rgba(255, 255, 255, 0.1)"
+      }}>
+        <Button
+          onClick={handleClose}
+          style={{
+            fontWeight: "300",
+            fontSize: "14px",
+            height: "30px",
+            width: "100px",
+            backgroundColor: themeStore.theme === "light" ? "#f5f5f5" : "#2a2a2a",
+            color: themeStore.theme === "light" ? "#111" : "#fff",
+            border: themeStore.theme === "light" ? "1px solid #ccc" : "1px solid rgba(255, 255, 255, 0.2)",
+          }}
+          className="secondary-btn border-radius-8px"
+        >
+          Cancel
+        </Button>
+        <Button
+          variant="contained"
+          color="info"
+          type="submit"
+          style={{
+            fontWeight: "300",
+            height: "30px",
+            width: "100px",
+            backgroundColor: themeStore.theme === "light" ? "#1976d2" : "#667eea",
+            color: "#fff",
+          }}
+          className="universal-btn border-radius-8px"
+        >
+          {isEdit ? "Update" : "Save"}
+        </Button>
+      </DialogActions>
+    </Form>
+  </div>
+</Dialog>
         </div>
       </div>
 
