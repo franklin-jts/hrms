@@ -489,35 +489,39 @@ const StaffDetails = ({
 
       {/* Format Selector */}
      {showCheckboxes && (
-  <div className="mt-1 px-0">
-    <div className="d-flex align-items-center bg-gray-800 p-1 rounded">
-      <span className="text-white text-xs me-1">Format</span>
+ <div className="mt-1 px-0">
+  <div className="d-flex align-items-center dark:bg-gray-800 bg-gray-100 dark:border-gray-700 border-gray-300 p-1.5 rounded-lg">
+    <span className="dark:text-gray-300 text-gray-700 text-xs font-medium me-2">
+      Format
+    </span>
 
-      <Form.Select
-        value={downloadType}
-        onChange={handleDownloadTypeChange}
-        className="text-xs py-0 px-1 border-0 shadow-none focus:ring-0"
-        style={{
-          width: "58px",
-          backgroundColor: "#27282b00",
-          color: "white",
-          fontSize: "0.72rem",
-          height: "26px",
-          minWidth: "unset",
-          padding: "0 4px",
-          outline: "none",
-        }}
-      >
-        <option value="csv">CSV</option>
-        <option value="pdf">PDF</option>
-        <option value="xlsx">XLS</option>
-      </Form.Select>
+    <Form.Select
+      value={downloadType}
+      onChange={handleDownloadTypeChange}
+      className="text-xs py-1 px-2 border dark:border-gray-600 border-gray-300 shadow-none focus:ring-1 focus:dark:ring-blue-500 focus:ring-blue-400 focus:dark:border-blue-500 focus:border-blue-400 transition-colors"
+      style={{
+        width: "68px",
+        backgroundColor: "transparent",
+        fontSize: "0.75rem",
+        height: "28px",
+        minWidth: "unset",
+        padding: "0 8px",
+        outline: "none",
+        borderRadius: "6px",
+        cursor: "pointer",
+      }}
+    >
+      {/* Fixed options with proper dark/light mode classes */}
+      <option value="csv" className="dark:bg-gray-800 dark:text-gray-200 bg-white text-gray-800">CSV</option>
+      <option value="pdf" className="dark:bg-gray-800 dark:text-gray-200 bg-white text-gray-800">PDF</option>
+      <option value="xlsx" className="dark:bg-gray-800 dark:text-gray-200 bg-white text-gray-800">XLS</option>
+    </Form.Select>
 
-      <span className="text-gray-400 text-xs ms-1">
-        {selectedRows.length > 0 ? selectedRows.length : ""}
-      </span>
-    </div>
+    <span className="dark:text-gray-400 text-gray-500 text-xs ms-2 font-medium">
+      {selectedRows.length > 0 ? selectedRows.length : ""}
+    </span>
   </div>
+</div>
 )}
       {/* Table Header - FIXED with CSS Grid */}
       <div
