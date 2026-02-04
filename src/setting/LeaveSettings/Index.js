@@ -47,10 +47,11 @@ import WidgetsIcon from "../../components/Widgets/icon";
 import CustomPagination from "../../components/CustomPagination";
 import { HasPermission } from "../../services/hasPermission";
 import AssignEmployee from "../../components/AssignEmployee";
+import { useToast } from "../../CustomToast/ToastContext.js";
 
 const LeaveModule = () => {
   const navigate = useNavigate();
-
+const toast = useToast();
   const user = JSON.parse(localStorage.getItem("user_data")) || {};
 
   const dispatch = useDispatch();
@@ -120,7 +121,7 @@ const LeaveModule = () => {
         ...pre,
         branchId: "",
         departmentId: "",
-      }))
+      }));
       if (isSave) {
         setIsSave(false);
         navigate(`/leave-attendance/${commonStore.commonData.id}`);
@@ -185,11 +186,23 @@ const LeaveModule = () => {
 
   const heading = [
     {
+      headerName: "S.No",
+      field: "serialNumber",
+      width: 100,
+      cellRenderer: (params) => {
+        return params.node.rowIndex + 1;
+      },
+      sortable: false,
+      filter: false,
+      resizable: false,
+      suppressMovable: true,
+      cellClass: "text-center",
+    },
+    {
       headerName: "Module Name",
       field: "moduleName",
       flex: 1,
     },
-
     {
       headerName: "Action",
       field: "id",
@@ -203,7 +216,7 @@ const LeaveModule = () => {
                   style={{
                     cursor: "pointer",
                     position: "relative",
-                    top: "2px"
+                    top: "2px",
                   }}
                   className="assign-icon"
                   onClick={() => {
@@ -223,7 +236,8 @@ const LeaveModule = () => {
               )}
 
               {HasPermission("Leave Settins", "delete") && (
-                <RiDeleteBinLine className="delete-icon"
+                <RiDeleteBinLine
+                  className="delete-icon"
                   style={{ cursor: "pointer", fontSize: 30 }}
                   onClick={() => handleDelete(rowData.data.moduleId)}
                 />
@@ -248,24 +262,34 @@ const LeaveModule = () => {
       ...pre,
       branchId: "",
       departmentId: "",
-    }))
+    }));
   };
   const handleShow2 = () => setShow2(true);
 
   const getEmployeeList = useCallback((leave_id) => {
-    const path = getStaffLeaveListPath(user.user_id, leave_id, state.branchId, state.departmentId);
+    const path = getStaffLeaveListPath(
+      user.user_id,
+      leave_id,
+      state.branchId,
+      state.departmentId
+    );
     dispatch(commonGetData(path));
   }, []);
 
   useEffect(() => {
-    const path = getStaffLeaveListPath(user.user_id, leave_id, state.branchId, state.departmentId);
+    const path = getStaffLeaveListPath(
+      user.user_id,
+      leave_id,
+      state.branchId,
+      state.departmentId
+    );
     dispatch(commonGetData(path));
-  }, [state.branchId, state.departmentId])
+  }, [state.branchId, state.departmentId]);
 
   useEffect(() => {
     if (commonStore.commonGetSuccess) {
       if (searchQuery != "") {
-        searchEmployees(searchQuery, commonStore.commonGetData)
+        searchEmployees(searchQuery, commonStore.commonGetData);
       } else {
         setEmployeeList(commonStore.commonGetData || []);
         setFilterEmployeeList(commonStore.commonGetData || []);
@@ -326,7 +350,7 @@ const LeaveModule = () => {
         v.employee_id.toLowerCase().includes(val.toLowerCase())
     );
     setEmployeeList(filteredEmployees);
-    setFilterEmployeeList(dataList)
+    setFilterEmployeeList(dataList);
   };
 
   const handleAssignShiftSubmit = (e) => {
@@ -394,7 +418,6 @@ const LeaveModule = () => {
         outletName={outletName}
         dataList={filterEmployeeList}
       />
-
 
       <Dialog
         fullWidth={true}
@@ -507,7 +530,8 @@ const LeaveModule = () => {
                   <AgGridReact
                     rowData={Array.isArray(moduleList) ? moduleList : []}
                     columnDefs={heading}
-                    omLayout="autoHeight"
+                    onGridReady={onGridReady}
+                    domLayout="autoHeight"
                     pagination={true}
                     paginationPageSize={paginationPageSize}
                     paginationPageSizeSelector={paginationPageSizeSelector}
