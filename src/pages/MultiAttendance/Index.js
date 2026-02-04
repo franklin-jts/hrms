@@ -4177,7 +4177,6 @@ const UpdateSettings = ({ isUpdate, setIsUpdate, updateId, updateData }) => {
                 fontSize: "16px"
               }}
             >
-              Module Name
             </Form.Label>
             <Form.Control
               name="moduleName"
