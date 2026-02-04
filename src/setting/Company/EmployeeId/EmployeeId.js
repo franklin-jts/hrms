@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from "react";
+import "./style.css";
+import { useEffect, useState, forwardRef, useCallback } from "react";
 import { Link } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import AddIcon from "@mui/icons-material/Add";
@@ -9,6 +10,9 @@ import DialogTitle from "@mui/material/DialogTitle";
 import Button from "@mui/material/Button";
 import { Form, Row, Col } from "react-bootstrap";
 import { PiPencilSimpleLineBold } from "react-icons/pi";
+import { RiDeleteBinLine } from "react-icons/ri";
+import Modal from "react-bootstrap/Modal";
+import { ToastContainer, toast } from "react-toastify";
 import ButtonCom from "../../../components/button/button";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -27,12 +31,13 @@ import Widgets from "../../../components/Widgets";
 import WidgetsIcon from "../../../components/Widgets/icon";
 import CustomPagination from "../../../components/CustomPagination";
 import { HasPermission } from "../../../services/hasPermission";
+import  { useToast } from '../../../CustomToast/ToastContext.js';
 
 const EmployeeId = () => {
   const dispatch = useDispatch();
   const state = useSelector((state) => state.common);
   const branchState = useSelector((state) => state.branch);
-
+const toast = useToast();
   const user = localStorage.getItem("user_data")
     ? JSON.parse(localStorage.getItem("user_data"))
     : [];
@@ -43,9 +48,6 @@ const EmployeeId = () => {
   const [filterEmployeeIdList, setFilterEmployeeIdList] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [branchesList, setBranchesList] = useState([]);
-  const [notificationOpen, setNotificationOpen] = useState(false);
-  const [notificationMessage, setNotificationMessage] = useState("");
-  const [notificationTitle, setNotificationTitle] = useState("");
 
   const [addEmployeeId, setAddEmployeeId] = useState({
     employerId: null,
@@ -63,79 +65,83 @@ const EmployeeId = () => {
 
   const getEmpList = useCallback(() => {
     dispatch(commonGetDataOne(`${getEmployerIdListPath}${user.user_id}`));
-  }, [dispatch, user.user_id]);
+  }, []);
 
   useEffect(() => {
     getEmpList();
-  }, [getEmpList]);
+  }, []);
 
   useEffect(() => {
-    if (state?.commonGetOneSuccess) {
-      setEmployeeIdList(state.commonGetOneData || []);
-      setFilterEmployeeIdList(state.commonGetOneData || []);
+    if (state.commonGetOneSuccess) {
+      setEmployeeIdList(state.commonGetOneData);
+      setFilterEmployeeIdList(state.commonGetOneData);
       dispatch(fetchBranchData());
       dispatch(initCommonState());
     }
-    if (branchState?.brnGetSuccess) {
-      setBranchesList(branchState.brnGetData || []);
+    if (branchState.brnGetSuccess) {
+      setBranchesList(branchState.brnGetData);
     }
   }, [state, branchState, dispatch]);
 
   const handleClose = () => {
-    setAddEmployeeId({
-      employerId: null,
-      employerIdName: "",
-      empIdNumber: "",
-      userId: user.user_id,
-    });
+    setAddEmployeeId((pre) => (
+      {
+        ...pre,
+        employerId: null,
+        employerIdName: "",
+        empIdNumber: "",
+      }
+    ));
+
     setValidated(false);
     setOpen(false);
-    setIsEdit(false);
+    setIsEdit(false)
   };
 
   const handleClickOpen = () => {
-    setAddEmployeeId({
+    setAddEmployeeId((pre) => ({
+      ...pre,
       employerId: null,
       employerIdName: "",
       empIdNumber: "",
       userId: user.user_id,
-    });
+    }));
     setOpen(true);
   };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setAddEmployeeId((prev) => ({
-      ...prev,
+    setAddEmployeeId({
+      ...addEmployeeId,
       [name]: value,
-    }));
+    });
   };
 
   const handleSubmit = (e) => {
+    const form = e.currentTarget;
     e.preventDefault();
     e.stopPropagation();
-    const form = e.currentTarget;
     if (form.checkValidity() === false) {
       setValidated(true);
-      return;
+    } else {
+      const body = {
+        path: createEmployerIdPath,
+        data: {
+          empIdNumber: addEmployeeId.empIdNumber,
+          employerIdName: addEmployeeId.employerIdName,
+          userId: user.user_id,
+        },
+      };
+      dispatch(commonSaveData(body));
     }
-
-    const body = {
-      path: createEmployerIdPath,
-      data: {
-        empIdNumber: addEmployeeId.empIdNumber,
-        employerIdName: addEmployeeId.employerIdName,
-        userId: user.user_id,
-      },
-    };
-    dispatch(commonSaveData(body));
   };
 
   const handleEdit = (row) => {
     setIsEdit(true);
     setAddEmployeeId({
-      employerId: row.employerId,
+      ...addEmployeeId,
       employerIdName: row.employerIdName,
+      employerId: row.employerId,
       empIdNumber: row.empIdFormat,
       userId: user.user_id,
     });
@@ -144,7 +150,7 @@ const EmployeeId = () => {
 
   const handleEditSubmit = (e) => {
     e.preventDefault();
-    const d = {
+    let d = {
       path: updateEmployerIdPath,
       data: {
         employerIdName: addEmployeeId.employerIdName,
@@ -158,52 +164,34 @@ const EmployeeId = () => {
   };
 
   useEffect(() => {
-    const { commonSuccess, commonError, commonMessage } = state || {};
-    
-    if (commonSuccess) {
-      setNotificationTitle("Success");
-      setNotificationMessage(commonMessage || "Operation successful");
-      setNotificationOpen(true);
+    if (state.commonSuccess) {
+      toast.success(state.commonMessage);
+      setOpen(false);
+      getEmpList();
+      setIsEdit(false);
+
+      setAddEmployeeId((pre) => (
+        {
+          ...pre,
+          employerId: null,
+          employerIdName: "",
+          empIdNumber: "",
+        }
+      ));
+      dispatch(initCommonState());
+    }
+    if (state.commonError) {
+      toast.error(state.commonMessage);
       setOpen(false);
       getEmpList();
       setIsEdit(false);
       setAddEmployeeId({
-        employerId: null,
+        ...addEmployeeId,
         employerIdName: "",
-        empIdNumber: "",
-        userId: user.user_id,
       });
       dispatch(initCommonState());
-      
-      // Auto close after 2 seconds for success
-      const timer = setTimeout(() => {
-        setNotificationOpen(false);
-      }, 2000);
-      return () => clearTimeout(timer);
     }
-    
-    if (commonError) {
-      setNotificationTitle("Error");
-      setNotificationMessage(commonMessage || "Something went wrong");
-      setNotificationOpen(true);
-      setOpen(false);
-      getEmpList();
-      setIsEdit(false);
-      setAddEmployeeId({
-        employerId: null,
-        employerIdName: "",
-        empIdNumber: "",
-        userId: user.user_id,
-      });
-      dispatch(initCommonState());
-      
-      // Auto close after 3 seconds for error
-      const timer = setTimeout(() => {
-        setNotificationOpen(false);
-      }, 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [state?.commonSuccess, state?.commonError, dispatch, getEmpList, user.user_id]);
+  }, [state.commonSuccess, state.commonError]);
 
   const columns = [
     {
@@ -216,153 +204,53 @@ const EmployeeId = () => {
       field: "employerIdName",
       flex: 1,
     },
+
     {
       headerName: "Actions",
-      width: 200,
-      cellRenderer: (params) => (
-        <>
-          {HasPermission("Employee Id", "edit") ? (
-            <div className="Branches-table-button">
-              <PiPencilSimpleLineBold
+      width: "200px",
+
+      cellRenderer: (rowData) => {
+        return (
+          <>
+            {HasPermission("Employee Id", "edit") ? (
+              <div className="Branches-table-button">
+                <PiPencilSimpleLineBold
                 className="edit-icon"
-                style={{ cursor: "pointer", fontSize: 30 }}
-                onClick={() => handleEdit(params.data)}
-              />
-            </div>
-          ) : (
-            "-"
-          )}
-        </>
-      ),
+                  style={{ cursor: "pointer", fontSize: 30 }}
+                  onClick={() => {
+                    handleEdit(rowData.data);
+                  }}
+                />
+                {/* <RiDeleteBinLine className="delete-icon"
+                style={{ cursor: "pointer", fontSize: 30, color: "red" }}
+              /> */}
+              </div>
+            ) : (
+              "-"
+            )}
+          </>
+        );
+      },
     },
   ];
-
   const paginationPageSize = 10;
 
   const preSubmitBsDtl = () => {
-    const elem = document.querySelector("#form-save");
-    if (elem) elem.click();
+    let elem = document.querySelector("#form-save");
+    if (elem) {
+      elem.click();
+    }
   };
 
   const searchEmployees = (val) => {
     setSearchQuery(val);
-    const filtered = filterEmployeeIdList.filter(
+    const filteredEmployees = filterEmployeeIdList.filter(
       (v) =>
-        v?.employerIdName?.toLowerCase().includes(val.toLowerCase()) ||
-        v?.employerId?.toString().toLowerCase().includes(val.toLowerCase())
+        v.employerIdName.toLowerCase().includes(val.toLowerCase()) ||
+        v.employerId.toLowerCase().includes(val.toLowerCase())
     );
-    setEmployeeIdList(filtered);
+    setEmployeeIdList(filteredEmployees);
   };
-
-  const handleCloseNotification = () => {
-    setNotificationOpen(false);
-  };
-
-  // CSS Styles for the notification modal
-  useEffect(() => {
-    const style = document.createElement('style');
-    style.innerHTML = `
-      .notification-modal-overlay {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background-color: rgba(0, 0, 0, 0.4);
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        z-index: 9999;
-        animation: fadeIn 0.2s ease-out;
-      }
-      
-      .notification-modal {
-        background: white;
-        border-radius: 8px;
-        width: 320px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-        overflow: hidden;
-        animation: slideUp 0.3s ease-out;
-      }
-      
-      .notification-modal-header {
-        padding: 20px;
-        text-align: center;
-        border-bottom: 1px solid #e0e0e0;
-      }
-      
-      .notification-modal-title {
-        font-size: 20px;
-        font-weight: 600;
-        color: #333;
-        margin: 0;
-      }
-      
-      .notification-modal-content {
-        padding: 30px 20px;
-        text-align: center;
-      }
-      
-      .notification-modal-message {
-        font-size: 16px;
-        color: #666;
-        line-height: 1.5;
-        margin: 0;
-      }
-      
-      .notification-modal-close {
-        position: absolute;
-        top: 15px;
-        right: 15px;
-        background: #f5f5f5;
-        border: none;
-        width: 30px;
-        height: 30px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        font-size: 18px;
-        color: #666;
-        padding: 0;
-        transition: background 0.2s;
-      }
-      
-      .notification-modal-close:hover {
-        background: #e0e0e0;
-      }
-      
-      .success-modal .notification-modal-title {
-        color: #4CAF50;
-      }
-      
-      .error-modal .notification-modal-title {
-        color: #f44336;
-      }
-      
-      @keyframes fadeIn {
-        from { opacity: 0; }
-        to { opacity: 1; }
-      }
-      
-      @keyframes slideUp {
-        from { 
-          opacity: 0;
-          transform: translateY(20px) scale(0.95);
-        }
-        to { 
-          opacity: 1;
-          transform: translateY(0) scale(1);
-        }
-      }
-    `;
-    document.head.appendChild(style);
-    
-    return () => {
-      document.head.removeChild(style);
-    };
-  }, []);
 
   return (
     <div
@@ -376,27 +264,11 @@ const EmployeeId = () => {
         backgroundColor: "transparent",
       }}
     >
-      {/* Notification Modal - Center of screen */}
-      {notificationOpen && (
-        <div className="notification-modal-overlay" onClick={handleCloseNotification}>
-          <div 
-            className={`notification-modal ${notificationTitle === "Success" ? "success-modal" : "error-modal"}`} 
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button className="notification-modal-close" onClick={handleCloseNotification}>
-              ×
-            </button>
-            <div className="notification-modal-header">
-              <h3 className="notification-modal-title">{notificationTitle}</h3>
-            </div>
-            <div className="notification-modal-content">
-              <p className="notification-modal-message">
-                {notificationMessage}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+      <ToastContainer
+        position="top-right"
+        autoClose={2000}
+        className="toast-custom"
+      />
 
       <div className="Branches-container">
         <Widgets
@@ -418,7 +290,7 @@ const EmployeeId = () => {
                 text="Add New Employee Id"
                 url_or_onclick={handleClickOpen}
                 icon={<AddIcon style={{ position: "relative", top: "-2px" }} />}
-                width=""
+                width={""}
               />
             )
           }
@@ -430,9 +302,35 @@ const EmployeeId = () => {
                   className="universal-input-one"
                   style={{ width: "250px" }}
                   value={searchQuery}
+                  name="searchQuery"
                   onChange={(e) => searchEmployees(e.target.value)}
                 />
-                {/* ... other selects ... */}
+                <Form.Select
+                  className="universal-input-one"
+                  style={{ width: "250px" }}
+                >
+                  <option>Job Title</option>
+                </Form.Select>
+
+                <Form.Select
+                  className="universal-input-one"
+                  style={{ width: "250px" }}
+                >
+                  <option>Job Type</option>
+                </Form.Select>
+                <Form.Select
+                  className="universal-input-one"
+                  style={{ width: "250px" }}
+                >
+                  <option>Branch</option>
+                  {branchesList?.map((row, idx) => {
+                    return (
+                      <option value={row.branchId} key={idx}>
+                        {row.branch_name}
+                      </option>
+                    );
+                  })}
+                </Form.Select>
               </div>
 
               <div
@@ -444,15 +342,16 @@ const EmployeeId = () => {
                 }}
               >
                 <AgGridReact
-                  rowData={Array.isArray(employerIdNameList) ? employerIdNameList : []}
+                  rowData={
+                    Array.isArray(employerIdNameList) ? employerIdNameList : []
+                  }
                   columnDefs={columns}
-                  domLayout="autoHeight"
+                  omLayout="autoHeight"
                   pagination={true}
                   paginationPageSize={paginationPageSize}
                   onGridReady={onGridReady}
                 />
               </div>
-
               <div className="d-flex align-items-center justify-content-between custom-pagination">
                 {gridApi && <CustomPagination gridApi={gridApi} />}
               </div>
@@ -461,7 +360,12 @@ const EmployeeId = () => {
         />
       </div>
 
-      <Dialog fullWidth maxWidth="sm" open={open} onClose={handleClose}>
+      <Dialog
+        fullWidth={true}
+        maxWidth={"sm"}
+        open={open}
+        onClose={handleClose}
+      >
         <DialogTitle className="dialog-title">
           <div className="dialog-title-icon">
             <span className="close-icon" onClick={handleClose}>
@@ -475,7 +379,6 @@ const EmployeeId = () => {
             {isEdit ? "Update " : "Add"}
           </button>
         </DialogTitle>
-
         <Form
           noValidate
           validated={validated}
@@ -483,7 +386,7 @@ const EmployeeId = () => {
         >
           <DialogContent>
             <Row>
-              <Col sm={12}>
+              <Col sm="12">
                 <Form.Group className="mb-2">
                   <Form.Label className="color-white">Employee ID</Form.Label>
                   <Form.Control
@@ -495,36 +398,38 @@ const EmployeeId = () => {
                     className="universal-input"
                     required
                   />
-                  <Form.Control.Feedback type="invalid">
+                  <Form.Control.Feedback type={"invalid"}>
                     Please provide valid employee id.
                   </Form.Control.Feedback>
                 </Form.Group>
               </Col>
 
-              <Col sm={12}>
+              <Col sm="12">
                 <Form.Group className="mb-2">
-                  <Form.Label className="color-white">Employer ID Number</Form.Label>
+                  <Form.Label className="color-white">
+                    Employer ID Number
+                  </Form.Label>
                   <Form.Select
+                    type="text"
                     name="empIdNumber"
                     value={addEmployeeId.empIdNumber}
                     onChange={handleChange}
                     className="universal-input"
                     required
                   >
-                    <option value="">Select Employer Id Number</option>
-                    <option value="1">1</option>
-                    <option value="2">01</option>
-                    <option value="3">001</option>
-                    <option value="4">0001</option>
+                    <option value={""}>Select Employer Id Number</option>
+                    <option value={"1"}>1</option>
+                    <option value={"2"}>01</option>
+                    <option value={"3"}>001</option>
+                    <option value={"4"}>0001</option>
                   </Form.Select>
-                  <Form.Control.Feedback type="invalid">
+                  <Form.Control.Feedback type={"invalid"}>
                     Please provide valid employer id number.
                   </Form.Control.Feedback>
                 </Form.Group>
               </Col>
             </Row>
           </DialogContent>
-
           <DialogActions style={{ marginTop: "-10px" }}>
             <Button
               variant="contained"
