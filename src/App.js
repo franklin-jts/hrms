@@ -1,4 +1,14 @@
-  import { Suspense, lazy } from "react";
+ import './fixAriaHidden';
+ import './vanillaToastInterceptor'; 
+ import { Suspense, lazy } from "react";
+  // import './stopOldToastGlobally';
+  // import './testToast';  
+  
+  import { Toast } from 'react-bootstrap';
+
+
+
+  import { GlobalToastProvider } from './stopOldToastGlobally';
   import { Route, Routes } from "react-router-dom";
   import { useSelector } from "react-redux";
 
@@ -10,7 +20,7 @@
   import { SnackBar as AppSnackBar } from "./components/shared";
 
   // Import Toast Provider
-  import ToastProvider from "../src/CustomToast/ToastProvider";
+ 
 
   // Lazy load routes with improved loading
   const PublicRoutes = lazy(() => 
@@ -68,7 +78,7 @@
     return (
       <ThemeProvider>
         {/* ✅ SINGLE ToastProvider wrapping everything */}
-        <ToastProvider>
+        <GlobalToastProvider>
           <AppContent>
             <Suspense fallback={<AppLoader />}>
               <Routes>
@@ -177,7 +187,7 @@
              
             </Suspense>
           </AppContent>
-        </ToastProvider>
+        </GlobalToastProvider>
       </ThemeProvider>
     );
   }

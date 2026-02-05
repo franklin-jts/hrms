@@ -1,4 +1,11 @@
-// Onboarding
+//toast flas globally
+export const featureFlags = {
+  useNewToastSystem: false, // Start with OLD system, migrate to NEW
+
+};
+
+
+//  Onboarding
 // Commo
 export const updateEnableFacePath = "admin/updateEnableFace";
 
