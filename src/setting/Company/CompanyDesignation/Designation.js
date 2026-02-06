@@ -47,6 +47,7 @@ import WidgetsIcon from "../../../components/Widgets/icon";
 import { HasPermission } from "../../../services/hasPermission";
 import CustomPagination from "../../../components/CustomPagination";
 import RolePermission from "../../../components/RolePermission";
+import { useGlobalToast } from "../../../stopOldToastGlobally";
 
 const animatedComponents = makeAnimated();
 
@@ -55,7 +56,7 @@ const paginationPageSizeSelector = [10, 20, 50, 100];
 
 const Designation = () => {
   const user = JSON.parse(localStorage.getItem("user_data")) || {};
-
+const toast = useGlobalToast(); 
   const gridRef = useRef();
 
   const dispatch = useDispatch();
