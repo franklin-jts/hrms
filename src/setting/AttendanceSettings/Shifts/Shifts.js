@@ -1,7 +1,5 @@
 import "./Shifts.css";
 import { useCallback, useEffect, useState, useMemo } from "react";
-import { useToast } from "../../../CustomToast/ToastContext"; 
-import { useGlobalToast } from "../../../hooks/useGlobalToast";
 import { Link } from "react-router-dom";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
@@ -20,9 +18,8 @@ import { IoIosArrowUp, IoIosArrowDown } from "react-icons/io";
 import Modal from "react-bootstrap/Modal";
 
 import { featureFlags } from "../../../services/config";
-// import { useToast } from "../../../CustomToast/ToastProvider";
+import { useGlobalToast } from "../../../stopOldToastGlobally.js"; // Changed import path to match your pattern
 
-import { ToastContainer, toast } from "react-toastify";
 import { AgGridReact } from "ag-grid-react";
 import Select from "react-select";
 import FormControl from "@mui/material/FormControl";
@@ -567,6 +564,9 @@ const Shifts = () => {
   const departmentStore = useSelector((state) => state.department);
   const branchStore = useSelector((state) => state.branch);
   const themeStore = useSelector((state) => state.theme)
+
+  // FIX: Use global toast - matching the pattern from your working code
+  const toast = useGlobalToast();
 
   const [open, setOpen] = useState(false);
   const [validated, setValidated] = useState(false);
@@ -1368,6 +1368,7 @@ const Shifts = () => {
   useEffect(() => {
     if (state.shiftSuccess) {
       handleClose();
+      // FIX: Changed from toast.success to customToast.success
       toast.success(state.shiftMessage);
       dispatch(initState());
       setShiftData({
@@ -1414,6 +1415,7 @@ const Shifts = () => {
       getShiftList();
     }
     if (state.shiftError) {
+      // FIX: Changed from toast.error to customToast.error
       toast.error(state.shiftMessage);
       dispatch(initState());
       handleClose();
@@ -1606,9 +1608,12 @@ const Shifts = () => {
 
   useEffect(() => {
     if (commonState.commonSuccess || commonState.commonError) {
-      commonState.commonSuccess
-        ? toast.success(commonState.commonMessage)
-        : toast.error(commonState.commonMessage);
+      // FIX: Changed from toast.success/toast.error to customToast.success/customToast.error
+      if (commonState.commonSuccess) {
+        toast.success(commonState.commonMessage);
+      } else {
+        toast.error(commonState.commonMessage);
+      }
 
       setOpen(false);
       getShiftList();
@@ -1624,7 +1629,6 @@ const Shifts = () => {
     if (departmentStore.depGetSuccess) {
       setDepartmentList(departmentStore.depGetData);
       dispatch(initDepartState());
-      console.log(departmentStore.depGetData);
     }
 
     if (branchStore.brnGetSuccess) {
@@ -2084,12 +2088,6 @@ const Shifts = () => {
           </Button>
         </Modal.Footer>
       </Modal>
-
-      {/* <ToastContainer
-        position="top-right"
-        autoClose={2000}
-        className="toast-custom"
-      /> */}
 
       <div
         className="SettingBody-card mt-1"
