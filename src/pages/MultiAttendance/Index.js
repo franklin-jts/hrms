@@ -7,8 +7,7 @@ import { useDispatch, useSelector } from "react-redux";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-
+import DialogTitle from "@mui/material/DialogTitle";    
 import Box from "@mui/material/Box";
 import Tab from "@mui/material/Tab";
 import TabContext from "@mui/lab/TabContext";
@@ -88,6 +87,8 @@ import WidgetsIcon from "../../components/Widgets/icon";
 import WidgetsButton from "../../components/Widgets/button";
 import AssignEmployee from "../../components/AssignEmployee";
 
+import { useGlobalToast } from "../../stopOldToastGlobally.js";
+
 const MultiAttendance = () => {
   const user = JSON.parse(localStorage.getItem("user_data")) || {};
   const dispatch = useDispatch();
@@ -95,6 +96,7 @@ const MultiAttendance = () => {
   const commonStore = useSelector((state) => state.common);
   const branchStore = useSelector((state) => state.branch);
   const departmentStore = useSelector((state) => state.department);
+  const toast = useGlobalToast();
 
   const [state, setState] = useState({
     showDeleteModal: false,
@@ -4169,7 +4171,7 @@ const UpdateSettings = ({ isUpdate, setIsUpdate, updateId, updateData }) => {
           <Form.Group style={{ margin: 0 }}>
             <Form.Label 
               style={{ 
-                color: theme === "light" ? "#333" : "#fff",
+                color: theme === "light" ? "#333" : "#ffffff",
                 fontWeight: "600",
                 marginBottom: "8px",
                 display: "block",
@@ -4185,14 +4187,14 @@ const UpdateSettings = ({ isUpdate, setIsUpdate, updateId, updateData }) => {
               placeholder="Enter module name"
               required
               style={{
-                backgroundColor: theme === "light" ? "#f0f0f0" : "#1906285d",
+                backgroundColor: theme === "light" ? "#c2c5c8c4" : "#1906285d",
                 border: theme === "light" ? "1px solid #ddd" : "1px solid #444",
                 borderRadius: "8px",
                 padding: "10px 15px",
                 textAlign: "left",
                 width: "100%",
                 maxWidth: "300px",
-                color: theme === "light" ? "#333" : "#fff",
+                color: theme === "light" ? "#333" : "#ffffff85",
                 fontSize: "14px"
               }}
             />
@@ -4351,6 +4353,7 @@ const UpdateGeneralSetting = ({
       ...mainState,
       onSiteReasonList: newArr,
     });
+    
   };
 
   const removeOnSiteReason = (idx) => {
@@ -4790,72 +4793,70 @@ const UpdateGeneralSetting = ({
           </Form.Group>
         )}
 
-        {mainState.isLogout == "1" && mainState.offSiteEnable == 1 && (
-          <div
-            className={
-              mainState.offSiteEnable == 1 ? "drop-container" : "container-hide"
-            }
-          >
-            {mainState.onSiteReasonList.map((row, idx) => {
-              return (
-                idx != 0 && (
-                  <Form.Group key={idx}>
-                    <Row>
-                      <Col
-                        sm={12}
-                        className="flex-form mb-3 universal-bg-color"
-                      >
-                        <div
-                          style={{
-                            width: "100%",
-                            display: "flex",
-                            flexDirection: "row",
-                            alignItems: "center",
-                            justifyContent: "start",
-                            gap: "10px",
-                          }}
-                        >
-                          <Form.Control
-                            name="reasonName"
-                            value={row.reasonName}
-                            onChange={(e) => {
-                              handleOnSiteReason(e, idx);
-                            }}
-                            placeholder="On site start reason"
-                            required
-                            className="universal-input"
-                          />
+  {mainState.isLogout == "1" && mainState.offSiteEnable == 1 && (
+  <div
+    className={
+      mainState.offSiteEnable == 1 ? "drop-container" : "container-hide"
+    }
+  >
+    {mainState.onSiteReasonList.map((row, idx) => {
+      return (
+        <Form.Group key={`onSiteReason-${idx}`}>
+          <Row>
+            <Col
+              sm={12}
+              className="flex-form mb-3 universal-bg-color"
+            >
+              <div
+                style={{
+                  width: "100%",
+                  display: "flex",
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "start",
+                  gap: "10px",
+                }}
+              >
+                <Form.Control
+                  name="reasonName"
+                  value={row.reasonName}
+                  onChange={(e) => {
+                    handleOnSiteReason(e, idx);
+                  }}
+                  placeholder="On site start reason"
+                  required
+                  className="universal-input"
+                />
 
-                          {idx === 0 && (
-                            <FaRegSquarePlus
-                              onClick={addOnSiteReason}
-                              style={{
-                                fontSize: "20px",
-                                cursor: "pointer",
-                                color: "skyblue",
-                              }}
-                            />
-                          )}
-                          {idx !== 0 && (
-                            <FiMinusSquare
-                              onClick={() => removeOnSiteReason(idx)}
-                              style={{
-                                fontSize: "20px",
-                                cursor: "pointer",
-                                color: "red",
-                              }}
-                            />
-                          )}
-                        </div>
-                      </Col>
-                    </Row>
-                    <Form.Control.Feedback type={"invalid"}>
-                      Reason is required.
-                    </Form.Control.Feedback>
-                  </Form.Group>
-                )
-              );
-            })}
+                {idx === 0 && (
+                  <FaRegSquarePlus
+                    onClick={addOnSiteReason}
+                    style={{
+                      fontSize: "20px",
+                      cursor: "pointer",
+                      color: "skyblue",
+                    }}
+                  />
+                )}
+                {idx !== 0 && (
+                  <FiMinusSquare
+                    onClick={() => removeOnSiteReason(idx)}
+                    style={{
+                      fontSize: "20px",
+                      cursor: "pointer",
+                      color: "red",
+                    }}
+                  />
+                )}
+              </div>
+            </Col>
+          </Row>
+          <Form.Control.Feedback type={"invalid"}>
+            Reason is required.
+          </Form.Control.Feedback>
+        </Form.Group>
+      );
+    })}
 
             <Form.Group key={0}>
               <Row>
@@ -4897,66 +4898,64 @@ const UpdateGeneralSetting = ({
               </Form.Control.Feedback>
             </Form.Group>
 
-            {mainState.onSiteEndReasonList.map((row, idx) => {
-              return (
-                idx != 0 && (
-                  <Form.Group key={idx}>
-                    <Row>
-                      <Col
-                        sm={12}
-                        className="flex-form mb-3 universal-bg-color"
-                      >
-                        <div
-                          style={{
-                            width: "100%",
-                            display: "flex",
-                            flexDirection: "row",
-                            alignItems: "center",
-                            justifyContent: "start",
-                            gap: "10px",
-                          }}
-                        >
-                          <Form.Control
-                            name="reasonName"
-                            value={row.reasonName}
-                            onChange={(e) => {
-                              handleOnSiteEndReason(e, idx);
-                            }}
-                            placeholder="On site end reason"
-                            required
-                            className="universal-input"
-                          />
+          
+    {mainState.onSiteEndReasonList.map((row, idx) => {
+      return (
+        <Form.Group key={`onSiteEndReason-${idx}`}>
+          <Row>
+            <Col sm={12} className="flex-form mb-3 universal-bg-color">
+              <div
+                style={{
+                  width: "100%",
+                  display: "flex",
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "start",
+                  gap: "10px",
+                }}
+              >
+                <Form.Control
+                  name="reasonName"
+                  value={row.reasonName}
+                  onChange={(e) => {
+                    handleOnSiteEndReason(e, idx);
+                  }}
+                  placeholder="On site end reason"
+                  required
+                  className="universal-input"
+                />
 
-                          {idx === 0 && (
-                            <FaRegSquarePlus
-                              onClick={addOnSiteEndReason}
-                              style={{
-                                fontSize: "20px",
-                                cursor: "pointer",
-                                color: "skyblue",
-                              }}
-                            />
-                          )}
-                          {idx !== 0 && (
-                            <FiMinusSquare
-                              onClick={() => removeOnSiteEndReason(idx)}
-                              style={{
-                                fontSize: "20px",
-                                cursor: "pointer",
-                                color: "red",
-                              }}
-                            />
-                          )}
-                        </div>
-                      </Col>
-                    </Row>
-                    <Form.Control.Feedback type={"invalid"}>
-                      Reason is required.
-                    </Form.Control.Feedback>
-                  </Form.Group>
-                )
-              );
-            })}
+                {idx === 0 && (
+                  <FaRegSquarePlus
+                    onClick={addOnSiteEndReason}
+                    style={{
+                      fontSize: "20px",
+                      cursor: "pointer",
+                      color: "skyblue",
+                    }}
+                  />
+                )}
+                {idx !== 0 && (
+                  <FiMinusSquare
+                    onClick={() => removeOnSiteEndReason(idx)}
+                    style={{
+                      fontSize: "20px",
+                      cursor: "pointer",
+                      color: "red",
+                    }}
+                  />
+                )}
+              </div>
+            </Col>
+          </Row>
+          <Form.Control.Feedback type={"invalid"}>
+            Reason is required.
+          </Form.Control.Feedback>
+        </Form.Group>
+      );
+    })}
+
+
 
             <Form.Group key={0}>
               <Row>
