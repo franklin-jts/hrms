@@ -4,7 +4,6 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import AddIcon from "@mui/icons-material/Add";
 import { MdDelete } from "react-icons/md";
-import { IoIosArrowUp, IoIosArrowDown } from "react-icons/io";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
@@ -15,7 +14,6 @@ import ButtonCom from "../../components/button/button";
 import Spinner from "react-bootstrap/Spinner";
 import { PiPencilSimpleLineBold } from "react-icons/pi";
 import Modal from "react-bootstrap/Modal";
-import { ToastContainer, toast } from "react-toastify";
 import Switch from "@mui/material/Switch";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -32,14 +30,15 @@ import {
 } from "../../services/config";
 import Widgets from "../../components/Widgets";
 import WidgetsIcon from "../../components/Widgets/icon";
+import { useGlobalToast } from "../../stopOldToastGlobally";
 
 const LeaveSettings = () => {
   const navigate = useNavigate();
   const params = useParams();
   const dispatch = useDispatch();
   const state = useSelector((state) => state.common);
+  const Toast = useGlobalToast();
   
-  // Get theme from Redux store
   const themeStore = useSelector((state) => state.theme);
   const isDark = themeStore?.theme === "dark" || !themeStore?.theme;
 
@@ -54,14 +53,14 @@ const LeaveSettings = () => {
 
   const [open, setOpen] = useState(false);
   const [validated, setValidated] = useState(false);
-
   const [leaveList, setLeaveList] = useState([]);
   const [carryforwardChecked, setCarryforwardChecked] = useState(false);
   const [encashmentChecked, setEncashmentChecked] = useState(false);
   const [allEncashmentChecked, setAllEncashmentChecked] = useState(false);
   const [allCarryforwardChecked, setAllCarryforwardChecked] = useState(false);
+  
   const [carryforward, setCarryforward] = useState({
-    userId: user.user_id,
+    userId: user?.user_id,
     leaveId: "",
     leaveName: "",
     periodFrom: "",
@@ -73,6 +72,7 @@ const LeaveSettings = () => {
     allLeaveEncashment: "0",
     allowMaxLeaveEncashment: "",
   });
+
   const [leaveData, setLeaveData] = useState({
     userId: user?.user_id,
     leaveId: "",
@@ -88,85 +88,125 @@ const LeaveSettings = () => {
   const [isEdit, setIsEdit] = useState(false);
   const [delId, setDelId] = useState(null);
   const [validatedLeave, setValidatedLeave] = useState(false);
+  const [carryforwardSubmit, setCarryforwardSubmit] = useState(false);
 
+  // Handle toggle for carryforward
   const handleToggleCarryforward = (event) => {
-    if (event.target.checked) {
-      setCarryforward({
-        ...carryforward,
-        leaveCarryforward: 1,
-      });
-    } else {
-      setCarryforward({
-        ...carryforward,
-        leaveCarryforward: 0,
-        allLeaveCarryForward: 0,
-      });
+    const isChecked = event.target.checked;
+    setCarryforwardChecked(isChecked);
+    
+    setCarryforward(prev => ({
+      ...prev,
+      leaveCarryforward: isChecked ? "1" : "0",
+      allLeaveCarryForward: isChecked ? prev.allLeaveCarryForward : "0",
+    }));
+    
+    if (!isChecked) {
       setAllCarryforwardChecked(false);
     }
-    setCarryforwardChecked(event.target.checked);
     setCount(1);
   };
 
+  // Handle toggle for all carryforward
   const handleToggleAllCarryforward = (event) => {
-    if (event.target.checked) {
-      setCarryforward({
-        ...carryforward,
-        allLeaveCarryForward: 1,
-      });
-    } else {
-      setCarryforward({
-        ...carryforward,
-        allLeaveCarryForward: 0,
-      });
-    }
-    setAllCarryforwardChecked(event.target.checked);
+    const isChecked = event.target.checked;
+    setAllCarryforwardChecked(isChecked);
+    
+    setCarryforward(prev => ({
+      ...prev,
+      allLeaveCarryForward: isChecked ? "1" : "0",
+    }));
     setCount(1);
   };
 
+  // Handle toggle for encashment
   const handleToggleEncashment = (event) => {
-    if (event.target.checked) {
-      setCarryforward({
-        ...carryforward,
-        leaveEncashment: 1,
-      });
-    } else {
-      setCarryforward({
-        ...carryforward,
-        leaveEncashment: 0,
-        allLeaveEncashment: 0,
-      });
+    const isChecked = event.target.checked;
+    setEncashmentChecked(isChecked);
+    
+    setCarryforward(prev => ({
+      ...prev,
+      leaveEncashment: isChecked ? "1" : "0",
+      allLeaveEncashment: isChecked ? prev.allLeaveEncashment : "0",
+    }));
+    
+    if (!isChecked) {
       setAllEncashmentChecked(false);
     }
     setCount(1);
-    setEncashmentChecked(event.target.checked);
   };
 
+  // Handle toggle for all encashment
   const handleToggleAllEncashment = (event) => {
-    if (event.target.checked) {
-      setCarryforward({
-        ...carryforward,
-        allLeaveEncashment: 1,
-      });
-    } else {
-      setCarryforward({
-        ...carryforward,
-        allLeaveEncashment: 0,
-      });
-    }
-    setAllEncashmentChecked(event.target.checked);
+    const isChecked = event.target.checked;
+    setAllEncashmentChecked(isChecked);
+    
+    setCarryforward(prev => ({
+      ...prev,
+      allLeaveEncashment: isChecked ? "1" : "0",
+    }));
     setCount(1);
   };
 
+  // Handle changes in carryforward fields
   const handleLeaveChanges = (event) => {
     const { name, value } = event.target;
-    setCarryforward({
-      ...carryforward,
+    setCarryforward(prev => ({
+      ...prev,
       [name]: value,
-    });
+    }));
     setCount(1);
   };
 
-  const [carryforwardSubmit, setCarryforwardSubmit] = useState(false);
+  // Handle increase for any input field
+  const handleIncrease = (fieldName, currentValue = "0") => {
+    const newValue = parseInt(currentValue || 0) + 1;
+    setCarryforward(prev => ({
+      ...prev,
+      [fieldName]: newValue.toString(),
+    }));
+    setCount(1);
+  };
+
+  // Handle decrease for any input field
+  const handleDecrease = (fieldName, currentValue = "0") => {
+    const numValue = parseInt(currentValue || 0);
+    if (numValue > 0) {
+      const newValue = numValue - 1;
+      setCarryforward(prev => ({
+        ...prev,
+        [fieldName]: newValue.toString(),
+      }));
+      setCount(1);
+    }
+  };
+
+  // Handle increase for leave list items
+  const handleListIncrease = (index) => {
+    const newArr = [...leaveList];
+    const currentValue = parseInt(newArr[index].leaveBalance || 0);
+    newArr[index] = { 
+      ...newArr[index], 
+      leaveBalance: (currentValue + 1).toString() 
+    };
+    setLeaveList(newArr);
+    setCount(1);
+  };
+
+  // Handle decrease for leave list items
+  const handleListDecrease = (index) => {
+    const newArr = [...leaveList];
+    const currentValue = parseInt(newArr[index].leaveBalance || 0);
+    if (currentValue > 0) {
+      newArr[index] = { 
+        ...newArr[index], 
+        leaveBalance: (currentValue - 1).toString() 
+      };
+      setLeaveList(newArr);
+      setCount(1);
+    }
+  };
+
   const submitLeaveCarryForward = (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -197,51 +237,61 @@ const LeaveSettings = () => {
       let arr = state.commonGetData?.leaves?.filter(
         (v) => v.leaveName == "Casual Leave"
       );
-      setCarryforward({
-        ...carryforward,
-        leaveId: arr[0].leaveId,
-        leaveName: arr[0].leaveName,
-        periodFrom: state.commonGetData.periodFrom,
-        periodTo: state.commonGetData.periodTo,
+      
+      if (arr && arr.length > 0) {
+        setCarryforward(prev => ({
+          ...prev,
+          leaveId: arr[0].leaveId,
+          leaveName: arr[0].leaveName,
+          periodFrom: state.commonGetData.periodFrom,
+          periodTo: state.commonGetData.periodTo,
+          leaveCarryforward: arr[0].leave_carryforward || "0",
+          allLeaveCarryForward: arr[0].all_leave_carryforward || "0",
+          allowMaxLeaveCarryForward: arr[0].allow_max_leave_carryforward || "",
+          leaveEncashment: arr[0].leave_encashment || "0",
+          allLeaveEncashment: arr[0].all_leave_encashment || "0",
+          allowMaxLeaveEncashment: arr[0].allow_max_leave_encashment || "",
+        }));
 
-        leaveCarryforward: arr[0].leave_carryforward,
-        allLeaveCarryForward: arr[0].all_leave_carryforward,
-        allowMaxLeaveCarryForward: arr[0].allow_max_leave_carryforward,
+        setCarryforwardChecked(arr[0].leave_carryforward == "1");
+        setAllCarryforwardChecked(arr[0].all_leave_carryforward == "1");
+        setEncashmentChecked(arr[0].leave_encashment == "1");
+        setAllEncashmentChecked(arr[0].all_leave_encashment == "1");
+      }
 
-        leaveEncashment: arr[0].leave_encashment,
-        allLeaveEncashment: arr[0].all_leave_encashment,
-        allowMaxLeaveEncashment: arr[0].allow_max_leave_encashment,
-      });
-
-      setCarryforwardChecked(arr[0].leave_carryforward == "1" ? true : false);
-      setAllCarryforwardChecked(
-        arr[0].all_leave_carryforward == "1" ? true : false
-      );
-      setEncashmentChecked(arr[0].leave_encashment == "1" ? true : false);
-      setAllEncashmentChecked(
-        arr[0].all_leave_encashment == "1" ? true : false
-      );
-
-      setLeaveData({
-        ...leaveData,
+      setLeaveData(prev => ({
+        ...prev,
         leavePeriod: state.commonGetData?.leavePeriod,
-      });
+      }));
 
-      setLeaveList(state.commonGetData.leaves);
+      setLeaveList(state.commonGetData.leaves || []);
       dispatch(initState());
     }
   }, [state.commonGetSuccess]);
 
   const handleClickOpen = () => {
     setIsEdit(false);
+    setLeaveData({
+      userId: user?.user_id,
+      leaveId: "",
+      leaveName: "",
+      leaveBalance: "",
+      leavePeriod: leaveData.leavePeriod,
+      periodFrom: "",
+      periodTo: "",
+    });
     setOpen(true);
   };
 
   const handleClose = () => {
     setLeaveData({
-      ...leaveData,
+      userId: user?.user_id,
+      leaveId: "",
       leaveName: "",
       leaveBalance: "",
+      leavePeriod: leaveData.leavePeriod,
+      periodFrom: "",
+      periodTo: "",
     });
     setValidated(false);
     setOpen(false);
@@ -249,10 +299,10 @@ const LeaveSettings = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setLeaveData({
-      ...leaveData,
+    setLeaveData(prev => ({
+      ...prev,
       [name]: value,
-    });
+    }));
   };
 
   const handleSubmit = (e) => {
@@ -283,18 +333,21 @@ const LeaveSettings = () => {
 
   useEffect(() => {
     if (state.commonSuccess) {
-      handleClose();
+      // Use customToast instead of react-toastify
+      Toast.success(state.commonMessage || "Operation successful");
+      
+      if (!carryforwardSubmit) {
+        handleClose();
+      }
+      
       dispatch(initState());
-      setLeaveData({
-        ...leaveData,
-        leaveName: "",
-        leaveBalance: "",
-      });
       getLeaveList();
+      
       if (carryforwardSubmit) {
         setCarryforwardSubmit(false);
         localStorage.removeItem("carryforward");
       }
+      
       if (count == 1) {
         let elm = document.getElementById("leave-button");
         if (elm) {
@@ -312,14 +365,14 @@ const LeaveSettings = () => {
 
   const handleEdit = (row) => {
     setIsEdit(true);
-    setLeaveData({
-      ...leaveData,
+    setLeaveData(prev => ({
+      ...prev,
       leaveId: row.leaveId,
-      leaveName: row.leave_name,
-      leaveBalance: row.leave_balance,
+      leaveName: row.leaveName,
+      leaveBalance: row.leaveBalance,
       leavePeriod: row.leavePeriod,
-    });
-    handleClickOpen();
+    }));
+    setOpen(true);
   };
 
   const handelArrayChange = (e, index) => {
@@ -328,28 +381,7 @@ const LeaveSettings = () => {
     const updatedItem = { ...newArr[index], [name]: value };
     newArr[index] = updatedItem;
     setLeaveList(newArr);
-  };
-
-  const handleIncrease = (index) => {
-    const newArr = [...leaveList];
-    const currentValue = parseInt(newArr[index].leaveBalance || 0);
-    newArr[index] = { 
-      ...newArr[index], 
-      leaveBalance: (currentValue + 1).toString() 
-    };
-    setLeaveList(newArr);
-  };
-
-  const handleDecrease = (index) => {
-    const newArr = [...leaveList];
-    const currentValue = parseInt(newArr[index].leaveBalance || 0);
-    if (currentValue > 0) {
-      newArr[index] = { 
-        ...newArr[index], 
-        leaveBalance: (currentValue - 1).toString() 
-      };
-      setLeaveList(newArr);
-    }
+    setCount(1);
   };
 
   const handleEditSubmit = (e) => {
@@ -383,25 +415,14 @@ const LeaveSettings = () => {
   };
 
   useEffect(() => {
-    if (state.commonSuccess) {
-      toast.success(state.commonMessage);
-      setOpen(false);
-      getLeaveList();
-      setIsEdit(false);
-      dispatch(initCommonState());
-    }
     if (state.commonError) {
-      toast.error(state.commonMessage);
-      setOpen(false);
-      getLeaveList();
+      // Use customToast instead of react-toastify
+       Toast.error(state.commonMessage || "Operation failed");
       dispatch(initCommonState());
     }
-  }, [state.commonSuccess, state.commonError]);
-
-  const [isNavigate, setIsNavigate] = useState(false);
+  }, [state.commonError]);
 
   const handleUpdate = () => {
-    setIsNavigate(true);
     const d = {
       path: insertPath,
       data: {
@@ -436,6 +457,138 @@ const LeaveSettings = () => {
   const selectBackground = isDark ? "#0f0b1a" : "#ffffff";
   const accentColor = isDark ? "#8b5cf6" : "#7c3aed";
   const accentHover = isDark ? "#9d6dff" : "#6d28d9";
+
+  // Component for input with +- buttons
+  const InputWithButtons = ({ 
+    value, 
+    onChange, 
+    name, 
+    placeholder = "", 
+    min = 0,
+    onIncrease,
+    onDecrease
+  }) => {
+    return (
+      <div style={{ 
+        display: "flex", 
+        alignItems: "center",
+        background: inputBackground,
+        borderRadius: "10px",
+        border: `1px solid ${borderColor}`,
+        overflow: "hidden",
+        transition: "all 0.2s ease",
+        minWidth: "200px"
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.borderColor = accentColor;
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.borderColor = borderColor;
+      }}>
+        {/* Decrease Button (-) */}
+        <button
+          onClick={onDecrease}
+          style={{
+            width: "40px",
+            height: "40px",
+            border: "none",
+            background: "transparent",
+            color: textColor,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            fontSize: "24px",
+            fontWeight: "bold",
+            transition: "all 0.2s ease",
+            borderRight: `1px solid ${borderColor}`
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = isDark ? "#2a2342" : "#f0f4f8";
+            e.currentTarget.style.color = accentColor;
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = "transparent";
+            e.currentTarget.style.color = textColor;
+          }}
+        >
+          <span style={{ marginTop: "-2px" }}>-</span>
+        </button>
+        
+        {/* Input Field */}
+        <input
+          type="number"
+          min={min}
+          name={name}
+          value={value}
+          onChange={onChange}
+          style={{
+            width: "60px",
+            padding: "8px 12px",
+            textAlign: "center",
+            background: "transparent",
+            color: textColor,
+            border: "none",
+            fontSize: "1rem",
+            fontWeight: 600,
+            outline: "none",
+            flex: 1
+          }}
+          onFocus={(e) => {
+            e.target.parentElement.style.borderColor = accentColor;
+          }}
+          onBlur={(e) => {
+            e.target.parentElement.style.borderColor = borderColor;
+          }}
+        />
+        
+        {/* Days Label */}
+        <span style={{ 
+          color: mutedTextColor, 
+          fontSize: "0.9rem",
+          padding: "0 12px",
+          display: "flex",
+          alignItems: "center",
+          height: "40px",
+          fontWeight: 500,
+          borderLeft: `1px solid ${borderColor}`,
+          minWidth: "50px"
+        }}>
+          days
+        </span>
+        
+        {/* Increase Button (+) */}
+        <button
+          onClick={onIncrease}
+          style={{
+            width: "40px",
+            height: "40px",
+            border: "none",
+            background: "transparent",
+            color: textColor,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            fontSize: "24px",
+            fontWeight: "bold",
+            transition: "all 0.2s ease",
+            borderLeft: `1px solid ${borderColor}`
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = isDark ? "#2a2342" : "#f0f4f8";
+            e.currentTarget.style.color = accentColor;
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = "transparent";
+            e.currentTarget.style.color = textColor;
+          }}
+        >
+          <span style={{ marginTop: "-2px" }}>+</span>
+        </button>
+      </div>
+    );
+  };
 
   return (
     <Widgets
@@ -663,7 +816,7 @@ const LeaveSettings = () => {
                     )}
                   </div>
 
-                  {/* Leave Balance Control - Integrated Field with PLUS/MINUS Symbols */}
+                  {/* Leave Balance Control */}
                   <div style={{ marginBottom: "16px" }}>
                     <div style={{ 
                       display: "flex", 
@@ -678,128 +831,15 @@ const LeaveSettings = () => {
                         Balance
                       </span>
                       
-                      <div style={{ 
-                        display: "flex", 
-                        alignItems: "center",
-                        background: inputBackground,
-                        borderRadius: "10px",
-                        border: `1px solid ${borderColor}`,
-                        overflow: "hidden",
-                        transition: "all 0.2s ease",
-                        minWidth: "200px"
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.borderColor = accentColor;
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.borderColor = borderColor;
-                      }}>
-                        {/* Decrease Button (-) */}
-                        {(row.leaveName === "Casual Leave" || row.leaveName === "Sick Leave") && (
-                          <button
-                            onClick={() => handleDecrease(idx)}
-                            style={{
-                              width: "40px",
-                              height: "40px",
-                              border: "none",
-                              background: "transparent",
-                              color: textColor,
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              cursor: "pointer",
-                              fontSize: "24px",
-                              fontWeight: "bold",
-                              transition: "all 0.2s ease",
-                              borderRight: `1px solid ${borderColor}`
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.background = isDark ? "#2a2342" : "#f0f4f8";
-                              e.currentTarget.style.color = accentColor;
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.background = "transparent";
-                              e.currentTarget.style.color = textColor;
-                            }}
-                          >
-                            <span style={{ marginTop: "-2px" }}>-</span>
-                          </button>
-                        )}
-                        
-                        {/* Input Field */}
-                        <input
-                          type="number"
-                          min="0"
-                          name="leaveBalance"
-                          value={row.leaveBalance || "0"}
-                          onChange={(e) => handelArrayChange(e, idx)}
-                          style={{
-                            width: "60px",
-                            padding: "8px 12px",
-                            textAlign: "center",
-                            background: "transparent",
-                            color: textColor,
-                            border: "none",
-                            fontSize: "1rem",
-                            fontWeight: 600,
-                            outline: "none",
-                            flex: 1
-                          }}
-                          onFocus={(e) => {
-                            e.target.parentElement.style.borderColor = accentColor;
-                          }}
-                          onBlur={(e) => {
-                            e.target.parentElement.style.borderColor = borderColor;
-                          }}
-                        />
-                        
-                        {/* Days Label */}
-                        <span style={{ 
-                          color: mutedTextColor, 
-                          fontSize: "0.9rem",
-                          padding: "0 12px",
-                          display: "flex",
-                          alignItems: "center",
-                          height: "40px",
-                          fontWeight: 500,
-                          borderLeft: `1px solid ${borderColor}`,
-                          minWidth: "50px"
-                        }}>
-                          days
-                        </span>
-                        
-                        {/* Increase Button (+) */}
-                        {(row.leaveName === "Casual Leave" || row.leaveName === "Sick Leave") && (
-                          <button
-                            onClick={() => handleIncrease(idx)}
-                            style={{
-                              width: "40px",
-                              height: "40px",
-                              border: "none",
-                              background: "transparent",
-                              color: textColor,
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              cursor: "pointer",
-                              fontSize: "24px",
-                              fontWeight: "bold",
-                              transition: "all 0.2s ease",
-                              borderLeft: `1px solid ${borderColor}`
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.background = isDark ? "#2a2342" : "#f0f4f8";
-                              e.currentTarget.style.color = accentColor;
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.background = "transparent";
-                              e.currentTarget.style.color = textColor;
-                            }}
-                          >
-                            <span style={{ marginTop: "-2px" }}>+</span>
-                          </button>
-                        )}
-                      </div>
+                      {/* Use the InputWithButtons component */}
+                      <InputWithButtons
+                        value={row.leaveBalance || "0"}
+                        onChange={(e) => handelArrayChange(e, idx)}
+                        name="leaveBalance"
+                        min="0"
+                        onIncrease={() => handleListIncrease(idx)}
+                        onDecrease={() => handleListDecrease(idx)}
+                      />
                     </div>
                   </div>
                 </div>
@@ -915,29 +955,25 @@ const LeaveSettings = () => {
                     borderRadius: "10px"
                   }}>
                     <span style={{ fontWeight: 500 }}>Maximum carry-forward limit:</span>
-                    <input
-                      type="number"
-                      min="0"
-                      value={carryforward.allowMaxLeaveCarryForward}
-                      onChange={handleLeaveChanges}
-                      name="allowMaxLeaveCarryForward"
-                      placeholder="Unlimited"
-                      style={{
-                        width: "120px",
-                        padding: "10px 14px",
-                        background: inputBackground,
-                        color: textColor,
-                        border: `2px solid ${borderColor}`,
-                        borderRadius: "10px",
-                        textAlign: "center",
-                        fontWeight: 600,
-                        outline: "none",
-                        transition: "all 0.2s ease"
-                      }}
-                      onFocus={(e) => e.target.style.borderColor = accentColor}
-                      onBlur={(e) => e.target.style.borderColor = borderColor}
-                    />
-                    <span style={{ color: mutedTextColor }}>days</span>
+                    
+                    {/* Use InputWithButtons for carryforward limit */}
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      <InputWithButtons
+                        value={carryforward.allowMaxLeaveCarryForward || ""}
+                        onChange={handleLeaveChanges}
+                        name="allowMaxLeaveCarryForward"
+                        placeholder="Unlimited"
+                        min="0"
+                        onIncrease={() => handleIncrease(
+                          "allowMaxLeaveCarryForward", 
+                          carryforward.allowMaxLeaveCarryForward
+                        )}
+                        onDecrease={() => handleDecrease(
+                          "allowMaxLeaveCarryForward", 
+                          carryforward.allowMaxLeaveCarryForward
+                        )}
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -1031,29 +1067,25 @@ const LeaveSettings = () => {
                     borderRadius: "10px"
                   }}>
                     <span style={{ fontWeight: 500 }}>Maximum encashment limit:</span>
-                    <input
-                      type="number"
-                      min="0"
-                      value={carryforward.allowMaxLeaveEncashment}
-                      onChange={handleLeaveChanges}
-                      name="allowMaxLeaveEncashment"
-                      placeholder="Unlimited"
-                      style={{
-                        width: "120px",
-                        padding: "10px 14px",
-                        background: inputBackground,
-                        color: textColor,
-                        border: `2px solid ${borderColor}`,
-                        borderRadius: "10px",
-                        textAlign: "center",
-                        fontWeight: 600,
-                        outline: "none",
-                        transition: "all 0.2s ease"
-                      }}
-                      onFocus={(e) => e.target.style.borderColor = accentColor}
-                      onBlur={(e) => e.target.style.borderColor = borderColor}
-                    />
-                    <span style={{ color: mutedTextColor }}>days</span>
+                    
+                    {/* Use InputWithButtons for encashment limit */}
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      <InputWithButtons
+                        value={carryforward.allowMaxLeaveEncashment || ""}
+                        onChange={handleLeaveChanges}
+                        name="allowMaxLeaveEncashment"
+                        placeholder="Unlimited"
+                        min="0"
+                        onIncrease={() => handleIncrease(
+                          "allowMaxLeaveEncashment", 
+                          carryforward.allowMaxLeaveEncashment
+                        )}
+                        onDecrease={() => handleDecrease(
+                          "allowMaxLeaveEncashment", 
+                          carryforward.allowMaxLeaveEncashment
+                        )}
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -1114,14 +1146,14 @@ const LeaveSettings = () => {
           </Modal>
 
           {/* Add/Edit Leave Modal */}
-          <Dialog fullWidth={true} maxWidth={"sm"} open={open}>
+          <Dialog fullWidth={true} maxWidth={"sm"} open={open} onClose={handleClose}>
             <DialogTitle className="dialog-title" style={{ 
               backgroundColor: cardBackground,
               color: textColor,
               borderBottom: `1px solid ${borderColor}`
             }}>
               <div className="dialog-title-icon">
-                <span className="close-icon" onClick={() => setOpen(false)} style={{ color: textColor }}>
+                <span className="close-icon" onClick={handleClose} style={{ color: textColor }}>
                   ✕
                 </span>
                 <span className="title" style={{ color: textColor, fontWeight: 700 }}>
@@ -1226,13 +1258,6 @@ const LeaveSettings = () => {
               </Form>
             </div>
           </Dialog>
-
-          <ToastContainer
-            position="top-right"
-            autoClose={2000}
-            theme={isDark ? "dark" : "light"}
-            className="toast-custom"
-          />
         </div>
       }
     />
@@ -1240,3 +1265,4 @@ const LeaveSettings = () => {
 };
 
 export default LeaveSettings;
+
