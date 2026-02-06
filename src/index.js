@@ -17,12 +17,18 @@ import { BrowserRouter } from "react-router-dom";
 import { Provider } from "react-redux";
 import store from "./redux/store";
 
+// IMPORT THE TOAST PROVIDER
+import { GlobalToastProvider } from "./stopOldToastGlobally"; // Make sure path is correct
+
 const root = ReactDOM.createRoot(document.getElementById("root"));
 
 root.render(
   <BrowserRouter>
     <Provider store={store}>
-      <App />
+      {/* ADD GLOBAL TOAST PROVIDER HERE */}
+      <GlobalToastProvider>
+        <App />
+      </GlobalToastProvider>
     </Provider>
   </BrowserRouter>
 );
