@@ -43,6 +43,7 @@ import {
 import Widgets from "../../../components/Widgets";
 import WidgetsIcon from "../../../components/Widgets/icon";
 import { HasPermission } from "../../../services/hasPermission";
+import { useGlobalToast } from "../../../stopOldToastGlobally";
 
 const paginationPageSize = 10;
 const paginationPageSizeSelector = [10, 20, 50, 100];
@@ -55,6 +56,7 @@ const CompanyDepartments = () => {
   const departmentStore = useSelector((state) => state.department);
   const branchStore = useSelector((state) => state.branch);
   const commonState = useSelector((state) => state.common);
+  const toast = useGlobalToast(); 
 
   const [currentPage, setCurrentPage] = useState(1);
   const [open, setOpen] = useState(false);
