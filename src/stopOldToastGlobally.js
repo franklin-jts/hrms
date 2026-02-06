@@ -1,377 +1,272 @@
-// src/components/GlobalToastProvider.jsx - EXACT DESIGN WITH DARK/LIGHT MODE
-import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
-import ReactDOM from 'react-dom';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import ErrorIcon from '@mui/icons-material/Error';
-import WarningIcon from '@mui/icons-material/Warning';
-import InfoIcon from '@mui/icons-material/Info';
-import CloseIcon from '@mui/icons-material/Close';
-import { useSelector } from 'react-redux';
+import React, {
+  createContext,
+  useState,
+  useContext,
+  useEffect,
+  useRef,
+} from "react";
+import ReactDOM from "react-dom";
+import { useSelector } from "react-redux";
 
-// ==================== GLOBAL FLAG SETUP ====================
-if (typeof window !== 'undefined') {
-  window.__DISABLE_OLD_TOAST = true;
-  window.__USE_CUSTOM_TOAST = true;
-  
-  if (!document.getElementById('global-toast-root')) {
-    const toastRoot = document.createElement('div');
-    toastRoot.id = 'global-toast-root';
-    document.body.appendChild(toastRoot);
+// Icons
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
+import WarningIcon from "@mui/icons-material/Warning";
+import InfoIcon from "@mui/icons-material/Info";
+
+// react-toastify
+import { toast as normalToast } from "react-toastify";
+
+/* ======================================================
+   GLOBAL FLAG + ROOT SETUP
+====================================================== */
+if (typeof window !== "undefined") {
+  if (window.__USE_CUSTOM_TOAST === undefined) {
+    window.__USE_CUSTOM_TOAST = true; // default
+  }
+
+  if (!document.getElementById("global-toast-root")) {
+    const root = document.createElement("div");
+    root.id = "global-toast-root";
+    document.body.appendChild(root);
   }
 }
 
-const GlobalToastContext = createContext();
+/* ======================================================
+   CONTEXT
+====================================================== */
+const GlobalToastContext = createContext(null);
 
+// SAFE hook - won't throw error
 export const useGlobalToast = () => {
-  const context = useContext(GlobalToastContext);
-  if (!context) {
-    throw new Error('useGlobalToast must be used within a GlobalToastProvider');
+  const ctx = useContext(GlobalToastContext);
+  
+  if (!ctx) {
+    console.warn("⚠️ Toast provider not found, using window.toast fallback");
+    
+    return {
+      success: (msg) => {
+        if (window.toast?.success) {
+          window.toast.success(msg);
+        } else {
+          console.log("✅", msg);
+        }
+      },
+      error: (msg) => {
+        if (window.toast?.error) {
+          window.toast.error(msg);
+        } else {
+          console.error("❌", msg);
+        }
+      },
+      warning: (msg) => {
+        if (window.toast?.warning) {
+          window.toast.warning(msg);
+        } else {
+          console.warn("⚠️", msg);
+        }
+      },
+      info: (msg) => {
+        if (window.toast?.info) {
+          window.toast.info(msg);
+        } else {
+          console.info("ℹ️", msg);
+        }
+      },
+      dismiss: () => {
+        if (window.toast?.dismiss) {
+          window.toast.dismiss();
+        }
+      },
+    };
   }
-  return context;
+  
+  return ctx;
 };
 
-// ==================== TOAST COMPONENT - EXACT DESIGN ====================
-const ToastMessage = ({ message, type, title, onClose, isDarkMode = false }) => {
-  const [isExiting, setIsExiting] = useState(false);
-  const modalRef = useRef(null);
+// Alias
+export const useToast = useGlobalToast;
+
+/* ======================================================
+   TOAST UI
+====================================================== */
+const ToastMessage = ({ message, type, title, onClose, isDarkMode }) => {
+  const timerRef = useRef(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      handleClose();
-    }, 3000);
+    timerRef.current = setTimeout(onClose, 3000);
+    return () => clearTimeout(timerRef.current);
+  }, [onClose]);
 
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        handleClose();
-      }
-    };
+  const config = {
+    success: { Icon: CheckCircleIcon, bg: "#4CAF50" },
+    error: { Icon: ErrorIcon, bg: "#F44336" },
+    warning: { Icon: WarningIcon, bg: "#FF9800" },
+    info: { Icon: InfoIcon, bg: "#2196F3" },
+  }[type];
 
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
+  // Add CSS animations
+  useEffect(() => {
+    if (!document.getElementById('toast-animations')) {
+      const style = document.createElement('style');
+      style.id = 'toast-animations';
+      style.textContent = `
+        @keyframes toastIn {
+          from { opacity: 0; transform: translateY(-20px) scale(0.95); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes toastOut {
+          from { opacity: 1; transform: translateY(0) scale(1); }
+          to { opacity: 0; transform: translateY(-20px) scale(0.95); }
+        }
+      `;
+      document.head.appendChild(style);
+    }
   }, []);
 
-  const handleClose = () => {
-    if (isExiting) return;
-    setIsExiting(true);
-    setTimeout(() => {
-      onClose();
-    }, 300);
-  };
-
-  const handleOverlayClick = (e) => {
-    if (e.target === e.currentTarget) {
-      handleClose();
-    }
-  };
-
-  const getIconConfig = () => {
-    const configs = {
-      success: {
-        Icon: CheckCircleIcon,
-        bgColor: '#4CAF50',
-        gradient: isDarkMode 
-          ? 'linear-gradient(135deg, #3c2d4a 0%, #231a29 100%)'
-          : 'linear-gradient(135deg, #c79ac4 0%, #ffffff 100%)',
-      },
-      error: {
-        Icon: ErrorIcon,
-        bgColor: '#F44336',
-        gradient: isDarkMode
-          ? 'linear-gradient(135deg, #4a2d3a 0%, #2d1a26 100%)'
-          : 'linear-gradient(135deg, #E57373 0%, #EF5350 100%)',
-      },
-      warning: {
-        Icon: WarningIcon,
-        bgColor: '#FF9800',
-        gradient: isDarkMode
-          ? 'linear-gradient(135deg, #4a3d2d 0%, #2d2619 100%)'
-          : 'linear-gradient(135deg, #FFB74D 0%, #FFA726 100%)',
-      },
-      info: {
-        Icon: InfoIcon,
-        bgColor: '#2196F3',
-        gradient: isDarkMode
-          ? 'linear-gradient(135deg, #2d3a4a 0%, #1a2633 100%)'
-          : 'linear-gradient(135deg, #64B5F6 0%, #42A5F5 100%)',
-      },
-    };
-    return configs[type] || configs.info;
-  };
-
-  const getDefaultTitle = () => {
-    const titles = {
-      success: 'Success!',
-      error: 'Error!',
-      warning: 'Warning!',
-      info: 'Info',
-    };
-    return titles[type] || 'Notification';
-  };
-
-  const displayTitle = title || getDefaultTitle();
-  const iconConfig = getIconConfig();
-
-  const styles = getStyles(isDarkMode, iconConfig);
-
   return ReactDOM.createPortal(
-    <div 
-      className="global-toast-overlay" 
-      onClick={handleOverlayClick}
-      style={styles.overlay}
+    <div
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      style={{
+        position: "fixed",
+        inset: 0,
+        background: "rgba(0,0,0,0.55)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 999999,
+        animation: "toastIn 0.3s",
+      }}
     >
-      <div 
-        ref={modalRef}
-        className={`global-toast-modal ${type} ${isExiting ? 'toast-exiting' : ''}`}
-        style={styles.modal}
+      <div
+        style={{
+          width: 420,
+          padding: 32,
+          borderRadius: 20,
+          background: isDarkMode ? "#1f1f1f" : "#ffffff",
+          color: isDarkMode ? "#fff" : "#000",
+          textAlign: "center",
+        }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Icon Circle */}
-        <div style={styles.iconCircle}>
-          <iconConfig.Icon style={styles.icon} />
-        </div>
-        
-        {/* Title */}
-        <h2 style={styles.title}>
-          {displayTitle}
-        </h2>
-        
-        {/* Message */}
-        <p style={styles.message}>
-          {message}
-        </p>
-
-        {/* Close button - optional, uncomment if needed */}
-        {/* <button 
-          onClick={handleClose}
-          style={styles.closeButton}
-          aria-label="Close"
+        <div
+          style={{
+            width: 70,
+            height: 70,
+            borderRadius: "50%",
+            background: config.bg,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            margin: "0 auto 16px",
+          }}
         >
-          <CloseIcon fontSize="small" />
-        </button> */}
+          <config.Icon style={{ fontSize: 36, color: "#fff" }} />
+        </div>
+
+        <h3 style={{ marginBottom: 8 }}>{title}</h3>
+        <p style={{ margin: 0 }}>{message}</p>
+        
+        <button
+          onClick={onClose}
+          style={{
+            marginTop: 20,
+            padding: "8px 24px",
+            background: config.bg,
+            color: "white",
+            border: "none",
+            borderRadius: 8,
+            cursor: "pointer",
+            fontWeight: 500,
+          }}
+        >
+          OK
+        </button>
       </div>
     </div>,
-    document.getElementById('global-toast-root')
+    document.getElementById("global-toast-root")
   );
 };
 
-// ==================== STYLES ====================
-const getStyles = (isDarkMode, iconConfig) => {
-  const theme = {
-    light: {
-      overlay: 'rgba(0, 0, 0, 0.5)',
-      modalBg: iconConfig.gradient,
-      textPrimary: '#ffffff',
-      textSecondary: 'rgba(255, 255, 255, 0.9)',
-      closeButton: 'rgba(255, 255, 255, 0.7)',
-      closeButtonHover: 'rgba(255, 255, 255, 0.9)',
-    },
-    dark: {
-      overlay: 'rgba(0, 0, 0, 0.7)',
-      modalBg: iconConfig.gradient,
-      textPrimary: '#ffffff',
-      textSecondary: 'rgba(255, 255, 255, 0.85)',
-      closeButton: 'rgba(255, 255, 255, 0.6)',
-      closeButtonHover: 'rgba(255, 255, 255, 0.8)',
-    }
-  };
-
-  const colors = isDarkMode ? theme.dark : theme.light;
-
-  return {
-    overlay: {
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: colors.overlay,
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      zIndex: 999999,
-      padding: '20px',
-      backdropFilter: 'blur(4px)',
-    },
-    modal: {
-      background: colors.modalBg,
-      borderRadius: '24px',
-      width: '440px',
-      maxWidth: '90%',
-      padding: '48px 40px',
-      boxShadow: isDarkMode 
-        ? '0 20px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.1)' 
-        : '0 20px 60px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.2)',
-      textAlign: 'center',
-      position: 'relative',
-      animation: 'toastSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
-    },
-    iconCircle: {
-      width: '80px',
-      height: '80px',
-      borderRadius: '50%',
-      backgroundColor: iconConfig.bgColor,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      margin: '0 auto 24px',
-      boxShadow: `0 8px 24px ${iconConfig.bgColor}40`,
-    },
-    icon: {
-      fontSize: '40px',
-      color: '#ffffff',
-    },
-    title: {
-      margin: '0 0 16px 0',
-      fontSize: '28px',
-      fontWeight: 700,
-      color: colors.textPrimary,
-      letterSpacing: '-0.5px',
-      lineHeight: 1.2,
-    },
-    message: {
-      margin: 0,
-      fontSize: '16px',
-      lineHeight: 1.6,
-      color: colors.textSecondary,
-      fontWeight: 400,
-    },
-    closeButton: {
-      position: 'absolute',
-      top: '16px',
-      right: '16px',
-      background: 'none',
-      border: 'none',
-      cursor: 'pointer',
-      color: colors.closeButton,
-      padding: '8px',
-      borderRadius: '50%',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      transition: 'all 0.2s',
-      opacity: 0.7,
-    },
-  };
-};
-
-// ==================== GLOBAL TOAST PROVIDER ====================
+/* ======================================================
+   PROVIDER - AUTO CLEARS OLD TOAST
+====================================================== */
 export const GlobalToastProvider = ({ children }) => {
-  const [toasts, setToasts] = useState([]);
-  
-  // Get theme from Redux store
+  const [currentToast, setCurrentToast] = useState(null);
+  const timeoutRef = useRef(null);
+
   const themeStore = useSelector((state) => state.theme);
-  const isDarkMode = themeStore?.theme === "dark" || !themeStore?.theme;
+  const isDarkMode = themeStore?.theme === "dark" || themeStore?.theme === undefined;
 
-  // ==================== GLOBAL STYLES ====================
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const style = document.createElement('style');
-      style.id = 'global-toast-styles';
-      style.textContent = `
-        @keyframes toastSlideUp {
-          from {
-            transform: translateY(40px) scale(0.9);
-            opacity: 0;
-          }
-          to {
-            transform: translateY(0) scale(1);
-            opacity: 1;
-          }
-        }
-        
-        @keyframes toastSlideDown {
-          from {
-            transform: translateY(0) scale(1);
-            opacity: 1;
-          }
-          to {
-            transform: translateY(40px) scale(0.9);
-            opacity: 0;
-          }
-        }
-        
-        .toast-exiting {
-          animation: toastSlideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        
-        .global-toast-modal button:hover {
-          opacity: 1 !important;
-          background-color: rgba(255, 255, 255, 0.1) !important;
-        }
-      `;
-      
-      // Remove old style if exists
-      const oldStyle = document.getElementById('global-toast-styles');
-      if (oldStyle) {
-        oldStyle.remove();
-      }
-      
-      document.head.appendChild(style);
-
-      // Override window.toast
-      Object.defineProperty(window, 'toast', {
-        get() {
-          return {
-            success: (msg, options) => showToast(msg, 'success', 'Success!'),
-            error: (msg, options) => showToast(msg, 'error', 'Error!'),
-            warning: (msg, options) => showToast(msg, 'warning', 'Warning!'),
-            info: (msg, options) => showToast(msg, 'info', 'Info'),
-            warn: (msg, options) => showToast(msg, 'warning', 'Warning!'),
-            dismiss: (id) => id ? removeToast(id) : setToasts([]),
-          };
-        },
-        configurable: true,
-      });
+  // Clear current toast
+  const clearToast = () => {
+    setCurrentToast(null);
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
     }
-  }, []);
+  };
 
-  const showToast = (message, type = 'info', title = '') => {
-    const id = Date.now() + Math.random();
-    setToasts(prev => [...prev, { id, message, type, title }]);
-    
-    setTimeout(() => {
-      removeToast(id);
+  // Show new toast (automatically clears old one)
+  const showToast = (message, type = "success", title = type.charAt(0).toUpperCase() + type.slice(1)) => {
+    const useCustom = window.__USE_CUSTOM_TOAST === true;
+
+    // Use react-toastify if custom is disabled
+    if (!useCustom) {
+      normalToast.dismiss(); // Clear old toast
+      normalToast[type](message);
+      return;
+    }
+
+    // CUSTOM TOAST: Clear previous toast immediately
+    clearToast();
+
+    // Set new toast
+    const toastId = Date.now();
+    setCurrentToast({ id: toastId, message, type, title });
+
+    // Auto dismiss after 3 seconds
+    timeoutRef.current = setTimeout(() => {
+      clearToast();
     }, 3000);
-    
-    return id;
   };
 
-  const removeToast = (id) => {
-    setToasts(prev => prev.filter(toast => toast.id !== id));
-  };
-
+  // Toast methods with auto-clear
   const toastMethods = {
-    success: (message, title = 'Success!') => showToast(message, 'success', title),
-    error: (message, title = 'Error!') => showToast(message, 'error', title),
-    warning: (message, title = 'Warning!') => showToast(message, 'warning', title),
-    info: (message, title = 'Info') => showToast(message, 'info', title),
-    show: (message, type = 'info', title = '') => showToast(message, type, title),
-    dismiss: (id) => id ? removeToast(id) : setToasts([]),
+    success: (msg) => showToast(msg, "success", "Success"),
+    error: (msg) => showToast(msg, "error", "Error"),
+    warning: (msg) => showToast(msg, "warning", "Warning"),
+    info: (msg) => showToast(msg, "info", "Info"),
+    dismiss: clearToast,
   };
 
+  // Set globally
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      window.globalToast = toastMethods;
-    }
+    window.toast = toastMethods;
+    console.log("✅ Global Toast Ready - Auto clears old toast");
+    
+    // Cleanup
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
   }, []);
+
+  // Context value
+  const toastContextValue = toastMethods;
 
   return (
-    <GlobalToastContext.Provider value={toastMethods}>
+    <GlobalToastContext.Provider value={toastContextValue}>
       {children}
-      {toasts.map(toast => (
+      {currentToast && (
         <ToastMessage
-          key={toast.id}
-          message={toast.message}
-          type={toast.type}
-          title={toast.title}
-          onClose={() => removeToast(toast.id)}
+          key={currentToast.id}
+          {...currentToast}
+          onClose={clearToast}
           isDarkMode={isDarkMode}
         />
-      ))}
+      )}
     </GlobalToastContext.Provider>
   );
 };
