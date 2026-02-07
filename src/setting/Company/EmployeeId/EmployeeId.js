@@ -31,17 +31,19 @@ import Widgets from "../../../components/Widgets";
 import WidgetsIcon from "../../../components/Widgets/icon";
 import CustomPagination from "../../../components/CustomPagination";
 import { HasPermission } from "../../../services/hasPermission";
-import { useToastWrapper } from '../../../CustomToast/toastWrapper'; // Use wrapper
-import { TOAST_CONFIG } from '../../../CustomToast/toastconfig';
-import ToastContainerWrapper from '../../../CustomToast/ToastContainerWrapper';
+// import { useGlobalToast } from'../../../stopOldToastGlobally';
+import { useGlobalToast } from "../../../stopOldToastGlobally";
 
 
 const EmployeeId = () => {
   const dispatch = useDispatch();
+
+  const toast = useGlobalToast();
+
   const state = useSelector((state) => state.common);
   const branchState = useSelector((state) => state.branch);
-// const toast = useToast();
-  const customToast = useToastWrapper();
+// const toast = useGlobalToast();
+  
   const user = localStorage.getItem("user_data")
     ? JSON.parse(localStorage.getItem("user_data"))
     : [];
@@ -170,7 +172,6 @@ const EmployeeId = () => {
   useEffect(() => {
     if (state.commonSuccess) {
       toast.success(state.commonMessage);
-      customToast.success(state.commonMessage);
       setOpen(false);
       getEmpList();
       setIsEdit(false);
