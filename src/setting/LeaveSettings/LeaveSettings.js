@@ -38,14 +38,16 @@ const LeaveSettings = () => {
   const dispatch = useDispatch();
   const state = useSelector((state) => state.common);
   const Toast = useGlobalToast();
-  
+
   const themeStore = useSelector((state) => state.theme);
   const isDark = themeStore?.theme === "dark" || !themeStore?.theme;
 
   const user = localStorage.getItem("user_data")
     ? JSON.parse(localStorage.getItem("user_data"))
     : null;
-
+  // Add these to your state declarations at the top
+  const [carryforwardUnit, setCarryforwardUnit] = useState("days");
+  const [encashmentUnit, setEncashmentUnit] = useState("days");
   const insertPath = insertLeavePath;
   const updatePath = updateLeavePath;
   const deletePath = deleteLeavePath;
@@ -58,7 +60,7 @@ const LeaveSettings = () => {
   const [encashmentChecked, setEncashmentChecked] = useState(false);
   const [allEncashmentChecked, setAllEncashmentChecked] = useState(false);
   const [allCarryforwardChecked, setAllCarryforwardChecked] = useState(false);
-  
+
   const [carryforward, setCarryforward] = useState({
     userId: user?.user_id,
     leaveId: "",
@@ -89,47 +91,97 @@ const LeaveSettings = () => {
   const [delId, setDelId] = useState(null);
   const [validatedLeave, setValidatedLeave] = useState(false);
   const [carryforwardSubmit, setCarryforwardSubmit] = useState(false);
+  const [editingLeaveId, setEditingLeaveId] = useState(null);
+  const [editingLeaveName, setEditingLeaveName] = useState("");
+
+  // Combined Rules state
+  const [combinedRulesChecked, setCombinedRulesChecked] = useState(false);
+  const [combinedRules, setCombinedRules] = useState({
+    carryforwardValue: "0",
+    carryforwardUnit: "days",
+    encashmentValue: "0",
+    encashmentUnit: "days"
+  });
+
+  // Helper function to get month name from number
+  const getMonthName = (monthNumber) => {
+    if (!monthNumber || monthNumber === "") return "";
+
+    const monthNum = parseInt(monthNumber);
+    if (isNaN(monthNum) || monthNum < 1 || monthNum > 12) return "";
+
+    const monthNames = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+
+    return monthNames[monthNum - 1] || "";
+  };
+
+  // Optional: If you want abbreviated month names
+  const getShortMonthName = (monthNumber) => {
+    if (!monthNumber || monthNumber === "") return "";
+
+    const monthNum = parseInt(monthNumber);
+    if (isNaN(monthNum) || monthNum < 1 || monthNum > 12) return "";
+
+    const monthNames = [
+      "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+    ];
+
+    return monthNames[monthNum - 1] || "";
+  };
 
   // Handle toggle for carryforward
   const handleToggleCarryforward = (event) => {
     const isChecked = event.target.checked;
+
+    if (isChecked && combinedRulesChecked) {
+      // If turning on carryforward while combined rules are on, turn off combined rules
+      setCombinedRulesChecked(false);
+    }
+
     setCarryforwardChecked(isChecked);
-    
     setCarryforward(prev => ({
       ...prev,
       leaveCarryforward: isChecked ? "1" : "0",
       allLeaveCarryForward: isChecked ? prev.allLeaveCarryForward : "0",
     }));
-    
+
     if (!isChecked) {
       setAllCarryforwardChecked(false);
     }
     setCount(1);
   };
 
+
   // Handle toggle for all carryforward
   const handleToggleAllCarryforward = (event) => {
     const isChecked = event.target.checked;
     setAllCarryforwardChecked(isChecked);
-    
+
     setCarryforward(prev => ({
       ...prev,
       allLeaveCarryForward: isChecked ? "1" : "0",
     }));
     setCount(1);
   };
-
-  // Handle toggle for encashment
   const handleToggleEncashment = (event) => {
     const isChecked = event.target.checked;
+
+    if (isChecked && combinedRulesChecked) {
+      // If turning on encashment while combined rules are on, turn off combined rules
+      setCombinedRulesChecked(false);
+    }
+
     setEncashmentChecked(isChecked);
-    
     setCarryforward(prev => ({
       ...prev,
       leaveEncashment: isChecked ? "1" : "0",
       allLeaveEncashment: isChecked ? prev.allLeaveEncashment : "0",
     }));
-    
+
     if (!isChecked) {
       setAllEncashmentChecked(false);
     }
@@ -140,7 +192,7 @@ const LeaveSettings = () => {
   const handleToggleAllEncashment = (event) => {
     const isChecked = event.target.checked;
     setAllEncashmentChecked(isChecked);
-    
+
     setCarryforward(prev => ({
       ...prev,
       allLeaveEncashment: isChecked ? "1" : "0",
@@ -148,8 +200,72 @@ const LeaveSettings = () => {
     setCount(1);
   };
 
+  // Handle toggle for combined rules
+  const handleToggleCombinedRules = (event) => {
+    const isChecked = event.target.checked;
+
+    if (isChecked) {
+      // If turning on combined rules, turn off all individual rules
+      setCarryforwardChecked(false);
+      setEncashmentChecked(false);
+      setAllCarryforwardChecked(false);
+      setAllEncashmentChecked(false);
+
+      setCarryforward(prev => ({
+        ...prev,
+        leaveCarryforward: "0",
+        allLeaveCarryForward: "0",
+        leaveEncashment: "0",
+        allLeaveEncashment: "0",
+      }));
+    }
+
+    setCombinedRulesChecked(isChecked);
+    setCount(1);
+  };
+
+  // Handle combined rules input changes
+  const handleCombinedRulesChange = (field, value) => {
+    setCombinedRules(prev => ({
+      ...prev,
+      [field]: value
+    }));
+    setCount(1);
+  };
+
+  // Handle increase/decrease for combined rules
+  const handleCombinedIncrease = (field) => {
+    const currentValue = parseInt(combinedRules[field] || 0);
+    setCombinedRules(prev => ({
+      ...prev,
+      [field]: (currentValue + 1).toString()
+    }));
+    setCount(1);
+  };
+
+  const handleCombinedDecrease = (field) => {
+    const currentValue = parseInt(combinedRules[field] || 0);
+    if (currentValue > 0) {
+      setCombinedRules(prev => ({
+        ...prev,
+        [field]: (currentValue - 1).toString()
+      }));
+      setCount(1);
+    }
+  };
+
   // Handle changes in carryforward fields
   const handleLeaveChanges = (event) => {
+    const { name, value } = event.target;
+    setCarryforward(prev => ({
+      ...prev,
+      [name]: value,
+    }));
+    setCount(1);
+  };
+
+  // Handle period changes (from/to)
+  const handlePeriodChange = (event) => {
     const { name, value } = event.target;
     setCarryforward(prev => ({
       ...prev,
@@ -185,9 +301,9 @@ const LeaveSettings = () => {
   const handleListIncrease = (index) => {
     const newArr = [...leaveList];
     const currentValue = parseInt(newArr[index].leaveBalance || 0);
-    newArr[index] = { 
-      ...newArr[index], 
-      leaveBalance: (currentValue + 1).toString() 
+    newArr[index] = {
+      ...newArr[index],
+      leaveBalance: (currentValue + 1).toString()
     };
     setLeaveList(newArr);
     setCount(1);
@@ -198,9 +314,9 @@ const LeaveSettings = () => {
     const newArr = [...leaveList];
     const currentValue = parseInt(newArr[index].leaveBalance || 0);
     if (currentValue > 0) {
-      newArr[index] = { 
-        ...newArr[index], 
-        leaveBalance: (currentValue - 1).toString() 
+      newArr[index] = {
+        ...newArr[index],
+        leaveBalance: (currentValue - 1).toString()
       };
       setLeaveList(newArr);
       setCount(1);
@@ -231,43 +347,92 @@ const LeaveSettings = () => {
   useEffect(() => {
     getLeaveList();
   }, []);
+useEffect(() => {
+  if (state.commonGetSuccess) {
+    console.log("=== API Response Data ===", state.commonGetData);
+    console.log("Full Response:", JSON.stringify(state.commonGetData, null, 2));
 
-  useEffect(() => {
-    if (state.commonGetSuccess) {
-      let arr = state.commonGetData?.leaves?.filter(
-        (v) => v.leaveName == "Casual Leave"
-      );
-      
-      if (arr && arr.length > 0) {
-        setCarryforward(prev => ({
-          ...prev,
-          leaveId: arr[0].leaveId,
-          leaveName: arr[0].leaveName,
-          periodFrom: state.commonGetData.periodFrom,
-          periodTo: state.commonGetData.periodTo,
-          leaveCarryforward: arr[0].leave_carryforward || "0",
-          allLeaveCarryForward: arr[0].all_leave_carryforward || "0",
-          allowMaxLeaveCarryForward: arr[0].allow_max_leave_carryforward || "",
-          leaveEncashment: arr[0].leave_encashment || "0",
-          allLeaveEncashment: arr[0].all_leave_encashment || "0",
-          allowMaxLeaveEncashment: arr[0].allow_max_leave_encashment || "",
-        }));
+    // Set period data from module level (not from individual leaves)
+    const periodFromValue = state.commonGetData?.periodFrom || state.commonGetData?.period_from || "";
+    const periodToValue = state.commonGetData?.periodTo || state.commonGetData?.period_to || "";
 
-        setCarryforwardChecked(arr[0].leave_carryforward == "1");
-        setAllCarryforwardChecked(arr[0].all_leave_carryforward == "1");
-        setEncashmentChecked(arr[0].leave_encashment == "1");
-        setAllEncashmentChecked(arr[0].all_leave_encashment == "1");
-      }
+    console.log("=== Period Values ===");
+    console.log("Period From:", periodFromValue);
+    console.log("Period To:", periodToValue);
+    console.log("Period From Type:", typeof periodFromValue);
+    console.log("Period To Type:", typeof periodToValue);
 
-      setLeaveData(prev => ({
-        ...prev,
-        leavePeriod: state.commonGetData?.leavePeriod,
+    // ============ ADD THIS CODE ============
+    // Save to localStorage for LeaveModule to read
+    if (params.id && (periodFromValue || periodToValue)) {
+      localStorage.setItem(`leavePeriod_${params.id}`, JSON.stringify({
+        periodFrom: periodFromValue,
+        periodTo: periodToValue,
+        loadedAt: new Date().toISOString()
       }));
-
-      setLeaveList(state.commonGetData.leaves || []);
-      dispatch(initState());
+      console.log("✅ Saved period to localStorage from API response for module:", params.id);
     }
-  }, [state.commonGetSuccess]);
+    // ============ END ADDED CODE ============
+
+    let arr = state.commonGetData?.leaves?.filter(
+      (v) => v.leaveName == "Casual Leave"
+    );
+
+    if (arr && arr.length > 0) {
+      const newCarryforward = {
+        userId: user?.user_id,
+        leaveId: arr[0].leaveId,
+        leaveName: arr[0].leaveName,
+        periodFrom: periodFromValue,
+        periodTo: periodToValue,
+        leaveCarryforward: arr[0].leave_carryforward || "0",
+        allLeaveCarryForward: arr[0].all_leave_carryforward || "0",
+        allowMaxLeaveCarryForward: arr[0].allow_max_leave_carryforward || "",
+        leaveEncashment: arr[0].leave_encashment || "0",
+        allLeaveEncashment: arr[0].all_leave_encashment || "0",
+        allowMaxLeaveEncashment: arr[0].allow_max_leave_encashment || "",
+      };
+
+      console.log("=== Setting Carryforward State ===", newCarryforward);
+      setCarryforward(newCarryforward);
+
+      setCarryforwardChecked(arr[0].leave_carryforward == "1");
+      setAllCarryforwardChecked(arr[0].all_leave_carryforward == "1");
+      setEncashmentChecked(arr[0].leave_encashment == "1");
+      setAllEncashmentChecked(arr[0].all_leave_encashment == "1");
+    } else {
+      // If no Casual Leave found, still set the period data
+      const newCarryforward = {
+        ...carryforward,
+        periodFrom: periodFromValue,
+        periodTo: periodToValue,
+      };
+
+      console.log("=== Setting Period Only (No Casual Leave) ===", newCarryforward);
+      setCarryforward(newCarryforward);
+    }
+
+    setLeaveData(prev => ({
+      ...prev,
+      leavePeriod: state.commonGetData?.leavePeriod || state.commonGetData?.leave_period || "1",
+    }));
+
+    setLeaveList(state.commonGetData.leaves || []);
+
+    // Load combined rules data if available
+    if (state.commonGetData?.combinedRulesEnabled) {
+      setCombinedRulesChecked(state.commonGetData.combinedRulesEnabled === "1");
+      setCombinedRules({
+        carryforwardValue: state.commonGetData.combinedCarryforwardValue || "0",
+        carryforwardUnit: state.commonGetData.combinedCarryforwardUnit || "days",
+        encashmentValue: state.commonGetData.combinedEncashmentValue || "0",
+        encashmentUnit: state.commonGetData.combinedEncashmentUnit || "days"
+      });
+    }
+
+    dispatch(initState());
+  }
+}, [state.commonGetSuccess]);
 
   const handleClickOpen = () => {
     setIsEdit(false);
@@ -305,49 +470,75 @@ const LeaveSettings = () => {
     }));
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const form = e.currentTarget;
-    if (form.checkValidity() === false) {
-      setValidated(true);
-    } else {
-      const newArr = [...leaveList];
-      newArr.push({
-        leaveId: "",
-        leaveName: leaveData.leaveName,
-        leaveBalance: leaveData.leaveBalance,
-      });
-      const d = {
-        path: insertPath,
-        data: {
-          moduleId: params.id,
-          leavePeriod: leaveData.leavePeriod,
-          leaveModule: newArr,
-        },
-      };
+const handleSubmit = (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  const form = e.currentTarget;
+  if (form.checkValidity() === false) {
+    setValidated(true);
+    return;
+  }
 
-      dispatch(commonSaveData(d));
-    }
+  // Add new leave to the list
+  const newLeave = {
+    leaveId: "", // Empty for new leaves
+    leaveName: leaveData.leaveName.trim(),
+    leaveBalance: leaveData.leaveBalance.toString()
   };
+
+  const newLeaveList = [...leaveList, newLeave];
+
+  // Prepare leave module data
+  const leaveModuleData = newLeaveList.map(leave => ({
+    leaveId: leave.leaveId || "", // Include leaveId even if empty
+    leaveName: leave.leaveName,
+    leaveBalance: leave.leaveBalance || "0"
+  }));
+
+  const payload = {
+    moduleId: params.id,
+    userId: user?.user_id || "",
+    leavePeriod: leaveData.leavePeriod || "1",
+    periodFrom: carryforward.periodFrom || "",
+    periodTo: carryforward.periodTo || "",
+    leaveModule: leaveModuleData,
+    // Include current settings
+    leaveCarryforward: carryforward.leaveCarryforward || "0",
+    allLeaveCarryForward: carryforward.allLeaveCarryForward || "0",
+    allowMaxLeaveCarryForward: carryforward.allowMaxLeaveCarryForward || "",
+    leaveEncashment: carryforward.leaveEncashment || "0",
+    allLeaveEncashment: carryforward.allLeaveEncashment || "",
+    allowMaxLeaveEncashment: carryforward.allowMaxLeaveEncashment || "",
+  };
+
+  console.log("=== Adding New Leave ===");
+  console.log("New leave:", newLeave);
+  console.log("Payload:", payload);
+
+  const d = {
+    path: updatePath, // Use updatePath for consistency
+    data: payload,
+  };
+
+  dispatch(commonSaveData(d));
+};
 
   useEffect(() => {
     if (state.commonSuccess) {
-      // Use customToast instead of react-toastify
       Toast.success(state.commonMessage || "Operation successful");
-      
+
       if (!carryforwardSubmit) {
         handleClose();
       }
-      
+
       dispatch(initState());
       getLeaveList();
-      
+
       if (carryforwardSubmit) {
         setCarryforwardSubmit(false);
         localStorage.removeItem("carryforward");
       }
-      
+
       if (count == 1) {
         let elm = document.getElementById("leave-button");
         if (elm) {
@@ -365,13 +556,15 @@ const LeaveSettings = () => {
 
   const handleEdit = (row) => {
     setIsEdit(true);
-    setLeaveData(prev => ({
-      ...prev,
+    setLeaveData({
+      userId: user?.user_id,
       leaveId: row.leaveId,
       leaveName: row.leaveName,
       leaveBalance: row.leaveBalance,
-      leavePeriod: row.leavePeriod,
-    }));
+      leavePeriod: leaveData.leavePeriod || row.leavePeriod || "1",
+      periodFrom: "",
+      periodTo: "",
+    });
     setOpen(true);
   };
 
@@ -384,18 +577,92 @@ const LeaveSettings = () => {
     setCount(1);
   };
 
-  const handleEditSubmit = (e) => {
-    e.preventDefault();
-    const d = {
-      path: insertPath,
-      data: {
-        moduleId: params.id,
-        leavePeriod: leaveData.leavePeriod,
-        leaveModule: leaveList,
-      },
+const handleEditSubmit = (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+
+  const form = e.currentTarget;
+  if (form.checkValidity() === false) {
+    setValidated(true);
+    return; // Stop execution if form is invalid
+  }
+
+  // Validate required fields
+  if (!params.id) {
+    Toast.error("Module ID is required");
+    return;
+  }
+
+  if (!leaveData.leaveName || !leaveData.leaveBalance) {
+    Toast.error("Leave name and balance are required");
+    return;
+  }
+
+  // Update the leave in the list
+  const updatedLeaveList = leaveList.map(leave =>
+    leave.leaveId === leaveData.leaveId
+      ? {
+          ...leave,
+          leaveName: leaveData.leaveName.trim(),
+          leaveBalance: leaveData.leaveBalance.toString()
+        }
+      : leave
+  );
+
+  // Prepare leave module data with proper structure
+  const leaveModuleData = updatedLeaveList.map(leave => {
+    const leaveObj = {
+      leaveName: leave.leaveName,
+      leaveBalance: leave.leaveBalance || "0"
     };
-    dispatch(commonSaveData(d));
+    
+    // Only include leaveId if it exists (not for new leaves)
+    if (leave.leaveId && leave.leaveId !== "") {
+      leaveObj.leaveId = leave.leaveId;
+    }
+    
+    return leaveObj;
+  });
+
+  // Create the payload with all current state values
+  const payload = {
+    moduleId: params.id,
+    userId: user?.user_id || "",
+    leavePeriod: leaveData.leavePeriod || "1",
+    periodFrom: carryforward.periodFrom || "",
+    periodTo: carryforward.periodTo || "",
+    leaveModule: leaveModuleData,
+    leaveCarryforward: carryforward.leaveCarryforward || "0",
+    allLeaveCarryForward: carryforward.allLeaveCarryForward || "0",
+    allowMaxLeaveCarryForward: carryforward.allowMaxLeaveCarryForward || "",
+    leaveEncashment: carryforward.leaveEncashment || "0",
+    allLeaveEncashment: carryforward.allLeaveEncashment || "0",
+    allowMaxLeaveEncashment: carryforward.allowMaxLeaveEncashment || "",
   };
+
+  console.log("=== Editing Leave ===");
+  console.log("Editing leave ID:", leaveData.leaveId);
+  console.log("New leave name:", leaveData.leaveName);
+  console.log("New leave balance:", leaveData.leaveBalance);
+  console.log("Updated leave list count:", updatedLeaveList.length);
+  console.log("Full payload:", JSON.stringify(payload, null, 2));
+
+  const d = {
+    path: updatePath,
+    data: payload,
+  };
+
+  // Save period to localStorage (optional)
+  if (params.id && (carryforward.periodFrom || carryforward.periodTo)) {
+    localStorage.setItem(`leavePeriod_${params.id}`, JSON.stringify({
+      periodFrom: carryforward.periodFrom,
+      periodTo: carryforward.periodTo,
+      updatedAt: new Date().toISOString()
+    }));
+  }
+
+  dispatch(commonSaveData(d));
+};
 
   const handleDelete = (id) => {
     setDelId(id);
@@ -416,29 +683,80 @@ const LeaveSettings = () => {
 
   useEffect(() => {
     if (state.commonError) {
-      // Use customToast instead of react-toastify
-       Toast.error(state.commonMessage || "Operation failed");
+      Toast.error(state.commonMessage || "Operation failed");
       dispatch(initCommonState());
     }
   }, [state.commonError]);
 
-  const handleUpdate = () => {
-    const d = {
-      path: insertPath,
-      data: {
-        moduleId: params.id,
-        leavePeriod: leaveData.leavePeriod,
-        leaveModule: leaveList,
-      },
-    };
-    localStorage.setItem("carryforward", JSON.stringify(carryforward));
-    dispatch(commonSaveData(d));
+const handleUpdate = () => {
+  // Find Casual Leave
+  const casualLeave = leaveList.find(leave => 
+    leave.leaveName === "Casual Leave" || 
+    leave.leaveName?.toLowerCase().includes("casual")
+  );
+
+  if (!casualLeave?.leaveId) {
+    Toast.error("Please add Casual Leave first");
+    return;
+  }
+
+  // ✅ CORRECT PAYLOAD - EXACTLY LIKE POSTMAN
+  const payload = {
+    userId: user?.user_id,
+    leaveId: casualLeave.leaveId,
+    leaveName: casualLeave.leaveName,
+    periodFrom: carryforward.periodFrom || "1",
+    periodTo: carryforward.periodTo || "12",
+    leaveCarryforward: carryforwardChecked ? "1" : "0",
+    allLeaveCarryForward: allCarryforwardChecked ? "1" : "0",
+    allowMaxLeaveCarryForward: carryforward.allowMaxLeaveCarryForward || "",
+    leaveEncashment: encashmentChecked ? "1" : "0",
+    allLeaveEncashment: allEncashmentChecked ? "1" : "0",
+    allowMaxLeaveEncashment: carryforward.allowMaxLeaveEncashment || ""
   };
 
+  console.log("✅ FINAL CORRECT PAYLOAD:", payload);
+
+  dispatch(commonSaveData({
+    path: "/api/admin/updateLeaveCarryForward",
+    data: payload
+  }));
+};
   const preSubmit = () => {
     let elem = document.querySelector("#newLeaveId");
     if (elem) {
       elem.click();
+    }
+  };
+
+  // Inline edit functions
+  const handleLeaveNameClick = (row) => {
+    setEditingLeaveId(row.leaveId);
+    setEditingLeaveName(row.leaveName);
+  };
+
+  const handleLeaveNameChange = (e) => {
+    setEditingLeaveName(e.target.value);
+  };
+
+  const handleLeaveNameBlur = (index, leaveId) => {
+    if (editingLeaveName.trim() !== "") {
+      const newArr = [...leaveList];
+      newArr[index] = {
+        ...newArr[index],
+        leaveName: editingLeaveName.trim()
+      };
+      setLeaveList(newArr);
+      setCount(1);
+    }
+    setEditingLeaveId(null);
+    setEditingLeaveName("");
+  };
+
+  const handleLeaveNameKeyPress = (e, index, leaveId) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleLeaveNameBlur(index, leaveId);
     }
   };
 
@@ -448,7 +766,7 @@ const LeaveSettings = () => {
   const textColor = isDark ? "#ffffff" : "#1a202c";
   const lightTextColor = isDark ? "#e0e0ff" : "#2d3748";
   const borderColor = isDark ? "#2a2342" : "#e2e8f0";
-  const inputBackground = isDark ? "#0f0b1a" : "#ffffff";
+  const inputBackground = isDark ? "#211C35" : "#E7E7E7";
   const headerBackground = isDark ? "#1a1429" : "#ffffff";
   const mutedTextColor = isDark ? "#9ca3af" : "#718096";
   const sectionBorderColor = isDark ? "#2a2342" : "#e2e8f0";
@@ -457,40 +775,45 @@ const LeaveSettings = () => {
   const selectBackground = isDark ? "#0f0b1a" : "#ffffff";
   const accentColor = isDark ? "#8b5cf6" : "#7c3aed";
   const accentHover = isDark ? "#9d6dff" : "#6d28d9";
+  const addCardBackground = isDark ? "rgba(139, 92, 246, 0.1)" : "rgba(124, 58, 237, 0.05)";
+  const addCardBorder = isDark ? "rgba(139, 92, 246, 0.3)" : "rgba(124, 58, 237, 0.2)";
 
   // Component for input with +- buttons
-  const InputWithButtons = ({ 
-    value, 
-    onChange, 
-    name, 
-    placeholder = "", 
+  // Replace the existing InputWithButtons component with this enhanced version
+  const InputWithButtons = ({
+    value,
+    onChange,
+    name,
+    placeholder = "",
     min = 0,
     onIncrease,
-    onDecrease
+    onDecrease,
+    showUnitDropdown = false,
+    unit = "days",
+    onUnitChange
   }) => {
     return (
-      <div style={{ 
-        display: "flex", 
+      <div style={{
+        display: "flex",
         alignItems: "center",
         background: inputBackground,
-        borderRadius: "10px",
+        borderRadius: "8px",
         border: `1px solid ${borderColor}`,
         overflow: "hidden",
         transition: "all 0.2s ease",
-        minWidth: "200px"
+        minWidth: showUnitDropdown ? "240px" : "180px"
       }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = accentColor;
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = borderColor;
-      }}>
-        {/* Decrease Button (-) */}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.borderColor = accentColor;
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.borderColor = borderColor;
+        }}>
         <button
           onClick={onDecrease}
           style={{
-            width: "40px",
-            height: "40px",
+            width: "36px",
+            height: "36px",
             border: "none",
             background: "transparent",
             color: textColor,
@@ -498,7 +821,7 @@ const LeaveSettings = () => {
             alignItems: "center",
             justifyContent: "center",
             cursor: "pointer",
-            fontSize: "24px",
+            fontSize: "20px",
             fontWeight: "bold",
             transition: "all 0.2s ease",
             borderRight: `1px solid ${borderColor}`
@@ -514,8 +837,7 @@ const LeaveSettings = () => {
         >
           <span style={{ marginTop: "-2px" }}>-</span>
         </button>
-        
-        {/* Input Field */}
+
         <input
           type="number"
           min={min}
@@ -523,13 +845,13 @@ const LeaveSettings = () => {
           value={value}
           onChange={onChange}
           style={{
-            width: "60px",
-            padding: "8px 12px",
+            width: "50px",
+            padding: "6px 10px",
             textAlign: "center",
             background: "transparent",
             color: textColor,
             border: "none",
-            fontSize: "1rem",
+            fontSize: "0.95rem",
             fontWeight: 600,
             outline: "none",
             flex: 1
@@ -541,28 +863,12 @@ const LeaveSettings = () => {
             e.target.parentElement.style.borderColor = borderColor;
           }}
         />
-        
-        {/* Days Label */}
-        <span style={{ 
-          color: mutedTextColor, 
-          fontSize: "0.9rem",
-          padding: "0 12px",
-          display: "flex",
-          alignItems: "center",
-          height: "40px",
-          fontWeight: 500,
-          borderLeft: `1px solid ${borderColor}`,
-          minWidth: "50px"
-        }}>
-          days
-        </span>
-        
-        {/* Increase Button (+) */}
+
         <button
           onClick={onIncrease}
           style={{
-            width: "40px",
-            height: "40px",
+            width: "36px",
+            height: "36px",
             border: "none",
             background: "transparent",
             color: textColor,
@@ -570,7 +876,7 @@ const LeaveSettings = () => {
             alignItems: "center",
             justifyContent: "center",
             cursor: "pointer",
-            fontSize: "24px",
+            fontSize: "20px",
             fontWeight: "bold",
             transition: "all 0.2s ease",
             borderLeft: `1px solid ${borderColor}`
@@ -586,8 +892,203 @@ const LeaveSettings = () => {
         >
           <span style={{ marginTop: "-2px" }}>+</span>
         </button>
+
+        {showUnitDropdown ? (
+          <Form.Select
+            value={unit}
+            onChange={onUnitChange}
+            style={{
+              width: "120px",
+              padding: "8px 12px",
+              background: "transparent",
+              color: textColor,
+              border: "none",
+              borderLeft: `1px solid ${borderColor}`,
+              fontSize: "0.85rem",
+              fontWeight: 500,
+              cursor: "pointer",
+              outline: "none"
+            }}
+          >
+            <option value="days">Days</option>
+            <option value="percentage">Percentage</option>
+          </Form.Select>
+        ) : (
+          <span style={{
+            color: mutedTextColor,
+            fontSize: "0.85rem",
+            padding: "0 10px",
+            display: "flex",
+            alignItems: "center",
+            height: "36px",
+            fontWeight: 500,
+            borderLeft: `1px solid ${borderColor}`,
+            minWidth: "45px"
+          }}>
+            days
+          </span>
+        )}
       </div>
     );
+  };
+
+  // Component for combined rules input with dropdown
+const CombinedInputWithDropdown = ({ 
+  value, 
+  unit,
+  onValueChange,
+  onUnitChange,
+  onIncrease,
+  onDecrease,
+  label,
+  hasError = false
+}) => {
+  return (
+    <div style={{ flex: 1, maxWidth: "280px" }}>
+      <label style={{ 
+        color: mutedTextColor, 
+        fontSize: "0.85rem",
+        fontWeight: 500,
+        display: "block",
+        marginBottom: "8px"
+      }}>
+        {label} <span style={{ color: "#ef4444" }}>*</span>
+      </label>
+      <div style={{ 
+        display: "flex", 
+        alignItems: "center",
+        background: inputBackground,
+        borderRadius: "8px",
+        border: `1px solid ${hasError ? "#ef4444" : borderColor}`,
+        overflow: "hidden",
+        transition: "all 0.2s ease",
+        width: "fit-content"
+      }}
+      onMouseEnter={(e) => {
+        if (!hasError) e.currentTarget.style.borderColor = accentColor;
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.borderColor = hasError ? "#ef4444" : borderColor;
+      }}>
+        <button
+          type="button"
+          onClick={onDecrease}
+          style={{
+            width: "32px",
+            height: "36px",
+            border: "none",
+            background: "transparent",
+            color: textColor,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            fontSize: "20px",
+            fontWeight: "bold",
+            transition: "all 0.2s ease",
+            borderRight: `1px solid ${borderColor}`,
+            flexShrink: 0
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = isDark ? "#2a2342" : "#f0f4f8";
+            e.currentTarget.style.color = accentColor;
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = "transparent";
+            e.currentTarget.style.color = textColor;
+          }}
+        >
+          <span style={{ marginTop: "-2px" }}>-</span>
+        </button>
+        
+        <input
+          type="number"
+          min="0"
+          value={value}
+          onChange={(e) => onValueChange(e.target.value)}
+          style={{
+            width: "50px",
+            padding: "6px 8px",
+            textAlign: "center",
+            background: "transparent",
+            color: textColor,
+            border: "none",
+            fontSize: "0.95rem",
+            fontWeight: 600,
+            outline: "none",
+            flexShrink: 0
+          }}
+        />
+        
+        <button
+          type="button"
+          onClick={onIncrease}
+          style={{
+            width: "32px",
+            height: "36px",
+            border: "none",
+            background: "transparent",
+            color: textColor,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            fontSize: "20px",
+            fontWeight: "bold",
+            transition: "all 0.2s ease",
+            borderLeft: `1px solid ${borderColor}`,
+            flexShrink: 0
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = isDark ? "#2a2342" : "#f0f4f8";
+            e.currentTarget.style.color = accentColor;
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = "transparent";
+            e.currentTarget.style.color = textColor;
+          }}
+        >
+          <span style={{ marginTop: "-2px" }}>+</span>
+        </button>
+        
+        <Form.Select
+          value={unit}
+          onChange={(e) => onUnitChange(e.target.value)}
+          style={{
+            width: "110px",
+            padding: "8px 10px",
+            background: "transparent",
+            color: textColor,
+            border: "none",
+            borderLeft: `1px solid ${borderColor}`,
+            fontSize: "0.85rem",
+            fontWeight: 500,
+            cursor: "pointer",
+            outline: "none",
+            flexShrink: 0
+          }}
+        >
+          <option value="days">Days</option>
+          <option value="percentage">Percentage</option>
+        </Form.Select>
+      </div>
+      {hasError && (
+        <div style={{
+          color: "#ef4444",
+          fontSize: "0.75rem",
+          marginTop: "4px",
+          fontWeight: 500
+        }}>
+          This field is required
+        </div>
+      )}
+    </div>
+  );
+};
+
+  // Get leave period text
+  const getLeavePeriodText = () => {
+    return leaveData.leavePeriod === "1" ? "year" : "month";
   };
 
   return (
@@ -603,9 +1104,9 @@ const LeaveSettings = () => {
         />
       }
       body={
-        <div style={{ 
-          padding: "24px", 
-          maxWidth: "1400px", 
+        <div style={{
+          padding: "24px",
+          maxWidth: "1400px",
           margin: "0 auto",
           backgroundColor: backgroundColor,
           minHeight: "100vh"
@@ -622,8 +1123,8 @@ const LeaveSettings = () => {
               borderRadius: "16px",
               marginBottom: "32px",
               border: `1px solid ${borderColor}`,
-              boxShadow: isDark 
-                ? "0 4px 20px rgba(0,0,0,0.4)" 
+              boxShadow: isDark
+                ? "0 4px 20px rgba(0,0,0,0.4)"
                 : "0 4px 20px rgba(0,0,0,0.06)",
             }}
           >
@@ -633,7 +1134,7 @@ const LeaveSettings = () => {
               <Form.Select
                 value={carryforward.periodFrom}
                 name="periodFrom"
-                onChange={handleLeaveChanges}
+                onChange={handlePeriodChange}
                 style={{
                   width: "150px",
                   padding: "10px 14px",
@@ -652,12 +1153,12 @@ const LeaveSettings = () => {
                   </option>
                 ))}
               </Form.Select>
-              
+
               <span style={{ fontWeight: 500 }}>To</span>
               <Form.Select
                 value={carryforward.periodTo}
                 name="periodTo"
-                onChange={handleLeaveChanges}
+                onChange={handlePeriodChange}
                 style={{
                   width: "150px",
                   padding: "10px 14px",
@@ -710,21 +1211,13 @@ const LeaveSettings = () => {
                 url_or_onclick={handleUpdate}
                 icon={<PiPencilSimpleLineBold />}
               />
-
-              <ButtonCom
-                type="button"
-                class_name="universal-btn"
-                text="Add Leave Type"
-                url_or_onclick={handleClickOpen}
-                icon={<AddIcon />}
-              />
             </div>
           </div>
 
           {/* Leave Types & Balances Section */}
           <div style={{ marginBottom: "40px" }}>
-            <h3 style={{ 
-              color: textColor, 
+            <h3 style={{
+              color: textColor,
               marginBottom: "24px",
               fontWeight: 700,
               fontSize: "1.5rem"
@@ -732,134 +1225,251 @@ const LeaveSettings = () => {
               Leave Types & Balances
             </h3>
 
-            <div style={{ 
-              display: "grid", 
-              gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", 
-              gap: "24px" 
+            <div style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+              gap: "20px"
             }}>
-              {leaveList.map((row, idx) => (
-                <div
-                  key={row.leaveId || idx}
-                  style={{
-                    background: cardBackground,
-                    borderRadius: "16px",
-                    padding: "24px",
-                    border: `1px solid ${borderColor}`,
-                    boxShadow: isDark 
-                      ? "0 8px 24px rgba(0,0,0,0.5)" 
-                      : "0 8px 24px rgba(0,0,0,0.08)",
-                    transition: "all 0.3s ease",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = "translateY(-6px)";
-                    e.currentTarget.style.boxShadow = isDark 
-                      ? "0 16px 40px rgba(139,92,246,0.3)" 
-                      : "0 16px 40px rgba(124,58,237,0.15)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = "translateY(0)";
-                    e.currentTarget.style.boxShadow = isDark 
-                      ? "0 8px 24px rgba(0,0,0,0.5)" 
-                      : "0 8px 24px rgba(0,0,0,0.08)";
-                  }}
-                >
-                  <div style={{ 
-                    display: "flex", 
-                    justifyContent: "space-between", 
-                    alignItems: "center",
-                    marginBottom: "20px" 
-                  }}>
-                    <h5 style={{ 
-                      margin: 0, 
-                      color: lightTextColor, 
-                      fontWeight: 700,
-                      fontSize: "1.2rem",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px"
-                    }}>
-                      <span style={{
-                        width: "6px",
-                        height: "6px",
-                        borderRadius: "50%",
-                        background: accentColor,
-                        display: "inline-block"
-                      }}></span>
-                      {row.leaveName}
-                    </h5>
+              {/* Existing Leave Cards */}
+             {leaveList.map((row, idx) => (
+  <div
+    key={row.leaveId || idx}
+    style={{
+      background: cardBackground,
+      borderRadius: "14px",
+      padding: "18px",
+      border: `1px solid ${borderColor}`,
+      boxShadow: isDark
+        ? "0 6px 20px rgba(0,0,0,0.5)"
+        : "0 6px 20px rgba(0,0,0,0.08)",
+      transition: "all 0.3s ease",
+      position: "relative"
+    }}
+    onMouseEnter={(e) => {
+      e.currentTarget.style.transform = "translateY(-6px)";
+      e.currentTarget.style.boxShadow = isDark
+        ? "0 16px 40px rgba(139,92,246,0.3)"
+        : "0 16px 40px rgba(124,58,237,0.15)";
+    }}
+    onMouseLeave={(e) => {
+      e.currentTarget.style.transform = "translateY(0)";
+      e.currentTarget.style.boxShadow = isDark
+        ? "0 8px 24px rgba(0,0,0,0.5)"
+        : "0 8px 24px rgba(0,0,0,0.08)";
+    }}
+  >
+    {/* Delete Icon */}
+    <div
+      onClick={() => handleDelete(row.leaveId)}
+      style={{
+        position: "absolute",
+        top: "12px",
+        right: "12px",
+        width: "32px",
+        height: "32px",
+        borderRadius: "8px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        cursor: "pointer",
+        transition: "all 0.2s ease",
+        background: isDark ? "rgba(239, 68, 68, 0.1)" : "rgba(239,68,68,0.05)",
+        zIndex: 10
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.background = "rgba(239,68,68,0.2)";
+        e.currentTarget.style.transform = "scale(1.1)";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.background = isDark ? "rgba(239,68,68,0.1)" : "rgba(239,68,68,0.05)";
+        e.currentTarget.style.transform = "scale(1)";
+      }}
+    >
+      <MdDelete style={{ color: "#ef4444", fontSize: "18px" }} />
+    </div>
 
-                    {row.leaveName !== "Casual Leave" && row.leaveName !== "Sick Leave" && (
-                      <div
-                        onClick={() => handleDelete(row.leaveId)}
-                        style={{ 
-                          width: "36px",
-                          height: "36px",
-                          borderRadius: "10px",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          cursor: "pointer",
-                          transition: "all 0.2s ease",
-                          background: isDark ? "rgba(171, 68, 239, 0.1)" : "rgba(239,68,68,0.05)"
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.background = "rgba(239,68,68,0.2)";
-                          e.currentTarget.style.transform = "scale(1.1)";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.background = isDark ? "rgba(239,68,68,0.1)" : "rgba(239,68,68,0.05)";
-                          e.currentTarget.style.transform = "scale(1)";
-                        }}
-                      >
-                        <MdDelete style={{ color: "#ef4444", fontSize: "20px" }} />
-                      </div>
-                    )}
-                  </div>
+    {/* Leave Type Name - Inline Editable */}
+    {editingLeaveId === row.leaveId ? (
+      <input
+        type="text"
+        value={editingLeaveName}
+        onChange={handleLeaveNameChange}
+        onBlur={() => handleLeaveNameBlur(idx, row.leaveId)}
+        onKeyPress={(e) => handleLeaveNameKeyPress(e, idx, row.leaveId)}
+        autoFocus
+        style={{
+          margin: 0,
+          marginBottom: "6px",
+          color: lightTextColor,
+          fontWeight: 700,
+          fontSize: "1.1rem",
+          background: "transparent",
+          border: `2px solid ${accentColor}`,
+          borderRadius: "6px",
+          padding: "3px 6px",
+          outline: "none",
+          width: "calc(100% - 45px)",
+          display: "block"
+        }}
+      />
+    ) : (
+      <h5
+        onClick={() => handleLeaveNameClick(row)}
+        style={{
+          margin: 0,
+          marginBottom: "6px",
+          color: lightTextColor,
+          fontWeight: 700,
+          fontSize: "1.1rem",
+          cursor: "pointer",
+          transition: "all 0.2s ease",
+          display: "inline-block",
+          position: "relative",
+          padding: "3px 6px",
+          borderRadius: "6px"
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.background = isDark ? "rgba(139, 92, 246, 0.1)" : "rgba(124, 58, 237, 0.05)";
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.background = "transparent";
+        }}
+      >
+        {row.leaveName}
+      </h5>
+    )}
 
-                  {/* Leave Balance Control */}
-                  <div style={{ marginBottom: "16px" }}>
-                    <div style={{ 
-                      display: "flex", 
-                      alignItems: "center",
-                      justifyContent: "space-between"
-                    }}>
-                      <span style={{ 
-                        color: mutedTextColor, 
-                        fontSize: "0.9rem",
-                        fontWeight: 500
-                      }}>
-                        Balance
-                      </span>
-                      
-                      {/* Use the InputWithButtons component */}
-                      <InputWithButtons
-                        value={row.leaveBalance || "0"}
-                        onChange={(e) => handelArrayChange(e, idx)}
-                        name="leaveBalance"
-                        min="0"
-                        onIncrease={() => handleListIncrease(idx)}
-                        onDecrease={() => handleListDecrease(idx)}
-                      />
-                    </div>
-                  </div>
+    {/* Leave Count Display */}
+    <div style={{
+      display: "flex",
+      alignItems: "baseline",
+      gap: "6px",
+      marginBottom: "18px"
+    }}>
+      <span style={{
+        fontSize: "2.5rem",
+        fontWeight: 800,
+        color: accentColor,
+        lineHeight: 1
+      }}>
+        {row.leaveBalance || "0"}
+      </span>
+      <span style={{
+        fontSize: "0.95rem",
+        color: mutedTextColor,
+        fontWeight: 500
+      }}>
+        leaves / {getLeavePeriodText()}
+      </span>
+    </div>
+
+    {/* Adjust Balance Controls */}
+    <div style={{
+      borderTop: `1px solid ${borderColor}`,
+      paddingTop: "12px"
+    }}>
+      <span style={{
+        color: mutedTextColor,
+        fontSize: "0.8rem",
+        fontWeight: 500,
+        display: "block",
+        marginBottom: "6px"
+      }}>
+        No.of Balance
+      </span>
+
+      <InputWithButtons
+        value={row.leaveBalance || "0"}
+        onChange={(e) => handelArrayChange(e, idx)}
+        name="leaveBalance"
+        min="0"
+        onIncrease={() => handleListIncrease(idx)}
+        onDecrease={() => handleListDecrease(idx)}
+      />
+    </div>
+  </div>
+))}
+
+              {/* Add New Leave Type Card */}
+              <div
+                onClick={handleClickOpen}
+                style={{
+                  background: addCardBackground,
+                  borderRadius: "14px",
+                  padding: "18px",
+                  border: `2px dashed ${addCardBorder}`,
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minHeight: "220px",
+                  cursor: "pointer",
+                  transition: "all 0.3s ease"
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = "translateY(-6px)";
+                  e.currentTarget.style.borderColor = accentColor;
+                  e.currentTarget.style.background = isDark
+                    ? "rgba(139, 92, 246, 0.15)"
+                    : "rgba(124, 58, 237, 0.1)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = "translateY(0)";
+                  e.currentTarget.style.borderColor = addCardBorder;
+                  e.currentTarget.style.background = addCardBackground;
+                }}
+              >
+                <div style={{
+                  width: "60px",
+                  height: "60px",
+                  borderRadius: "50%",
+                  background: isDark ? "rgba(139, 92, 246, 0.2)" : "rgba(124, 58, 237, 0.1)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  marginBottom: "12px"
+                }}>
+                  <AddIcon style={{
+                    fontSize: "32px",
+                    color: accentColor
+                  }} />
                 </div>
-              ))}
+
+                <h5 style={{
+                  color: accentColor,
+                  fontWeight: 700,
+                  fontSize: "1.1rem",
+                  marginBottom: "6px"
+                }}>
+                  Add Leave Type
+                </h5>
+
+                <p style={{
+                  color: mutedTextColor,
+                  fontSize: "0.85rem",
+                  textAlign: "center",
+                  margin: 0
+                }}>
+                  Click to create a new leave category
+                </p>
+              </div>
             </div>
           </div>
 
           {/* Advanced Leave Rules Section */}
-          <div style={{ 
-            background: cardBackground, 
-            borderRadius: "16px", 
-            padding: "28px", 
+          {/* Advanced Leave Rules Section */}
+          <div style={{
+            background: cardBackground,
+            borderRadius: "16px",
+            padding: "28px",
             border: `1px solid ${sectionBorderColor}`,
             marginBottom: "40px",
-            boxShadow: isDark 
-              ? "0 8px 24px rgba(0,0,0,0.5)" 
+            boxShadow: isDark
+              ? "0 8px 24px rgba(0,0,0,0.5)"
               : "0 8px 24px rgba(0,0,0,0.08)"
           }}>
-            <h3 style={{ 
-              color: textColor, 
+            <h3 style={{
+              color: textColor,
               marginBottom: "28px",
               fontWeight: 700,
               fontSize: "1.5rem"
@@ -867,124 +1477,295 @@ const LeaveSettings = () => {
               Advanced Leave Rules
             </h3>
 
-            {/* Carryforward Section */}
+            {/* Individual Rules Section */}
             <div style={{ marginBottom: "32px" }}>
-              <div style={{ 
-                display: "flex", 
-                justifyContent: "space-between", 
-                alignItems: "center", 
+              <h4 style={{
+                color: textColor,
                 marginBottom: "20px",
-                padding: "16px 20px",
-                background: innerBackground,
-                borderRadius: "12px",
-                border: `1px solid ${borderColor}`
+                fontWeight: 600,
+                fontSize: "1.1rem"
               }}>
-                <div>
-                  <span style={{ 
-                    fontSize: "1.15rem", 
-                    color: textColor,
-                    fontWeight: 600,
-                    display: "block",
-                    marginBottom: "4px"
-                  }}>
-                    Allow Leave Carryforward
-                  </span>
-                  <span style={{ 
-                    fontSize: "0.85rem", 
-                    color: mutedTextColor
-                  }}>
-                    Enable employees to carry forward unused leaves
-                  </span>
-                </div>
-                <Switch
-                  checked={carryforwardChecked}
-                  onChange={handleToggleCarryforward}
-                  sx={{
-                    '& .MuiSwitch-switchBase.Mui-checked': {
-                      color: accentColor,
-                    },
-                    '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-                      backgroundColor: accentColor,
-                    },
-                  }}
-                />
-              </div>
+              
+              </h4>
 
-              {carryforwardChecked && (
+              {/* Carryforward Section */}
+              <div style={{ marginBottom: "24px" }}>
                 <div style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: "20px",
+                  padding: "16px 20px",
                   background: innerBackground,
-                  padding: "24px",
                   borderRadius: "12px",
-                  border: `1px solid ${switchBorderColor}`,
-                  marginLeft: "20px"
+                  border: `1px solid ${borderColor}`
                 }}>
-                  <div style={{ 
-                    display: "flex", 
-                    justifyContent: "space-between", 
-                    alignItems: "center", 
-                    marginBottom: "20px",
-                    padding: "12px 16px",
-                    background: cardBackground,
-                    borderRadius: "10px"
-                  }}>
-                    <span style={{ color: lightTextColor, fontWeight: 500 }}>
-                      Carry forward all unused leaves
+                  <div>
+                    <span style={{
+                      fontSize: "1.15rem",
+                      color: textColor,
+                      fontWeight: 600,
+                      display: "block",
+                      marginBottom: "4px"
+                    }}>
+                      Allow Leave Carryforward
                     </span>
-                    <Switch
-                      checked={allCarryforwardChecked}
-                      onChange={handleToggleAllCarryforward}
-                      size="small"
-                      sx={{
-                        '& .MuiSwitch-switchBase.Mui-checked': {
-                          color: accentColor,
-                        },
-                        '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-                          backgroundColor: accentColor,
-                        },
-                      }}
-                    />
+                    <span style={{
+                      fontSize: "0.85rem",
+                      color: mutedTextColor
+                    }}>
+                      Enable employees to carry forward unused leaves
+                    </span>
                   </div>
+                  <Switch
+                    checked={carryforwardChecked}
+                    onChange={handleToggleCarryforward}
+                    sx={{
+                      '& .MuiSwitch-switchBase.Mui-checked': {
+                        color: accentColor,
+                      },
+                      '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                        backgroundColor: accentColor,
+                      },
+                    }}
+                  />
+                </div>
 
-                  <div style={{ 
-                    display: "flex", 
-                    alignItems: "center", 
-                    gap: "12px", 
-                    color: lightTextColor,
-                    padding: "12px 16px",
-                    background: cardBackground,
-                    borderRadius: "10px"
+                {carryforwardChecked && (
+                  <div style={{
+                    background: innerBackground,
+                    padding: "24px",
+                    borderRadius: "12px",
+                    border: `1px solid ${switchBorderColor}`,
+                    marginLeft: "20px"
                   }}>
-                    <span style={{ fontWeight: 500 }}>Maximum carry-forward limit:</span>
-                    
-                    {/* Use InputWithButtons for carryforward limit */}
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                      <InputWithButtons
-                        value={carryforward.allowMaxLeaveCarryForward || ""}
-                        onChange={handleLeaveChanges}
-                        name="allowMaxLeaveCarryForward"
-                        placeholder="Unlimited"
-                        min="0"
-                        onIncrease={() => handleIncrease(
-                          "allowMaxLeaveCarryForward", 
-                          carryforward.allowMaxLeaveCarryForward
-                        )}
-                        onDecrease={() => handleDecrease(
-                          "allowMaxLeaveCarryForward", 
-                          carryforward.allowMaxLeaveCarryForward
-                        )}
+                    <div style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "20px",
+                      padding: "12px 16px",
+                      background: cardBackground,
+                      borderRadius: "10px"
+                    }}>
+                      <span style={{ color: lightTextColor, fontWeight: 500 }}>
+                        Carry forward all unused leaves
+                      </span>
+                      <Switch
+                        checked={allCarryforwardChecked}
+                        onChange={handleToggleAllCarryforward}
+                        size="small"
+                        sx={{
+                          '& .MuiSwitch-switchBase.Mui-checked': {
+                            color: accentColor,
+                          },
+                          '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                            backgroundColor: accentColor,
+                          },
+                        }}
                       />
                     </div>
+
+                    <div style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "12px",
+                      color: lightTextColor,
+                      padding: "12px 16px",
+                      background: cardBackground,
+                      borderRadius: "10px"
+                    }}>
+                      <span style={{ fontWeight: 500 }}>Maximum carry-forward limit:</span>
+
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <InputWithButtons
+                          value={carryforward.allowMaxLeaveCarryForward || ""}
+                          onChange={handleLeaveChanges}
+                          name="allowMaxLeaveCarryForward"
+                          placeholder="Unlimited"
+                          min="0"
+                          onIncrease={() => handleIncrease(
+                            "allowMaxLeaveCarryForward",
+                            carryforward.allowMaxLeaveCarryForward
+                          )}
+                          onDecrease={() => handleDecrease(
+                            "allowMaxLeaveCarryForward",
+                            carryforward.allowMaxLeaveCarryForward
+                          )}
+                          showUnitDropdown={true}
+                          unit={carryforwardUnit}
+                          onUnitChange={(e) => setCarryforwardUnit(e.target.value)}
+                        />
+                      </div>
+                    </div>
                   </div>
+                )}
+              </div>
+
+              {/* Encashment Section */}
+              <div>
+                <div style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: "20px",
+                  padding: "16px 20px",
+                  background: innerBackground,
+                  borderRadius: "12px",
+                  border: `1px solid ${borderColor}`
+                }}>
+                  <div>
+                    <span style={{
+                      fontSize: "1.15rem",
+                      color: textColor,
+                      fontWeight: 600,
+                      display: "block",
+                      marginBottom: "4px"
+                    }}>
+                      Allow Leave Encashment
+                    </span>
+                    <span style={{
+                      fontSize: "0.85rem",
+                      color: mutedTextColor
+                    }}>
+                      Enable employees to encash unused paid leaves
+                    </span>
+                  </div>
+                  <Switch
+                    checked={encashmentChecked}
+                    onChange={handleToggleEncashment}
+                    sx={{
+                      '& .MuiSwitch-switchBase.Mui-checked': {
+                        color: accentColor,
+                      },
+                      '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                        backgroundColor: accentColor,
+                      },
+                    }}
+                  />
                 </div>
-              )}
+
+                {encashmentChecked && (
+                  <div style={{
+                    background: innerBackground,
+                    padding: "24px",
+                    borderRadius: "12px",
+                    border: `1px solid ${switchBorderColor}`,
+                    marginLeft: "20px"
+                  }}>
+                    <div style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "20px",
+                      padding: "12px 16px",
+                      background: cardBackground,
+                      borderRadius: "10px"
+                    }}>
+                      <span style={{ color: lightTextColor, fontWeight: 500 }}>
+                        Encash all unused paid leaves
+                      </span>
+                      <Switch
+                        checked={allEncashmentChecked}
+                        onChange={handleToggleAllEncashment}
+                        size="small"
+                        sx={{
+                          '& .MuiSwitch-switchBase.Mui-checked': {
+                            color: accentColor,
+                          },
+                          '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                            backgroundColor: accentColor,
+                          },
+                        }}
+                      />
+                    </div>
+
+                    <div style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "12px",
+                      color: lightTextColor,
+                      padding: "12px 16px",
+                      background: cardBackground,
+                      borderRadius: "10px"
+                    }}>
+                      <span style={{ fontWeight: 500 }}>Maximum encashment limit:</span>
+
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <InputWithButtons
+                          value={carryforward.allowMaxLeaveEncashment || ""}
+                          onChange={handleLeaveChanges}
+                          name="allowMaxLeaveEncashment"
+                          placeholder="Unlimited"
+                          min="0"
+                          onIncrease={() => handleIncrease(
+                            "allowMaxLeaveEncashment",
+                            carryforward.allowMaxLeaveEncashment
+                          )}
+                          onDecrease={() => handleDecrease(
+                            "allowMaxLeaveEncashment",
+                            carryforward.allowMaxLeaveEncashment
+                          )}
+                          showUnitDropdown={true}
+                          unit={encashmentUnit}
+                          onUnitChange={(e) => setEncashmentUnit(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* Encashment Section */}
+            {/* OR Separator */}
+<div style={{
+  display: "flex",
+  alignItems: "center",
+  margin: "32px 0",
+  position: "relative"
+}}>
+  <div style={{
+    flex: 1,
+    height: "1px",
+    background: borderColor
+  }}></div>
+  <div style={{
+    margin: "0 20px",
+    padding: "8px 20px",
+    background: isDark ? "#2a2342" : "#f0f4f8",
+    borderRadius: "20px",
+    border: `1px solid ${borderColor}`
+  }}>
+    <span style={{
+      color: mutedTextColor,
+      fontWeight: 600,
+      fontSize: "0.9rem"
+    }}>
+      OR
+    </span>
+  </div>
+  <div style={{
+    flex: 1,
+    height: "1px",
+    background: borderColor
+  }}></div>
+</div>
+
+            {/* Combined Rules Section */}
             <div>
-              <div style={{ 
-                display: "flex", 
-                justifyContent: "space-between", 
-                alignItems: "center", 
+              <h4 style={{
+                color: textColor,
+                marginBottom: "20px",
+                fontWeight: 600,
+                fontSize: "1.1rem"
+              }}>
+                Combined Rules
+              </h4>
+
+              <div style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
                 marginBottom: "20px",
                 padding: "16px 20px",
                 background: innerBackground,
@@ -992,25 +1773,25 @@ const LeaveSettings = () => {
                 border: `1px solid ${borderColor}`
               }}>
                 <div>
-                  <span style={{ 
-                    fontSize: "1.15rem", 
+                  <span style={{
+                    fontSize: "1.15rem",
                     color: textColor,
                     fontWeight: 600,
                     display: "block",
                     marginBottom: "4px"
                   }}>
-                    Allow Leave Encashment
+                    Combined Policy
                   </span>
-                  <span style={{ 
-                    fontSize: "0.85rem", 
+                  <span style={{
+                    fontSize: "0.85rem",
                     color: mutedTextColor
                   }}>
-                    Enable employees to encash unused paid leaves
+                    Design a combined policy for leave carryforward and encashment
                   </span>
                 </div>
                 <Switch
-                  checked={encashmentChecked}
-                  onChange={handleToggleEncashment}
+                  checked={combinedRulesChecked}
+                  onChange={handleToggleCombinedRules}
                   sx={{
                     '& .MuiSwitch-switchBase.Mui-checked': {
                       color: accentColor,
@@ -1022,7 +1803,7 @@ const LeaveSettings = () => {
                 />
               </div>
 
-              {encashmentChecked && (
+              {combinedRulesChecked && (
                 <div style={{
                   background: innerBackground,
                   padding: "24px",
@@ -1030,62 +1811,47 @@ const LeaveSettings = () => {
                   border: `1px solid ${switchBorderColor}`,
                   marginLeft: "20px"
                 }}>
-                  <div style={{ 
-                    display: "flex", 
-                    justifyContent: "space-between", 
-                    alignItems: "center", 
-                    marginBottom: "20px",
-                    padding: "12px 16px",
-                    background: cardBackground,
-                    borderRadius: "10px"
+                  <div style={{
+                    display: "flex",
+                    gap: "20px",
+                    flexWrap: "wrap"
                   }}>
-                    <span style={{ color: lightTextColor, fontWeight: 500 }}>
-                      Encash all unused paid leaves
-                    </span>
-                    <Switch
-                      checked={allEncashmentChecked}
-                      onChange={handleToggleAllEncashment}
-                      size="small"
-                      sx={{
-                        '& .MuiSwitch-switchBase.Mui-checked': {
-                          color: accentColor,
-                        },
-                        '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-                          backgroundColor: accentColor,
-                        },
-                      }}
+                    <CombinedInputWithDropdown
+                      label="Leave Carryforward"
+                      value={combinedRules.carryforwardValue}
+                      unit={combinedRules.carryforwardUnit}
+                      onValueChange={(val) => handleCombinedRulesChange('carryforwardValue', val)}
+                      onUnitChange={(unit) => handleCombinedRulesChange('carryforwardUnit', unit)}
+                      onIncrease={() => handleCombinedIncrease('carryforwardValue')}
+                      onDecrease={() => handleCombinedDecrease('carryforwardValue')}
+                    />
+
+                    <CombinedInputWithDropdown
+                      label="Leave Encashment"
+                      value={combinedRules.encashmentValue}
+                      unit={combinedRules.encashmentUnit}
+                      onValueChange={(val) => handleCombinedRulesChange('encashmentValue', val)}
+                      onUnitChange={(unit) => handleCombinedRulesChange('encashmentUnit', unit)}
+                      onIncrease={() => handleCombinedIncrease('encashmentValue')}
+                      onDecrease={() => handleCombinedDecrease('encashmentValue')}
                     />
                   </div>
 
-                  <div style={{ 
-                    display: "flex", 
-                    alignItems: "center", 
-                    gap: "12px", 
-                    color: lightTextColor,
+                  <div style={{
+                    marginTop: "20px",
                     padding: "12px 16px",
                     background: cardBackground,
-                    borderRadius: "10px"
+                    borderRadius: "10px",
+                    border: `1px dashed ${borderColor}`
                   }}>
-                    <span style={{ fontWeight: 500 }}>Maximum encashment limit:</span>
-                    
-                    {/* Use InputWithButtons for encashment limit */}
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                      <InputWithButtons
-                        value={carryforward.allowMaxLeaveEncashment || ""}
-                        onChange={handleLeaveChanges}
-                        name="allowMaxLeaveEncashment"
-                        placeholder="Unlimited"
-                        min="0"
-                        onIncrease={() => handleIncrease(
-                          "allowMaxLeaveEncashment", 
-                          carryforward.allowMaxLeaveEncashment
-                        )}
-                        onDecrease={() => handleDecrease(
-                          "allowMaxLeaveEncashment", 
-                          carryforward.allowMaxLeaveEncashment
-                        )}
-                      />
-                    </div>
+                    <p style={{
+                      margin: 0,
+                      fontSize: "0.85rem",
+                      color: mutedTextColor,
+                      fontStyle: "italic"
+                    }}>
+                      <strong>Note:</strong> When Combined Policy is enabled, individual carryforward and encashment rules will be disabled.
+                    </p>
                   </div>
                 </div>
               )}
@@ -1094,9 +1860,9 @@ const LeaveSettings = () => {
 
           {/* Delete Confirmation Modal */}
           <Modal show={show} onHide={handleModalClose} backdrop="static" centered>
-            <Modal.Header 
-              closeButton 
-              style={{ 
+            <Modal.Header
+              closeButton
+              style={{
                 backgroundColor: cardBackground,
                 borderBottom: `1px solid ${borderColor}`,
                 color: textColor
@@ -1104,14 +1870,14 @@ const LeaveSettings = () => {
             >
               <Modal.Title style={{ fontWeight: 700 }}>Delete Leave Type</Modal.Title>
             </Modal.Header>
-            <Modal.Body style={{ 
+            <Modal.Body style={{
               backgroundColor: cardBackground,
               color: textColor,
               padding: "24px"
             }}>
               Are you sure you want to delete this leave type? This action cannot be undone.
             </Modal.Body>
-            <Modal.Footer style={{ 
+            <Modal.Footer style={{
               backgroundColor: cardBackground,
               borderTop: `1px solid ${borderColor}`
             }}>
@@ -1130,8 +1896,8 @@ const LeaveSettings = () => {
                 Cancel
               </Button>
               <Button
-                style={{ 
-                  backgroundColor: "#ef4444", 
+                style={{
+                  backgroundColor: "#ef4444",
                   color: "#fff",
                   padding: "10px 20px",
                   borderRadius: "10px",
@@ -1147,7 +1913,7 @@ const LeaveSettings = () => {
 
           {/* Add/Edit Leave Modal */}
           <Dialog fullWidth={true} maxWidth={"sm"} open={open} onClose={handleClose}>
-            <DialogTitle className="dialog-title" style={{ 
+            <DialogTitle className="dialog-title" style={{
               backgroundColor: cardBackground,
               color: textColor,
               borderBottom: `1px solid ${borderColor}`
@@ -1165,7 +1931,7 @@ const LeaveSettings = () => {
               </button>
             </DialogTitle>
 
-            <div style={{ 
+            <div style={{
               overflow: "auto",
               backgroundColor: cardBackground
             }}>
@@ -1265,4 +2031,3 @@ const LeaveSettings = () => {
 };
 
 export default LeaveSettings;
-
