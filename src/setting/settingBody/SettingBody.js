@@ -414,27 +414,48 @@ const OtherSettings = () => {
 
           <h3 className="color-white mb-3">Other Settings</h3>
           
-          {/* Dark Mode Toggle - Custom Design */}
+          {/* Dark Mode Toggle - Impressive Design */}
           <SettingCards
-            icon={<MdLightMode sx={{ scale: 1.1 }} />}
+            icon={darkTheme ? <MdDarkMode sx={{ scale: 1.1 }} /> : <MdLightMode sx={{ scale: 1.1 }} />}
             title={"Dark Mode"}
-            subtitle={"Change your theme color like dark or light"}
+            subtitle={"Switch between light and dark theme"}
             button={
-              <label className="theme-toggle-wrapper">
+              <div className="impressive-toggle-container">
                 <input 
                   type="checkbox" 
-                  className="theme-toggle-checkbox"
+                  id="theme-toggle"
+                  className="impressive-toggle-input"
                   checked={darkTheme}
                   onChange={handleDarkTheme}
                   aria-label="Toggle dark mode"
                 />
-                <div className="theme-toggle-slider">
-                  <div className="theme-toggle-button">
-                    <MdLightMode className="theme-icon sun-icon" />
-                    <MdDarkMode className="theme-icon moon-icon" />
+                <label htmlFor="theme-toggle" className="impressive-toggle-label">
+                  <div className="impressive-toggle-track">
+                    <div className="impressive-toggle-thumb">
+                      <div className="impressive-toggle-icon">
+                        {darkTheme ? (
+                          <MdDarkMode className="toggle-icon-moon" />
+                        ) : (
+                          <MdLightMode className="toggle-icon-sun" />
+                        )}
+                      </div>
+                    </div>
+                    <div className="impressive-toggle-background">
+                      <div className="impressive-toggle-stars">
+                        <span className="star star-1">✦</span>
+                        <span className="star star-2">✦</span>
+                        <span className="star star-3">✦</span>
+                        <span className="star star-4">✦</span>
+                        <span className="star star-5">✦</span>
+                      </div>
+                      <div className="impressive-toggle-clouds">
+                        <div className="cloud cloud-1"></div>
+                        <div className="cloud cloud-2"></div>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </label>
+                </label>
+              </div>
             }
           />
 
