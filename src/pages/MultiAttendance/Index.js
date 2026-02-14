@@ -340,69 +340,117 @@ const MultiAttendance = () => {
     setIsUpdate(true);
   };
 
-  const columnDefs = useMemo(
-    () => [
-      {
-        headerName: "S.No",
-        field: "serial",
-        valueGetter: (params) => params.node.rowIndex + 1,
-        width: 100,
-        sortable: false,
-        filter: false,
+const columnDefs = useMemo(
+  () => [
+    {
+      headerName: "S.No",
+      field: "serial",
+      width: 80,
+      sortable: false,
+      filter: false,
+      suppressMovable: true,
+      cellStyle: { 
+        textAlign: "center",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontWeight: "500",
+        padding: "0px",
       },
-      {
-        headerName: "Module Name",
-        field: "moduleName",
-        flex: 1,
+      headerClass: "text-center",
+      valueGetter: (params) => params.node.rowIndex + 1,
+    },
+    {
+      headerName: "Module Name",
+      field: "moduleName",
+      flex: 1,
+      minWidth: 200,
+      cellStyle: { 
+        textAlign: "left",
+        display: "flex",
+        alignItems: "center",
+        paddingLeft: "15px",
       },
-      {
-        headerName: "Action",
-        field: "id",
-        width: 200,
-        cellRenderer: (params) => {
-          const data = params.data;
-          return (
-            <div className="Branches-table-button">
-              {HasPermission("Attendance Settings", "create") && (
-                <PiUserCheck
-                  style={{
-                    cursor: "pointer",
-                    fontSize: 25,
-                    marginRight: "10px",
-                  }}
-                  className="assign-icon"
-                  onClick={() => handleAssignId(data)}
-                />
-              )}
-
-              {/* <Link to={`/update-module/${data.attendanceId}`}> */}
-              {HasPermission("Attendance Settings", "edit") && (
-                <PiPencilSimpleLineBold
-                  style={{ cursor: "pointer", fontSize: 30 }}
-                  className="edit-icon"
-                  onClick={() => handleUpdateSetting(data.attendanceId)}
-                />
-              )}
-
-              {/* </Link> */}
-              {HasPermission("Attendance Settings", "delete") && (
-                <RiDeleteBinLine className="delete-icon"
-                  style={{ cursor: "pointer", fontSize: 30, color: "red" }}
-                  onClick={() => handleDelete(data.attendanceId)}
-                />
-              )}
-
-              {!HasPermission("Attendance Settings", "approve") &&
-                !HasPermission("Attendance Settings", "edit") &&
-                !HasPermission("Attendance Settings", "delete") &&
-                "-"}
-            </div>
-          );
-        },
+      headerClass: "text-left",
+    },
+    {
+      headerName: "Action",
+      width: 180,
+      cellStyle: { 
+        textAlign: "center",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "0px",
       },
-    ],
-    []
-  );
+      headerClass: "text-center",
+      cellRenderer: (params) => {
+        const data = params.data;
+        return (
+          <div 
+            style={{ 
+              display: "flex", 
+              alignItems: "center", 
+              justifyContent: "center",
+              gap: "12px",
+              width: "100%",
+              height: "100%",
+              padding: "0px",
+              margin: "0px",
+            }}
+          >
+            {HasPermission("Attendance Settings", "create") && (
+              <PiUserCheck
+                style={{
+                  cursor: "pointer",
+                  fontSize: "24px",
+                  color: "green",
+                  margin: "0px",
+                  padding: "0px",
+                }}
+                className="assign-icon"
+                onClick={() => handleAssignId(data)}
+              />
+            )}
+
+            {HasPermission("Attendance Settings", "edit") && (
+              <PiPencilSimpleLineBold
+                style={{ 
+                  cursor: "pointer", 
+                  fontSize: "24px",
+                  color: "#666",
+                  margin: "0px",
+                  padding: "0px",
+                }}
+                className="edit-icon"
+                onClick={() => handleUpdateSetting(data.attendanceId)}
+              />
+            )}
+
+            {HasPermission("Attendance Settings", "delete") && (
+              <RiDeleteBinLine className="delete-icon"
+                style={{ 
+                  cursor: "pointer", 
+                  fontSize: "24px", 
+                  color: "red",
+                  margin: "0px",
+                  padding: "0px",
+                }}
+                onClick={() => handleDelete(data.attendanceId)}
+              />
+            )}
+
+            {!HasPermission("Attendance Settings", "approve") &&
+              !HasPermission("Attendance Settings", "edit") &&
+              !HasPermission("Attendance Settings", "delete") &&
+              <span style={{ margin: "0px", padding: "0px" }}>-</span>}
+          </div>
+        );
+      },
+    },
+  ],
+  []
+);
 
   const [bacPath, setBackPath] = useState("")
   useEffect(() => {
@@ -447,25 +495,44 @@ const MultiAttendance = () => {
 
             )
           }
-          body={
-            <>
-              <div
-                className="ag-theme-quartz custom-grid mt-2"
-                style={{ height: "calc(100vh - 180px)", padding: "0 20px" }}
-              >
-                <AgGridReact
-                  rowData={Array.isArray(moduleList) ? moduleList : []}
-                  columnDefs={columnDefs}
-                  pagination
-                  paginationPageSize={10}
-                  onGridReady={onGridReady}
-                />
-              </div>
-              <div className="d-flex align-items-center justify-content-between custom-pagination">
-                {gridApi && <CustomPagination gridApi={gridApi} />}
-              </div>
-            </>
-          }
+       body={
+  <>
+    <div
+      className="ag-theme-quartz custom-grid mt-2"
+      style={{ 
+        height: "calc(100vh - 180px)", 
+        padding: "0 20px",
+        '--ag-cell-horizontal-padding': '8px',
+        '--ag-header-cell-horizontal-padding': '8px',
+        '--ag-row-height': '48px',
+        '--ag-header-height': '48px',
+      }}
+    >
+      <AgGridReact
+        rowData={Array.isArray(moduleList) ? moduleList : []}
+        columnDefs={columnDefs}
+        pagination
+        paginationPageSize={10}
+        onGridReady={onGridReady}
+        rowHeight={48}
+        headerHeight={48}
+        suppressCellFocus={true}
+        defaultColDef={{
+          resizable: true,
+          sortable: false,
+          filter: false,
+          suppressMenu: true,
+        }}
+        onFirstDataRendered={(params) => {
+          params.api.sizeColumnsToFit();
+        }}
+      />
+    </div>
+    <div className="d-flex align-items-center justify-content-between custom-pagination px-4">
+      {gridApi && <CustomPagination gridApi={gridApi} />}
+    </div>
+  </>
+}
         />
 
         {/* Button + Table */}
@@ -477,26 +544,26 @@ const MultiAttendance = () => {
         className="toast-custom"
       />
 
-      <AssignEmployee
-        isOpen={state.showAssignModal}
-        closeOpenDialog={handleAssignModalClose}
-        submitData={handleAssignShiftSubmit}
-        isSelectAll={isSelectAll}
-        SelectAll={toggleSelectAll}
-        selectedUsersList={selectedUsersList}
-        employeeList={employeeList}
-        selectedUsers={state.selectedUsers}
-        selectUser={selectUser}
-        branchList={branchList}
-        departmentList={departmentList}
-        state={state}
-        handleInputChange={handleInputChange}
-        getData={""}
-        searchQuery={state.searchQuery}
-        searchEmployees={searchEmployees}
-        outletName={outletName}
-        dataList={filterEmployeeList}
-      />
+     <AssignEmployee
+  isOpen={state.showAssignModal}
+  closeOpenDialog={handleAssignModalClose}
+  submitData={handleAssignShiftSubmit}
+  isSelectAll={isSelectAll}
+  SelectAll={toggleSelectAll}
+  selectedUsersList={selectedUsersList}
+  employeeList={employeeList}        // ← This should contain employees
+  selectedUsers={state.selectedUsers}
+  selectUser={selectUser}
+  branchList={branchList}
+  departmentList={departmentList}
+  state={state}
+  handleInputChange={handleInputChange}
+  getData={""}
+  searchQuery={state.searchQuery}
+  searchEmployees={searchEmployees}
+  outletName={outletName}
+  dataList={filterEmployeeList}
+/>
 
       {/* Delete Confirmation Modal */}
       <Modal
@@ -881,136 +948,189 @@ const CreateAttendance = ({ isCreate, setIsCreate }) => {
       style={{ overflow: "visible" }}
       className="dark-bg-color"
     >
-      <DialogTitle id="alert-dialog-title" className="dialog-title">
-        <div className="dialog-title-icon">
-          <span className="close-icon" onClick={handleCloseCreateAttendance}>
-            X
-          </span>
-          <span className="title">Create Attendance Module</span>
-        </div>
-        <button className="universal-btn" onClick={submitSettingData}>
-          Submit
-        </button>
-      </DialogTitle>
-      <DialogContent>
-        <Box sx={{ width: "100%", typography: "body1" }}>
-          <TabContext value={createValue}>
-            <Box sx={{ borderBottom: "1px solid gray" }}>
-              <TabList
-                onChange={handleCreateChange}
-                aria-label="lab API tabs example"
-                textColor="inherit"
-                indicatorColor="none"
-                sx={{
-                  "& .MuiTab-root": {
-                    color: theme == "light" ?
-                      "#000 !important" : "#fff !important", // Unselected tab color
-                  },
-                  "& .Mui-selected": {
-                    color: theme == "light" ?
-                      "#313030ff !important" : "#8660F8 !important", // Selected tab color
-                  },
-                  "& .MuiTabs-indicator": {
-                    backgroundColor: theme == "light" ?
-                      "#313030ff !important" : "#8660F8 !important", // Indicator line color
-                  },
-                }}
-              >
-                <Tab label="General Setting" value="1" />
-                <Tab label="Regularization" value="2" />
-                <Tab label="Permission Settings" value="3" />
-                <Tab label="Approval Chain" value="4" />
-                <Tab label="Auto Half Day" value="5" />
-              </TabList>
-            </Box>
-            <TabPanel value="1">
-              <Form
-                noValidate
-                validated={validated}
-                onSubmit={submitSettingData}
-                style={{
-                  width: mainTabIndex == 0 ? "58.4%" : "60%",
-                  margin: "0 auto",
-                }}
-              >
-                <Form.Group>
-                  <Form.Control
-                    name="moduleName"
-                    value={state.moduleName}
-                    onChange={mainHandleChange}
-                    placeholder="Enter module name"
-                    required
-                    className="universal-input"
-                  />
-                  {moduleNameRequired && (
-                    <span style={{ color: "red" }}>
-                      Module name is required
-                    </span>
-                  )}
-                </Form.Group>
-                <button
-                  type="submit"
-                  id="submit-module"
-                  style={{ display: "none" }}
-                ></button>
-              </Form>
-              <GeneralSetting
-                mainHandleChange={mainHandleChange}
-                mainHandleChecked={mainHandleChecked}
-                setMainTabIndex={setMainTabIndex}
-                mainState={state}
-                setMainState={setState}
-                setCreateValue={setCreateValue}
-              />
-            </TabPanel>
-            <TabPanel value="2">
-              <AttendanceRegularization
-                attendOptions={attendOptions}
-                mainHandleChange={mainHandleChange}
-                mainState={state}
-                setMainTabIndex={setMainTabIndex}
-                setMainState={setState}
-                handleRegularizeChange={handleRegularizeChange}
-                leaveList={leaveList}
-                handleLeavesChange={handleLeavesChange}
-                saveLeaves={saveLeaves}
-                setSaveLeaves={setSaveLeaves}
-                setCreateValue={setCreateValue}
-              />
-            </TabPanel>
-            <TabPanel value="3">
-              <LateCheckInEarlyCheckOut
-                attendOptions={attendOptions}
-                mainHandleChange={mainHandleChange}
-                mainState={state}
-                setMainTabIndex={setMainTabIndex}
-                setMainState={setState}
-                setCreateValue={setCreateValue}
-              />
-            </TabPanel>
-            <TabPanel value="4">
-              <ApprovalChain
-                attendOptions={attendOptions}
-                mainHandleChange={mainHandleChange}
-                setMainTabIndex={setMainTabIndex}
-                mainState={state}
-                setMainState={setState}
-                setCreateValue={setCreateValue}
-              />
-            </TabPanel>
-            <TabPanel value="5">
-              <AutoHalfDay
-                mainHandleChange={mainHandleChange}
-                setMainTabIndex={setMainTabIndex}
-                mainState={state}
-                beforeSubmitSettingData={beforeSubmitSettingData}
-                store={store}
-                setCreateValue={setCreateValue}
-              />
-            </TabPanel>
-          </TabContext>
+     <DialogTitle id="alert-dialog-title" className="dialog-title">
+  <div className="dialog-title-icon">
+    <span className="close-icon" onClick={handleCloseCreateAttendance}>
+      X
+    </span>
+    <span className="title">Create Attendance Module</span>
+  </div>
+  <button className="universal-btn" onClick={beforeSubmitSettingData}>
+    Submit
+  </button>
+</DialogTitle>
+
+<DialogContent>
+  <Box sx={{ width: "100%", typography: "body1" }}>
+    <TabContext value={createValue}>
+      {/* MODULE NAME SECTION - ABOVE TABS (LIKE UPDATE) */}
+      <Box sx={{ 
+        marginBottom: "20px",
+        paddingBottom: "10px",
+        borderBottom: theme === "light" ? "1px solid #e0e0e0" : "1px solid #444"
+      }}>
+        <Form
+          noValidate
+          validated={validated}
+          onSubmit={submitSettingData}
+        >
+          <Form.Group style={{ margin: 0 }}>
+            <Form.Label 
+              style={{ 
+                color: theme === "light" ? "#333" : "#ffffff",
+                fontWeight: "600",
+                marginBottom: "8px",
+                display: "block",
+                textAlign: "left",
+                fontSize: "16px"
+              }}
+            >
+              Module Name
+            </Form.Label>
+            <Form.Control
+              name="moduleName"
+              value={state.moduleName}
+              onChange={mainHandleChange}
+              placeholder="Enter module name"
+              required
+              style={{
+                backgroundColor: theme === "light" ? "#c2c5c8c4" : "#1906285d",
+                border: theme === "light" ? "1px solid #ddd" : "1px solid #444",
+                borderRadius: "8px",
+                padding: "10px 15px",
+                textAlign: "left",
+                width: "100%",
+                maxWidth: "300px",
+                color: theme === "light" ? "#333" : "#ffffff85",
+                fontSize: "14px"
+              }}
+            />
+            {moduleNameRequired && (
+              <span style={{ color: "red", fontSize: "12px", marginTop: "4px", display: "block" }}>
+                Module name is required
+              </span>
+            )}
+            <Form.Control.Feedback type="invalid">
+              Module name is required
+            </Form.Control.Feedback>
+          </Form.Group>
+          <button
+            type="submit"
+            id="submit-module"
+            style={{ display: "none" }}
+          ></button>
+        </Form>
+      </Box>
+
+      {/* TABS SECTION */}
+      <Box sx={{ borderBottom: "1px solid gray", marginBottom: "10px" }}>
+        <TabList
+          onChange={handleCreateChange}
+          aria-label="lab API tabs example"
+          textColor="inherit"
+          indicatorColor="none"
+          sx={{
+            "& .MuiTab-root": {
+              color: theme == "light" ?
+                "#000 !important" : "#fff !important",
+              fontWeight: "500",
+              fontSize: "14px",
+              textTransform: "none",
+              minHeight: "40px"
+            },
+            "& .Mui-selected": {
+              color: theme == "light" ?
+                "#313030ff !important" : "#8660F8 !important",
+              fontWeight: "600"
+            },
+            "& .MuiTabs-indicator": {
+              backgroundColor: theme == "light" ?
+                "#313030ff !important" : "#8660F8 !important",
+              height: "3px"
+            },
+          }}
+        >
+          <Tab label="General Setting" value="1" />
+          <Tab label="Regularization" value="2" />
+          <Tab label="Permission Settings" value="3" />
+          <Tab label="Approval Chain" value="4" />
+          <Tab label="Auto Half Day" value="5" />
+        </TabList>
+      </Box>
+
+      {/* TAB PANELS - WITH PROPER PADDING LIKE UPDATE */}
+      <TabPanel value="1" sx={{ padding: 0 }}>
+        <Box sx={{ width: "100%", margin: "0" }}>
+          <GeneralSetting
+            mainHandleChange={mainHandleChange}
+            mainHandleChecked={mainHandleChecked}
+            setMainTabIndex={setMainTabIndex}
+            mainState={state}
+            setMainState={setState}
+            setCreateValue={setCreateValue}
+          />
         </Box>
-      </DialogContent>
+      </TabPanel>
+
+      <TabPanel value="2" sx={{ padding: 0 }}>
+        <Box sx={{ width: "100%", margin: "0" }}>
+          <AttendanceRegularization
+            attendOptions={attendOptions}
+            mainHandleChange={mainHandleChange}
+            mainState={state}
+            setMainTabIndex={setMainTabIndex}
+            setMainState={setState}
+            handleRegularizeChange={handleRegularizeChange}
+            leaveList={leaveList}
+            handleLeavesChange={handleLeavesChange}
+            saveLeaves={saveLeaves}
+            setSaveLeaves={setSaveLeaves}
+            setCreateValue={setCreateValue}
+          />
+        </Box>
+      </TabPanel>
+
+      <TabPanel value="3" sx={{ padding: 0 }}>
+        <Box sx={{ width: "100%", margin: "0" }}>
+          <LateCheckInEarlyCheckOut
+            attendOptions={attendOptions}
+            mainHandleChange={mainHandleChange}
+            mainState={state}
+            setMainTabIndex={setMainTabIndex}
+            setMainState={setState}
+            setCreateValue={setCreateValue}
+          />
+        </Box>
+      </TabPanel>
+
+      <TabPanel value="4" sx={{ padding: 0 }}>
+        <Box sx={{ width: "100%", margin: "0" }}>
+          <ApprovalChain
+            attendOptions={attendOptions}
+            mainHandleChange={mainHandleChange}
+            setMainTabIndex={setMainTabIndex}
+            mainState={state}
+            setMainState={setState}
+            setCreateValue={setCreateValue}
+          />
+        </Box>
+      </TabPanel>
+
+      <TabPanel value="5" sx={{ padding: 0 }}>
+        <Box sx={{ width: "100%", margin: "0" }}>
+          <AutoHalfDay
+            mainHandleChange={mainHandleChange}
+            setMainTabIndex={setMainTabIndex}
+            mainState={state}
+            beforeSubmitSettingData={beforeSubmitSettingData}
+            store={store}
+            setCreateValue={setCreateValue}
+          />
+        </Box>
+      </TabPanel>
+    </TabContext>
+  </Box>
+</DialogContent>
     </Dialog>
   );
 };
