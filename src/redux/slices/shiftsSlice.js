@@ -122,20 +122,33 @@ const shiftSlice = createSlice({
       state.shiftGetMessage = null;
       state.shiftGetData = null;
     });
-    builder.addCase(fetchData.fulfilled, (state, action) => {
-      state.shiftGetLoading = false;
-      state.shiftGetSuccess = true;
-      state.shiftGetError = false;
-      state.shiftGetMessage = action.payload.status == 200 ? action.payload.data.message: action.payload.response.data.message;
-      state.shiftGetData = action.payload.status == 200 ? action.payload.data.data : [];
-    });
-    builder.addCase(fetchData.rejected, (state, action) => {
-      state.shiftGetLoading = false;
-      state.shiftGetSuccess = false;
-      state.shiftGetError = true;
-      state.shiftGetMessage = action.payload.data.message;
-      state.shiftGetData = null;
-    });
+builder.addCase(fetchData.fulfilled, (state, action) => {
+  state.shiftGetLoading = false;
+  state.shiftGetSuccess = true;
+  state.shiftGetError = false;
+
+  const payload = action.payload || {};
+
+  state.shiftGetMessage =
+    payload?.status === 200
+      ? payload?.data?.message
+      : payload?.response?.data?.message || "Something went wrong";
+
+  state.shiftGetData =
+    payload?.status === 200
+      ? payload?.data?.data ?? []
+      : payload?.response?.data?.data ?? [];
+});
+
+builder.addCase(fetchData.rejected, (state, action) => {
+  state.shiftGetLoading = false;
+  state.shiftGetSuccess = false;
+  state.shiftGetError = true;
+  state.shiftGetMessage =
+    action.error?.message || "Failed to fetch shifts";
+  state.shiftGetData = [];
+});
+
     // To create branch
     builder.addCase(saveShift.pending, (state, action) => {
       state.shiftLoading = true;
