@@ -177,67 +177,158 @@ const CompanyDepartments = () => {
     }
   }, [commonState, dispatch]);
 
-  const heading = [
-    {
-      headerName: "Department Name",
-      field: "department_name",
-      flex: 1,
+ const heading = [
+  {
+    headerName: "S.No",
+    field: "sno",
+    width: 80,
+    sortable: false,
+    filter: false,
+    suppressMovable: true,
+    cellStyle: { 
+      textAlign: "center",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      fontWeight: "500",
+      padding: "0px",
+      margin: "0px",
     },
-    {
-      headerName: "Status",
-      field: "status",
-      cellRenderer: (rowData) => {
-        return rowData.data.status == 1 ? "Active" : "InActive";
-      },
+    headerClass: "text-center",
+    valueGetter: (params) => {
+      if (!params || !params.node) return '';
+      
+      const api = params.api;
+      const rowIndex = params.node.rowIndex;
+      
+      if (!api) return rowIndex + 1;
+      
+      try {
+        const paginationEnabled = api.isPaginationActive();
+        if (paginationEnabled) {
+          const currentPage = api.paginationGetCurrentPage();
+          const pageSize = api.paginationGetPageSize();
+          return (currentPage * pageSize) + rowIndex + 1;
+        }
+        return rowIndex + 1;
+      } catch (error) {
+        return rowIndex + 1;
+      }
     },
-    {
-      headerName: "Action",
-      width: 200,
-      cellRenderer: (rowData) => {
-        return (
-          <>
-            <div className="Branches-table-button">
-              {HasPermission("Departments", "create") && (
-                <PiUserCheck
-                  style={{
-                    cursor: "pointer",
-                    fontSize: 25,
-                    marginRight: "10px",
-                  }}
-                  className="assign-icon"
-                  onClick={() => {
-                    handleAssignId(rowData.data);
-                  }}
-                />
-              )}
-
-              {HasPermission("Departments", "edit") && (
-                <PiPencilSimpleLineBold
-                  style={{ cursor: "pointer", fontSize: 30 }}
-                 className="edit-icon"
-                  onClick={() => {
-                    handleEdit(rowData.data);
-                  }}
-                />
-              )}
-
-              {HasPermission("Departments", "delete") && (
-                <RiDeleteBinLine className="delete-icon"
-                  style={{ cursor: "pointer", fontSize: 30, color: "red" }}
-                  onClick={() => handleDelete(rowData.data)}
-                />
-              )}
-
-              {!HasPermission("Departments", "approve") &&
-                !HasPermission("Departments", "edit") &&
-                !HasPermission("Departments", "delete") &&
-                "-"}
-            </div>
-          </>
-        );
-      },
+    comparator: (valueA, valueB, nodeA, nodeB) => {
+      const indexA = nodeA?.rowIndex ?? 0;
+      const indexB = nodeB?.rowIndex ?? 0;
+      return indexA - indexB;
+    }
+  },
+  {
+    headerName: "Department Name",
+    field: "department_name",
+    flex: 1,
+    minWidth: 150,
+    cellStyle: { 
+      textAlign: "left",
+      display: "flex",
+      alignItems: "center",
+      paddingLeft: "15px",
     },
-  ];
+    headerClass: "text-left",
+  },
+  {
+    headerName: "Status",
+    field: "status",
+    width: 120,
+    cellStyle: { 
+      textAlign: "center",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    headerClass: "text-center",
+    cellRenderer: (rowData) => {
+      return rowData.data.status == 1 ? "Active" : "InActive";
+    },
+  },
+  {
+    headerName: "Action",
+    width: 180,
+    cellStyle: { 
+      textAlign: "center",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: "0px",
+    },
+    headerClass: "text-center",
+    cellRenderer: (rowData) => {
+      return (
+        <div 
+          style={{ 
+            display: "flex", 
+            alignItems: "center", 
+            justifyContent: "center",
+            gap: "12px",
+            width: "100%",
+            height: "100%",
+            padding: "0px",
+            margin: "0px",
+          }}
+        >
+          {HasPermission("Departments", "create") && (
+            <PiUserCheck
+              style={{
+                cursor: "pointer",
+                fontSize: "24px",
+                color: "green",
+                margin: "0px",
+                padding: "0px",
+              }}
+              className="assign-icon"
+              onClick={() => {
+                handleAssignId(rowData.data);
+              }}
+            />
+          )}
+
+          {HasPermission("Departments", "edit") && (
+            <PiPencilSimpleLineBold
+              style={{ 
+                cursor: "pointer", 
+                fontSize: "24px",
+                color: "#666",
+                margin: "0px",
+                padding: "0px",
+              }}
+              className="edit-icon"
+              onClick={() => {
+                handleEdit(rowData.data);
+              }}
+            />
+          )}
+
+          {HasPermission("Departments", "delete") && (
+            <RiDeleteBinLine 
+              className="delete-icon"
+              style={{ 
+                cursor: "pointer", 
+                fontSize: "24px", 
+                color: "red",
+                margin: "0px",
+                padding: "0px",
+              }}
+              onClick={() => handleDelete(rowData.data)}
+            />
+          )}
+
+          {!HasPermission("Departments", "approve") &&
+            !HasPermission("Departments", "edit") &&
+            !HasPermission("Departments", "delete") &&
+            <span style={{ margin: "0px", padding: "0px" }}>-</span>}
+        </div>
+      );
+    },
+  },
+];
 
   useEffect(() => {
     if (departmentStore.depGetSuccess) {
@@ -475,14 +566,33 @@ const CompanyDepartments = () => {
                   width: "100%",
                 }}
               >
-                <AgGridReact
-                  rowData={Array.isArray(departmentList) ? departmentList : []}
-                  columnDefs={heading}
-                  omLayout="autoHeight"
-                  pagination={true}
-                  paginationPageSize={paginationPageSize}
-                  onGridReady={onGridReady}
-                />
+              <AgGridReact
+  rowData={Array.isArray(departmentList) ? departmentList : []}
+  columnDefs={heading}
+  domLayout="autoHeight"
+  pagination={true}
+  paginationPageSize={paginationPageSize}
+  paginationPageSizeSelector={paginationPageSizeSelector}
+  onGridReady={onGridReady}
+  // Add these props for consistent row/header sizing
+  rowHeight={48}
+  headerHeight={48}
+  suppressCellFocus={true}
+  // Add default column definition
+  defaultColDef={{
+    resizable: true,
+    sortable: false,
+    filter: false,
+    suppressMenu: true,
+  }}
+  // Optional: Add these for better grid behavior
+  onFirstDataRendered={(params) => {
+    params.api.sizeColumnsToFit();
+  }}
+  onGridSizeChanged={(params) => {
+    params.api.sizeColumnsToFit();
+  }}
+/>
               </div>
               <div className="d-flex align-items-center justify-content-between custom-pagination">
                 {gridApi && <CustomPagination gridApi={gridApi} />}
