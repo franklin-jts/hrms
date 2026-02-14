@@ -152,12 +152,12 @@ const RolePermission = ({
     const children = permissions.filter((r) => r.parentId === mainModuleId);
     if (children.length === 0) {
       const parent = permissions.find((r) => r.moduleId === mainModuleId);
-      return ["view","create","edit","delete","export","approve","reject"].some(
+      return ["view", "create", "edit", "delete", "export", "approve", "reject"].some(
         (k) => parent?.[k] === "1"
       );
     }
     return children.some((child) =>
-      ["view","create","edit","delete","export","approve","reject"].some((k) => child[k] === "1")
+      ["view", "create", "edit", "delete", "export", "approve", "reject"].some((k) => child[k] === "1")
     );
   };
 
@@ -623,7 +623,7 @@ const RolePermission = ({
                 padding: "16px 24px",
                 background: isDark ? "#1E1830" : "#ffffff",
                 borderBottom: `1px solid ${isDark ? "#40254a94" : "#e5e7eb"}`,
-                color: isDark ? "#e0e0ff" : "#111827",
+                color: isDark ? "#f4e0ff" : "#111827",
                 borderTopLeftRadius: "12px",
                 borderTopRightRadius: "12px",
               }}
@@ -634,12 +634,20 @@ const RolePermission = ({
                   onClick={handleModalClose1}
                   size="small"
                   sx={{
-                    color: isDark ? "#ffffff" : "#374151",
-                    backgroundColor: isDark ? "rgb(167, 139, 250)" : "rgba(0,0,0,0.04)",
-                   
+                    background: "linear-gradient(135deg, #8B5CF6, #D8B4FE)", // purple gradient
+                    color: "#fff", // white icon
+                    borderRadius: "50%",
+                    width: 45,
+                    height: 45,
+                    boxShadow: "0 4px 8px rgba(0,0,0,0.1)", // subtle shadow
+                    transition: "all 0.3s ease",
+                    "&:hover": {
+                      transform: "scale(1.08)",
+                      boxShadow: "0 6px 12px rgba(0,0,0,0.15)"
+                    },
                   }}
                 >
-                  <ArrowBackIcon />
+                  <ArrowBackIcon sx={{ fontSize: 24 }} />
                 </IconButton>
                 <span style={{ fontSize: "1.45rem", fontWeight: 700 }}>
                   Role Permissions
@@ -655,10 +663,10 @@ const RolePermission = ({
                   onChange={handleGlobalToggleChange}
                   label="global-select-all"
                 />
-                <button 
-                  className="universal-btn-secondary" 
+                <button
+                  className="universal-btn-secondary"
                   onClick={handleModalClose1}
-                  style={{ 
+                  style={{
                     background: isDark ? "#382b45" : "#e5e7eb",
                     color: isDark ? "#ffffff" : "#374151",
                     border: `1px solid ${isDark ? "#36164981" : "#d1d5db"}`,
@@ -685,8 +693,8 @@ const RolePermission = ({
             </div>
           </DialogTitle>
 
-          <DialogContent style={{ 
-            padding: "20px", 
+          <DialogContent style={{
+            padding: "20px",
             background: isDark ? "#0f0f1a" : "#ffffff"
           }}>
             <div style={{ maxHeight: "78vh", overflowY: "auto" }}>
