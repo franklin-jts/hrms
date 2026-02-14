@@ -319,63 +319,167 @@ const HolidayModule = () => {
     dispatch(commonSaveData(data));
   };
 
-  const heading = [
-    {
-      headerName: "Module Name",
-      field: "moduleName",
-      flex: 1,
+  // UPDATED: Added S.No column to the heading array
+const heading = [
+  {
+    headerName: "S.No",
+    field: "sno",
+    width: 80,
+    sortable: false,
+    filter: false,
+    suppressMovable: true,
+    cellStyle: { 
+      textAlign: "center",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      fontWeight: "500",
+      padding: "0px",
+      margin: "0px",
     },
-    {
-      headerName: "Action",
-      field: "id",
-      width: 200,
-      cellRenderer: (rowData) => {
-        return (
-          <>
-            <div className="Branches-table-button">
-              {HasPermission("Holiday", "create") && (
-                <PiUserCheck
-                  style={{
-                    cursor: "pointer",
-                    fontSize: 25,
-                    marginRight: "10px",
-                  }}
-                  className="assign-icon"
-                  onClick={() => {
-                    handleShow2();
-                    handleAssignId(rowData.data);
-                  }}
-                />
-              )}
-
-              {HasPermission("Holiday", "view") && (
-                <Link
-                  to={`/attendance-settings-holiday/${rowData.data.moduleId}`}
-                >
-                  <TbEye
-                    style={{ cursor: "pointer", fontSize: 30, color: "blue" }}
-                  />
-                </Link>
-              )}
-
-              {HasPermission("Holiday", "delete") && (
-                <RiDeleteBinLine className="delete-icon"
-                  style={{ cursor: "pointer", fontSize: 30, color: "red" }}
-                  onClick={() => handleDelete(rowData.data.moduleId)}
-                />
-              )}
-
-              {!HasPermission("Holiday", "approve") &&
-                !HasPermission("Holiday", "edit") &&
-                !HasPermission("Holiday", "delete") &&
-                "-"}
-            </div>
-          </>
-        );
-      },
+    headerClass: "text-center",
+    valueGetter: (params) => {
+      // Handle edge cases safely
+      if (!params || !params.node) {
+        return '';
+      }
+      
+      const api = params.api;
+      const rowIndex = params.node.rowIndex;
+      
+      // If no API available, return simple row index
+      if (!api) {
+        return rowIndex + 1;
+      }
+      
+      try {
+        // Check if pagination is enabled
+        const paginationEnabled = api.isPaginationActive();
+        
+        if (paginationEnabled) {
+          const currentPage = api.paginationGetCurrentPage();
+          const pageSize = api.paginationGetPageSize();
+          return (currentPage * pageSize) + rowIndex + 1;
+        } else {
+          // If pagination is not enabled, return simple row index
+          return rowIndex + 1;
+        }
+      } catch (error) {
+        // Fallback in case of any error
+        console.error('Error calculating serial number:', error);
+        return rowIndex + 1;
+      }
     },
-  ];
+    // Add comparator to handle sorting if needed
+    comparator: (valueA, valueB, nodeA, nodeB) => {
+      // Compare based on row index to maintain natural order
+      const indexA = nodeA?.rowIndex ?? 0;
+      const indexB = nodeB?.rowIndex ?? 0;
+      return indexA - indexB;
+    }
+  },
+  {
+    headerName: "Module Name",
+    field: "moduleName",
+    flex: 1,
+    minWidth: 150,
+    cellStyle: { 
+      textAlign: "left",
+      display: "flex",
+      alignItems: "center",
+      paddingLeft: "15px",
+    },
+    headerClass: "text-left",
+  },
+  {
+    headerName: "Action",
+    field: "id",
+    width: 180,
+    cellStyle: { 
+      textAlign: "center",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: "0px",
+    },
+    headerClass: "text-center",
+    cellRenderer: (params) => {
+      return (
+        <div 
+          style={{ 
+            display: "flex", 
+            alignItems: "center", 
+            justifyContent: "center",
+            gap: "12px",
+            width: "100%",
+            height: "100%",
+            padding: "0px",
+            margin: "0px",
+          }}
+        >
+          {HasPermission("Holiday", "create") && (
+            <PiUserCheck
+              style={{
+                cursor: "pointer",
+                fontSize: "24px",
+                color: "green",
+                margin: "0px",
+                padding: "0px",
+              }}
+              className="assign-icon"
+              onClick={() => {
+                handleShow2();
+                handleAssignId(params.data);
+              }}
+            />
+          )}
 
+          {HasPermission("Holiday", "view") && (
+            <Link
+              to={`/attendance-settings-holiday/${params.data.moduleId}`}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                margin: "0px",
+                padding: "0px",
+              }}
+            >
+              <TbEye
+                style={{ 
+                  cursor: "pointer", 
+                  fontSize: "24px", 
+                  color: "blue",
+                  margin: "0px",
+                  padding: "0px",
+                }}
+              />
+            </Link>
+          )}
+
+          {HasPermission("Holiday", "delete") && (
+            <RiDeleteBinLine 
+              className="delete-icon"
+              style={{ 
+                cursor: "pointer", 
+                fontSize: "24px", 
+                color: "red",
+                margin: "0px",
+                padding: "0px",
+              }}
+              onClick={() => handleDelete(params.data.moduleId)}
+            />
+          )}
+
+          {!HasPermission("Holiday", "approve") &&
+            !HasPermission("Holiday", "edit") &&
+            !HasPermission("Holiday", "delete") &&
+            <span style={{ margin: "0px", padding: "0px" }}>-</span>}
+        </div>
+      );
+    },
+  },
+];
   return (
     <div
       style={{
@@ -390,119 +494,6 @@ const HolidayModule = () => {
         autoClose={2000}
         className="toast-custom"
       />
-
-      {/* <Modal show={show2} onHide={handleModalClose2} backdrop="static">
-        <Modal.Header closeButton>
-          <Modal.Title
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "10px",
-              color: "#fff",
-            }}
-          >
-            <h4 className="color-white">Assign Employees</h4>
-            <span className="color-white"> Holiday Name - {outletName}</span>
-          </Modal.Title>
-        </Modal.Header>
-        <Modal.Body style={{ display: "flex", flexDirection: "column" }}>
-          <input
-            className="search-employee"
-            type="text"
-            placeholder="Search employees..."
-            value={searchQuery}
-            onChange={(e) => searchEmployees(e.target.value)}
-          />
-
-          <table className="holiday-tbl">
-            <thead>
-              <tr>
-                <th>
-                  <input
-                    type="checkbox"
-                    checked={isSelectAll}
-                    onChange={SelectAll}
-                    id="sel-all"
-                    className="colored-checkbox"
-                  />
-                  &nbsp; &nbsp;
-                  <label style={{ cursor: "pointer" }} htmlFor="sel-all">
-                    Select All
-                  </label>
-                </th>
-                <th>Employee Name</th>
-              </tr>
-            </thead>
-            <tbody>
-              {employeeList.length > 0 ? (
-                employeeList.map((row) => (
-                  <tr key={row.staffId}>
-                    <td>
-                      <input
-                        type="checkbox"
-                        checked={selectedUsers.includes(row.staffId)}
-                        onChange={(e) => selectUser(e, row.staffId)}
-                        id={"shift" + row.staffId}
-                        className="colored-checkbox"
-                      />
-                    </td>
-                    <td
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "5px",
-                      }}
-                    >
-                      <label
-                        style={{ cursor: "pointer" }}
-                        htmlFor={"shift" + row.staffId}
-                      >
-                        {row.full_name}
-                      </label>
-                      <span style={{ fontSize: "12px", color: "gray" }}>
-                        {row.employee_id}
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="2">No employees found</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button
-            style={{
-              backgroundColor: "#566573",
-              color: "#fff",
-              height: "30px",
-              lineHeight: "10px",
-              border: "none",
-              width: "100px",
-              marginRight: "5px",
-            }}
-            onClick={handleModalClose2}
-          >
-            Cancel
-          </Button>
-          <Button
-            style={{
-              color: "#fff",
-              height: "30px",
-              lineHeight: "10px",
-              border: "none",
-              width: "100px",
-            }}
-            className="universal-btn"
-            onClick={handleAssignHolidaySubmit}
-          >
-            Submit
-          </Button>
-        </Modal.Footer>
-      </Modal> */}
 
       <AssignEmployee
         isOpen={show2}
@@ -524,53 +515,6 @@ const HolidayModule = () => {
         outletName={outletName}
         dataList={filterEmployeeList}
       />
-
-      {/* <Modal show={show1} onHide={handleModalClose1} backdrop="static">
-        <Modal.Header closeButton>
-          <Modal.Title className="color-white">Create new module</Modal.Title>
-        </Modal.Header>
-        <Modal.Body style={{ display: "flex", flexDirection: "column" }}>
-          <Form.Group>
-            <Form.Control
-              placeholder="Eneter holiday module name"
-              value={moduleName}
-              name="moduleName"
-              onChange={handleChange}
-              className="universal-input"
-            />
-          </Form.Group>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button
-            style={{
-              backgroundColor: "#566573",
-              color: "#fff",
-              height: "30px",
-              lineHeight: "10px",
-              border: "none",
-              width: "100px",
-              marginRight: "5px",
-            }}
-            onClick={handleModalClose1}
-          >
-            Cancel
-          </Button>
-          <Button
-            style={{
-              color: "#fff",
-              height: "30px",
-              lineHeight: "10px",
-              border: "none",
-              width: "100px",
-              marginRight: "5px",
-            }}
-            onClick={createHolidayModule}
-            className="universal-btn"
-          >
-            Submit
-          </Button>
-        </Modal.Footer>
-      </Modal> */}
 
       <Dialog
         fullWidth={true}
@@ -678,14 +622,26 @@ const HolidayModule = () => {
                     padding: "20px",
                   }}
                 >
-                  <AgGridReact
-                    rowData={Array.isArray(moduleList) ? moduleList : []}
-                    columnDefs={heading}
-                    omLayout="autoHeight"
-                    pagination={true}
-                    paginationPageSize={paginationPageSize}
-                    onGridReady={onGridReady}
-                  />
+                 <AgGridReact
+  rowData={Array.isArray(moduleList) ? moduleList : []}
+  columnDefs={heading}
+  domLayout="autoHeight"
+  pagination={true}
+  paginationPageSize={paginationPageSize}
+  paginationPageSizeSelector={paginationPageSizeSelector}
+  onGridReady={onGridReady}
+  // Add these props for better row/header sizing
+  rowHeight={48}
+  headerHeight={48}
+  suppressCellFocus={true}
+  // Add default column definition
+  defaultColDef={{
+    resizable: true,
+    sortable: false,
+    filter: false,
+    suppressMenu: true,
+  }}
+/>
                 </div>
                 <div className="d-flex align-items-center justify-content-between custom-pagination">
                   {gridApi && <CustomPagination gridApi={gridApi} />}
@@ -700,16 +656,3 @@ const HolidayModule = () => {
 };
 
 export default React.memo(HolidayModule);
-
-
-// data = branch = "" | department = "1" | name = moni
-
-// data = []
-// search -< data - moni
-// list - user
-// branch - API
-// /respos - data -storage -
-// /searchQur = name ?
-// respos - filter -
-// result - list
-// result - list
