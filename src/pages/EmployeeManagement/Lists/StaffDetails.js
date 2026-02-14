@@ -1,4 +1,5 @@
 import { useMemo, useEffect, useState, useCallback, useRef } from "react";
+import { useGlobalToast } from'../../../stopOldToastGlobally.js';
 import { toast } from "react-toastify";
 import { Form, Spinner, Row, Col, Card, Badge } from "react-bootstrap";
 import Button from "@mui/material/Button";
@@ -62,6 +63,7 @@ const StaffDetails = ({
   departmentList,
 }) => {
   const navigate = useNavigate();
+    const customToast = useGlobalToast(); 
 
   const [filteredUsersList, setFilteredUsersList] = useState([]);
   const [filterUser, setFilterUser] = useState("");
