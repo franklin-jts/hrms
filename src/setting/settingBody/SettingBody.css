@@ -913,3 +913,280 @@ button.universal-btn:focus-visible {
 .theme-toggle-checkbox:active + .theme-toggle-slider {
   animation: pulse 0.3s ease-in-out;
 }
+
+
+/* Impressive Toggle Container */
+.impressive-toggle-container {
+  display: inline-block;
+  position: relative;
+}
+
+.impressive-toggle-input {
+  display: none;
+}
+
+.impressive-toggle-label {
+  display: block;
+  cursor: pointer;
+  user-select: none;
+}
+
+.impressive-toggle-track {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 24px;
+  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 
+    0 1px 3px rgba(0, 0, 0, 0.12),
+    inset 0 1px 2px rgba(255, 255, 255, 0.1);
+}
+
+.impressive-toggle-input:checked + .impressive-toggle-label .impressive-toggle-track {
+  background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+}
+
+/* Toggle Thumb (Moving Circle) */
+.impressive-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  background: #ffffff;
+  border-radius: 50%;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 
+    0 1px 3px rgba(0, 0, 0, 0.15),
+    0 2px 6px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+
+.impressive-toggle-input:checked + .impressive-toggle-label .impressive-toggle-thumb {
+  transform: translateX(20px);
+  background: #1a1a2e;
+}
+
+/* Icon inside thumb */
+.impressive-toggle-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.toggle-icon-sun {
+  color: #ffa500;
+  font-size: 12px;
+  animation: rotateSun 20s linear infinite;
+}
+
+.toggle-icon-moon {
+  color: #f0e68c;
+  font-size: 12px;
+  animation: rotateMoon 10s ease-in-out infinite;
+}
+
+@keyframes rotateSun {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rotateMoon {
+  0%, 100% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+
+/* Background Elements */
+.impressive-toggle-background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+/* Stars (shown in dark mode) */
+.impressive-toggle-stars {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.impressive-toggle-input:checked + .impressive-toggle-label .impressive-toggle-stars {
+  opacity: 1;
+}
+
+.star {
+  position: absolute;
+  color: #ffffff;
+  font-size: 5px;
+  animation: twinkle 2s ease-in-out infinite;
+}
+
+.star-1 {
+  top: 15%;
+  left: 15%;
+  animation-delay: 0s;
+}
+
+.star-2 {
+  top: 30%;
+  left: 55%;
+  animation-delay: 0.3s;
+}
+
+.star-3 {
+  top: 60%;
+  left: 25%;
+  animation-delay: 0.6s;
+}
+
+.star-4 {
+  top: 70%;
+  left: 75%;
+  animation-delay: 0.9s;
+}
+
+.star-5 {
+  top: 25%;
+  left: 85%;
+  animation-delay: 1.2s;
+}
+
+@keyframes twinkle {
+  0%, 100% {
+    opacity: 0.3;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+/* Clouds (shown in light mode) */
+.impressive-toggle-clouds {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+  transition: opacity 0.5s ease;
+}
+
+.impressive-toggle-input:checked + .impressive-toggle-label .impressive-toggle-clouds {
+  opacity: 0;
+}
+
+.cloud {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 20px;
+}
+
+.cloud-1 {
+  width: 14px;
+  height: 6px;
+  top: 8px;
+  left: 6px;
+  animation: floatCloud 4s ease-in-out infinite;
+}
+
+.cloud-2 {
+  width: 12px;
+  height: 5px;
+  top: 11px;
+  left: 24px;
+  animation: floatCloud 5s ease-in-out infinite;
+  animation-delay: 0.5s;
+}
+
+@keyframes floatCloud {
+  0%, 100% {
+    transform: translateX(0px) translateY(0px);
+  }
+  50% {
+    transform: translateX(5px) translateY(-2px);
+  }
+}
+
+/* Hover effect */
+.impressive-toggle-label:hover .impressive-toggle-track {
+  box-shadow: 
+    0 2px 6px rgba(0, 0, 0, 0.18),
+    inset 0 1px 2px rgba(255, 255, 255, 0.15),
+    0 0 10px rgba(102, 126, 234, 0.3);
+}
+
+.impressive-toggle-input:checked + .impressive-toggle-label:hover .impressive-toggle-track {
+  box-shadow: 
+    0 2px 6px rgba(0, 0, 0, 0.18),
+    inset 0 1px 2px rgba(255, 255, 255, 0.15),
+    0 0 10px rgba(42, 82, 152, 0.5);
+}
+
+.impressive-toggle-label:hover .impressive-toggle-thumb {
+  transform: scale(1.05);
+}
+
+.impressive-toggle-input:checked + .impressive-toggle-label:hover .impressive-toggle-thumb {
+  transform: translateX(20px) scale(1.05);
+}
+
+/* Active state */
+.impressive-toggle-label:active .impressive-toggle-thumb {
+  transform: scale(0.95);
+}
+
+.impressive-toggle-input:checked + .impressive-toggle-label:active .impressive-toggle-thumb {
+  transform: translateX(20px) scale(0.95);
+}
+
+/* Accessibility - Focus state */
+.impressive-toggle-input:focus + .impressive-toggle-label .impressive-toggle-track {
+  outline: 2px solid #667eea;
+  outline-offset: 2px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .impressive-toggle-track {
+    width: 42px;
+    height: 22px;
+  }
+
+  .impressive-toggle-thumb {
+    width: 18px;
+    height: 18px;
+  }
+
+  .impressive-toggle-input:checked + .impressive-toggle-label .impressive-toggle-thumb {
+    transform: translateX(20px);
+  }
+
+  .toggle-icon-sun,
+  .toggle-icon-moon {
+    font-size: 10px;
+  }
+}
