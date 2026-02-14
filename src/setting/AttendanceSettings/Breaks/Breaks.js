@@ -68,6 +68,9 @@ const Breaks = () => {
 
   const user = JSON.parse(localStorage.getItem("user_data")) || {};
 
+  // Add theme detection
+const themeStore = useSelector((state) => state.theme);
+const isDark = themeStore?.theme === "dark" || !themeStore?.theme;
   const [open, setOpen] = useState(false);
   const [showAssign, setShowAssign] = useState(false);
   const [validated, setValidated] = useState(false);
@@ -431,79 +434,101 @@ const Breaks = () => {
     }
   }, [state, employeeState]);
 
-  const columns = [
-    {
-      headerName: "Break Name",
-      cellRenderer: (row) => row.data.break_name,
-      flex: 1,
+const columns = [
+  {
+    headerName: "S.No",
+    cellRenderer: (params) => {
+      // Calculate serial number based on current page and row index
+      const currentPage = params.api.paginationGetCurrentPage();
+      const pageSize = params.api.paginationGetPageSize();
+      const rowIndex = params.node.rowIndex;
+      return currentPage * pageSize + rowIndex + 1;
     },
-    {
-      headerName: "Duration Hour",
-      cellRenderer: (row) => row.data.break_duration_hour + " h",
+    width: 100,
+    cellStyle: { 
+      textAlign: 'center',
+      fontWeight: '500',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center'
     },
-    {
-      headerName: "Duration Minutes",
-      cellRenderer: (row) => row.data.break_duration_minutes + " m",
+    headerClass: 'text-center',
+  },
+  {
+    headerName: "Break Name",
+    cellRenderer: (row) => row.data.break_name,
+    flex: 1,
+  },
+  {
+    headerName: "Duration Hour",
+    cellRenderer: (row) => row.data.break_duration_hour + " h",
+    cellStyle: { textAlign: 'center' },
+  },
+  {
+    headerName: "Duration Minutes",
+    cellRenderer: (row) => row.data.break_duration_minutes + " m",
+    cellStyle: { textAlign: 'center' },
+  },
+  {
+    headerName: "Status",
+    cellRenderer: (rowData) => {
+      return rowData.data.status == 1 ? "Active" : "InActive";
     },
-    {
-      headerName: "Status",
-      cellRenderer: (rowData) => {
-        return rowData.data.status == 1 ? "Active" : "InActive";
-      },
-    },
-    {
-      headerName: "Actions",
-      width: "200px",
-      cellRenderer: (row) => {
-        return (
-          <div>
-            {HasPermission("Break", "create") && (
-              <PiUserCheck
-                style={{
-                  cursor: "pointer",
-                  fontSize: 25,
-                  marginRight: "10px",
-                }}
-                className="assign-icon"
-                onClick={() => {
-                  handleAssignId(row.data);
-                }}
-              />
-            )}
+    cellStyle: { textAlign: 'center' },
+  },
+  {
+    headerName: "Actions",
+    width: "200px",
+    cellRenderer: (row) => {
+      return (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+          {HasPermission("Break", "create") && (
+            <PiUserCheck
+              style={{
+                cursor: "pointer",
+                fontSize: 25,
+              }}
+              className="assign-icon"
+              onClick={() => {
+                handleAssignId(row.data);
+              }}
+            />
+          )}
 
-            {HasPermission("Break", "edit") && (
-              <PiPencilSimpleLineBold
-                style={{
-                  cursor: "pointer",
-                  fontSize: 30,
-                  marginRight: "10px",
-                }}
-                className="edit-icon"
-                onClick={() => {
-                  handleEdit(row.data);
-                }}
-              />
-            )}
+          {HasPermission("Break", "edit") && (
+            <PiPencilSimpleLineBold
+              style={{
+                cursor: "pointer",
+                fontSize: 25,
+              }}
+              className="edit-icon"
+              onClick={() => {
+                handleEdit(row.data);
+              }}
+            />
+          )}
 
-            {HasPermission("Break", "delete") && (
-              <RiDeleteBinLine className="delete-icon"
-                style={{ cursor: "pointer", fontSize: 30, color: "red" }}
-                onClick={() => handleDelete(row.data)}
-              />
-            )}
+          {HasPermission("Break", "delete") && (
+            <RiDeleteBinLine 
+              className="delete-icon"
+              style={{ cursor: "pointer", fontSize: 25, color: "red" }}
+              onClick={() => handleDelete(row.data)}
+            />
+          )}
 
-            {!HasPermission("Break", "edit") &&
-              !HasPermission("Break", "delete") &&
-              "-"}
-          </div>
-        );
-      },
-      ignoreRowClick: true,
-      allowOverflow: true,
-      button: true,
-      width: "200px",
+          {!HasPermission("Break", "edit") &&
+            !HasPermission("Break", "delete") &&
+            "-"}
+        </div>
+      );
     },
-  ];
+    ignoreRowClick: true,
+    allowOverflow: true,
+    button: true,
+    width: "200px",
+    cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  },
+];
 
   const paginationPageSize = 10;
   const preSubmit = () => {
@@ -757,291 +782,304 @@ const Breaks = () => {
                 </Row>
 
                 {/* SINGLE BREAK TIME INPUT WITH +/- BUTTONS */}
-                <Row>
-                  <Col sm="12">
-                    <Form.Group className="mb-3">
-                      <Form.Label className="color-white">
-                        Break Time <span style={{ color: "red" }}> *</span>
-                      </Form.Label>
-                      <div style={{ position: "relative", maxWidth: "400px" }}>
-                        <button
-                          type="button"
-                          onClick={decrementBreakTime}
-                          style={{
-                            position: "absolute",
-                            left: "10px",
-                            top: "50%",
-                            transform: "translateY(-50%)",
-                            border: "1px solid #ccc",
-                            background: "#f0f0f0",
-                            cursor: "pointer",
-                            padding: "0",
-                            fontSize: "18px",
-                            fontWeight: "bold",
-                            lineHeight: "1",
-                            color: "#333",
-                            width: "30px",
-                            height: "30px",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            borderRadius: "4px",
-                            zIndex: 10,
-                            transition: "all 0.2s ease",
-                          }}
-                          onMouseOver={(e) => {
-                            e.currentTarget.style.background = "#e0e0e0";
-                          }}
-                          onMouseOut={(e) => {
-                            e.currentTarget.style.background = "#f0f0f0";
-                          }}
-                        >
-                          −
-                        </button>
+                {/* SINGLE BREAK TIME INPUT WITH +/- BUTTONS */}
+<Row>
+  <Col sm="12">
+    <Form.Group className="mb-3">
+      <Form.Label style={{
+        color: isDark ? "#e2e8f0" : "#2d3748",
+        fontWeight: "500",
+        marginBottom: "8px",
+        display: "block"
+      }}>
+        Break Time <span style={{ color: "#fc8181" }}> *</span>
+      </Form.Label>
+      
+      <div style={{ 
+        display: "flex", 
+        alignItems: "center",
+        background: isDark ? "#402d48" : "#c2c2c45b",
+        borderRadius: "8px",
+        border: `2px solid ${isDark ? "#4a5568" : "#97979737"}`,
+        overflow: "hidden",
+        transition: "all 0.2s ease",
+        maxWidth: "320px",
+        height: "42px",
+        position: "relative"
+      }}>
+        {/* Decrease button */}
+        <button
+          type="button"
+          onClick={decrementBreakTime}
+          style={{
+            width: "40px",
+            height: "100%",
+            border: "none",
+            background: "transparent",
+            color: isDark ? "#a0aec0" : "#4a5568",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            fontSize: "20px",
+            fontWeight: "bold",
+            transition: "all 0.2s ease",
+            borderRight: `1px solid ${isDark ? "#4a5568" : "#cbd5e0"}`,
+            flexShrink: 0
+          }}
+          onMouseOver={(e) => {
+            e.currentTarget.style.background = isDark ? "rgba(74, 85, 104, 0.4)" : "rgba(203, 213, 224, 0.4)";
+            e.currentTarget.style.color = isDark ? "#b663ed5b" : "#351a4a53";
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = "transparent";
+            e.currentTarget.style.color = isDark ? "#a0aec0" : "#4a5568";
+          }}
+        >
+          <span style={{ marginTop: "-2px" }}>-</span>
+        </button>
 
-                        <Form.Control
-                          type="text"
-                          value={formatBreakTime(breakData.totalMinutes)}
-                          placeholder="0 Min"
-                          className="universal-input"
-                          readOnly
-                          required
-                          isInvalid={validated && breakData.totalMinutes === 0}
-                          style={{
-                            paddingLeft: "50px",
-                            paddingRight: "110px",
-                            textAlign: "center",
-                            fontSize: "16px",
-                            fontWeight: "500",
-                            cursor: "default",
-                            backgroundColor: "#f8f9fa",
-                            borderColor: (validated && breakData.totalMinutes === 0) ? "#dc3545" : undefined,
-                          }}
-                        />
+        {/* Display field */}
+        <div
+          style={{
+            flex: 1,
+            padding: "0 12px",
+            textAlign: "center",
+            background: "transparent",
+            color: isDark ? "#e2e8f0" : "#2d3748",
+            fontSize: "14px",
+            fontWeight: "600",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            minWidth: "100px"
+          }}
+        >
+          {formatBreakTime(breakData.totalMinutes)}
+        </div>
 
-                        <div
-                          style={{
-                            position: "absolute",
-                            right: "10px",
-                            top: "50%",
-                            transform: "translateY(-50%)",
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "8px",
-                            zIndex: 10,
-                          }}
-                        >
-                          <span
-                            style={{
-                              fontSize: "12px",
-                              fontWeight: "600",
-                              color: "#666",
-                              backgroundColor: "#e9ecef",
-                              padding: "4px 10px",
-                              borderRadius: "4px",
-                              whiteSpace: "nowrap",
-                            }}
-                          >
-                            +15 Min
-                          </span>
-
-                          <button
-                            type="button"
-                            onClick={incrementBreakTime}
-                            style={{
-                              border: "1px solid #ccc",
-                              background: "#f0f0f0",
-                              cursor: "pointer",
-                              padding: "0",
-                              fontSize: "18px",
-                              fontWeight: "bold",
-                              lineHeight: "1",
-                              color: "#333",
-                              width: "30px",
-                              height: "30px",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              borderRadius: "4px",
-                              transition: "all 0.2s ease",
-                            }}
-                            onMouseOver={(e) => {
-                              e.currentTarget.style.background = "#e0e0e0";
-                            }}
-                            onMouseOut={(e) => {
-                              e.currentTarget.style.background = "#f0f0f0";
-                            }}
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-                      {validated && breakData.totalMinutes === 0 && (
-                        <Form.Control.Feedback type="invalid" style={{ display: "block" }}>
-                          Please set break time (minimum 15 minutes).
-                        </Form.Control.Feedback>
-                      )}
-                      <small className="text-muted" style={{ fontSize: "11px", display: "block", marginTop: "5px" }}>
-                        (60 Mins) = (1 Hour 15 Mins)
-                      </small>
-                    </Form.Group>
-                  </Col>
-                </Row>
-
-                <Row>
-                  <Col sm="12" className="mt-2">
-                    <Form.Group>
-                      <Form.Check
-                        className="color-white"
-                        type="radio"
-                        name="isLogoutOrExceeded"
-                        value={"1"}
-                        label="Log out the user if break time exceeds"
-                        checked={breakData.isLogoutOrExceeded == "1"}
-                        onChange={(e) =>
-                          setBreakData({
-                            ...breakData,
-                            isLogoutOrExceeded: e.target.value,
-                          })
-                        }
-                      />
-                    </Form.Group>
-                  </Col>
-
-                  <Col sm="6" className="mt-2">
-                    <center>
-                      <span
-                        className="color-white"
-                        style={{ position: "relative", top: "-3px" }}
-                      >
-                        OR
-                      </span>
-                    </center>
-                  </Col>
-
-                  <Col sm="12">
-                    <Form.Group>
-                      <Form.Check
-                        className="color-white"
-                        type="radio"
-                        name="isLogoutOrExceeded"
-                        value="2"
-                        label="Deduct only the exceeded time from working hours"
-                        checked={breakData.isLogoutOrExceeded == "2"}
-                        onChange={(e) =>
-                          setBreakData({
-                            ...breakData,
-                            isLogoutOrExceeded: e.target.value,
-                          })
-                        }
-                      />
-                    </Form.Group>
-                  </Col>
-
-                  <Col sm="12" className="mt-1">
-                    <Form.Group>
-                      <Form.Check
-                        className="color-white"
-                        type="checkbox"
-                        name="breakTime"
-                        label="Enable break time notification"
-                        checked={breakData.breakTime == "1"}
-                        onChange={(e) =>
-                          setBreakData({
-                            ...breakData,
-                            breakTime: e.target.checked ? "1" : "0",
-                          })
-                        }
-                      />
-
-                      {breakData.breakTime == "1" && (
-                        <Form.Control
-                          className="universal-input mt-2 mb-2"
-                          type="text"
-                          name="breakTimeValue"
-                          value={breakData.breakTimeValue}
-                          placeholder="Enter notification time in minutes"
-                          onChange={handleChange}
-                        />
-                      )}
-                    </Form.Group>
-                  </Col>
-
-                  <Col sm="12" className="mt-1">
-                    <Form.Group>
-                      <Form.Check
-                        className="color-white"
-                        type="checkbox"
-                        name="bufferTime"
-                        label="Enable buffer time"
-                        checked={breakData.bufferTime == "1"}
-                        onChange={(e) =>
-                          setBreakData({
-                            ...breakData,
-                            bufferTime: e.target.checked ? "1" : "0",
-                          })
-                        }
-                      />
-
-                      {breakData.bufferTime == "1" && (
-                        <Form.Control
-                          className="universal-input grayPlaceholder mt-2 mb-2"
-                          type="text"
-                          name="bufferTimeValue"
-                          value={breakData.bufferTimeValue}
-                          placeholder="Enter buffer time in minutes"
-                          onChange={handleChange}
-                        />
-                      )}
-                    </Form.Group>
-                  </Col>
-                </Row>
-              </DialogContent>
-              <DialogActions>
-                <Button
-                  variant="contained"
-                  color="info"
-                  type="submit"
-                  style={{
-                    fontWeight: "300",
-                    fontSize: "14px",
-                    height: "30px",
-                    width: "100px",
-                    display: "none",
-                  }}
-                  className="universal-btn"
-                  id="submitBtn"
-                >
-                  Save
-                </Button>
-              </DialogActions>
-            </Form>
-          </div>
-        </Dialog>
-
-        <AssignEmployee
-          isOpen={showAssign}
-          closeOpenDialog={closeAssign}
-          submitData={handleAssignBreakSubmit}
-          isSelectAll={isSelectAll}
-          SelectAll={SelectAll}
-          selectedUsersList={selectedUsersList}
-          employeeList={employeeList}
-          selectedUsers={selectedUsers}
-          selectUser={selectUser}
-          branchList={branchList}
-          departmentList={departmentList}
-          state={dbState}
-          handleInputChange={handleInputChange}
-          getData={""}
-          searchQuery={searchQuery}
-          searchEmployees={searchEmployees}
-          outletName={outletName}
-          dataList={filterEmployeeList}
-        />
+        {/* Increase button */}
+        <button
+          type="button"
+          onClick={incrementBreakTime}
+          style={{
+            width: "40px",
+            height: "100%",
+            border: "none",
+            background: "transparent",
+            color: isDark ? "#a0aec0" : "#4a5568",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            fontSize: "20px",
+            fontWeight: "bold",
+            transition: "all 0.2s ease",
+            borderLeft: `1px solid ${isDark ? "#4a5568" : "#cbd5e0"}`,
+            flexShrink: 0
+          }}
+          onMouseOver={(e) => {
+            e.currentTarget.style.background = isDark ? "rgba(84, 67, 98, 0.4)" : "rgba(203, 213, 224, 0.4)";
+            e.currentTarget.style.color = isDark ? "#ad80e54a" : "#351a4a53";
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = "transparent";
+            e.currentTarget.style.color = isDark ? "#a0aec0" : "#4a5568";
+          }}
+        >
+          <span style={{ marginTop: "-2px" }}>+</span>
+        </button>
       </div>
-    </div>
-  );
-};
+      
+      {/* Hours conversion label */}
+      <div style={{ 
+        fontSize: "12px", 
+        marginTop: "8px",
+        color: isDark ? "#a0aec0" : "#4a5568",
+        fontWeight: "500",
+        display: "flex",
+        alignItems: "center",
+        gap: "4px"
+      }}>
+        <span style={{
+          background: isDark ? "rgba(66, 153, 225, 0.1)" : "rgba(49, 130, 206, 0.1)",
+          color: isDark ? "#afb6bc" : "#3a184b60",
+          padding: "4px 8px",
+          borderRadius: "4px",
+          fontWeight: "600"
+        }}>
+          {breakData.totalMinutes} min = {Math.floor(breakData.totalMinutes / 60)} hr {breakData.totalMinutes % 60 > 0 ? `${breakData.totalMinutes % 60} min` : ''}
+        </span>
+      </div>
+      
+      {validated && breakData.totalMinutes === 0 && (
+        <div style={{ 
+          color: "#fc8181", 
+          fontSize: "11px", 
+          marginTop: "4px",
+          fontWeight: "500"
+        }}>
+          Please set break time (minimum 15 minutes).
+        </div>
+      )}
+    </Form.Group>
+  </Col>
+</Row>
 
-export default Breaks;
+                  <Row>
+                    <Col sm="12" className="mt-2">
+                      <Form.Group>
+                        <Form.Check
+                          className="color-white"
+                          type="radio"
+                          name="isLogoutOrExceeded"
+                          value={"1"}
+                          label="Log out the user if break time exceeds"
+                          checked={breakData.isLogoutOrExceeded == "1"}
+                          onChange={(e) =>
+                            setBreakData({
+                              ...breakData,
+                              isLogoutOrExceeded: e.target.value,
+                            })
+                          }
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    <Col sm="6" className="mt-2">
+                      <center>
+                        <span
+                          className="color-white"
+                          style={{ position: "relative", top: "-3px" }}
+                        >
+                          OR
+                        </span>
+                      </center>
+                    </Col>
+
+                    <Col sm="12">
+                      <Form.Group>
+                        <Form.Check
+                          className="color-white"
+                          type="radio"
+                          name="isLogoutOrExceeded"
+                          value="2"
+                          label="Deduct only the exceeded time from working hours"
+                          checked={breakData.isLogoutOrExceeded == "2"}
+                          onChange={(e) =>
+                            setBreakData({
+                              ...breakData,
+                              isLogoutOrExceeded: e.target.value,
+                            })
+                          }
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    <Col sm="12" className="mt-1">
+                      <Form.Group>
+                        <Form.Check
+                          className="color-white"
+                          type="checkbox"
+                          name="breakTime"
+                          label="Enable break time notification"
+                          checked={breakData.breakTime == "1"}
+                          onChange={(e) =>
+                            setBreakData({
+                              ...breakData,
+                              breakTime: e.target.checked ? "1" : "0",
+                            })
+                          }
+                        />
+
+                        {breakData.breakTime == "1" && (
+                          <Form.Control
+                            className="universal-input mt-2 mb-2"
+                            type="text"
+                            name="breakTimeValue"
+                            value={breakData.breakTimeValue}
+                            placeholder="Enter notification time in minutes"
+                            onChange={handleChange}
+                          />
+                        )}
+                      </Form.Group>
+                    </Col>
+
+                    <Col sm="12" className="mt-1">
+                      <Form.Group>
+                        <Form.Check
+                          className="color-white"
+                          type="checkbox"
+                          name="bufferTime"
+                          label="Enable buffer time"
+                          checked={breakData.bufferTime == "1"}
+                          onChange={(e) =>
+                            setBreakData({
+                              ...breakData,
+                              bufferTime: e.target.checked ? "1" : "0",
+                            })
+                          }
+                        />
+
+                        {breakData.bufferTime == "1" && (
+                          <Form.Control
+                            className="universal-input grayPlaceholder mt-2 mb-2"
+                            type="text"
+                            name="bufferTimeValue"
+                            value={breakData.bufferTimeValue}
+                            placeholder="Enter buffer time in minutes"
+                            onChange={handleChange}
+                          />
+                        )}
+                      </Form.Group>
+                    </Col>
+                  </Row>
+                </DialogContent>
+                <DialogActions>
+                  <Button
+                    variant="contained"
+                    color="info"
+                    type="submit"
+                    style={{
+                      fontWeight: "300",
+                      fontSize: "14px",
+                      height: "30px",
+                      width: "100px",
+                      display: "none",
+                    }}
+                    className="universal-btn"
+                    id="submitBtn"
+                  >
+                    Save
+                  </Button>
+                </DialogActions>
+              </Form>
+            </div>
+          </Dialog>
+
+          <AssignEmployee
+            isOpen={showAssign}
+            closeOpenDialog={closeAssign}
+            submitData={handleAssignBreakSubmit}
+            isSelectAll={isSelectAll}
+            SelectAll={SelectAll}
+            selectedUsersList={selectedUsersList}
+            employeeList={employeeList}
+            selectedUsers={selectedUsers}
+            selectUser={selectUser}
+            branchList={branchList}
+            departmentList={departmentList}
+            state={dbState}
+            handleInputChange={handleInputChange}
+            getData={""}
+            searchQuery={searchQuery}
+            searchEmployees={searchEmployees}
+            outletName={outletName}
+            dataList={filterEmployeeList}
+          />
+        </div>
+      </div>
+    );
+  };
+
+  export default Breaks;
