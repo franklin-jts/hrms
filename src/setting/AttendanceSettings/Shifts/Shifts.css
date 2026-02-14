@@ -392,3 +392,474 @@
   border-radius: 6px;
   overflow: hidden;
 }
+
+
+/* Add these styles to your Shifts.css file */
+
+/* From Uiverse.io by dexter-st - Updated Save Button */
+.save-btn-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.save-btn {
+  --border-radius: 8px; /* Changed to match your border-radius-8px class */
+  --padding: 4px;
+  --transition: 0.4s;
+  --button-color: #1976d2; /* Your blue color for light theme */
+  --highlight-color-hue: 210deg;
+  --button-color-dark: #667eea; /* Your dark theme color */
+
+  user-select: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0.5em 1.5em;
+  font-family: "Poppins", "Inter", "Segoe UI", sans-serif;
+  font-size: 14px;
+  font-weight: 300;
+  color: #fff !important;
+  border: none;
+  cursor: pointer;
+  height: 30px;
+  width: 100px;
+  border-radius: var(--border-radius);
+  transition: all var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Light theme styles */
+.save-btn.light-theme {
+  background-color: var(--button-color);
+  box-shadow:
+    inset 0px 1px 1px rgba(255, 255, 255, 0.2),
+    inset 0px 2px 2px rgba(255, 255, 255, 0.15),
+    inset 0px 4px 4px rgba(255, 255, 255, 0.1),
+    0px -1px 1px rgba(0, 0, 0, 0.02),
+    0px -2px 2px rgba(0, 0, 0, 0.03),
+    0px -4px 4px rgba(0, 0, 0, 0.05);
+}
+
+/* Dark theme styles */
+.save-btn.dark-theme {
+  background-color: var(--button-color-dark);
+  box-shadow:
+    inset 0px 1px 1px rgba(255, 255, 255, 0.1),
+    inset 0px 2px 2px rgba(255, 255, 255, 0.08),
+    inset 0px 4px 4px rgba(255, 255, 255, 0.05),
+    0px -1px 1px rgba(0, 0, 0, 0.1),
+    0px -2px 2px rgba(0, 0, 0, 0.15),
+    0px -4px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* Glow effect */
+.save-btn::before {
+  content: "";
+  position: absolute;
+  top: calc(0px - var(--padding));
+  left: calc(0px - var(--padding));
+  width: calc(100% + var(--padding) * 2);
+  height: calc(100% + var(--padding) * 2);
+  border-radius: calc(var(--border-radius) + var(--padding));
+  pointer-events: none;
+  background-image: linear-gradient(0deg, #0004, #000a);
+  z-index: -1;
+  transition:
+    box-shadow var(--transition),
+    filter var(--transition);
+  box-shadow:
+    0 -8px 8px -6px #0000 inset,
+    0 -16px 16px -8px #00000000 inset,
+    1px 1px 1px #fff2,
+    2px 2px 2px #fff1,
+    -1px -1px 1px #0002,
+    -2px -2px 2px #0001;
+}
+
+.save-btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: linear-gradient(
+    0deg,
+    #fff,
+    hsl(var(--highlight-color-hue), 100%, 70%),
+    hsla(var(--highlight-color-hue), 100%, 70%, 50%),
+    8%,
+    transparent
+  );
+  background-position: 0 0;
+  opacity: 0;
+  transition:
+    opacity var(--transition),
+    filter var(--transition);
+}
+
+/* Button text with animation */
+.save-btn-text {
+  position: relative;
+  display: inline-block;
+  color: #fff;
+  letter-spacing: 0.5px;
+  transition:
+    color var(--transition),
+    text-shadow var(--transition),
+    opacity var(--transition);
+}
+
+/* Animated letters */
+.save-btn-letter {
+  display: inline-block;
+  animation: save-letter-anim 2s ease-in-out infinite;
+}
+
+@keyframes save-letter-anim {
+  50% {
+    text-shadow: 0 0 3px #fff8;
+    color: #fff;
+  }
+}
+
+/* Focus state */
+.save-btn:focus {
+  outline: none;
+}
+
+.save-btn:focus::before {
+  box-shadow:
+    0 -8px 12px -6px #fff3 inset,
+    0 -16px 16px -8px hsla(var(--highlight-color-hue), 100%, 70%, 20%) inset,
+    1px 1px 1px #fff3,
+    2px 2px 2px #fff1,
+    -1px -1px 1px #0002,
+    -2px -2px 2px #0001;
+}
+
+.save-btn:focus::after {
+  opacity: 0.6;
+  mask-image: linear-gradient(0deg, #fff, transparent);
+  filter: brightness(100%);
+}
+
+/* Hover state */
+.save-btn:hover {
+  border: solid 1px hsla(var(--highlight-color-hue), 100%, 80%, 40%);
+  transform: translateY(-1px);
+}
+
+.save-btn:hover::before {
+  box-shadow:
+    0 -8px 8px -6px #fffa inset,
+    0 -16px 16px -8px hsla(var(--highlight-color-hue), 100%, 70%, 30%) inset,
+    1px 1px 1px #fff2,
+    2px 2px 2px #fff1,
+    -1px -1px 1px #0002,
+    -2px -2px 2px #0001;
+}
+
+.save-btn:hover::after {
+  opacity: 1;
+  mask-image: linear-gradient(0deg, #fff, transparent);
+}
+
+/* Active state */
+.save-btn:active {
+  border: solid 1px hsla(var(--highlight-color-hue), 100%, 80%, 70%);
+  background-color: hsla(var(--highlight-color-hue), 50%, 20%, 0.5);
+  transform: translateY(1px);
+}
+
+.save-btn:active::before {
+  box-shadow:
+    0 -8px 12px -6px #fffa inset,
+    0 -16px 16px -8px hsla(var(--highlight-color-hue), 100%, 70%, 80%) inset,
+    1px 1px 1px #fff4,
+    2px 2px 2px #fff2,
+    -1px -1px 1px #0002,
+    -2px -2px 2px #0001;
+}
+
+.save-btn:active::after {
+  opacity: 1;
+  mask-image: linear-gradient(0deg, #fff, transparent);
+  filter: brightness(200%);
+}
+
+/* Loading/disabled state */
+.save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.save-btn:disabled:hover {
+  transform: none;
+  border: none;
+}
+
+
+/* Add these styles to your Shifts.css file */
+
+/* Animated Save/Update Button - Based on Uiverse.io by dexter-st */
+/* .animated-save-btn-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.animated-save-btn {
+  --border-radius: 8px;
+  --padding: 4px;
+  --transition: 0.4s;
+  --button-color-light: #866;
+  --button-color-dark: #a866ea;
+  --highlight-color-hue: 210deg;
+
+  user-select: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0.5em 1.5em;
+  font-family: "Poppins", "Inter", "Segoe UI", sans-serif;
+  font-size: 14px;
+  font-weight: 300;
+  color: #fff !important;
+  border: solid 1px #fff2;
+  cursor: pointer;
+  height: 30px;
+  width: 100px;
+  border-radius: var(--border-radius);
+  transition: all var(--transition);
+  position: relative;
+  overflow: hidden;
+} */
+
+/* Light theme */
+/* .animated-save-btn.light-theme {
+  background-color: var(--button-color-light);
+  box-shadow:
+    inset 0px 1px 1px rgba(255, 255, 255, 0.2),
+    inset 0px 2px 2px rgba(255, 255, 255, 0.15),
+    inset 0px 4px 4px rgba(255, 255, 255, 0.1),
+    inset 0px 8px 8px rgba(255, 255, 255, 0.05),
+    inset 0px 16px 16px rgba(255, 255, 255, 0.05),
+    0px -1px 1px rgba(0, 0, 0, 0.02),
+    0px -2px 2px rgba(0, 0, 0, 0.03),
+    0px -4px 4px rgba(0, 0, 0, 0.05),
+    0px -8px 8px rgba(0, 0, 0, 0.06),
+    0px -16px 16px rgba(0, 0, 0, 0.08);
+} */
+
+/* Dark theme */
+/* .animated-save-btn.dark-theme {
+  background-color: var(--button-color-dark);
+  box-shadow:
+    inset 0px 1px 1px rgba(255, 255, 255, 0.1),
+    inset 0px 2px 2px rgba(255, 255, 255, 0.08),
+    inset 0px 4px 4px rgba(255, 255, 255, 0.05),
+    inset 0px 8px 8px rgba(255, 255, 255, 0.03),
+    0px -1px 1px rgba(0, 0, 0, 0.1),
+    0px -2px 2px rgba(0, 0, 0, 0.15),
+    0px -4px 4px rgba(0, 0, 0, 0.2),
+    0px -8px 8px rgba(0, 0, 0, 0.25),
+    0px -16px 16px rgba(0, 0, 0, 0.3);
+} */
+
+/* Outer glow effect */
+/* .animated-save-btn::before {
+  content: "";
+  position: absolute;
+  top: calc(0px - var(--padding));
+  left: calc(0px - var(--padding));
+  width: calc(100% + var(--padding) * 2);
+  height: calc(100% + var(--padding) * 2);
+  border-radius: calc(var(--border-radius) + var(--padding));
+  pointer-events: none;
+  background-image: linear-gradient(0deg, #0004, #000a);
+  z-index: -1;
+  transition:
+    box-shadow var(--transition),
+    filter var(--transition);
+  box-shadow:
+    0 -8px 8px -6px #0000 inset,
+    0 -16px 16px -8px #00000000 inset,
+    1px 1px 1px #fff2,
+    2px 2px 2px #fff1,
+    -1px -1px 1px #0002,
+    -2px -2px 2px #0001;
+} */
+
+/* Inner gradient effect */
+/* .animated-save-btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: linear-gradient(
+    0deg,
+    #fff,
+    hsl(var(--highlight-color-hue), 100%, 70%),
+    hsla(var(--highlight-color-hue), 100%, 70%, 50%),
+    8%,
+    transparent
+  );
+  background-position: 0 0;
+  opacity: 0;
+  transition:
+    opacity var(--transition),
+    filter var(--transition);
+} */
+
+/* Button text container */
+/* .animated-save-btn-text {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 6.4em;
+} */
+
+/* Animated letters */
+/* .animated-btn-letter {
+  position: relative;
+  display: inline-block;
+  color: #fff5;
+  animation: letter-anim 2s ease-in-out infinite;
+  transition:
+    color var(--transition),
+    text-shadow var(--transition),
+    opacity var(--transition);
+}
+
+@keyframes letter-anim {
+  50% {
+    text-shadow: 0 0 3px #fff8;
+    color: #fff;
+  }
+} */
+
+/* Focus state */
+/* .animated-save-btn:focus {
+  outline: none;
+}
+
+.animated-save-btn:focus::before {
+  box-shadow:
+    0 -8px 12px -6px #fff3 inset,
+    0 -16px 16px -8px hsla(var(--highlight-color-hue), 100%, 70%, 20%) inset,
+    1px 1px 1px #fff3,
+    2px 2px 2px #fff1,
+    -1px -1px 1px #0002,
+    -2px -2px 2px #0001;
+}
+
+.animated-save-btn:focus::after {
+  opacity: 0.6;
+  mask-image: linear-gradient(0deg, #fff, transparent);
+  filter: brightness(100%);
+} */
+
+/* .animated-save-btn:focus .animated-btn-letter {
+  animation:
+    focused-letter-anim 1s ease-in-out forwards,
+    letter-anim 1.2s ease-in-out infinite;
+  animation-delay: 0s, 1s;
+} */
+
+/* @keyframes focused-letter-anim {
+  0%,
+  100% {
+    filter: blur(0px);
+  }
+  50% {
+    transform: scale(2);
+    filter: blur(10px) brightness(150%)
+      drop-shadow(-36px 12px 12px hsl(var(--highlight-color-hue), 100%, 70%));
+  }
+} */
+
+/* Hover state */
+/* .animated-save-btn:hover {
+  border: solid 1px hsla(var(--highlight-color-hue), 100%, 80%, 40%);
+  transform: translateY(-1px);
+}
+/*  */
+/* .animated-save-btn:hover::before {
+  box-shadow:
+    0 -8px 8px -6px #fffa inset,
+    0 -16px 16px -8px hsla(var(--highlight-color-hue), 100%, 70%, 30%) inset,
+    1px 1px 1px #fff2,
+    2px 2px 2px #fff1,
+    -1px -1px 1px #0002,
+    -2px -2px 2px #0001;
+} */ 
+
+/* .animated-save-btn:hover::after {
+  opacity: 1;
+  mask-image: linear-gradient(0deg, #fff, transparent);
+} */
+
+/* Active state */
+/* .animated-save-btn:active {
+  border: solid 1px hsla(var(--highlight-color-hue), 100%, 80%, 70%);
+  background-color: hsla(var(--highlight-color-hue), 50%, 20%, 0.5);
+  transform: translateY(1px);
+} */
+
+/* .animated-save-btn:active::before {
+  box-shadow:
+    0 -8px 12px -6px #fffa inset,
+    0 -16px 16px -8px hsla(var(--highlight-color-hue), 100%, 70%, 80%) inset,
+    1px 1px 1px #fff4,
+    2px 2px 2px #fff2,
+    -1px -1px 1px #0002,
+    -2px -2px 2px #0001;
+} */
+
+/* .animated-save-btn:active::after {
+  opacity: 1;
+  mask-image: linear-gradient(0deg, #fff, transparent);
+  filter: brightness(200%);
+} */
+
+/* .animated-save-btn:active .animated-btn-letter {
+  text-shadow: 0 0 1px hsla(var(--highlight-color-hue), 100%, 90%, 90%);
+  animation: none;
+} */
+
+/* Animation delays for letters */
+/* .animated-btn-letter:nth-child(1) { animation-delay: 0s; }
+.animated-btn-letter:nth-child(2) { animation-delay: 0.08s; }
+.animated-btn-letter:nth-child(3) { animation-delay: 0.16s; }
+.animated-btn-letter:nth-child(4) { animation-delay: 0.24s; }
+.animated-btn-letter:nth-child(5) { animation-delay: 0.32s; }
+.animated-btn-letter:nth-child(6) { animation-delay: 0.4s; }
+.animated-btn-letter:nth-child(7) { animation-delay: 0.48s; }
+.animated-btn-letter:nth-child(8) { animation-delay: 0.56s; }
+.animated-btn-letter:nth-child(9) { animation-delay: 0.64s; }
+.animated-btn-letter:nth-child(10) { animation-delay: 0.72s; } */
+
+/* Disabled state */
+/* .animated-save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none !important;
+} */
+
+/* .animated-save-btn:disabled:hover {
+  border: solid 1px #fff2;
+}
+
+.animated-save-btn:disabled:hover::before,
+.animated-save-btn:disabled:hover::after {
+  opacity: 0;
+} */ 
