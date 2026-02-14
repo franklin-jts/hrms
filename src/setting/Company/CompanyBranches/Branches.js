@@ -42,6 +42,7 @@ const Branch = () => {
   const [isEdit, setIsEdit] = useState(false);
   const [editingData, setEditingData] = useState(null);
   const [gridApi, setGridApi] = useState(null);
+  const [locationError, setLocationError] = useState(null);
 
   const onGridReady = (params) => {
     setGridApi(params.api);
@@ -52,8 +53,13 @@ const Branch = () => {
   }, [dispatch]);
 
   const getMapStatus = async () => {
-    let res = await geolocationStatus();
-    setMapStatus(res);
+    try {
+      let res = await geolocationStatus();
+      setMapStatus(res);
+    } catch (error) {
+      console.error("Error getting map status:", error);
+      setMapStatus("denied");
+    }
   };
 
   useEffect(() => {
@@ -63,8 +69,15 @@ const Branch = () => {
 
   useEffect(() => {
     if (state.brnGetSuccess) {
-      setBranches(state.brnGetData);
-      // Auto-size columns after data is loaded
+      // Validate branch data before setting
+      const validBranches = (state.brnGetData || []).map(branch => ({
+        ...branch,
+        // Ensure coordinates are valid numbers
+        latitude: branch.latitude ? parseFloat(branch.latitude) : null,
+        longitude: branch.longitude ? parseFloat(branch.longitude) : null
+      }));
+      setBranches(validBranches);
+      
       if (gridApi) {
         setTimeout(() => {
           gridApi.sizeColumnsToFit();
@@ -75,40 +88,102 @@ const Branch = () => {
   // Dialog functions for create new branch  ---------------------------------------------
 
   const [showMapStatus, setShowMapStatus] = useState(false);
-  const [mapStatusMsg, setMapStatusMsg] = useState(false);
+  const [mapStatusMsg, setMapStatusMsg] = useState("");
 
-  const handleOpenDialog = () => {
-    if (mapStatus == "granted") {
-      setOpenDialog(true);
-    } else if (mapStatus == "prompt") {
+  const handleOpenDialog = async () => {
+    try {
+      setLocationError(null);
+      
+      // Check current location status
+      const currentStatus = await geolocationStatus();
+      setMapStatus(currentStatus);
+      
+      if (currentStatus === "granted") {
+        // Location is already enabled, open dialog directly
+        setOpenDialog(true);
+      } else if (currentStatus === "prompt") {
+        // Browser hasn't asked for permission yet, request it
+        try {
+          // Request location permission with better error handling
+          navigator.geolocation.getCurrentPosition(
+            (position) => {
+              // Permission granted
+              setMapStatus("granted");
+              setOpenDialog(true);
+            },
+            (error) => {
+              // Permission denied or error
+              console.error("Geolocation error:", error);
+              if (error.code === error.PERMISSION_DENIED) {
+                setShowMapStatus(true);
+                setMapStatusMsg("Location access denied. Please enable location to add a new branch.");
+              } else if (error.code === error.POSITION_UNAVAILABLE) {
+                setShowMapStatus(true);
+                setMapStatusMsg("Location information is unavailable. Please try again.");
+              } else if (error.code === error.TIMEOUT) {
+                setShowMapStatus(true);
+                setMapStatusMsg("Location request timed out. Please try again.");
+              } else {
+                setShowMapStatus(true);
+                setMapStatusMsg("Unable to get your location. Please enable location services.");
+              }
+            },
+            { 
+              timeout: 10000,
+              maximumAge: 0,
+              enableHighAccuracy: true
+            }
+          );
+        } catch (error) {
+          console.error("Error requesting location:", error);
+          setShowMapStatus(true);
+          setMapStatusMsg("Error accessing location. Please enable location services.");
+        }
+      } else if (currentStatus === "denied") {
+        // Location is blocked, show instruction to unblock
+        setShowMapStatus(true);
+        setMapStatusMsg(
+          "Location access is blocked. Please enable location in your browser settings to add a new branch."
+        );
+      }
+    } catch (error) {
+      console.error("Error in handleOpenDialog:", error);
       setShowMapStatus(true);
-      setMapStatusMsg(
-        "Please give permission to access location, for use google map"
-      );
-    } else if (mapStatus == "denied") {
-      setShowMapStatus(true);
-      setMapStatusMsg("Please unblock location, for use google map");
+      setMapStatusMsg("An error occurred. Please try again.");
     }
   };
+
   const closeLocationStatus = () => {
     setShowMapStatus(false);
     setMapStatusMsg("");
   };
+  
   const handleCloseDialog = () => {
     setOpenDialog(false);
     setIsEdit(false);
+    setEditingData(null);
+    setLocationError(null);
   };
-  // Crete Branch Functions -------------------
+  
+  // Create Branch Functions -------------------
   //Edit Function -----------------------------
   const handleEdit = (data) => {
-    setIsEdit(true);
-    setEditingData(data);
-    handleOpenDialog();
+    // Validate edit data before opening
+    if (data) {
+      setIsEdit(true);
+      setEditingData(data);
+      handleOpenDialog();
+    }
   };
 
   const actionsDone = (isSuccess, msg) => {
     setIsEdit(false);
-    isSuccess ? toast.success(msg) : toast.error(msg);
+    setEditingData(null);
+    if (isSuccess) {
+      toast.success(msg);
+    } else {
+      toast.error(msg);
+    }
     getBranchList();
     handleCloseDialog();
   };
@@ -121,33 +196,39 @@ const Branch = () => {
   const handleShow = () => setShow(true);
 
   const handleDelete = (data) => {
-    setBrnId(data.branchId);
-    handleShow();
+    if (data && data.branchId) {
+      setBrnId(data.branchId);
+      handleShow();
+    }
   };
 
   const handleDeleteSubmit = () => {
-    let d = {
-      path: deleteBranchPath,
-      data: {
-        userId: user.user_id,
-        branchId: brnId,
-      },
-    };
-    dispatch(commonSaveData(d));
-    handleModalClose();
+    if (brnId && user.user_id) {
+      let d = {
+        path: deleteBranchPath,
+        data: {
+          userId: user.user_id,
+          branchId: brnId,
+        },
+      };
+      dispatch(commonSaveData(d));
+      handleModalClose();
+    }
   };
 
   useEffect(() => {
     if (commonState.commonSuccess || commonState.commonError) {
-      commonState.commonSuccess
-        ? toast.success(commonState.commonMessage)
-        : toast.error(commonState.commonMessage);
+      if (commonState.commonSuccess) {
+        toast.success(commonState.commonMessage);
+      } else if (commonState.commonError) {
+        toast.error(commonState.commonMessage);
+      }
       setBrnId(null);
       dispatch(initCommonState());
       getBranchList();
       handleModalClose();
     }
-  }, [commonState.commonSuccess, commonState.commonError]);
+  }, [commonState.commonSuccess, commonState.commonError, dispatch, getBranchList]);
 
   // Custom cell renderer for serial number
   const SerialNumberCellRenderer = (props) => {
@@ -170,7 +251,7 @@ const Branch = () => {
     return (
       <div className="address-cell-wrapper">
         <div className="address-text">
-          {props.value}
+          {props.value || 'N/A'}
         </div>
       </div>
     );
@@ -225,7 +306,7 @@ const Branch = () => {
             width: '100%',
             height: '100%'
           }}>
-            {params.value}
+            {params.value || 'N/A'}
           </div>
         );
       }
@@ -254,26 +335,30 @@ const Branch = () => {
       width: 140,
       minWidth: 130,
       maxWidth: 150,
-      cellRenderer: (rowData) => (
-        <div className="Branches-table-button">
-          {HasPermission("Branchs", "edit") && (
-            <PiPencilSimpleLineBold
-              onClick={() => handleEdit(rowData.data)}
-              style={{ cursor: "pointer", fontSize: 30, marginRight: "10px" }}
-              className="edit-icon"
-            />
-          )}
-          {HasPermission("Branchs", "edit") && (
-            <RiDeleteBinLine className="delete-icon"
-              onClick={() => handleDelete(rowData.data)}
-              style={{ cursor: "pointer", fontSize: 30, color: "red" }}
-            />
-          )}
-          {!HasPermission("Branchs", "edit") &&
-            !HasPermission("Branchs", "edit") &&
-            "-"}
-        </div>
-      ),
+      cellRenderer: (rowData) => {
+        const hasEditPermission = HasPermission("Branchs", "edit");
+        const hasDeletePermission = HasPermission("Branchs", "delete");
+        
+        return (
+          <div className="Branches-table-button">
+            {hasEditPermission && (
+              <PiPencilSimpleLineBold
+                onClick={() => handleEdit(rowData.data)}
+                style={{ cursor: "pointer", fontSize: 30, marginRight: "10px" }}
+                className="edit-icon"
+              />
+            )}
+            {hasDeletePermission && (
+              <RiDeleteBinLine 
+                className="delete-icon"
+                onClick={() => handleDelete(rowData.data)}
+                style={{ cursor: "pointer", fontSize: 30, color: "red" }}
+              />
+            )}
+            {!hasEditPermission && !hasDeletePermission && "-"}
+          </div>
+        );
+      },
       cellStyle: { 
         display: 'flex',
         alignItems: 'center',
@@ -419,21 +504,51 @@ const Branch = () => {
         </Modal.Footer>
       </Modal>
 
+      {/* Enhanced Location Permission Modal */}
       <Modal
         show={showMapStatus}
         onHide={closeLocationStatus}
         backdrop="static"
+        centered
       >
-        <Modal.Header closeButton>
-          <Modal.Title>Location Status</Modal.Title>
+        <Modal.Header 
+          closeButton
+          style={{
+            borderBottom: '2px solid #e0e0e0',
+            padding: '20px'
+          }}
+        >
+          <Modal.Title style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span style={{ fontSize: '24px' }}>📍</span>
+            Location Permission Required
+          </Modal.Title>
         </Modal.Header>
-        <Modal.Body>{mapStatusMsg}</Modal.Body>
-        <Modal.Footer>
+        <Modal.Body style={{ padding: '20px', fontSize: '15px', lineHeight: '1.6' }}>
+          {mapStatusMsg}
+          <div style={{
+            marginTop: '15px',
+            padding: '12px',
+            backgroundColor: '#f0f7ff',
+            borderRadius: '8px',
+            fontSize: '14px',
+            color: '#0066cc'
+          }}>
+            <strong>💡 Tip:</strong> To enable location, click the location icon in your browser's address bar.
+          </div>
+        </Modal.Body>
+        <Modal.Footer style={{ borderTop: '2px solid #e0e0e0', padding: '15px' }}>
           <Button
-            style={{ backgroundColor: "gray", color: "#fff" }}
+            style={{ 
+              backgroundColor: "#6366f1", 
+              color: "#fff",
+              padding: '10px 24px',
+              borderRadius: '8px',
+              border: 'none',
+              fontWeight: '600'
+            }}
             onClick={closeLocationStatus}
           >
-            OK
+            Got it
           </Button>
         </Modal.Footer>
       </Modal>
