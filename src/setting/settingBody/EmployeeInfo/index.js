@@ -35,8 +35,8 @@ const CurrentDateEmployeeInfo = () => {
     staffId: "",
     isOpenPopup: false,
   });
-const [filterUser, setFilterUser] = useState([]);
-  
+  const [filterUser, setFilterUser] = useState([]);
+
 
   const [gridApi, setGridApi] = useState(null);
 
@@ -113,26 +113,141 @@ const [filterUser, setFilterUser] = useState([]);
   }, [commonStore, dispatch]);
 
   const heading = [
-    { headerName: "Employee Id", field: "empId", pinned: "left" },
-    { headerName: "Staff Name", field: "fullName", pinned: "left", width: "350px" },
-    { headerName: "In Time", field: "intime", flex: 1 },
-    { headerName: "Out Time", field: "outtime", flex: 1 },
+    {
+      headerName: "S.No",
+      field: "sno",
+      width: 80,
+      sortable: false,
+      filter: false,
+      suppressMovable: true,
+      pinned: "left",
+      cellStyle: {
+        textAlign: "center",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontWeight: "500",
+        padding: "0px",
+        margin: "0px",
+      },
+      headerClass: "text-center",
+      valueGetter: (params) => {
+        if (!params || !params.node) return '';
+
+        const api = params.api;
+        const rowIndex = params.node.rowIndex;
+
+        if (!api) return rowIndex + 1;
+
+        try {
+          const paginationEnabled = api.isPaginationActive();
+          if (paginationEnabled) {
+            const currentPage = api.paginationGetCurrentPage();
+            const pageSize = api.paginationGetPageSize();
+            return (currentPage * pageSize) + rowIndex + 1;
+          }
+          return rowIndex + 1;
+        } catch (error) {
+          return rowIndex + 1;
+        }
+      },
+      comparator: (valueA, valueB, nodeA, nodeB) => {
+        const indexA = nodeA?.rowIndex ?? 0;
+        const indexB = nodeB?.rowIndex ?? 0;
+        return indexA - indexB;
+      }
+    },
+    {
+      headerName: "Employee Id",
+      field: "empId",
+      width: 150,
+      cellStyle: {
+        textAlign: "left",
+        display: "flex",
+        alignItems: "center",
+      },
+      headerClass: "text-left",
+    },
+    {
+      headerName: "Staff Name",
+      field: "fullName",
+      width: 250,
+      cellStyle: {
+        textAlign: "left",
+        display: "flex",
+        alignItems: "center",
+      },
+      headerClass: "text-left",
+    },
+    {
+      headerName: "In Time",
+      field: "intime",
+      width: 150,
+      cellStyle: {
+        textAlign: "center",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      headerClass: "text-center",
+    },
+    {
+      headerName: "Out Time",
+      field: "outtime",
+      width: 150,
+      cellStyle: {
+        textAlign: "center",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      headerClass: "text-center",
+    },
     {
       headerName: "Total Hours",
-      cellRenderer: (rowData) => rowData.data.totalHours,
-      flex: 1,
+      field: "totalHours",
+      width: 150,
+      cellStyle: {
+        textAlign: "center",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      headerClass: "text-center",
+      cellRenderer: (rowData) => rowData.data.totalHours || "-",
     },
     {
       headerName: "Action",
+      width: 150,
+      cellStyle: {
+        textAlign: "center",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "0px",
+      },
+      headerClass: "text-center",
       cellRenderer: (rowData) => (
-        <div>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: "100%",
+            height: "100%",
+            padding: "0px",
+            margin: "0px",
+          }}
+        >
           <button
             className="universal-btn"
             style={{
-              height: "30px",
-              width: "100px",
+              height: "32px",
+              width: "90px",
               lineHeight: "10px",
-              position: "relative",
+              fontSize: "14px",
+              padding: "0px",
+              margin: "0px",
             }}
             onClick={() => resetEmployee(rowData.data.id, rowData.data.staffId)}
           >
@@ -140,7 +255,6 @@ const [filterUser, setFilterUser] = useState([]);
           </button>
         </div>
       ),
-      flex: 1,
     },
   ];
 
@@ -153,7 +267,7 @@ const [filterUser, setFilterUser] = useState([]);
         (employee) =>
           (employee.fullName &&
             employee.fullName.toLowerCase().includes(debouncedQuery)) ||
-         (employee.empId &&
+          (employee.empId &&
             employee.empId.toLowerCase().includes(debouncedQuery))
       );
       setEmployeeInfoList(results);
@@ -262,6 +376,13 @@ const [filterUser, setFilterUser] = useState([]);
                 width: "100%",
                 padding: "0 20px",
                 marginTop: "10px",
+                // Add these CSS variables for consistent styling
+                '--ag-cell-horizontal-padding': '8px',
+                '--ag-header-cell-horizontal-padding': '8px',
+                '--ag-row-height': '48px',
+                '--ag-header-height': '48px',
+                '--ag-cell-horizontal-border': 'solid #ddd',
+                '--ag-cell-horizontal-border-width': '1px',
               }}
             >
               <AgGridReact
@@ -270,6 +391,24 @@ const [filterUser, setFilterUser] = useState([]);
                 pagination={true}
                 paginationPageSize={paginationPageSize}
                 onGridReady={onGridReady}
+                // Add these props for consistent row/header sizing
+                rowHeight={48}
+                headerHeight={48}
+                suppressCellFocus={true}
+                // Add default column definition
+                defaultColDef={{
+                  resizable: true,
+                  sortable: false,
+                  filter: false,
+                  suppressMenu: true,
+                }}
+                // Optional: Add these for better grid behavior
+                onFirstDataRendered={(params) => {
+                  params.api.sizeColumnsToFit();
+                }}
+                onGridSizeChanged={(params) => {
+                  params.api.sizeColumnsToFit();
+                }}
               />
             </div>
             <div className="d-flex align-items-center justify-content-between custom-pagination px-3">
