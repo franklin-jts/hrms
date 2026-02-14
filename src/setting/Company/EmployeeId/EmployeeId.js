@@ -199,46 +199,87 @@ const EmployeeId = () => {
     }
   }, [state.commonSuccess, state.commonError]);
 
-  const columns = [
-    {
-      headerName: "S. No.",
-      valueGetter: (params) => params.node.rowIndex + 1,
-      width: 80,
+ const columns = [
+  {
+    headerName: "S. No.",
+    valueGetter: (params) => params.node.rowIndex + 1,
+    width: 100,
+    cellStyle: { 
+      textAlign: "center",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center"
     },
-    {
-      headerName: "Employee Id",
-      field: "employerIdName",
-      flex: 1,
+    headerClass: "text-center"
+  },
+  {
+    headerName: "Employee ID",
+    field: "employerIdName",
+    flex: 1,
+    minWidth: 200,
+    cellStyle: { 
+      display: "flex",
+      alignItems: "center",
+      paddingLeft: "16px"
+    }
+  },
+  {
+    headerName: "Actions",
+    width: 150,
+    cellStyle: { 
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center"
     },
-
-    {
-      headerName: "Actions",
-      width: "200px",
-
-      cellRenderer: (rowData) => {
-        return (
-          <>
-            {HasPermission("Employee Id", "edit") ? (
-              <div className="Branches-table-button">
-                <PiPencilSimpleLineBold
-                className="edit-icon"
-                  style={{ cursor: "pointer", fontSize: 30 }}
-                  onClick={() => {
-                    handleEdit(rowData.data);
-                  }}
-                />
-                {/* <RiDeleteBinLine className="delete-icon"
-                style={{ cursor: "pointer", fontSize: 30, color: "red" }}
-              /> */}
-              </div>
-            ) : (
-              "-"
-            )}
-          </>
-        );
-      },
+    cellRenderer: (rowData) => {
+      return (
+        <>
+          {HasPermission("Employee Id", "edit") ? (
+            <div 
+              className="Branches-table-button"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "12px",
+                width: "100%"
+              }}
+            >
+          <PiPencilSimpleLineBold
+  className="edit-icon"
+  style={{ 
+    cursor: "pointer", 
+    fontSize: "22px", // Standard icon size
+    color: "#007bff",
+    padding: "6px", // Minimal padding
+    borderRadius: "4px",
+    backgroundColor: "transparent",
+    transition: "all 0.2s",
+    width: "36px", // Compact container
+    height: "36px", // Compact container
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center"
+  }}
+  onClick={() => handleEdit(rowData.data)}
+  onMouseEnter={(e) => {
+    e.target.style.backgroundColor = "#e8f4ff";
+    e.target.style.transform = "scale(1.1)";
+  }}
+  onMouseLeave={(e) => {
+    e.target.style.backgroundColor = "transparent";
+    e.target.style.transform = "scale(1)";
+  }}
+/>
+            </div>
+          ) : (
+            <span style={{ color: "#999" }}>-</span>
+          )}
+        </>
+      );
     },
-  ];
+  },
+];
   const paginationPageSize = 10;
 
   const preSubmitBsDtl = () => {
