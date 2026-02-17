@@ -26,6 +26,7 @@ import {
 } from "../../../services/config";
 import Widgets from "../../../components/Widgets";
 import WidgetsIcon from "../../../components/Widgets/icon";
+import { useGlobalToast } from "../../../stopOldToastGlobally.js";
 
 const CompanyDetails = () => {
   const dispatch = useDispatch();
@@ -33,7 +34,7 @@ const CompanyDetails = () => {
   const themeStore = useSelector((state) => state.theme);
   const isDark = themeStore?.theme === "dark" || !themeStore?.theme;
   const user = JSON.parse(localStorage.getItem("user_data")) || {};
-
+const toast = useGlobalToast();
   const [business, setBusiness] = useState([]);
   const [userDetail, setUserDetail] = useState({});
 
