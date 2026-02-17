@@ -6,7 +6,8 @@ import { Col, Form, Row } from "react-bootstrap";
 import Button from "@mui/material/Button";
 import { MdAddLocationAlt } from "react-icons/md";
 import Tooltip from "@mui/material/Tooltip";
-import { ToastContainer, toast } from "react-toastify";
+import { ToastContainer } from "react-toastify"; // Remove 'toast' from here
+import { useGlobalToast } from "../../../stopOldToastGlobally.js"; // Add this import
 
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
@@ -29,124 +30,11 @@ const containerStyle = {
 
 const libraries = ["places"];
 
-// Dark mode styles for Google Maps
-const darkModeStyle = [
-  {
-    elementType: "geometry",
-    stylers: [{ color: "#010113" }],
-  },
-  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
-  {
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#cfcfcf" }],
-  },
-  {
-    elementType: "labels.text.stroke",
-    stylers: [{ color: "#000000" }],
-  },
-  {
-    featureType: "administrative",
-    elementType: "geometry.stroke",
-    stylers: [{ color: "#343434" }],
-  },
-  {
-    featureType: "administrative.land_parcel",
-    elementType: "labels",
-    stylers: [{ visibility: "off" }],
-  },
-  {
-    featureType: "administrative.land_parcel",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#aeaeae" }],
-  },
-  {
-    featureType: "landscape.natural",
-    elementType: "geometry",
-    stylers: [{ color: "#1a1a1a" }],
-  },
-  {
-    featureType: "poi",
-    elementType: "geometry",
-    stylers: [{ color: "#1f1f1f" }],
-  },
-  {
-    featureType: "poi",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#8f8f8f" }],
-  },
-  {
-    featureType: "poi.park",
-    elementType: "geometry",
-    stylers: [{ color: "#232323" }],
-  },
-  {
-    featureType: "poi.park",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#6b6b6b" }],
-  },
-  {
-    featureType: "poi.residential",
-    elementType: "geometry",
-    stylers: [{ visibility: "on", color: "#2a2a2a" }],
-  },
-  {
-    featureType: "road",
-    elementType: "geometry",
-    stylers: [{ color: "#2c2c2c" }],
-  },
-  {
-    featureType: "road",
-    elementType: "labels",
-    stylers: [{ visibility: "on" }],
-  },
-  {
-    featureType: "road",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#8a8a8a" }],
-  },
-  {
-    featureType: "road.arterial",
-    elementType: "geometry",
-    stylers: [{ color: "#373737" }],
-  },
-  {
-    featureType: "road.highway",
-    elementType: "geometry",
-    stylers: [{ color: "#3c3c3c" }],
-  },
-  {
-    featureType: "road.highway",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#8f8f8f" }],
-  },
-  {
-    featureType: "road.local",
-    elementType: "labels",
-    stylers: [{ visibility: "on" }],
-  },
-  {
-    featureType: "transit",
-    elementType: "geometry",
-    stylers: [{ color: "#2f2f2f" }],
-  },
-  {
-    featureType: "transit.station",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#8f8f8f" }],
-  },
-  {
-    featureType: "water",
-    elementType: "geometry",
-    stylers: [{ color: "#0a0a1a" }],
-  },
-  {
-    featureType: "water",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#4e4e4e" }],
-  },
-];
+// Dark mode styles for Google Maps (keep your existing darkModeStyle array here)
+const darkModeStyle = [ /* your existing dark mode styles */ ];
 
 function MapComponent({ isEdit, editingData, actionsDone, handleCloseDialog }) {
+  const toast = useGlobalToast(); // Initialize global toast
   const user = JSON.parse(localStorage.getItem("user_data")) || {};
   const dispatch = useDispatch();
   const state = useSelector((state) => state.branch);
@@ -208,14 +96,11 @@ function MapComponent({ isEdit, editingData, actionsDone, handleCloseDialog }) {
       );
 
       if (response.data.results && response.data.results.length > 0) {
-        // Look for the most precise result first
         const exactAddress = response.data.results.find(res => 
           res.geometry.location_type === "ROOFTOP" || 
           res.types.includes("street_address") ||
           res.types.includes("premise")
         );
-
-        // Fallback to the first result if no rooftop found
         return exactAddress ? exactAddress.formatted_address : response.data.results[0].formatted_address;
       }
       return `${lat}, ${lng}`;
@@ -241,20 +126,24 @@ function MapComponent({ isEdit, editingData, actionsDone, handleCloseDialog }) {
     }
   }, [map]);
 
-  // Initialize edit data
+  // FIXED: Initialize edit data with proper field mapping
   useEffect(() => {
     if (isEdit && editingData) {
+      console.log("Editing data:", editingData); // Debug log
+      
       const lat = parseFloat(editingData.latitude);
       const lng = parseFloat(editingData.longitude);
       const validLat = !isNaN(lat) ? lat : 28.6139;
       const validLng = !isNaN(lng) ? lng : 77.2090;
+      
+      // FIXED: Use correct field names from editingData
       const radiusValue = editingData.radius ? editingData.radius.toString() : "";
       
       setAddBranch({
-        branchId: editingData.branchId || null,
+        branchId: editingData.branchId || editingData.id || null,
         userId: user.user_id,
-        branchName: editingData.branch_name || "",
-        branchAddress: editingData.branch_address || "",
+        branchName: editingData.branch_name || editingData.branchName || "",
+        branchAddress: editingData.branch_address || editingData.branchAddress || "",
         radius: radiusValue,
         latitude: validLat,
         longitude: validLng,
@@ -267,7 +156,7 @@ function MapComponent({ isEdit, editingData, actionsDone, handleCloseDialog }) {
       });
 
       setRadius(radiusValue);
-      setInputValue(editingData.branch_address || "");
+      setInputValue(editingData.branch_address || editingData.branchAddress || "");
     }
   }, [isEdit, editingData, user.user_id]);
 
@@ -279,7 +168,6 @@ function MapComponent({ isEdit, editingData, actionsDone, handleCloseDialog }) {
         return;
       }
 
-      // Try high accuracy first
       navigator.geolocation.getCurrentPosition(
         (position) => {
           resolve({
@@ -289,7 +177,6 @@ function MapComponent({ isEdit, editingData, actionsDone, handleCloseDialog }) {
           });
         },
         (error) => {
-          // If high accuracy fails, try without high accuracy
           if (error.code === error.TIMEOUT || error.code === error.POSITION_UNAVAILABLE) {
             console.log("High accuracy failed, trying low accuracy...");
             
@@ -323,70 +210,66 @@ function MapComponent({ isEdit, editingData, actionsDone, handleCloseDialog }) {
     });
   }, []);
 
-const getIniCurrentLocation = useCallback(async () => {
-  try {
-    setIsGettingLocation(true);
-    setLocationError(null);
-    
-    const response = await getCurrentLocation();
-    
-    if (response && response.latitude && response.longitude) {
-      const newCenter = { 
-        lat: response.latitude, 
-        lng: response.longitude 
-      };
+  const getIniCurrentLocation = useCallback(async () => {
+    try {
+      setIsGettingLocation(true);
+      setLocationError(null);
       
-      setCenter(newCenter);
-      setLocationAccuracy(response.accuracy);
+      const response = await getCurrentLocation();
       
-      // Get detailed address from coordinates
-      const detailedAddress = await getDetailedAddress(response.latitude, response.longitude);
-      
-      // Try to extract building/office name from address if available
-      const addressParts = detailedAddress.split(',');
-      let suggestedBranchName = addressParts[0].trim();
-      
-      // Don't override if it's just a number or too short
-      if (suggestedBranchName.length < 3 || /^\d+$/.test(suggestedBranchName)) {
-        suggestedBranchName = "";
-      }
-      
-      setAddBranch((prev) => ({
-        ...prev,
-        latitude: response.latitude,
-        longitude: response.longitude,
-        branchAddress: detailedAddress,
-        accuracy: response.accuracy,
-        // Only set branch name if empty and we have a good suggestion
-        branchName: prev.branchName || (suggestedBranchName || ""),
-      }));
-      setInputValue(detailedAddress);
+      if (response && response.latitude && response.longitude) {
+        const newCenter = { 
+          lat: response.latitude, 
+          lng: response.longitude 
+        };
+        
+        setCenter(newCenter);
+        setLocationAccuracy(response.accuracy);
+        
+        const detailedAddress = await getDetailedAddress(response.latitude, response.longitude);
+        
+        const addressParts = detailedAddress.split(',');
+        let suggestedBranchName = addressParts[0].trim();
+        
+        if (suggestedBranchName.length < 3 || /^\d+$/.test(suggestedBranchName)) {
+          suggestedBranchName = "";
+        }
+        
+        setAddBranch((prev) => ({
+          ...prev,
+          latitude: response.latitude,
+          longitude: response.longitude,
+          branchAddress: detailedAddress,
+          accuracy: response.accuracy,
+          branchName: prev.branchName || (suggestedBranchName || ""),
+        }));
+        setInputValue(detailedAddress);
 
-      if (map) {
-        map.panTo(newCenter);
+        if (map) {
+          map.panTo(newCenter);
+        }
       }
+    } catch (error) {
+      console.error("Error getting location:", error);
+      
+      let errorMessage = "Failed to get current location. ";
+      
+      if (error.code === 1) {
+        errorMessage += "Please enable location permissions and try again.";
+      } else if (error.code === 2) {
+        errorMessage += "Location information is unavailable. Please search for your address manually.";
+      } else if (error.code === 3) {
+        errorMessage += "Location request timed out. Please try again or search manually.";
+      } else {
+        errorMessage += "Please search for your address manually or drag the marker.";
+      }
+      
+      setLocationError(errorMessage);
+      toast.error(errorMessage);
+    } finally {
+      setIsGettingLocation(false);
     }
-  } catch (error) {
-    console.error("Error getting location:", error);
-    
-    let errorMessage = "Failed to get current location. ";
-    
-    if (error.code === 1) {
-      errorMessage += "Please enable location permissions and try again.";
-    } else if (error.code === 2) {
-      errorMessage += "Location information is unavailable. Please search for your address manually.";
-    } else if (error.code === 3) {
-      errorMessage += "Location request timed out. Please try again or search manually.";
-    } else {
-      errorMessage += "Please search for your address manually or drag the marker.";
-    }
-    
-    setLocationError(errorMessage);
-    toast.error(errorMessage);
-  } finally {
-    setIsGettingLocation(false);
-  }
-}, [map, getCurrentLocation, getDetailedAddress]); // Removed addressType from dependencies
+  }, [map, getCurrentLocation, getDetailedAddress, toast]);
 
   useEffect(() => {
     if (!isEdit && isLoaded) {
@@ -458,7 +341,6 @@ const getIniCurrentLocation = useCallback(async () => {
   const handleRadiusChange = (e) => {
     const value = e.target.value;
     
-    // Allow empty value or numbers only
     if (value === "" || /^\d+$/.test(value)) {
       setRadius(value);
       setAddBranch((prev) => ({
@@ -466,7 +348,6 @@ const getIniCurrentLocation = useCallback(async () => {
         radius: value,
       }));
       
-      // Show warning if out of range
       if (value !== "") {
         const numValue = parseInt(value);
         if (numValue < 100) {
@@ -487,7 +368,6 @@ const getIniCurrentLocation = useCallback(async () => {
         if (!isNaN(lat) && !isNaN(lng)) {
           setCenter({ lat, lng });
           
-          // Get detailed address for the new location
           const detailedAddress = await getDetailedAddress(lat, lng);
           
           setAddBranch((prev) => ({
@@ -667,22 +547,29 @@ const getIniCurrentLocation = useCallback(async () => {
   useEffect(() => {
     if (state.brnSuccess || state.brnError) {
       setIsLoading(false);
-      const isSuccess = state.brnSuccess ? true : false;
+      if (state.brnSuccess) {
+        toast.success(state.brnMessage || "Branch saved successfully");
+        cancelActions();
+        actionsDone(true, state.brnMessage);
+      } else {
+        toast.error(state.brnMessage || "Failed to save branch");
+        actionsDone(false, state.brnMessage);
+      }
       dispatch(initState());
-      cancelActions();
-      actionsDone(isSuccess, state.brnMessage);
     }
-  }, [state.brnSuccess, state.brnError, dispatch, actionsDone]);
+  }, [state.brnSuccess, state.brnError, dispatch, actionsDone, toast]);
 
+  // FIXED: Handle edit submit with proper data structure
   const handleEditSubmit = (e) => {
     e.preventDefault();
     
-    if (!addBranch.branchName) {
+    // Validate all required fields
+    if (!addBranch.branchName || addBranch.branchName.trim() === "") {
       toast.error("Please enter branch name");
       return;
     }
     
-    if (!addBranch.branchAddress) {
+    if (!addBranch.branchAddress || addBranch.branchAddress.trim() === "") {
       toast.error("Please enter branch address");
       return;
     }
@@ -703,8 +590,14 @@ const getIniCurrentLocation = useCallback(async () => {
       return;
     }
     
+    if (!addBranch.branchId) {
+      toast.error("Branch ID is missing");
+      return;
+    }
+    
     setIsLoading(true);
     
+    // FIXED: Use consistent field names that match your API
     const data = {
       userId: user.user_id,
       branchId: addBranch.branchId,
@@ -715,6 +608,8 @@ const getIniCurrentLocation = useCallback(async () => {
       longitude: addBranch.longitude,
     };
     
+    console.log("Updating branch with data:", data); // Debug log
+    
     const d = {
       path: updateBranchPath,
       data,
@@ -722,15 +617,21 @@ const getIniCurrentLocation = useCallback(async () => {
     dispatch(commonSaveData(d));
   };
 
+  // FIXED: Handle common state responses
   useEffect(() => {
     if (commonState.commonSuccess || commonState.commonError) {
       setIsLoading(false);
-      const isSuccess = commonState.commonSuccess ? true : false;
+      if (commonState.commonSuccess) {
+        toast.success(commonState.commonMessage || "Branch updated successfully");
+        cancelActions();
+        actionsDone(true, commonState.commonMessage);
+      } else {
+        toast.error(commonState.commonMessage || "Failed to update branch");
+        actionsDone(false, commonState.commonMessage);
+      }
       dispatch(initCommonState());
-      cancelActions();
-      actionsDone(isSuccess, commonState.commonMessage);
     }
-  }, [commonState.commonSuccess, commonState.commonError, dispatch, actionsDone]);
+  }, [commonState.commonSuccess, commonState.commonError, dispatch, actionsDone, toast]);
 
   const preSubmitBsDtl = () => {
     const elem = document.querySelector("#branchSubmitBtn");
@@ -791,7 +692,7 @@ const getIniCurrentLocation = useCallback(async () => {
                 <Form.Control
                   type="text"
                   name="branchName"
-                  value={addBranch.branchName}
+                  value={addBranch.branchName || ""}
                   placeholder="Enter Branch Name"
                   onChange={handleBranchChange}
                   className="universal-input-one"
