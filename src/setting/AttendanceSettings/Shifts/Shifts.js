@@ -15,7 +15,7 @@ import { MdOutlineAssignmentTurnedIn } from "react-icons/md";
 import { PiUserCheck } from "react-icons/pi";
 import { RiDeleteBinLine } from "react-icons/ri";
 import Modal from "react-bootstrap/Modal";
-import { ToastContainer, toast } from "react-toastify";
+import { ToastContainer } from "react-toastify";
 import { AgGridReact } from "ag-grid-react";
 import Select from "react-select";
 import FormControl from "@mui/material/FormControl";
@@ -56,8 +56,9 @@ import {
   initDepartState,
 } from "../../../redux/slices/departmentSlice.js";
 // Shifts
-
+import { useGlobalToast } from "../../../stopOldToastGlobally.js";
 const animatedComponents = makeAnimated();
+
 
 // ============= REUSABLE COMPONENTS =============
 // ============= UPDATED REUSABLE COMPONENTS WITH PROPER ALIGNMENT =============
@@ -773,7 +774,7 @@ const Shifts = () => {
   const departmentStore = useSelector((state) => state.department);
   const branchStore = useSelector((state) => state.branch);
   const themeStore = useSelector((state) => state.theme);
-
+  const toast = useGlobalToast();
   const [open, setOpen] = useState(false);
   const [validated, setValidated] = useState(false);
   const [shiftId, setShiftId] = useState("");
