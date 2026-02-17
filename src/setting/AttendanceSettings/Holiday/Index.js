@@ -10,7 +10,7 @@ import { TbEye } from "react-icons/tb";
 import { RiDeleteBinLine } from "react-icons/ri";
 import Button from "react-bootstrap/Button";
 import ButtonCom from "../../../components/button/button";
-import { ToastContainer, toast } from "react-toastify";
+import { ToastContainer } from "react-toastify";
 import Modal from "react-bootstrap/Modal";
 import { Form } from "react-bootstrap";
 import AssignEmployee from "../../../components/AssignEmployee";
@@ -25,10 +25,13 @@ import {
   initBranchState,
 } from "../../../redux/slices/branchSlice";
 
+// import { useGlobalToast } from "../../../stopOldToastGlobally";
+// import {useGlobalToast as useToast} from "../../../stopOldToastGlobally";
 import {
   fetchDepartmentData,
   initDepartState,
 } from "../../../redux/slices/departmentSlice.js";
+import { useGlobalToast } from "../../../stopOldToastGlobally.js";
 
 import {
   commonGetDataFourth,
@@ -56,7 +59,7 @@ import { HasPermission } from "../../../services/hasPermission";
 const HolidayModule = () => {
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem("user_data")) || {};
-
+  const toast = useGlobalToast();
   const dispatch = useDispatch();
   const store = useSelector((state) => state.moreSettings);
   const commonStore = useSelector((state) => state.common);
