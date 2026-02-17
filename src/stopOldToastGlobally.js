@@ -144,7 +144,7 @@ const ToastMessage = ({ message, type, title, onClose, isDarkMode }) => {
           padding: 32,
           borderRadius: 20,
           background: isDarkMode ? "#1f1f1f" : "#ffffff",
-          color: isDarkMode ? "#fff" : "#000",
+          color: isDarkMode ? "#ffffff94" : "#000",
           textAlign: "center",
         }}
         onClick={(e) => e.stopPropagation()}
