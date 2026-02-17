@@ -59,6 +59,8 @@ import WidgetsIcon from "../../../components/Widgets/icon";
 import CustomPagination from "../../../components/CustomPagination";
 import { HasPermission } from "../../../services/hasPermission";
 
+import { useGlobalToast } from "../../../stopOldToastGlobally.js";
+
 const Breaks = () => {
   const dispatch = useDispatch();
   const state = useSelector((state) => state.common);
@@ -67,7 +69,7 @@ const Breaks = () => {
   const employeeState = useSelector((state) => state.employee);
 
   const user = JSON.parse(localStorage.getItem("user_data")) || {};
-
+  const toast = useGlobalToast();
   // Add theme detection
 const themeStore = useSelector((state) => state.theme);
 const isDark = themeStore?.theme === "dark" || !themeStore?.theme;
