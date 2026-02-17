@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ToastContainer, toast } from "react-toastify";
+import { ToastContainer } from "react-toastify";
 import Modal from "react-bootstrap/Modal";
 import { AgGridReact } from "ag-grid-react";
 import { useDispatch, useSelector } from "react-redux";
@@ -13,6 +13,7 @@ import Tab from "@mui/material/Tab";
 import TabContext from "@mui/lab/TabContext";
 import TabList from "@mui/lab/TabList";
 import TabPanel from "@mui/lab/TabPanel";
+
 
 import { Form, InputGroup, Row, Col, Button } from "react-bootstrap";
 import Card from "react-bootstrap/Card";
@@ -610,6 +611,7 @@ const CreateAttendance = ({ isCreate, setIsCreate }) => {
   const dispatch = useDispatch();
   const store = useSelector((state) => state.moreSettings);
   const commonSateStore = useSelector((state) => state.common);
+    const toast = useGlobalToast(); 
 
   const [mainTabIndex, setMainTabIndex] = useState(0);
   const [attendOptions, setAttendOptions] = useState([]);
@@ -1248,45 +1250,69 @@ const GeneralSetting = ({
         style={{ padding: "0 10px" }}
       >
         <Form.Group className="mb-4">
-          <Row>
-            <Col sm="12" className="flex-form universal-bg-color">
-              <div style={{ cursor: "default" }}>
-                <b className="universal-bg-colors">
-                  Mark Attendance form
-                  <div className="MarkAttendanceform-radio-card">
-                    <div className="MarkAttendanceform-radio">
-                      <input
-                        name="employeeLocation"
-                        type="radio"
-                        value="1"
-                        onChange={(e) => {
-                          mainHandleChange(e);
-                        }}
-                        checked={
-                          mainState.employeeLocation == "1" ? "checked" : null
-                        }
-                      />
-                      <label>Only in Assigned Location</label>
-                    </div>
-                    <div className="MarkAttendanceform-radio">
-                      <input
-                        name="employeeLocation"
-                        type="radio"
-                        value="2"
-                        onChange={(e) => {
-                          mainHandleChange(e);
-                        }}
-                        checked={
-                          mainState.employeeLocation == "2" ? "checked" : null
-                        }
-                      />
-                      <label>From Anywhere</label>
-                    </div>
-                  </div>
-                </b>
-              </div>
-            </Col>
-          </Row>
+        <Row>
+  <Col sm="12" className="flex-form universal-bg-color">
+    <div style={{ cursor: "default" }}>
+      <b className="universal-bg-colors">
+        Mark Attendance form
+        <div className="MarkAttendanceform-radio-card">
+          <div 
+            className="MarkAttendanceform-radio"
+            onClick={() => {
+              const event = { target: { name: "employeeLocation", value: "1" } };
+              mainHandleChange(event);
+            }}
+            style={{ cursor: "pointer" }}
+          >
+            <input
+              name="employeeLocation"
+              type="radio"
+              value="1"
+              onChange={(e) => {
+                mainHandleChange(e);
+              }}
+              checked={mainState.employeeLocation == "1"}
+              style={{ cursor: "pointer" }}
+              id="location-assigned"
+            />
+            <label 
+              htmlFor="location-assigned"
+              style={{ cursor: "pointer" }}
+            >
+              Only in Assigned Location
+            </label>
+          </div>
+          <div 
+            className="MarkAttendanceform-radio"
+            onClick={() => {
+              const event = { target: { name: "employeeLocation", value: "2" } };
+              mainHandleChange(event);
+            }}
+            style={{ cursor: "pointer" }}
+          >
+            <input
+              name="employeeLocation"
+              type="radio"
+              value="2"
+              onChange={(e) => {
+                mainHandleChange(e);
+              }}
+              checked={mainState.employeeLocation == "2"}
+              style={{ cursor: "pointer" }}
+              id="location-anywhere"
+            />
+            <label 
+              htmlFor="location-anywhere"
+              style={{ cursor: "pointer" }}
+            >
+              From Anywhere
+            </label>
+          </div>
+        </div>
+      </b>
+    </div>
+  </Col>
+</Row>
         </Form.Group>
 
         <Form.Group>
@@ -3728,6 +3754,7 @@ const UpdateSettings = ({ isUpdate, setIsUpdate, updateId, updateData }) => {
   const dispatch = useDispatch();
   const store = useSelector((state) => state.moreSettings);
   const commonSateStore = useSelector((state) => state.common);
+    const toast = useGlobalToast();
 
   const [mainTabIndex, setMainTabIndex] = useState(0);
   const [attendOptions, setAttendOptions] = useState([]);
