@@ -26,7 +26,7 @@ import Table from "../../../components/table/TableMui";
 import Switch from "@mui/material/Switch";
 import UserImg from "../../../assets/Images/user-avatar.jpg";
 import "react-toastify/dist/ReactToastify.css";
-import { ToastContainer, toast } from "react-toastify";
+import { ToastContainer } from "react-toastify";
 
 import { AgGridReact } from "ag-grid-react";
 import { CiUser } from "react-icons/ci";
@@ -73,6 +73,7 @@ import {
 
 import { imageToBase64 } from "../../../services/commonServices";
 import { HasPermission } from "../../../services/hasPermission";
+import { useGlobalToast } from "../../../stopOldToastGlobally.js";
 
 const userInfoList = [
   {
@@ -120,7 +121,7 @@ const UserInfo = () => {
   const location = useLocation();
   const dispatch = useDispatch();
   const commonState = useSelector((state) => state.common);
-
+  const toast = useGlobalToast();
   const [userDetails, setUserDetails] = useState([]);
   const [userProfile, setUserProfile] = useState("");
   const [staffImage, setStaffImage] = useState("");
@@ -129,12 +130,11 @@ const UserInfo = () => {
   const [isEnableFace, setEnableFace] = useState("");
 
   const getUserDetails = useCallback(() => {
-    const url = `${getEmployeeInidvidualStaffListPath}${location.pathname
-      .split("/")
-      .pop()}`;
+    const employeeId = location.pathname.split("/").pop();
+    const url = `${getEmployeeInidvidualStaffListPath}${employeeId}`;
     dispatch(commonGetDataOne(url));
-    localStorage.setItem("employee-id", location.pathname.split("/").pop());
-  }, []);
+    localStorage.setItem("employee-id", employeeId);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (commonState.commonGetOneSuccess) {
@@ -159,66 +159,61 @@ const UserInfo = () => {
       toast.success(commonState.commonMessage);
       dispatch(initCommonState());
     }
-  }, [commonState.commonGetOneSuccess]);
+  }, [commonState.commonGetOneSuccess, commonState.commonSuccess, toast, dispatch]);
 
   useEffect(() => {
     getUserDetails();
-  }, []);
+  }, [getUserDetails]);
 
   const [highlightTap, setHighlightTap] = useState(0);
 
   useEffect(() => {
-  // Check URL hash on load
-  const hash = window.location.hash.slice(1); // removes #
-  if (hash === "tax-declarations") {
-    const taxIndex = userInfoList.findIndex(item => item.name === "Tax Declarations");
-    if (taxIndex !== -1) {
-      setHighlightTap(taxIndex);
-    }
-  }
-
-  // Optional: Listen for hash changes (in case of manual navigation)
-  const handleHashChange = () => {
-    const newHash = window.location.hash.slice(1);
-    if (newHash === "tax-declarations") {
+    const hash = window.location.hash.slice(1);
+    if (hash === "tax-declarations") {
       const taxIndex = userInfoList.findIndex(item => item.name === "Tax Declarations");
       if (taxIndex !== -1) {
         setHighlightTap(taxIndex);
       }
     }
+
+    const handleHashChange = () => {
+      const newHash = window.location.hash.slice(1);
+      if (newHash === "tax-declarations") {
+        const taxIndex = userInfoList.findIndex(item => item.name === "Tax Declarations");
+        if (taxIndex !== -1) {
+          setHighlightTap(taxIndex);
+        }
+      }
+    };
+
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
+  }, []);
+
+  const handleActiveInactiveChange = (event) => {
+    const newStatus = event.target.value;
+    console.log("Changing status to:", newStatus);
+    console.log("Current employee data:", userDetails[0]);
+    
+    setIsActiveUser(newStatus);
+    
+    if (!userDetails || !userDetails[0] || !userDetails[0].staffId) {
+      toast.error("Employee data not loaded yet");
+      return;
+    }
+    
+    const data = {
+      path: deactivateEmployeePath,
+      data: {
+        userId: user.user_id,
+        staffId: userDetails[0].staffId,
+        isActiveUser: newStatus,
+      },
+    };
+    
+    console.log("Sending to API:", data);
+    dispatch(commonSaveData(data));
   };
-
-  window.addEventListener("hashchange", handleHashChange);
-  return () => window.removeEventListener("hashchange", handleHashChange);
-}, []);
-
-// In your UserInfo component, update the handleActiveInactiveChange function:
-
-const handleActiveInactiveChange = (event) => {
-  const newStatus = event.target.value;
-  console.log("Changing status to:", newStatus);
-  console.log("Current employee data:", userDetails[0]);
-  
-  setIsActiveUser(newStatus);
-  
-  // Make sure userDetails[0] exists
-  if (!userDetails || !userDetails[0] || !userDetails[0].staffId) {
-    toast.error("Employee data not loaded yet");
-    return;
-  }
-  
-  const data = {
-    path: deactivateEmployeePath,
-    data: {
-      userId: user.user_id,
-      staffId: userDetails[0].staffId,
-      isActiveUser: newStatus, // This might need to be "status" instead
-    },
-  };
-  
-  console.log("Sending to API:", data);
-  dispatch(commonSaveData(data));
-};
 
   const handleFaceChange = (event) => {
     setEnableFace(event.target.value);
@@ -355,96 +350,23 @@ const handleActiveInactiveChange = (event) => {
     },
   ];
 
-  const tabItem = [
-    <PersonalDetails
-      user={user}
-      userDetails={userDetails}
-      commonState={commonState}
-      getUserDetails={getUserDetails}
-      isAccess={HasPermission("Personal Details", "view")}
-    />,
-    <EmploymentDetails
-      user={user}
-      userDetails={userDetails}
-      commonState={commonState}
-      getUserDetails={getUserDetails}
-      isAccess={HasPermission("Employment Details", "view")}
-    />,
-    <CustomDetails
-      user={user}
-      userDetails={userDetails}
-      commonState={commonState}
-      isAccess={HasPermission("Asserts", "view")}
-    />,
-    <BackgroundVerification
-      user={user}
-      userDetails={userDetails}
-      commonState={commonState}
-      isAccess={HasPermission("Background Verification", "view")}
-    />,
-    <BankAccount
-      user={user}
-      userDetails={userDetails}
-      commonState={commonState}
-      getUserDetails={getUserDetails}
-      isAccess={HasPermission("Bank Account", "view")}
-    />,
-    <UserPermission
-      user={user}
-      user_details={userDetails}
-      commonState={commonState}
-      isAccess={HasPermission("User Permission", "view")}
-    />,
-    <AttendanceDetails
-      user={user}
-      userDetails={userDetails}
-      commonState={commonState}
-      isAccess={HasPermission("Attendance details", "view")}
-    />,
-    <SalaryDetails
-      userDetails={userDetails}
-      commonState={commonState}
-      isAccess={HasPermission("Salary details", "view")}
-    />,
-    <LeaveBalanceDetails
-      user={user}
-      userDetails={userDetails}
-      commonState={commonState}
-      isAccess={HasPermission("Leave & Balance Details", "view")}
-    />,
-    <PenaltyOvertimeDetails
-      user={user}
-      userDetails={userDetails}
-      commonState={commonState}
-      isAccess={HasPermission("Penalty & Overtime Details", "view")}
-    />,
-    <TaxDeclaration
-      user={user}
-      userDetails={userDetails}
-      commonState={commonState}
-      isAccess={HasPermission("Tax Declarations", "view")}
-    />,
-    <DocumentType
-      user={user}
-      userDetails={userDetails}
-      commonState={commonState}
-      isAccess={HasPermission("Documents", "view")}
-    />,
-  ];
-
   const displayName =
     userDetails.length
       ? userDetails[0].full_name.length > 22
         ? userDetails[0].full_name.slice(0, 19) + "..."
         : userDetails[0].full_name
-      : null
-  const [open, setOpen] = useState(false); // mobile toggle optional
+      : null;
+  
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (localStorage.getItem("emp-redirect")) {
-      localStorage.removeItem("emp-redirect")
+      localStorage.removeItem("emp-redirect");
     }
-  }, [])
+  }, []);
+
+  // Get the base path from environment or config
+  const employeeListPath = "/empmanagement";
 
   return (
     <>
@@ -459,7 +381,7 @@ const handleActiveInactiveChange = (event) => {
           <div className="userInfo-Body-left pb-3">
             <div className="userInfo-left-item">
               <div className="header">
-                <Link to={"/empmanagement#0"}>
+                <Link to={`${employeeListPath}#0`}>
                   <ArrowBackIcon
                     sx={{ scale: 1 }}
                     style={{ color: "gray", marginLeft: "10px" }}
@@ -470,26 +392,23 @@ const handleActiveInactiveChange = (event) => {
 
               <div className="profile-container">
                 <img
-                  src={userProfile ? userProfile : UserImg}
+                  src={userProfile || UserImg}
                   alt="profileImage"
                 />
                 <h3 className="color-white">
                   <span
                     className={`name-tooltip ${open ? "open" : ""}`}
-                    tabIndex={0}                      // keyboard focusable
-                    aria-label={userDetails.length
-                      && userDetails[0].full_name}             // screen readers get full name
-                    onClick={() => setOpen((s) => !s)}// toggle for touch devices
-                    onBlur={() => setOpen(false)}     // close on blur
+                    tabIndex={0}
+                    aria-label={userDetails.length && userDetails[0].full_name}
+                    onClick={() => setOpen((s) => !s)}
+                    onBlur={() => setOpen(false)}
                   >
                     {displayName}
-                    {(userDetails.length
-                      && userDetails[0].full_name.length) > 22 && (
-                        <span className="tooltip-text" role="tooltip">
-                          {userDetails.length
-                            && userDetails[0].full_name}
-                        </span>
-                      )}
+                    {(userDetails.length && userDetails[0].full_name.length) > 22 && (
+                      <span className="tooltip-text" role="tooltip">
+                        {userDetails.length && userDetails[0].full_name}
+                      </span>
+                    )}
                   </span>
                 </h3>
 
@@ -539,12 +458,11 @@ const handleActiveInactiveChange = (event) => {
           </div>
 
           <div className="userInfo-Body-right">
-
-            {
-              commonState.commonGetOneLoading && <div className="d-flex justify-content-center align-items-center" style={{ height: "100vh" }}>
+            {commonState.commonGetOneLoading && (
+              <div className="d-flex justify-content-center align-items-center" style={{ height: "100vh" }}>
                 <Spinner animation="border" variant="primary" />
               </div>
-            }
+            )}
             {listItem.length > 0
               ? listItem.map(
                 (item, i) =>
@@ -591,6 +509,7 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
   const dispatch = useDispatch();
   const commonState = useSelector((state) => state.common);
   const noAuthState = useSelector((state) => state.noAuth);
+  const toast = useGlobalToast();
 
   const [states, setStates] = useState([]);
   const [qualification_, setQualification_] = useState([]);
@@ -615,11 +534,11 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
     setStaffImage(
       userDetails ? userDetails[0]?.personalDetails?.staffImage : ""
     );
-  }, []);
+  }, [dispatch, userDetails]);
 
   useEffect(() => {
     getBloodGroup();
-  }, []);
+  }, [getBloodGroup]);
 
   useEffect(() => {
     if (noAuthState.noAuthGet5Success) {
@@ -635,51 +554,49 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
       });
       setQualification_(newArr);
     }
-  }, [commonState, noAuthState, noAuthState]);
-  const [dialogForm, setDialogForm] = useState(false);
+  }, [noAuthState, noAuthState.noAuthGet5Success, noAuthState.noAuthGet2Success]);
 
+  const [dialogForm, setDialogForm] = useState(false);
   const [formType, setFormType] = useState(null);
 
   const [updateStaff, setUpdateStaff] = useState({
-    profileImage: userDetails[0]?.personalDetails.profileImage,
-    staffImage: userDetails[0]?.personalDetails.staffImage,
+    profileImage: userDetails[0]?.personalDetails?.profileImage,
+    staffImage: userDetails[0]?.personalDetails?.staffImage,
     userId: user.user_id,
     staffId: userDetails[0]?.staffId,
     staff_name: userDetails[0]?.full_name,
     staff_mobile: userDetails[0]?.mobile_number,
-    staff_personal_email: userDetails[0]?.personalDetails.personalEmail,
-    dob: userDetails[0]?.personalDetails.dob,
+    staff_personal_email: userDetails[0]?.personalDetails?.personalEmail,
+    dob: userDetails[0]?.personalDetails?.dob,
     gender: userDetails[0]?.gender,
-    marital_status: userDetails[0]?.personalDetails.maritalStatus,
-    marriageDate: userDetails[0]?.personalDetails.marriageDate
-      ? userDetails[0]?.personalDetails.marriageDate.substring(0, 10)
+    marital_status: userDetails[0]?.personalDetails?.maritalStatus,
+    marriageDate: userDetails[0]?.personalDetails?.marriageDate
+      ? userDetails[0]?.personalDetails?.marriageDate.substring(0, 10)
       : "",
-    spouseName: userDetails[0]?.personalDetails.spouseName,
-    emerg_cont_name: userDetails[0].personalDetails.emergency_contact_name,
-    emerg_cont_mobile: userDetails[0].personalDetails.emergency_contact_mobile,
-    emerg_cont_address:
-      userDetails[0].personalDetails.emergency_contact_address,
+    spouseName: userDetails[0]?.personalDetails?.spouseName,
+    emerg_cont_name: userDetails[0]?.personalDetails?.emergency_contact_name,
+    emerg_cont_mobile: userDetails[0]?.personalDetails?.emergency_contact_mobile,
+    emerg_cont_address: userDetails[0]?.personalDetails?.emergency_contact_address,
     // Address -----------------------------------------------
-    address: userDetails[0].addressDetails.addressText,
-    country: userDetails[0].addressDetails.country,
-    city: userDetails[0].addressDetails.city,
-    state: userDetails[0].addressDetails.state,
-    pincode: userDetails[0].addressDetails.pincode,
+    address: userDetails[0]?.addressDetails?.addressText,
+    country: userDetails[0]?.addressDetails?.country,
+    city: userDetails[0]?.addressDetails?.city,
+    state: userDetails[0]?.addressDetails?.state,
+    pincode: userDetails[0]?.addressDetails?.pincode,
     // Government ID -----------------------------------------------
-    aadharName: userDetails[0]?.personalDetails.aadharName,
-    aadharNumber: userDetails[0]?.personalDetails.aadharNumber,
-    panName: userDetails[0]?.personalDetails.panName,
-    panNumber: userDetails[0]?.personalDetails.panNumber,
-    uanNumber: userDetails[0]?.personalDetails.uanNumber,
-    pfAccountNumber: userDetails[0]?.personalDetails.pfNumber,
-    educationNum: userDetails[0].qualificationDetails.educationNum,
+    aadharName: userDetails[0]?.personalDetails?.aadharName,
+    aadharNumber: userDetails[0]?.personalDetails?.aadharNumber,
+    panName: userDetails[0]?.personalDetails?.panName,
+    panNumber: userDetails[0]?.personalDetails?.panNumber,
+    uanNumber: userDetails[0]?.personalDetails?.uanNumber,
+    pfAccountNumber: userDetails[0]?.personalDetails?.pfNumber,
+    educationNum: userDetails[0]?.qualificationDetails?.educationNum,
     // Qualification -----------------------------------------------
-    qualification: userDetails[0].qualificationDetails.qualification,
-    fromYear: userDetails[0].qualificationDetails.fromYear,
-    toYear: userDetails[0].qualificationDetails.toYear,
-    institute: userDetails[0].qualificationDetails.institute,
-
-    enableFace: userDetails[0]?.personalDetails.enableFace,
+    qualification: userDetails[0]?.qualificationDetails?.qualification,
+    fromYear: userDetails[0]?.qualificationDetails?.fromYear,
+    toYear: userDetails[0]?.qualificationDetails?.toYear,
+    institute: userDetails[0]?.qualificationDetails?.institute,
+    enableFace: userDetails[0]?.personalDetails?.enableFace,
     isActiveUser: userDetails[0]?.status,
   });
 
@@ -876,7 +793,7 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
           city: updateStaff.city,
           state: updateStaff.state,
           pincode: updateStaff.pincode,
-          country: "1",
+          country: updateStaff.country || "1", // Use value from state, fallback to "1" only if not set
         },
       };
       dispatch(commonSaveData(data));
@@ -889,25 +806,13 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
     }
   };
 
-  const activeInactiveEmployee = (val) => {
-    // deactivateEmployeePath
-
-    const data = {
-      path: deactivateEmployeePath,
-      data: {
-        userId: "2",
-        staffId: "10",
-      },
-    };
-    dispatch(commonSaveData(data));
-  };
-
   useEffect(() => {
     if (commonState.commonSuccess) {
       setDialogForm(false);
       toast.success(commonState.commonMessage);
       dispatch(initState());
       dispatch(initCommonState());
+      getUserDetails(); // Refresh user data
     }
     if (commonState.commonError) {
       setDialogForm(false);
@@ -915,7 +820,7 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
       dispatch(initState());
       dispatch(initCommonState());
     }
-  }, [commonState.commonSuccess, commonState.commonError]);
+  }, [commonState.commonSuccess, commonState.commonError, toast, dispatch, getUserDetails]);
 
   const handleObjectList = (type) => {
     setFormType(type);
@@ -939,100 +844,50 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
     if (formType === "qualification") {
       setUpdateStaff((preState) => ({
         ...preState,
-        qualification: userDetails[0].qualificationDetails.qualification
-          ? userDetails[0].qualificationDetails.qualification
-          : "",
-        fromYear: userDetails[0].qualificationDetails.fromYear
-          ? userDetails[0].qualificationDetails.fromYear
-          : "",
-        toYear: userDetails[0].qualificationDetails.toYear
-          ? userDetails[0].qualificationDetails.toYear
-          : "",
-        institute: userDetails[0].qualificationDetails.institute
-          ? userDetails[0].qualificationDetails.institute
-          : "",
+        qualification: userDetails[0]?.qualificationDetails?.qualification || "",
+        fromYear: userDetails[0]?.qualificationDetails?.fromYear || "",
+        toYear: userDetails[0]?.qualificationDetails?.toYear || "",
+        institute: userDetails[0]?.qualificationDetails?.institute || "",
       }));
     }
     if (formType === "address") {
       setUpdateStaff((preState) => ({
         ...preState,
-        address: userDetails[0].addressDetails.addressText
-          ? userDetails[0].addressDetails.addressText
-          : "",
-        country: userDetails[0].addressDetails.country
-          ? userDetails[0].addressDetails.country
-          : "",
-        city: userDetails[0].addressDetails.city
-          ? userDetails[0].addressDetails.city
-          : "",
-        state: userDetails[0].addressDetails.state
-          ? userDetails[0].addressDetails.state
-          : "",
-        pincode: userDetails[0].addressDetails.pincode
-          ? userDetails[0].addressDetails.pincode
-          : "",
+        address: userDetails[0]?.addressDetails?.addressText || "",
+        country: userDetails[0]?.addressDetails?.country || "",
+        city: userDetails[0]?.addressDetails?.city || "",
+        state: userDetails[0]?.addressDetails?.state || "",
+        pincode: userDetails[0]?.addressDetails?.pincode || "",
       }));
     }
     if (formType === "basic") {
       setUpdateStaff((preState) => ({
         ...preState,
-        staff_name: userDetails[0]?.full_name ? userDetails[0]?.full_name : "",
-        staff_mobile: userDetails[0]?.mobile_number
-          ? userDetails[0]?.mobile_number
+        staff_name: userDetails[0]?.full_name || "",
+        staff_mobile: userDetails[0]?.mobile_number || "",
+        staff_personal_email: userDetails[0]?.personalDetails?.personalEmail || "",
+        dob: userDetails[0]?.personalDetails?.dob || "",
+        gender: userDetails[0]?.gender || "",
+        marital_status: userDetails[0]?.personalDetails?.maritalStatus || "",
+        marriageDate: userDetails[0]?.personalDetails?.marriageDate
+          ? userDetails[0]?.personalDetails?.marriageDate.substring(0, 10)
           : "",
-        staff_personal_email: userDetails[0]?.personalDetails.personalEmail
-          ? userDetails[0]?.personalDetails.personalEmail
-          : "",
-        dob: userDetails[0]?.personalDetails.dob
-          ? userDetails[0]?.personalDetails.dob
-          : "",
-        gender: userDetails[0]?.gender ? userDetails[0]?.gender : "",
-        marital_status: userDetails[0]?.personalDetails.maritalStatus
-          ? userDetails[0]?.personalDetails.maritalStatus
-          : "",
-        marriageDate: userDetails[0]?.personalDetails.marriageDate
-          ? userDetails[0]?.personalDetails.marriageDate.substring(0, 10)
-          : "",
-        spouseName: userDetails[0]?.personalDetails.spouseName
-          ? userDetails[0]?.personalDetails.spouseName
-          : "",
-        emerg_cont_name: userDetails[0].personalDetails.emergency_contact_name
-          ? userDetails[0].personalDetails.emergency_contact_name
-          : "",
-        emerg_cont_mobile: userDetails[0].personalDetails
-          .emergency_contact_mobile
-          ? userDetails[0].personalDetails.emergency_contact_mobile
-          : "",
-        emerg_cont_address: userDetails[0].personalDetails
-          .emergency_contact_address
-          ? userDetails[0].personalDetails.emergency_contact_address
-          : "",
+        spouseName: userDetails[0]?.personalDetails?.spouseName || "",
+        emerg_cont_name: userDetails[0]?.personalDetails?.emergency_contact_name || "",
+        emerg_cont_mobile: userDetails[0]?.personalDetails?.emergency_contact_mobile || "",
+        emerg_cont_address: userDetails[0]?.personalDetails?.emergency_contact_address || "",
       }));
     }
     if (formType === "govtId") {
       setUpdateStaff((preState) => ({
         ...preState,
-        aadharName: userDetails[0]?.personalDetails.aadharName
-          ? userDetails[0]?.personalDetails.aadharName
-          : "",
-        aadharNumber: userDetails[0]?.personalDetails.aadharNumber
-          ? userDetails[0]?.personalDetails.aadharNumber
-          : "",
-        panName: userDetails[0]?.personalDetails.panName
-          ? userDetails[0]?.personalDetails.panName
-          : "",
-        panNumber: userDetails[0]?.personalDetails.panNumber
-          ? userDetails[0]?.personalDetails.panNumber
-          : "",
-        uanNumber: userDetails[0]?.personalDetails.uanNumber
-          ? userDetails[0]?.personalDetails.uanNumber
-          : "",
-        pfAccountNumber: userDetails[0]?.personalDetails.pfNumber
-          ? userDetails[0]?.personalDetails.pfNumber
-          : "",
-        educationNum: userDetails[0].qualificationDetails.educationNum
-          ? userDetails[0].qualificationDetails.educationNum
-          : "",
+        aadharName: userDetails[0]?.personalDetails?.aadharName || "",
+        aadharNumber: userDetails[0]?.personalDetails?.aadharNumber || "",
+        panName: userDetails[0]?.personalDetails?.panName || "",
+        panNumber: userDetails[0]?.personalDetails?.panNumber || "",
+        uanNumber: userDetails[0]?.personalDetails?.uanNumber || "",
+        pfAccountNumber: userDetails[0]?.personalDetails?.pfNumber || "",
+        educationNum: userDetails[0]?.qualificationDetails?.educationNum || "",
       }));
     }
 
@@ -1067,7 +922,6 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
 
                     <div className="flex-space-between">
                       <label>Mobile Number</label>
-
                       <span>{updateStaff.staff_mobile}</span>
                     </div>
 
@@ -1080,7 +934,9 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
                               ? "Married"
                               : updateStaff[item.name] == "2"
                                 ? "Unmarried"
-                                : "Married"
+                                : updateStaff[item.name] == "3"
+                                  ? "Widow"
+                                  : "-"
                             : !updateStaff[item.name] ||
                               updateStaff[item.name] == "0000-00-00"
                               ? "-"
@@ -1097,19 +953,14 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
 
                     <div className="flex-space-between">
                       <label>Emergency Contact Mobile Number</label>
-
                       <span>
-                        {updateStaff.emerg_cont_mobile
-                          ? updateStaff.emerg_cont_mobile
-                          : "-"}
+                        {updateStaff.emerg_cont_mobile || "-"}
                       </span>
                     </div>
                     <div className="flex-space-between">
                       <label>Emergency Contact Member Relationship</label>
                       <span>
-                        {updateStaff.emerg_cont_address
-                          ? updateStaff.emerg_cont_address
-                          : "-"}
+                        {updateStaff.emerg_cont_address || "-"}
                       </span>
                     </div>
                   </div>
@@ -1138,18 +989,16 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
                   <div className="mt-3">
                     {qualification.map((item, i) => (
                       <div key={i} className="flex-space-between">
-                        <label>
-                          {item.label == "Education Number" ? null : item.label}
-                        </label>
+                        <label>{item.label}</label>
                         <span
                           style={{ maxWidth: "350px", textAlign: "justify" }}
                         >
                           {item.label == "Qualification"
-                            ? qualification_.map((row, idx) => {
+                            ? qualification_.map((row) => {
                               return row.value == updateStaff[item.name]
                                 ? row.label
                                 : null;
-                            })
+                              }).filter(Boolean).join(", ") || "-"
                             : updateStaff[item.name]
                               ? item.name == "fromYear" || item.name == "toYear"
                                 ? updateStaff[item.name].substring(0, 4)
@@ -1190,9 +1039,7 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
                       <div key={i} className="flex-space-between">
                         <label>{item.label}</label>
                         <span>
-                          {updateStaff[item.name]
-                            ? updateStaff[item.name]
-                            : "-"}
+                          {updateStaff[item.name] || "-"}
                         </span>
                       </div>
                     ))}
@@ -1231,14 +1078,12 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
                               return row.value == updateStaff[item.name]
                                 ? row.label
                                 : null;
-                            })
+                              }).filter(Boolean).join(", ") || "-"
                             : item.label == "Country"
                               ? updateStaff[item.name] == "1"
                                 ? "India"
-                                : "-"
-                              : updateStaff[item.name]
-                                ? updateStaff[item.name]
-                                : "-"}
+                                : updateStaff[item.name] || "-"
+                              : updateStaff[item.name] || "-"}
                         </span>
                       </div>
                     ))}
@@ -1256,7 +1101,7 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
                   HasPermission("Personal Details", "edit") && (
                     <Switch
                       name="allow_punchin"
-                      checked={isEnableFace == "1" ? "checked" : null}
+                      checked={isEnableFace == "1"}
                       onChange={handleFaceChange}
                       inputProps={{ "aria-label": "controlled" }}
                     />
@@ -1307,7 +1152,6 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
                     : formType == "address"
                       ? "Update Address Details"
                       : "Qualification Details"
-                //
               }
             </span>
           </div>
@@ -1323,9 +1167,6 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
                   <Col sm="6" key={i} className="flex-column color-white mt-3">
                     <label>
                       {item.label}
-                      {/* <span style={{ color: "red" }}>
-                        {item.required ? "*" : ""}
-                      </span> */}
                     </label>
                     <input
                       name={item.name}
@@ -1340,14 +1181,12 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
                 <Col sm="6" className="flex-column color-white mt-3">
                   <label>
                     Mobile Number
-                    {/* <span style={{ color: "red" }}>*</span> */}
                   </label>
                   <input
                     name="staff_mobile"
-                    value={`+91 ${updateStaff.staff_mobile}`}
+                    value={updateStaff.staff_mobile}
                     placeholder={"Enter Mobile Number"}
                     onChange={handelChange}
-                    readOnly
                     className="universal-input"
                   />
                 </Col>
@@ -1356,27 +1195,17 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
                   <Col sm="6" key={i} className="flex-column color-white mt-3">
                     <label>
                       {item.label}
-                      {/* <span style={{ color: "red" }}>
-                        {item.required ? "*" : ""}
-                      </span> */}
                     </label>
                     {item.chi ? (
                       <select
                         name={item.name}
                         onChange={handelChange}
                         className="universal-input"
+                        value={updateStaff[item.name] || ""}
                       >
                         {item.chi.length > 0
                           ? item.chi.map((dv, i) => (
-                            <option
-                              key={i}
-                              value={dv.value}
-                              selected={
-                                dv.value == updateStaff[item.name]
-                                  ? "selected"
-                                  : ""
-                              }
-                            >
+                            <option key={i} value={dv.value}>
                               {dv.label}
                             </option>
                           ))
@@ -1385,8 +1214,8 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
                     ) : (
                       <input
                         name={item.name}
-                        type={item.type || ""}
-                        value={updateStaff[item.name]}
+                        type={item.type || "text"}
+                        value={updateStaff[item.name] || ""}
                         placeholder={item.placeholder}
                         onChange={handelChange}
                         className="universal-input"
@@ -1397,10 +1226,9 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
 
                 <Col sm="6" className="flex-column color-white mt-3">
                   <label>Emergency Contact Mobile Number</label>
-
                   <input
                     name="emerg_cont_mobile"
-                    value={updateStaff.emerg_cont_mobile}
+                    value={updateStaff.emerg_cont_mobile || ""}
                     placeholder={"Enter Mobile Number"}
                     onChange={handelChange}
                     className="universal-input"
@@ -1410,7 +1238,7 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
                   <label>Emergency Contact Member Relationship</label>
                   <textarea
                     name={"emerg_cont_address"}
-                    value={updateStaff.emerg_cont_address}
+                    value={updateStaff.emerg_cont_address || ""}
                     onChange={handelChange}
                     placeholder={"Enter Address"}
                     className="universal-input"
@@ -1433,7 +1261,7 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
                     <label>{item.label}</label>
                     <input
                       name={item.name}
-                      value={updateStaff[item.name]}
+                      value={updateStaff[item.name] || ""}
                       placeholder={item.placeholder}
                       onChange={handelChange}
                       className="universal-input"
@@ -1458,7 +1286,7 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
                     {item.name == "qualification" ? (
                       <select
                         name={item.name}
-                        value={updateStaff[item.name]}
+                        value={updateStaff[item.name] || ""}
                         onChange={handelChange}
                         className="universal-input"
                       >
@@ -1479,7 +1307,7 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
                             : "text"
                         }
                         name={item.name}
-                        value={updateStaff[item.name]}
+                        value={updateStaff[item.name] || ""}
                         placeholder={item.placeholder}
                         onChange={handelChange}
                         className="universal-input"
@@ -1510,11 +1338,11 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
                     {item.name == "state" ? (
                       <select
                         name="state"
-                        value={updateStaff[item.name]}
+                        value={updateStaff[item.name] || ""}
                         onChange={handelChange}
                         className="universal-input"
                       >
-                        <option>Select State</option>
+                        <option value="">Select State</option>
                         {states.map((dv, i) => (
                           <option key={i} value={dv.value}>
                             {dv.label}
@@ -1524,23 +1352,17 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
                     ) : item.name == "country" ? (
                       <select
                         name="country"
-                        value={updateStaff[item.name]}
+                        value={updateStaff[item.name] || "1"}
                         onChange={handelChange}
                         className="universal-input"
                       >
-                        <option
-                          value={"1"}
-                          selected={
-                            "1" == updateStaff[item.name] ? "selected" : ""
-                          }
-                        >
-                          India
-                        </option>
+                        <option value="1">India</option>
+                        {/* Add more countries here if needed */}
                       </select>
                     ) : (
                       <input
                         name={item.name}
-                        value={updateStaff[item.name]}
+                        value={updateStaff[item.name] || ""}
                         placeholder={item.placeholder}
                         onChange={handelChange}
                         className="universal-input"
@@ -1556,7 +1378,6 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
               ></button>
             </form>
           )}
-          {/*  */}
         </DialogContent>
       </Dialog>
     </>
@@ -1565,7 +1386,8 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
 
 const BankAccount = ({ user, userDetails, commonState, getUserDetails }) => {
   const dispatch = useDispatch();
-  const empBankDetails = userDetails.length ? userDetails[0].bankDetails : null;
+  const toast = useGlobalToast();
+  const empBankDetails = userDetails.length ? userDetails[0]?.bankDetails : null;
 
   const [open, setOpen] = useState(false);
   const [validated, setValidated] = useState(false);
@@ -1573,15 +1395,15 @@ const BankAccount = ({ user, userDetails, commonState, getUserDetails }) => {
   const [accountList, setAccountList] = useState([]);
 
   const [chequeState, setChequeState] = useState({
-    userId: user.user_id.toString(),
-    staffId: userDetails[0].staffId,
+    userId: user.user_id, // Don't convert to string unnecessarily
+    staffId: userDetails[0]?.staffId,
     bankCheque: "",
     imageName: "",
   });
 
   const [accountData, setAccountData] = useState({
     userId: user.user_id,
-    staffId: userDetails[0].staffId,
+    staffId: userDetails[0]?.staffId,
     bankAccountType: empBankDetails?.accountType,
     bankAccountNumber: empBankDetails?.bankAccountNumber,
     bankBranch: empBankDetails?.bankBranch,
@@ -1590,28 +1412,32 @@ const BankAccount = ({ user, userDetails, commonState, getUserDetails }) => {
   });
 
   const [accounts, setAccounts] = useState([]);
+  
   useEffect(() => {
-    let data = [
-      {
-        bankAccountType: userDetails[0].bankDetails.accountType,
-        bankAccountNumber: userDetails[0].bankDetails.bankAccountNumber,
-        bankBranch: userDetails[0].bankDetails.bankBranch,
-        bankIfsc: userDetails[0].bankDetails.bankIfsc,
-        bankName: userDetails[0].bankDetails.bankName,
-      },
-    ];
-    setAccounts(data);
-    //
-  }, []);
+    if (userDetails.length && userDetails[0]?.bankDetails) {
+      let data = [
+        {
+          bankAccountType: userDetails[0].bankDetails.accountType,
+          bankAccountNumber: userDetails[0].bankDetails.bankAccountNumber,
+          bankBranch: userDetails[0].bankDetails.bankBranch,
+          bankIfsc: userDetails[0].bankDetails.bankIfsc,
+          bankName: userDetails[0].bankDetails.bankName,
+        },
+      ];
+      setAccounts(data);
+    }
+  }, [userDetails]);
 
   const getAccountList = useCallback(() => {
-    let url = getEmployeeBankListFuncPath(user.user_id, userDetails[0].staffId);
-    dispatch(commonGetDataTwo(url));
-  }, []);
+    if (user.user_id && userDetails[0]?.staffId) {
+      let url = getEmployeeBankListFuncPath(user.user_id, userDetails[0].staffId);
+      dispatch(commonGetDataTwo(url));
+    }
+  }, [user.user_id, userDetails, dispatch]);
 
   useEffect(() => {
     getAccountList();
-  }, []);
+  }, [getAccountList]);
 
   useEffect(() => {
     if (commonState.commonGetTwoSuccess) {
@@ -1628,6 +1454,7 @@ const BankAccount = ({ user, userDetails, commonState, getUserDetails }) => {
   const handleClickOpen = () => {
     setOpen(true);
   };
+
   const handleOption = (e) => {
     const { value } = e.target;
     if (value == "upi") {
@@ -1644,6 +1471,7 @@ const BankAccount = ({ user, userDetails, commonState, getUserDetails }) => {
       });
     }
   };
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setAccountData({
@@ -1680,6 +1508,7 @@ const BankAccount = ({ user, userDetails, commonState, getUserDetails }) => {
       setChequeState((pre) => ({
         ...pre,
         bankCheque: "",
+        imageName: "",
       }));
     }
     if (commonState.commonErrorOne) {
@@ -1689,6 +1518,7 @@ const BankAccount = ({ user, userDetails, commonState, getUserDetails }) => {
       setChequeState((pre) => ({
         ...pre,
         bankCheque: "",
+        imageName: "",
       }));
     }
     if (commonState.commonSuccess) {
@@ -1697,19 +1527,19 @@ const BankAccount = ({ user, userDetails, commonState, getUserDetails }) => {
       dispatch(initState());
       handleClose();
       getUserDetails();
-      // window.location.reload();
     }
     if (commonState.commonError) {
       toast.error(commonState.commonMessage);
       dispatch(initState());
     }
-  }, [commonState, dispatch]);
+  }, [commonState, dispatch, toast, getUserDetails, getAccountList]);
 
   const [isOpenPopup, setIsOpenPopup] = useState(false);
 
   const openPopup = () => {
     setIsOpenPopup(true);
   };
+  
   const closePopup = () => {
     setIsOpenPopup(false);
   };
@@ -1777,13 +1607,6 @@ const BankAccount = ({ user, userDetails, commonState, getUserDetails }) => {
           icon={<WidgetsIcon icon={<BsBank />} title="Bank Details" />}
           button={
             <>
-              {/* <WidgetsButton
-                type="button"
-                variant="dark"
-                text="Add Cheque Details"
-                icon={<FiPlus className="btn-icon" />}
-                onClick={openPopup}
-              /> */}
               {HasPermission("Bank Account", "edit") && (
                 <WidgetsButton
                   type="button"
@@ -1810,7 +1633,7 @@ const BankAccount = ({ user, userDetails, commonState, getUserDetails }) => {
                       <Form.Control
                         readOnly
                         name="full_name"
-                        value={userDetails[0].full_name}
+                        value={userDetails[0]?.full_name || ""}
                         placeholder="Enter account number"
                         className="universal-input"
                       />
@@ -1828,20 +1651,14 @@ const BankAccount = ({ user, userDetails, commonState, getUserDetails }) => {
                       <Form.Select
                         required={isBankAccount ? true : false}
                         name="bankAccountType"
-                        value={accountData.bankAccountType}
+                        value={accountData.bankAccountType || ""}
                         placeholder="Enter account holder name"
                         onChange={handleChange}
                         className="universal-input"
                       >
-                        <option value="" style={{ color: "#000" }}>
-                          Select type
-                        </option>
-                        <option value="1" style={{ color: "#000" }}>
-                          Saving
-                        </option>
-                        <option value="2" style={{ color: "#000" }}>
-                          Current
-                        </option>
+                        <option value="">Select type</option>
+                        <option value="1">Saving</option>
+                        <option value="2">Current</option>
                       </Form.Select>
                       <Form.Control.Feedback type="invalid">
                         Please enter valid bank account type
@@ -1860,7 +1677,7 @@ const BankAccount = ({ user, userDetails, commonState, getUserDetails }) => {
                       <Form.Control
                         required={isBankAccount ? true : false}
                         name="bankAccountNumber"
-                        value={accountData.bankAccountNumber}
+                        value={accountData.bankAccountNumber || ""}
                         placeholder="Enter account number"
                         onChange={handleChange}
                         className="universal-input"
@@ -1878,15 +1695,13 @@ const BankAccount = ({ user, userDetails, commonState, getUserDetails }) => {
                       >
                         Bank Branch <span style={{ color: "red" }}>*</span>
                       </Form.Label>
-
                       <Form.Control
                         required={isBankAccount ? true : false}
                         name="bankBranch"
-                        value={accountData.bankBranch}
+                        value={accountData.bankBranch || ""}
                         placeholder="Enter bank branch"
                         onChange={handleChange}
                         className="universal-input"
-                        style={{ backgroundColor: "red" }}
                       />
                       <Form.Control.Feedback type="invalid">
                         Please enter valid bank branch
@@ -1904,7 +1719,7 @@ const BankAccount = ({ user, userDetails, commonState, getUserDetails }) => {
                       <Form.Control
                         required={isBankAccount ? true : false}
                         name="bankIfsc"
-                        value={accountData.bankIfsc}
+                        value={accountData.bankIfsc || ""}
                         placeholder="Enter IFSC code"
                         onChange={handleChange}
                         className="universal-input"
@@ -1925,7 +1740,7 @@ const BankAccount = ({ user, userDetails, commonState, getUserDetails }) => {
                       <Form.Control
                         required={isBankAccount ? true : false}
                         name="bankName"
-                        value={accountData.bankName}
+                        value={accountData.bankName || ""}
                         placeholder="Enter bank name"
                         onChange={handleChange}
                         className="universal-input"
@@ -1943,42 +1758,18 @@ const BankAccount = ({ user, userDetails, commonState, getUserDetails }) => {
                   id="account-submit-btn"
                 />
               </Form>
-              {
-                ((empBankDetails.bankCheque === "" ||
-                  empBankDetails.bankCheque === null) && (
-                    HasPermission("Bank Account", "create")) && (
-                    <button onClick={openPopup} className="universal-btn">
-                      Upload Bank Cheque
-                    </button>
-                  )
-                )
-              }
-
-              {/* {(() => {
-                if (
-                  empBankDetails.bankCheque === "" ||
-                  empBankDetails.bankCheque === null
-                ) {
-                  console.log(
-                    "empBankDetails.bankCheque ---> ",
-                    empBankDetails.bankCheque
-                  );
-                  return (
-                    <button onClick={openPopup} className="universal-btn">
-                      Upload Bank Cheque
-                    </button>
-                  );
-                }
-              })()} */}
+              
+              {empBankDetails && (empBankDetails.bankCheque === "" || empBankDetails.bankCheque === null) && 
+               HasPermission("Bank Account", "create") && (
+                <button onClick={openPopup} className="universal-btn">
+                  Upload Bank Cheque
+                </button>
+              )}
 
               <div className="check-container">
                 <label className="color-white mb-2">Bank Cheque</label>
                 <img
-                  src={
-                    empBankDetails.bankCheque
-                      ? empBankDetails.bankCheque
-                      : CheckImg
-                  }
+                  src={empBankDetails?.bankCheque || CheckImg}
                   alt="check"
                   style={{ cursor: "pointer" }}
                   onClick={openPopup}
@@ -2018,14 +1809,11 @@ const BankAccount = ({ user, userDetails, commonState, getUserDetails }) => {
                 id="fileInput"
                 style={{ display: "none" }}
               />
-
               <label
-                for="fileInput"
-                class="custom-file-label universal-input-one"
+                htmlFor="fileInput"
+                className="custom-file-label universal-input-one"
               >
-                {chequeState.imageName
-                  ? chequeState.imageName
-                  : "Click Here To Choose A File"}
+                {chequeState.imageName || "Click Here To Choose A File"}
               </label>
             </Form.Group>
           </Form>
