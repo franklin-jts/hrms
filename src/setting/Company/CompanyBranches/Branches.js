@@ -27,6 +27,7 @@ import Widgets from "../../../components/Widgets";
 import WidgetsIcon from "../../../components/Widgets/icon";
 import CustomPagination from "../../../components/CustomPagination";
 import { HasPermission } from "../../../services/hasPermission";
+import { useGlobalToast } from "../../../stopOldToastGlobally.js";
 
 const paginationPageSize = 10;
 
@@ -36,6 +37,7 @@ const Branch = () => {
   const state = useSelector((state) => state.branch);
   const commonState = useSelector((state) => state.common);
   const user = JSON.parse(localStorage.getItem("user_data")) || {};
+  const toast = useGlobalToast();
   // Variable -----------------------------------
   const [branches, setBranches] = useState([]);
   const [openDialog, setOpenDialog] = useState(false);
