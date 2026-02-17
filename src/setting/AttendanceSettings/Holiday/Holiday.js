@@ -1,5 +1,5 @@
 import "./Holiday.css";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import AddIcon from "@mui/icons-material/Add";
@@ -13,7 +13,7 @@ import ButtonCom from "../../../components/button/button";
 import { PiPencilSimpleLineBold } from "react-icons/pi";
 import { RiDeleteBinLine } from "react-icons/ri";
 import Modal from "react-bootstrap/Modal";
-import { ToastContainer, toast } from "react-toastify";
+import { ToastContainer } from "react-toastify";
 import { AgGridReact } from "ag-grid-react";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -31,12 +31,14 @@ import Widgets from "../../../components/Widgets";
 import WidgetsIcon from "../../../components/Widgets/icon";
 import CustomPagination from "../../../components/CustomPagination";
 import { HasPermission } from "../../../services/hasPermission";
+import { useGlobalToast } from "../../../stopOldToastGlobally.js";
 
 const Holiday = () => {
   const params = useParams();
   const moduleId = params.id;
   const dispatch = useDispatch();
   const commonState = useSelector((state) => state.common);
+    const toast = useGlobalToast();
 
   const user = JSON.parse(localStorage.getItem("user_data")) || {};
 
@@ -181,42 +183,133 @@ const Holiday = () => {
     }
   }, [commonState.commonSuccess, commonState.commonError]);
 
-  const columns = [
-    {
-      headerName: "Holiday Name",
-      field: "holidayName",
-      flex: 1,
-    },
-    {
-      headerName: "Date",
-      field: "holidayDate",
-    },
-    {
-      headerName: "Actions",
-      cellRenderer: (row) => {
-        return (
-          <div>
-            {/* {} */}
-            <PiPencilSimpleLineBold
-              style={{
-                cursor: "pointer",
-                fontSize: 30,
-                color: "blue",
-                marginRight: "10px",
-              }}
-              onClick={() => {
-                handleEdit(row);
-              }}
-            />
-            <RiDeleteBinLine className="delete-icon"
-              style={{ cursor: "pointer", fontSize: 30, color: "red" }}
-              onClick={() => handleDelete(row)}
-            />
-          </div>
-        );
+  // Updated column definitions with proper S.No and alignment
+  const columnDefs = useMemo(
+    () => [
+      {
+        headerName: "S.No",
+        width: 80,
+        field: "serial",
+        valueGetter: (params) => params.node.rowIndex + 1,
+        cellStyle: {
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          textAlign: "center",
+          fontWeight: "500",
+        },
+        headerClass: "text-center",
+        sortable: false,
+        filter: false,
+        suppressMovable: true,
+        pinned: 'left',
       },
-    },
-  ];
+      {
+        headerName: "Holiday Name",
+        field: "holidayName",
+        flex: 2,
+        minWidth: 250,
+        cellStyle: {
+          display: "flex",
+          alignItems: "center",
+          paddingLeft: "20px",
+          fontWeight: "500",
+        },
+        headerClass: "text-left",
+      },
+      {
+        headerName: "Date",
+        field: "holidayDate",
+        width: 180,
+        cellStyle: {
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        headerClass: "text-center",
+        cellRenderer: (params) => {
+          if (!params.value) return '-';
+          const date = new Date(params.value);
+          return date.toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+          });
+        },
+      },
+      {
+        headerName: "Day",
+        field: "day",
+        width: 120,
+        cellStyle: {
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        headerClass: "text-center",
+        valueGetter: (params) => {
+          if (!params.data.holidayDate) return '-';
+          const date = new Date(params.data.holidayDate);
+          return date.toLocaleDateString('en-US', { weekday: 'long' });
+        },
+      },
+      {
+        headerName: "Actions",
+        width: 150,
+        cellStyle: {
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "15px",
+        },
+        headerClass: "text-center",
+        sortable: false,
+        filter: false,
+        cellRenderer: (params) => {
+          return (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "15px",
+                width: "100%",
+                height: "100%",
+              }}
+            >
+              {HasPermission("Holiday", "edit") && (
+                <PiPencilSimpleLineBold
+                  style={{
+                    cursor: "pointer",
+                    fontSize: "20px",
+                    color: "#666",
+                    transition: "color 0.3s",
+                  }}
+                  className="edit-icon"
+                  onClick={() => handleEdit(params)}
+                  title="Edit Holiday"
+                />
+              )}
+              {HasPermission("Holiday", "delete") && (
+                <RiDeleteBinLine
+                  style={{
+                    cursor: "pointer",
+                    fontSize: "20px",
+                    color: "#ff4444",
+                    transition: "color 0.3s",
+                  }}
+                  className="delete-icon"
+                  onClick={() => handleDelete(params)}
+                  title="Delete Holiday"
+                />
+              )}
+            </div>
+          );
+        },
+      },
+    ],
+    []
+  );
 
   const paginationPageSize = 10;
   const paginationPageSizeSelector = [10, 20, 50, 100];
@@ -311,21 +404,37 @@ const Holiday = () => {
                   </div>
                   <div
                     className="ag-theme-quartz custom-grid"
-                    style={{ height: "calc(100vh - 285px)", width: "100%" }}
+                    style={{ 
+                      height: "calc(100vh - 285px)", 
+                      width: "100%",
+                      '--ag-header-height': '50px',
+                      '--ag-row-height': '45px',
+                    }}
                   >
-                    {
-                      <AgGridReact
-                        rowData={Array.isArray(holidayList) ? holidayList : []}
-                        columnDefs={columns}
-                        omLayout="autoHeight"
-                        pagination={true}
-                        paginationPageSize={paginationPageSize}
-                        onGridReady={onGridReady}
-                      />
-                    }
+                    <AgGridReact
+                      rowData={Array.isArray(holidayList) ? holidayList : []}
+                      columnDefs={columnDefs}
+                      domLayout="autoHeight"
+                      pagination={true}
+                      paginationPageSize={paginationPageSize}
+                      paginationPageSizeSelector={paginationPageSizeSelector}
+                      onGridReady={onGridReady}
+                      headerHeight={50}
+                      rowHeight={45}
+                      suppressCellFocus={true}
+                      defaultColDef={{
+                        resizable: true,
+                        sortable: true,
+                        filter: true,
+                      }}
+                      onFirstDataRendered={(params) => {
+                        params.api.sizeColumnsToFit();
+                      }}
+                      className="ag-theme-quartz"
+                    />
                   </div>
 
-                  <div className="d-flex align-items-center justify-content-between custom-pagination">
+                  <div className="d-flex align-items-center justify-content-between custom-pagination px-3">
                     {gridApi && <CustomPagination gridApi={gridApi} />}
                   </div>
                 </>
@@ -369,7 +478,7 @@ const Holiday = () => {
           <DialogContent>
             <Row>
               <Col sm="12">
-                <Form.Group className="mb-2">
+                <Form.Group className="mb-3">
                   <Form.Label className="color-white">Holiday Name</Form.Label>
                   <Form.Control
                     type="text"
@@ -386,12 +495,12 @@ const Holiday = () => {
                 </Form.Group>
               </Col>
               <Col sm="12">
-                <Form.Group>
+                <Form.Group className="mb-2">
                   <Form.Label className="color-white">Holiday Date</Form.Label>
                   <Form.Control
                     type="date"
                     name="holiday_date"
-                    defaultValue={holiday.holiday_date}
+                    value={holiday.holiday_date}
                     onChange={handleChange}
                     required
                     className="universal-input"
@@ -404,7 +513,6 @@ const Holiday = () => {
             </Row>
           </DialogContent>
           <DialogActions>
-
             <Button
               variant="contained"
               color="info"
