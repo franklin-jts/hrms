@@ -8,8 +8,13 @@ import Form12bb from "../components/ui/Form12BB/Index";
 // Icons
 import { IoSettings } from "react-icons/io5";
 import { CalendarAlt, RefreshCw } from "../../../../../components/icons/Icons";
+import { useSelector } from "react-redux";
 
 const TDSModuleLayout = () => {
+  // Get theme from Redux store
+  const themeStore = useSelector((state) => state.theme);
+  const theme = themeStore?.theme || localStorage.getItem("theme") || "light";
+
   const pages = [
     { id: 1, label: "Dashboard", component: <Dashboard />, hash: "dashboard" },
     { id: 2, label: "TDS Form 12BB", component: <Form12bb />, hash: "form12bb" },
@@ -20,6 +25,46 @@ const TDSModuleLayout = () => {
 
   const [activeMenu, setActiveMenu] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(new Date());
+
+  // Theme-based colors
+  const colors = {
+    light: {
+      background: "#ffffff",
+      text: "#333333",
+      border: "#e0e0e0",
+      tabBg: "#f5f5f5",
+      tabActive: "#8b5cf6",
+      tabInactive: "#666666",
+      cardBg: "#ffffff",
+      cardBorder: "#e0e0e0",
+      lastUpdatedBg: "#f5f5f5",
+      lastUpdatedBorder: "#e0e0e0",
+      lastUpdatedText: "#666666",
+      lastUpdatedStrong: "#333333",
+      refreshGradient: "linear-gradient(90deg, #8b5cf6 0%, #6d28d9 100%)",
+      refreshShadow: "rgba(139, 92, 246, 0.3)",
+      iconColor: "#666666",
+    },
+    dark: {
+      background: "#0f0f1a",
+      text: "#ffffff",
+      border: "#333333",
+      tabBg: "transparent",
+      tabActive: "#9b51e0",
+      tabInactive: "#cccccc",
+      cardBg: "#1a1a2a",
+      cardBorder: "#333333",
+      lastUpdatedBg: "rgba(255, 255, 255, 0.08)",
+      lastUpdatedBorder: "rgba(255, 255, 255, 0.15)",
+      lastUpdatedText: "#cccccc",
+      lastUpdatedStrong: "#ffffff",
+      refreshGradient: "linear-gradient(90deg, #a78bfa 0%, #8b5cf6 100%)",
+      refreshShadow: "rgba(139, 92, 246, 0.4)",
+      iconColor: "#aaaaaa",
+    },
+  };
+
+  const currentColors = colors[theme];
 
   // Format as "2 min ago"
   const formatTimeAgo = (date) => {
@@ -81,9 +126,6 @@ const TDSModuleLayout = () => {
         detail: { timestamp: now },
       })
     );
-
-    // Optional: Show toast if you have react-toastify
-    // toast.success("TDS data refreshed!");
   };
 
   const activePage = pages.find((p) => p.id === activeMenu)?.component;
@@ -93,12 +135,13 @@ const TDSModuleLayout = () => {
       {/* Top Bar - Responsive & Clean */}
       <div
         style={{
-          backgroundColor: "#0f0f1a",
-          color: "#ffffff",
+          backgroundColor: currentColors.background,
+          color: currentColors.text,
           padding: "12px 16px",
-          borderBottom: "1px solid #333333",
+          borderBottom: `1px solid ${currentColors.border}`,
           minWidth: "100%",
           boxSizing: "border-box",
+          transition: "all 0.3s ease",
         }}
       >
         <div
@@ -115,7 +158,10 @@ const TDSModuleLayout = () => {
           {/* Left: Title + Tabs */}
           <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "24px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "12px", flexShrink: 0 }}>
-              <IoSettings style={{ fontSize: "26px", color: "#f5f5f5ff" }} />
+              <IoSettings style={{ 
+                fontSize: "26px", 
+                color: theme === "light" ? "#6d28d9" : "#f5f5f5ff" 
+              }} />
               <span style={{ fontSize: "20px", fontWeight: "bold", whiteSpace: "nowrap" }}>
                 TDS Module
               </span>
@@ -129,13 +175,13 @@ const TDSModuleLayout = () => {
                     style={{
                       background: "none",
                       border: "none",
-                      color: "#ffffff",
+                      color: currentColors.text,
                       fontSize: "15px",
-                      fontWeight: "500",
-                    //   padding: "8px 12px",
+                      fontWeight: activeMenu === item.id ? "600" : "500",
+                      padding: "8px 12px",
                       cursor: "pointer",
                       opacity: activeMenu === item.id ? 1 : 0.7,
-                      transition: "opacity 0.3s ease",
+                      transition: "all 0.3s ease",
                       whiteSpace: "nowrap",
                     }}
                   >
@@ -151,8 +197,9 @@ const TDSModuleLayout = () => {
                         transform: "translateX(-50%)",
                         width: "80%",
                         height: "3px",
-                        backgroundColor: "#9b51e0",
+                        backgroundColor: currentColors.tabActive,
                         borderRadius: "2px",
+                        transition: "all 0.3s ease",
                       }}
                     />
                   )}
@@ -169,16 +216,22 @@ const TDSModuleLayout = () => {
                 alignItems: "center",
                 gap: "8px",
                 padding: "10px 16px",
-                backgroundColor: "rgba(255, 255, 255, 0.08)",
-                border: "1px solid rgba(255, 255, 255, 0.15)",
+                backgroundColor: currentColors.lastUpdatedBg,
+                border: `1px solid ${currentColors.lastUpdatedBorder}`,
                 borderRadius: "12px",
                 fontSize: "13px",
                 whiteSpace: "nowrap",
+                transition: "all 0.3s ease",
               }}
             >
-              <CalendarAlt style={{ fontSize: "16px", color: "#aaaaaa" }} />
-              <span style={{ color: "#cccccc" }}>
-                Last Updated: <strong style={{ color: "#ffffff" }}>{formatTimeAgo(lastUpdated)}</strong>
+              <CalendarAlt style={{ 
+                fontSize: "16px", 
+                color: currentColors.iconColor 
+              }} />
+              <span style={{ color: currentColors.lastUpdatedText }}>
+                Last Updated: <strong style={{ color: currentColors.lastUpdatedStrong }}>
+                  {formatTimeAgo(lastUpdated)}
+                </strong>
               </span>
             </div>
 
@@ -190,17 +243,25 @@ const TDSModuleLayout = () => {
                 justifyContent: "center",
                 gap: "8px",
                 padding: "10px 24px",
-                background: "linear-gradient(90deg, #a78bfa 0%, #8b5cf6 100%)",
+                background: currentColors.refreshGradient,
                 color: "#ffffff",
                 fontSize: "14px",
                 fontWeight: "500",
                 border: "none",
                 borderRadius: "12px",
                 minWidth: "150px",
-                boxShadow: "0 4px 15px rgba(139, 92, 246, 0.4)",
+                boxShadow: `0 4px 15px ${currentColors.refreshShadow}`,
                 cursor: "pointer",
                 whiteSpace: "nowrap",
                 transition: "all 0.3s ease",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = "translateY(-2px)";
+                e.currentTarget.style.boxShadow = `0 6px 20px ${currentColors.refreshShadow}`;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = "translateY(0)";
+                e.currentTarget.style.boxShadow = `0 4px 15px ${currentColors.refreshShadow}`;
               }}
             >
               <RefreshCw style={{ fontSize: "16px" }} />
@@ -211,7 +272,13 @@ const TDSModuleLayout = () => {
       </div>
 
       {/* Page Content */}
-      <div style={{ padding: "24px", minHeight: "calc(100vh - 80px)" }}>
+      <div style={{ 
+        padding: "24px", 
+        minHeight: "calc(100vh - 80px)",
+        backgroundColor: theme === "light" ? "#f8f9fa" : "#0a0a14",
+        color: currentColors.text,
+        transition: "all 0.3s ease",
+      }}>
         {activePage}
       </div>
     </>
