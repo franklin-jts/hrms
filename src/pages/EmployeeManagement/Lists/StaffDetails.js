@@ -8,6 +8,7 @@ import Dialog from "@mui/material/Dialog";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import { FiDownload } from "react-icons/fi";
+
 import {
   Briefcase,
   Phone,
@@ -52,7 +53,8 @@ import { Switch } from "@mui/material";
 // Import jsPDF and xlsx for PDF & Excel
 import jsPDF from "jspdf";
 import * as XLSX from "xlsx";
-
+import { ImPodcast } from "react-icons/im";
+import '../../../';
 const StaffDetails = ({
   dispatch,
   user,
