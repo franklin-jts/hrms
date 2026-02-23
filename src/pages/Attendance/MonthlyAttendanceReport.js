@@ -419,448 +419,448 @@ const MonthlyAttendance = () => {
                                 overflow: "scroll",
                               }}
                             >
-                            <table className="monthly-attendance"
-                              style={{ width: "103%", overflow: "auto", paddingBottom: "0px" }}
-                            >
-                              {weeks?.map((row, idx) => {
-                                const daysData = row.reduce((acc, item) => {
-                                  acc[item.day] = item;
-                                  return acc;
-                                }, {});
-                                return (
-                                  <tr key={idx}>
-                                    <td style={{ position:"relative", left: "20px"}}>
-                                      {daysData["Sun"] && (
-                                        <div
-                                          className={`monthly_date color-gray mt-1  ${daysData["Sun"].statusCode == 1
-                                            ? "Present"
-                                            : daysData["Sun"].statusCode ==
-                                              2
-                                              ? "Absent"
+                              <table className="monthly-attendance"
+                                style={{ width: "103%", overflow: "auto", paddingBottom: "0px" }}
+                              >
+                                {weeks?.map((row, idx) => {
+                                  const daysData = row.reduce((acc, item) => {
+                                    acc[item.day] = item;
+                                    return acc;
+                                  }, {});
+                                  return (
+                                    <tr key={idx}>
+                                      <td style={{ position: "relative", left: "20px" }}>
+                                        {daysData["Sun"] && (
+                                          <div
+                                            className={`monthly_date color-gray mt-1  ${daysData["Sun"].statusCode == 1
+                                              ? "Present"
                                               : daysData["Sun"].statusCode ==
-                                                3
-                                                ? "halfDay"
+                                                2
+                                                ? "Absent"
                                                 : daysData["Sun"].statusCode ==
-                                                  4
-                                                  ? "weekOff"
+                                                  3
+                                                  ? "halfDay"
                                                   : daysData["Sun"].statusCode ==
-                                                    5
-                                                    ? "Holiday"
+                                                    4
+                                                    ? "weekOff"
                                                     : daysData["Sun"].statusCode ==
-                                                      6
-                                                      ? "paidLeave"
+                                                      5
+                                                      ? "Holiday"
                                                       : daysData["Sun"].statusCode ==
-                                                        7
-                                                        ? "weekOff"
+                                                        6
+                                                        ? "paidLeave"
                                                         : daysData["Sun"].statusCode ==
-                                                          8
-                                                          ? "halfDay"
+                                                          7
+                                                          ? "weekOff"
                                                           : daysData["Sun"].statusCode ==
-                                                            9
-                                                            ? "Present"
-                                                            : null
-                                            }`}
-                                        >
-                                          {/* //StatusCode == 1-Present, 2-Absent, 3-HalfDay, 4-Weekoff, 5-Holiday,6-PaidLeave,7-UnPaidLeave,8-HalfdayLeave 9-DoublePresent */}
-                                          <input
-                                            type="checkbox"
-                                            value={
-                                              daysData["Sun"]
-                                                .fullDateWithMonth
-                                            }
-                                            id={`sun${idx}`}
-                                            onChange={(e) => addDates(e, `sun${idx}`)}
-                                            className="unchecked-checkbox"
-                                            // checked={
-                                            //   selectedValues.includes(
-                                            //     daysData["Sun"].fullDateWithMonth
-                                            //   ) || (daysData["Sun"].statusCode != "0" && daysData["Sun"].statusCode != "")
-                                            // }
-                                            disabled={
-                                              daysData["Sun"].statusCode ==
-                                              "0"
-                                            }
-                                          />
-                                          {daysData["Sun"].date}
+                                                            8
+                                                            ? "halfDay"
+                                                            : daysData["Sun"].statusCode ==
+                                                              9
+                                                              ? "Present"
+                                                              : null
+                                              }`}
+                                          >
+                                            {/* //StatusCode == 1-Present, 2-Absent, 3-HalfDay, 4-Weekoff, 5-Holiday,6-PaidLeave,7-UnPaidLeave,8-HalfdayLeave 9-DoublePresent */}
+                                            <input
+                                              type="checkbox"
+                                              value={
+                                                daysData["Sun"]
+                                                  .fullDateWithMonth
+                                              }
+                                              id={`sun${idx}`}
+                                              onChange={(e) => addDates(e, `sun${idx}`)}
+                                              className="unchecked-checkbox"
+                                              // checked={
+                                              //   selectedValues.includes(
+                                              //     daysData["Sun"].fullDateWithMonth
+                                              //   ) || (daysData["Sun"].statusCode != "0" && daysData["Sun"].statusCode != "")
+                                              // }
+                                              disabled={
+                                                daysData["Sun"].statusCode ==
+                                                "0"
+                                              }
+                                            />
+                                            {daysData["Sun"].date}
 
-                                          {daysData["Sun"].status && (
-                                            <div class="tooltip-box">
-                                              {daysData["Sun"].status}{" "}
-                                            </div>
-                                          )}
-                                        </div>
-                                      )}
-                                    </td>
+                                            {daysData["Sun"].status && (
+                                              <div class="tooltip-box">
+                                                {daysData["Sun"].status}{" "}
+                                              </div>
+                                            )}
+                                          </div>
+                                        )}
+                                      </td>
 
-                                    <td style={{ position:"relative", left: "20px"}}>
-                                      {daysData["Mon"] && (
-                                        <div
-                                          className={`monthly_date color-gray mt-1  ${daysData["Mon"].statusCode == 1
-                                            ? "Present"
-                                            : daysData["Mon"].statusCode ==
-                                              2
-                                              ? "Absent"
+                                      <td style={{ position: "relative", left: "20px" }}>
+                                        {daysData["Mon"] && (
+                                          <div
+                                            className={`monthly_date color-gray mt-1  ${daysData["Mon"].statusCode == 1
+                                              ? "Present"
                                               : daysData["Mon"].statusCode ==
-                                                3
-                                                ? "halfDay"
+                                                2
+                                                ? "Absent"
                                                 : daysData["Mon"].statusCode ==
-                                                  4
-                                                  ? "weekOff"
+                                                  3
+                                                  ? "halfDay"
                                                   : daysData["Mon"].statusCode ==
-                                                    5
-                                                    ? "Holiday"
+                                                    4
+                                                    ? "weekOff"
                                                     : daysData["Mon"].statusCode ==
-                                                      6
-                                                      ? "paidLeave"
+                                                      5
+                                                      ? "Holiday"
                                                       : daysData["Mon"].statusCode ==
-                                                        7
-                                                        ? "weekOff"
+                                                        6
+                                                        ? "paidLeave"
                                                         : daysData["Mon"].statusCode ==
-                                                          8
-                                                          ? "halfDay"
+                                                          7
+                                                          ? "weekOff"
                                                           : daysData["Mon"].statusCode ==
-                                                            9
-                                                            ? "Present"
-                                                            : null
-                                            }`}
-                                        >
-                                          <input
-                                            type="checkbox"
-                                            value={
-                                              daysData["Mon"]
-                                                .fullDateWithMonth
-                                            }
-                                            id={`mon${idx}`}
-                                            onChange={(e) => addDates(e, `mon${idx}`)}
-                                            className="unchecked-checkbox"
-                                            // checked={
-                                            //   selectedValues.includes(
-                                            //     daysData["Mon"].fullDateWithMonth
-                                            //   ) || (daysData["Mon"].statusCode != "0" && daysData["Mon"].statusCode != "")
-                                            // }
-                                            disabled={
-                                              daysData["Mon"].statusCode ==
-                                              "0"
-                                            }
-                                          />
-                                          {daysData["Mon"].date}
-                                          {daysData["Mon"].status && (
-                                            <div class="tooltip-box">
-                                              {daysData["Mon"].status}{" "}
-                                            </div>
-                                          )}
-                                        </div>
-                                      )}
-                                    </td>
+                                                            8
+                                                            ? "halfDay"
+                                                            : daysData["Mon"].statusCode ==
+                                                              9
+                                                              ? "Present"
+                                                              : null
+                                              }`}
+                                          >
+                                            <input
+                                              type="checkbox"
+                                              value={
+                                                daysData["Mon"]
+                                                  .fullDateWithMonth
+                                              }
+                                              id={`mon${idx}`}
+                                              onChange={(e) => addDates(e, `mon${idx}`)}
+                                              className="unchecked-checkbox"
+                                              // checked={
+                                              //   selectedValues.includes(
+                                              //     daysData["Mon"].fullDateWithMonth
+                                              //   ) || (daysData["Mon"].statusCode != "0" && daysData["Mon"].statusCode != "")
+                                              // }
+                                              disabled={
+                                                daysData["Mon"].statusCode ==
+                                                "0"
+                                              }
+                                            />
+                                            {daysData["Mon"].date}
+                                            {daysData["Mon"].status && (
+                                              <div class="tooltip-box">
+                                                {daysData["Mon"].status}{" "}
+                                              </div>
+                                            )}
+                                          </div>
+                                        )}
+                                      </td>
 
-                                    <td style={{ position:"relative", left: "20px"}}>
-                                      {daysData["Tue"] && (
-                                        <div
-                                          className={`monthly_date color-gray mt-1  ${daysData["Tue"].statusCode == 1
-                                            ? "Present"
-                                            : daysData["Tue"].statusCode ==
-                                              2
-                                              ? "Absent"
+                                      <td style={{ position: "relative", left: "20px" }}>
+                                        {daysData["Tue"] && (
+                                          <div
+                                            className={`monthly_date color-gray mt-1  ${daysData["Tue"].statusCode == 1
+                                              ? "Present"
                                               : daysData["Tue"].statusCode ==
-                                                3
-                                                ? "halfDay"
+                                                2
+                                                ? "Absent"
                                                 : daysData["Tue"].statusCode ==
-                                                  4
-                                                  ? "weekOff"
+                                                  3
+                                                  ? "halfDay"
                                                   : daysData["Tue"].statusCode ==
-                                                    5
-                                                    ? "Holiday"
+                                                    4
+                                                    ? "weekOff"
                                                     : daysData["Tue"].statusCode ==
-                                                      6
-                                                      ? "paidLeave"
+                                                      5
+                                                      ? "Holiday"
                                                       : daysData["Tue"].statusCode ==
-                                                        7
-                                                        ? "weekOff"
+                                                        6
+                                                        ? "paidLeave"
                                                         : daysData["Tue"].statusCode ==
-                                                          8
-                                                          ? "halfDay"
+                                                          7
+                                                          ? "weekOff"
                                                           : daysData["Tue"].statusCode ==
-                                                            9
-                                                            ? "Present"
-                                                            : null
-                                            }`}
-                                        >
-                                          <input
-                                            type="checkbox"
-                                            value={
-                                              daysData["Tue"]
-                                                .fullDateWithMonth
-                                            }
-                                            id={`tue${idx}`}
-                                            onChange={(e) => addDates(e, `tue${idx}`)}
-                                            className="unchecked-checkbox"
-                                            // checked={
-                                            //   selectedValues.includes(
-                                            //     daysData["Tue"].fullDateWithMonth
-                                            //   ) || (daysData["Tue"].statusCode != "0" && daysData["Tue"].statusCode != "")
-                                            // }
-                                            disabled={
-                                              daysData["Tue"].statusCode ==
-                                              "0"
-                                            }
-                                          />
-                                          {daysData["Tue"].date}
-                                          {daysData["Tue"].status && (
-                                            <div class="tooltip-box">
-                                              {daysData["Tue"].status}{" "}
-                                            </div>
-                                          )}
-                                        </div>
-                                      )}
-                                    </td>
+                                                            8
+                                                            ? "halfDay"
+                                                            : daysData["Tue"].statusCode ==
+                                                              9
+                                                              ? "Present"
+                                                              : null
+                                              }`}
+                                          >
+                                            <input
+                                              type="checkbox"
+                                              value={
+                                                daysData["Tue"]
+                                                  .fullDateWithMonth
+                                              }
+                                              id={`tue${idx}`}
+                                              onChange={(e) => addDates(e, `tue${idx}`)}
+                                              className="unchecked-checkbox"
+                                              // checked={
+                                              //   selectedValues.includes(
+                                              //     daysData["Tue"].fullDateWithMonth
+                                              //   ) || (daysData["Tue"].statusCode != "0" && daysData["Tue"].statusCode != "")
+                                              // }
+                                              disabled={
+                                                daysData["Tue"].statusCode ==
+                                                "0"
+                                              }
+                                            />
+                                            {daysData["Tue"].date}
+                                            {daysData["Tue"].status && (
+                                              <div class="tooltip-box">
+                                                {daysData["Tue"].status}{" "}
+                                              </div>
+                                            )}
+                                          </div>
+                                        )}
+                                      </td>
 
-                                    <td style={{ position:"relative", left: "20px"}}>
-                                      {daysData["Wed"] && (
-                                        <div
-                                          className={`monthly_date color-gray mt-1  ${daysData["Wed"].statusCode == 1
-                                            ? "Present"
-                                            : daysData["Wed"].statusCode ==
-                                              2
-                                              ? "Absent"
+                                      <td style={{ position: "relative", left: "20px" }}>
+                                        {daysData["Wed"] && (
+                                          <div
+                                            className={`monthly_date color-gray mt-1  ${daysData["Wed"].statusCode == 1
+                                              ? "Present"
                                               : daysData["Wed"].statusCode ==
-                                                3
-                                                ? "halfDay"
+                                                2
+                                                ? "Absent"
                                                 : daysData["Wed"].statusCode ==
-                                                  4
-                                                  ? "weekOff"
+                                                  3
+                                                  ? "halfDay"
                                                   : daysData["Wed"].statusCode ==
-                                                    5
-                                                    ? "Holiday"
+                                                    4
+                                                    ? "weekOff"
                                                     : daysData["Wed"].statusCode ==
-                                                      6
-                                                      ? "paidLeave"
+                                                      5
+                                                      ? "Holiday"
                                                       : daysData["Wed"].statusCode ==
-                                                        7
-                                                        ? "weekOff"
+                                                        6
+                                                        ? "paidLeave"
                                                         : daysData["Wed"].statusCode ==
-                                                          8
-                                                          ? "halfDay"
+                                                          7
+                                                          ? "weekOff"
                                                           : daysData["Wed"].statusCode ==
-                                                            9
-                                                            ? "Present"
-                                                            : null
-                                            }`}
-                                        >
-                                          <input
-                                            type="checkbox"
-                                            value={
-                                              daysData["Wed"]
-                                                .fullDateWithMonth
-                                            }
-                                            id={`wed${idx}`}
-                                            onChange={(e) => addDates(e, `wed${idx}`)}
-                                            className="unchecked-checkbox"
-                                            // checked={
-                                            //   selectedValues.includes(
-                                            //     daysData["Wed"].fullDateWithMonth
-                                            //   ) || (daysData["Wed"].statusCode != "0" && daysData["Wed"].statusCode != "")
-                                            // }
-                                            disabled={
-                                              daysData["Wed"].statusCode ==
-                                              "0"
-                                            }
-                                          />
-                                          {daysData["Wed"].date}
-                                          {daysData["Wed"].status && (
-                                            <div class="tooltip-box">
-                                              {daysData["Wed"].status}{" "}
-                                            </div>
-                                          )}
-                                        </div>
-                                      )}
-                                    </td>
+                                                            8
+                                                            ? "halfDay"
+                                                            : daysData["Wed"].statusCode ==
+                                                              9
+                                                              ? "Present"
+                                                              : null
+                                              }`}
+                                          >
+                                            <input
+                                              type="checkbox"
+                                              value={
+                                                daysData["Wed"]
+                                                  .fullDateWithMonth
+                                              }
+                                              id={`wed${idx}`}
+                                              onChange={(e) => addDates(e, `wed${idx}`)}
+                                              className="unchecked-checkbox"
+                                              // checked={
+                                              //   selectedValues.includes(
+                                              //     daysData["Wed"].fullDateWithMonth
+                                              //   ) || (daysData["Wed"].statusCode != "0" && daysData["Wed"].statusCode != "")
+                                              // }
+                                              disabled={
+                                                daysData["Wed"].statusCode ==
+                                                "0"
+                                              }
+                                            />
+                                            {daysData["Wed"].date}
+                                            {daysData["Wed"].status && (
+                                              <div class="tooltip-box">
+                                                {daysData["Wed"].status}{" "}
+                                              </div>
+                                            )}
+                                          </div>
+                                        )}
+                                      </td>
 
-                                    <td style={{ position:"relative", left: "10px"}}>
-                                      {daysData["Thu"] && (
-                                        <div
-                                          className={`monthly_date color-gray mt-1  ${daysData["Thu"].statusCode == 1
-                                            ? "Present"
-                                            : daysData["Thu"].statusCode ==
-                                              2
-                                              ? "Absent"
+                                      <td style={{ position: "relative", left: "10px" }}>
+                                        {daysData["Thu"] && (
+                                          <div
+                                            className={`monthly_date color-gray mt-1  ${daysData["Thu"].statusCode == 1
+                                              ? "Present"
                                               : daysData["Thu"].statusCode ==
-                                                3
-                                                ? "halfDay"
+                                                2
+                                                ? "Absent"
                                                 : daysData["Thu"].statusCode ==
-                                                  4
-                                                  ? "weekOff"
+                                                  3
+                                                  ? "halfDay"
                                                   : daysData["Thu"].statusCode ==
-                                                    5
-                                                    ? "Holiday"
+                                                    4
+                                                    ? "weekOff"
                                                     : daysData["Thu"].statusCode ==
-                                                      6
-                                                      ? "paidLeave"
+                                                      5
+                                                      ? "Holiday"
                                                       : daysData["Thu"].statusCode ==
-                                                        7
-                                                        ? "weekOff"
+                                                        6
+                                                        ? "paidLeave"
                                                         : daysData["Thu"].statusCode ==
-                                                          8
-                                                          ? "halfDay"
+                                                          7
+                                                          ? "weekOff"
                                                           : daysData["Thu"].statusCode ==
-                                                            9
-                                                            ? "Present"
-                                                            : null
-                                            }`}
-                                        >
-                                          <input
-                                            type="checkbox"
-                                            value={
-                                              daysData["Thu"]
-                                                .fullDateWithMonth
-                                            }
-                                            id={`thu${idx}`}
-                                            onChange={(e) => addDates(e, `thu${idx}`)}
-                                            className="unchecked-checkbox"
-                                            // checked={
-                                            //   selectedValues.includes(
-                                            //     daysData["Thu"].fullDateWithMonth
-                                            //   ) || (daysData["Thu"].statusCode != "0" && daysData["Thu"].statusCode != "")
-                                            // }
-                                            disabled={
-                                              daysData["Thu"].statusCode ==
-                                              "0"
-                                            }
-                                          />
-                                          {daysData["Thu"].date}
-                                          {daysData["Thu"].status && (
-                                            <div class="tooltip-box">
-                                              {daysData["Thu"].status}{" "}
-                                            </div>
-                                          )}
-                                        </div>
-                                      )}
-                                    </td>
+                                                            8
+                                                            ? "halfDay"
+                                                            : daysData["Thu"].statusCode ==
+                                                              9
+                                                              ? "Present"
+                                                              : null
+                                              }`}
+                                          >
+                                            <input
+                                              type="checkbox"
+                                              value={
+                                                daysData["Thu"]
+                                                  .fullDateWithMonth
+                                              }
+                                              id={`thu${idx}`}
+                                              onChange={(e) => addDates(e, `thu${idx}`)}
+                                              className="unchecked-checkbox"
+                                              // checked={
+                                              //   selectedValues.includes(
+                                              //     daysData["Thu"].fullDateWithMonth
+                                              //   ) || (daysData["Thu"].statusCode != "0" && daysData["Thu"].statusCode != "")
+                                              // }
+                                              disabled={
+                                                daysData["Thu"].statusCode ==
+                                                "0"
+                                              }
+                                            />
+                                            {daysData["Thu"].date}
+                                            {daysData["Thu"].status && (
+                                              <div class="tooltip-box">
+                                                {daysData["Thu"].status}{" "}
+                                              </div>
+                                            )}
+                                          </div>
+                                        )}
+                                      </td>
 
-                                    <td>
-                                      {daysData["Fri"] && (
-                                        <div
-                                          className={`monthly_date color-gray mt-1  ${daysData["Fri"].statusCode == 1
-                                            ? "Present"
-                                            : daysData["Fri"].statusCode ==
-                                              2
-                                              ? "Absent"
+                                      <td>
+                                        {daysData["Fri"] && (
+                                          <div
+                                            className={`monthly_date color-gray mt-1  ${daysData["Fri"].statusCode == 1
+                                              ? "Present"
                                               : daysData["Fri"].statusCode ==
-                                                3
-                                                ? "halfDay"
+                                                2
+                                                ? "Absent"
                                                 : daysData["Fri"].statusCode ==
-                                                  4
-                                                  ? "weekOff"
+                                                  3
+                                                  ? "halfDay"
                                                   : daysData["Fri"].statusCode ==
-                                                    5
-                                                    ? "Holiday"
+                                                    4
+                                                    ? "weekOff"
                                                     : daysData["Fri"].statusCode ==
-                                                      6
-                                                      ? "paidLeave"
+                                                      5
+                                                      ? "Holiday"
                                                       : daysData["Fri"].statusCode ==
-                                                        7
-                                                        ? "weekOff"
+                                                        6
+                                                        ? "paidLeave"
                                                         : daysData["Fri"].statusCode ==
-                                                          8
-                                                          ? "halfDay"
+                                                          7
+                                                          ? "weekOff"
                                                           : daysData["Fri"].statusCode ==
-                                                            9
-                                                            ? "Present"
-                                                            : null
-                                            }`}
-                                        >
-                                          <input
-                                            type="checkbox"
-                                            value={
-                                              daysData["Fri"]
-                                                .fullDateWithMonth
-                                            }
-                                            id={`fri${idx}`}
-                                            onChange={(e) => addDates(e, `fri${idx}`)}
-                                            className="unchecked-checkbox"
-                                            // checked={
-                                            //   selectedValues.includes(
-                                            //     daysData["Fri"].fullDateWithMonth
-                                            //   ) || (daysData["Fri"].statusCode != "0" && daysData["Fri"].statusCode != "")
-                                            // }
-                                            disabled={
-                                              daysData["Fri"].statusCode ==
-                                              "0"
-                                            }
-                                          />
-                                          {daysData["Fri"].date}
-                                          {daysData["Fri"].status && (
-                                            <div class="tooltip-box">
-                                              {daysData["Fri"].status}{" "}
-                                            </div>
-                                          )}
-                                        </div>
-                                      )}
-                                    </td>
+                                                            8
+                                                            ? "halfDay"
+                                                            : daysData["Fri"].statusCode ==
+                                                              9
+                                                              ? "Present"
+                                                              : null
+                                              }`}
+                                          >
+                                            <input
+                                              type="checkbox"
+                                              value={
+                                                daysData["Fri"]
+                                                  .fullDateWithMonth
+                                              }
+                                              id={`fri${idx}`}
+                                              onChange={(e) => addDates(e, `fri${idx}`)}
+                                              className="unchecked-checkbox"
+                                              // checked={
+                                              //   selectedValues.includes(
+                                              //     daysData["Fri"].fullDateWithMonth
+                                              //   ) || (daysData["Fri"].statusCode != "0" && daysData["Fri"].statusCode != "")
+                                              // }
+                                              disabled={
+                                                daysData["Fri"].statusCode ==
+                                                "0"
+                                              }
+                                            />
+                                            {daysData["Fri"].date}
+                                            {daysData["Fri"].status && (
+                                              <div class="tooltip-box">
+                                                {daysData["Fri"].status}{" "}
+                                              </div>
+                                            )}
+                                          </div>
+                                        )}
+                                      </td>
 
-                                    <td>
-                                      {daysData["Sat"] && (
-                                        <div
-                                          className={`monthly_date color-gray mt-1  ${daysData["Sat"].statusCode == 1
-                                            ? "Present"
-                                            : daysData["Sat"].statusCode ==
-                                              2
-                                              ? "Absent"
+                                      <td>
+                                        {daysData["Sat"] && (
+                                          <div
+                                            className={`monthly_date color-gray mt-1  ${daysData["Sat"].statusCode == 1
+                                              ? "Present"
                                               : daysData["Sat"].statusCode ==
-                                                3
-                                                ? "halfDay"
+                                                2
+                                                ? "Absent"
                                                 : daysData["Sat"].statusCode ==
-                                                  4
-                                                  ? "weekOff"
+                                                  3
+                                                  ? "halfDay"
                                                   : daysData["Sat"].statusCode ==
-                                                    5
-                                                    ? "Holiday"
+                                                    4
+                                                    ? "weekOff"
                                                     : daysData["Sat"].statusCode ==
-                                                      6
-                                                      ? "paidLeave"
+                                                      5
+                                                      ? "Holiday"
                                                       : daysData["Sat"].statusCode ==
-                                                        7
-                                                        ? "weekOff"
+                                                        6
+                                                        ? "paidLeave"
                                                         : daysData["Sat"].statusCode ==
-                                                          8
-                                                          ? "halfDay"
+                                                          7
+                                                          ? "weekOff"
                                                           : daysData["Sat"].statusCode ==
-                                                            9
-                                                            ? "Present"
-                                                            : null
-                                            }`}
-                                        >
-                                          <input
-                                            type="checkbox"
-                                            value={
-                                              daysData["Sat"]
-                                                .fullDateWithMonth
-                                            }
-                                            id={`sat${idx}`}
-                                            onChange={(e) => addDates(e, `sat${idx}`)}
-                                            className="unchecked-checkbox"
-                                            // checked={
-                                            //   selectedValues.includes(
-                                            //     daysData["Sat"].fullDateWithMonth
-                                            //   ) || (daysData["Sat"].statusCode != "0" && daysData["Sat"].statusCode != "")
-                                            // }
-                                            disabled={
-                                              daysData["Sat"].statusCode ==
-                                              "0"
-                                            }
-                                          />
-                                          {daysData["Sat"].date}
-                                          {daysData["Sat"].status && (
-                                            <div class="tooltip-box">
-                                              {daysData["Sat"].status}{" "}
-                                            </div>
-                                          )}
-                                        </div>
-                                      )}
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </table>
+                                                            8
+                                                            ? "halfDay"
+                                                            : daysData["Sat"].statusCode ==
+                                                              9
+                                                              ? "Present"
+                                                              : null
+                                              }`}
+                                          >
+                                            <input
+                                              type="checkbox"
+                                              value={
+                                                daysData["Sat"]
+                                                  .fullDateWithMonth
+                                              }
+                                              id={`sat${idx}`}
+                                              onChange={(e) => addDates(e, `sat${idx}`)}
+                                              className="unchecked-checkbox"
+                                              // checked={
+                                              //   selectedValues.includes(
+                                              //     daysData["Sat"].fullDateWithMonth
+                                              //   ) || (daysData["Sat"].statusCode != "0" && daysData["Sat"].statusCode != "")
+                                              // }
+                                              disabled={
+                                                daysData["Sat"].statusCode ==
+                                                "0"
+                                              }
+                                            />
+                                            {daysData["Sat"].date}
+                                            {daysData["Sat"].status && (
+                                              <div class="tooltip-box">
+                                                {daysData["Sat"].status}{" "}
+                                              </div>
+                                            )}
+                                          </div>
+                                        )}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </table>
 
                             </div>
                           </div>
