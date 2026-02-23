@@ -74,7 +74,7 @@ const NumberInputField = ({
   max = 999,
   min = 0,
   step = 1,
-  width = "120px",
+  width = "100px",
   style = {},
   theme = "light"
 }) => {
@@ -92,39 +92,32 @@ const NumberInputField = ({
   };
 
   const displayValue = value || "";
-
   const isDecreaseDisabled = parseFloat(value || 0) <= min;
   const isIncreaseDisabled = parseFloat(value || 0) >= max;
 
   const getUnitDisplay = () => {
-    if (unit === "hours" || unit === "hr") {
-      return "hr";
-    } else if (unit === "minutes" || unit === "mins") {
-      return "min";
-    }
+    if (unit === "hours" || unit === "hr") return "hr";
+    if (unit === "minutes" || unit === "mins") return "min";
     return unit;
   };
 
-  // Check if this is the "Half Day" field for special handling
-  const isHalfDayField = label.includes("Half Day") || label.includes("Mark Auto Half Day");
-  
   return (
     <div style={{
       ...style,
       display: "flex",
       flexDirection: "column",
       gap: "4px",
+      width: width,
       minWidth: width,
-      height: "46px",
+      height: "52px",
     }}>
       <label style={{
-        fontSize: isHalfDayField ? "10px" : "12px",
+        fontSize: "12px",
         fontWeight: "600",
         color: colors.text,
-        height: "16px",
+        height: "18px",
         display: "flex",
         alignItems: "center",
-        lineHeight: "1.1",
         whiteSpace: "nowrap",
         overflow: "hidden",
         textOverflow: "ellipsis",
@@ -136,14 +129,14 @@ const NumberInputField = ({
       <div style={{
         display: "flex",
         alignItems: "center",
-        height: "24px",
+        height: "28px",
         border: `1px solid ${colors.border}`,
-        borderRadius: isHalfDayField ? "4px 0 0 4px" : "4px",
+        borderRadius: "6px",
         backgroundColor: colors.background,
         overflow: "hidden",
-        marginTop: "auto"
+        width: "100%"
       }}>
-        {/* MINUS (-) BUTTON on LEFT */}
+        {/* Minus button */}
         <button
           type="button"
           onClick={onDecrease}
@@ -152,7 +145,7 @@ const NumberInputField = ({
             background: isDecreaseDisabled ? colors.buttonDisabled : colors.buttonBg,
             border: "none",
             color: isDecreaseDisabled ? colors.buttonTextDisabled : colors.buttonText,
-            fontSize: "14px",
+            fontSize: "16px",
             fontWeight: "bold",
             cursor: isDecreaseDisabled ? "not-allowed" : "pointer",
             padding: "0",
@@ -161,48 +154,38 @@ const NumberInputField = ({
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            transition: "all 0.2s ease",
-            opacity: isDecreaseDisabled ? 0.5 : 1,
-            borderRadius: "3px 0 0 3px"
+            flexShrink: 0
           }}
-          onMouseEnter={(e) => !isDecreaseDisabled && (e.currentTarget.style.background = colors.buttonHover)}
-          onMouseLeave={(e) => !isDecreaseDisabled && (e.currentTarget.style.background = isDecreaseDisabled ? colors.buttonDisabled : colors.buttonBg)}
         >
-          <span style={{
-            lineHeight: "1",
-            display: "block",
-            width: "100%",
-            textAlign: "center"
-          }}>−</span>
+          <span>−</span>
         </button>
 
-        {/* INPUT FIELD */}
+        {/* Input */}
         <Form.Control
           type="text"
           inputMode="decimal"
           value={displayValue}
           onChange={onChange}
           placeholder={placeholder}
-          required
           style={{
-            width: "40px",
+            width: "calc(100% - 72px)", // Adjust for buttons and unit
             textAlign: "center",
             padding: "0",
             fontSize: "12px",
             height: "100%",
             border: "none",
-            backgroundColor: "transparent !important",
+            backgroundColor: "transparent",
             color: colors.text,
             borderRadius: "0",
             fontWeight: "500",
             outline: "none",
             boxShadow: "none",
-            lineHeight: "1"
+            minWidth: "30px"
           }}
           className="universal-input-one"
         />
 
-        {/* PLUS (+) BUTTON on RIGHT */}
+        {/* Plus button */}
         <button
           type="button"
           onClick={onIncrease}
@@ -211,7 +194,7 @@ const NumberInputField = ({
             background: isIncreaseDisabled ? colors.buttonDisabled : colors.buttonBg,
             border: "none",
             color: isIncreaseDisabled ? colors.buttonTextDisabled : colors.buttonText,
-            fontSize: "14px",
+            fontSize: "16px",
             fontWeight: "bold",
             cursor: isIncreaseDisabled ? "not-allowed" : "pointer",
             padding: "0",
@@ -220,65 +203,32 @@ const NumberInputField = ({
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            transition: "all 0.2s ease",
-            opacity: isIncreaseDisabled ? 0.5 : 1,
-            borderRadius: isHalfDayField ? "0" : "0 4px 4px 0"
+            flexShrink: 0
           }}
-          onMouseEnter={(e) => !isIncreaseDisabled && (e.currentTarget.style.background = colors.buttonHover)}
-          onMouseLeave={(e) => !isIncreaseDisabled && (e.currentTarget.style.background = isIncreaseDisabled ? colors.buttonDisabled : colors.buttonBg)}
         >
-          <span style={{
-            lineHeight: "1",
-            display: "block",
-            width: "100%",
-            textAlign: "center"
-          }}>+</span>
+          <span>+</span>
         </button>
 
-        {/* UNIT LABEL - SPECIAL HANDLING FOR HALF DAY */}
-        {isHalfDayField ? (
-          // For Half Day: Simple text without background box
-          <div
-            style={{
-              padding: "0 2px",
-              fontSize: "10px",
-              height: "100%",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: "transparent",
-              color: colors.text,
-              minWidth: "30px",
-              fontWeight: "600",
-              borderLeft: `1px solid ${colors.border}`,
-              lineHeight: "1",
-              letterSpacing: "-0.2px"
-            }}
-          >
-            {getUnitDisplay()}
-          </div>
-        ) : (
-          // For other fields: Original box style
-          <div
-            style={{
-              padding: "0 2px",
-              fontSize: "11px",
-              height: "100%",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: colors.buttonBg,
-              color: colors.buttonText,
-              minWidth: "40px",
-              fontWeight: "600",
-              borderLeft: `1px solid ${colors.border}`,
-              borderRadius: "0 4px 4px 0",
-              lineHeight: "1"
-            }}
-          >
-            {getUnitDisplay()}
-          </div>
-        )}
+        {/* Unit label */}
+        <div
+          style={{
+            padding: "0 3px",
+            fontSize: "11px",
+            height: "100%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: colors.buttonBg,
+            color: colors.buttonText,
+            minWidth: "28px",
+            fontWeight: "600",
+            borderLeft: `1px solid ${colors.border}`,
+            borderRadius: "0 6px 6px 0",
+            flexShrink: 0
+          }}
+        >
+          {getUnitDisplay()}
+        </div>
       </div>
     </div>
   );
@@ -298,14 +248,14 @@ const ShiftTimingField = ({ row, idx, onChange, onChangeAmPm, theme = "light" })
     <div style={{
       display: "flex",
       flexDirection: "column",
-      gap: "4px",
-      minWidth: "180px" // Keep this width for label
+      gap: "6px",
+      minWidth: "200px" // Keep this width for label
     }}>
       <label style={{
-        fontSize: "12px",
+        fontSize: "14px",
         fontWeight: "600",
         color: colors.text,
-        height: "18px",
+        height: "22px",
         display: "flex",
         alignItems: "center"
       }}>
@@ -315,15 +265,15 @@ const ShiftTimingField = ({ row, idx, onChange, onChangeAmPm, theme = "light" })
       <div style={{
         display: "flex",
         alignItems: "center",
-        gap: "4px",
-        height: "24px" // Match day button height (24px)
+        gap: "6px",
+        height: "28px" // Match day button height (24px)
       }}>
         {/* Start Time */}
         <div style={{
           display: "flex",
           alignItems: "center",
           border: `1px solid ${colors.border}`,
-          borderRadius: "4px", // Same as day buttons
+          borderRadius: "6px", // Same as day buttons
           background: colors.background,
           height: "100%",
           overflow: "hidden"
@@ -338,7 +288,7 @@ const ShiftTimingField = ({ row, idx, onChange, onChangeAmPm, theme = "light" })
               width: "50px",
               textAlign: "center",
               padding: "0", // No padding to match day buttons
-              fontSize: "12px", // Match day button font size
+              fontSize: "14px", // Match day button font size
               height: "100%",
               border: "none",
               backgroundColor: "transparent !important",
@@ -355,7 +305,7 @@ const ShiftTimingField = ({ row, idx, onChange, onChangeAmPm, theme = "light" })
             style={{
               cursor: "pointer",
               padding: "0 4px",
-              fontSize: "12px", // Match day button font size
+              fontSize: "14px", // Match day button font size
               height: "100%",
               display: "flex",
               alignItems: "center",
@@ -375,7 +325,7 @@ const ShiftTimingField = ({ row, idx, onChange, onChangeAmPm, theme = "light" })
         {/* Divider */}
         <div style={{
           color: colors.text,
-          fontSize: "12px", // Match font size
+          fontSize: "14px", // Match font size
           fontWeight: "bold",
           margin: "0 1px"
         }}>
@@ -387,7 +337,7 @@ const ShiftTimingField = ({ row, idx, onChange, onChangeAmPm, theme = "light" })
           display: "flex",
           alignItems: "center",
           border: `1px solid ${colors.border}`,
-          borderRadius: "4px", // Same as day buttons
+          borderRadius: "6px", // Same as day buttons
           background: colors.background,
           height: "100%",
           overflow: "hidden"
@@ -402,7 +352,7 @@ const ShiftTimingField = ({ row, idx, onChange, onChangeAmPm, theme = "light" })
               width: "50px",
               textAlign: "center",
               padding: "0", // No padding to match day buttons
-              fontSize: "12px", // Match day button font size
+              fontSize: "14px", // Match day button font size
               height: "100%",
               border: "none",
               backgroundColor: "transparent !important",
@@ -419,7 +369,7 @@ const ShiftTimingField = ({ row, idx, onChange, onChangeAmPm, theme = "light" })
             style={{
               cursor: "pointer",
               padding: "0 4px",
-              fontSize: "12px", // Match day button font size
+              fontSize: "14px", // Match day button font size
               height: "100%",
               display: "flex",
               alignItems: "center",
@@ -477,7 +427,7 @@ const WeekOffDaysSelector = ({
       display: "flex", 
       alignItems: "center",
       width: "100%",
-      gap: "8px",
+      gap: "10px",
       position: "relative" // Added relative positioning
     }}>
       {/* Dropdown container - FIXED */}
@@ -523,7 +473,7 @@ const WeekOffDaysSelector = ({
                   ? "1px solid red"
                   : isDark ? "1px solid rgba(255, 255, 255, 0.3)" : "1px solid rgba(74, 42, 82, 0.3)",
                 backgroundColor: isDark ? "rgba(255, 255, 255, 0.05)" : "rgba(255, 255, 255, 0.9)",
-                borderRadius: "4px",
+                borderRadius: "6px",
                 '&:hover': {
                   border: isDark ? "1px solid rgba(255, 255, 255, 0.4)" : "1px solid rgba(74, 42, 82, 0.4)"
                 },
@@ -543,12 +493,12 @@ const WeekOffDaysSelector = ({
                 padding: "0 6px",
                 flexWrap: "nowrap",
                 overflow: "hidden",
-                gap: "2px"
+                gap: "4px"
               }),
               placeholder: (provided) => ({
                 ...provided,
                 color: isDark ? "rgba(255, 255, 255, 0.6)" : "rgba(17, 17, 17, 0.6)",
-                fontSize: "11px",
+                fontSize: "13px",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
@@ -557,10 +507,10 @@ const WeekOffDaysSelector = ({
               multiValue: (provided) => ({
                 ...provided,
                 backgroundColor: isDark ? "rgba(197, 102, 234, 0.3)" : "rgba(153, 77, 245, 0.2)",
-                borderRadius: "3px",
+                borderRadius: "5px",
                 margin: 0,
-                fontSize: "10px",
-                height: "18px",
+                fontSize: "12px",
+                height: "22px",
                 maxWidth: "40px",
                 minWidth: "0",
                 flexShrink: 0
@@ -568,7 +518,7 @@ const WeekOffDaysSelector = ({
               multiValueLabel: (provided) => ({
                 ...provided,
                 color: isDark ? "#fff" : "#4a2a52",
-                fontSize: "10px",
+                fontSize: "12px",
                 fontWeight: "600",
                 padding: "1px 4px",
                 lineHeight: "1.2",
@@ -612,7 +562,7 @@ const WeekOffDaysSelector = ({
                   ? (isDark ? "rgba(255, 255, 255, 0.1)" : "rgba(0, 0, 0, 0.05)")
                   : "transparent",
                 color: isDark ? "#fff" : "#111",
-                fontSize: "11px",
+                fontSize: "13px",
                 padding: "4px 8px",
                 "&:active": {
                   backgroundColor: isDark ? "rgba(197, 102, 234, 0.4)" : "rgba(153, 77, 245, 0.3)",
@@ -620,7 +570,7 @@ const WeekOffDaysSelector = ({
               }),
               input: (provided) => ({
                 ...provided,
-                fontSize: "11px",
+                fontSize: "13px",
                 margin: 0,
                 padding: 0,
                 width: "1px",
@@ -639,7 +589,7 @@ const WeekOffDaysSelector = ({
               singleValue: (provided) => ({
                 ...provided,
                 color: isDark ? "#fff" : "#4a2a52",
-                fontSize: "11px",
+                fontSize: "13px",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis"
@@ -662,14 +612,14 @@ const WeekOffDaysSelector = ({
             alignItems: "center",
             padding: "2px 10px",
             backgroundColor: isDark ? "rgba(197, 102, 234, 0.2)" : "rgba(74, 42, 82, 0.1)",
-            borderRadius: "3px",
+            borderRadius: "5px",
             border: `1px solid ${isDark ? "rgba(197, 102, 234, 0.2)" : "rgba(74, 42, 82, 0.2)"}`,
-            height: "24px",
+            height: "28px",
             minWidth: "45px",
             justifyContent: "center"
           }}>
             <span style={{
-              fontSize: "12px",
+              fontSize: "14px",
               color: isDark ? "#fff" : "#4a2a52",
               fontWeight: "600",
               whiteSpace: "nowrap"
@@ -706,12 +656,12 @@ const DayButtons = ({ row, idx, onDayClick, onAddField, type, theme = "light" })
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: "120px" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "6px", minwidth: "140px" }}>
       <label style={{
-        fontSize: "11px",
+        fontSize: "13px",
         fontWeight: "600",
         color: isDark ? "#fff" : "#111",
-        height: "18px",
+        height: "20px",
         display: "flex",
         alignItems: "center"
       }}>
@@ -719,9 +669,9 @@ const DayButtons = ({ row, idx, onDayClick, onAddField, type, theme = "light" })
       </label>
       <div style={{
         display: "flex",
-        gap: "2px",
+        gap: "4px",
         flexWrap: "wrap",
-        height: "28px",
+        height: "30px",
         alignItems: "center"
       }}>
         {days.map((day) => {
@@ -744,7 +694,7 @@ const DayButtons = ({ row, idx, onDayClick, onAddField, type, theme = "light" })
                 backgroundColor: isSelected ? "rgba(153, 77, 245, 0.5)" : "transparent",
                 color: isSelected ? "#fff" : (isDark ? "#fff" : "#111"),
                 cursor: "pointer",
-                fontSize: "10px",
+                fontSize: "12px",
                 fontWeight: "500",
                 minWidth: "20px",
                 height: "20px",
@@ -854,69 +804,70 @@ const Shifts = () => {
   }, []);
 
   // Helper functions for +/- controls
-  const handleIncrement = (index, fieldName, type = "fixed", maxValue = null, step = 1) => {
-    if (type === "fixed") {
-      setFixedData(prev => {
-        const newData = [...prev];
-        const currentValue = parseFloat(newData[index][fieldName]) || 0;
-        const newValue = currentValue + step;
+// Helper functions for +/- controls with integer steps
+const handleIncrement = (index, fieldName, type = "fixed", maxValue = null, step = 1) => {
+  if (type === "fixed") {
+    setFixedData(prev => {
+      const newData = [...prev];
+      const currentValue = parseInt(newData[index][fieldName]) || 0;
+      const newValue = currentValue + step;
 
-        if (maxValue !== null && newValue > maxValue) {
-          return prev;
-        }
+      if (maxValue !== null && newValue > maxValue) {
+        return prev;
+      }
 
-        newData[index][fieldName] = newValue.toString();
-        setIsAlert(true);
-        return newData;
-      });
-    } else if (type === "flexible") {
-      setFlexibleData(prev => {
-        const newData = [...prev];
-        const currentValue = parseFloat(newData[index][fieldName]) || 0;
-        const newValue = currentValue + step;
+      newData[index][fieldName] = newValue.toString();
+      setIsAlert(true);
+      return newData;
+    });
+  } else if (type === "flexible") {
+    setFlexibleData(prev => {
+      const newData = [...prev];
+      const currentValue = parseInt(newData[index][fieldName]) || 0;
+      const newValue = currentValue + step;
 
-        if (maxValue !== null && newValue > maxValue) {
-          return prev;
-        }
+      if (maxValue !== null && newValue > maxValue) {
+        return prev;
+      }
 
-        newData[index][fieldName] = newValue.toString();
-        setIsAlert(true);
-        return newData;
-      });
-    }
-  };
+      newData[index][fieldName] = newValue.toString();
+      setIsAlert(true);
+      return newData;
+    });
+  }
+};
 
-  const handleDecrement = (index, fieldName, type = "fixed", minValue = 0, step = 1) => {
-    if (type === "fixed") {
-      setFixedData(prev => {
-        const newData = [...prev];
-        const currentValue = parseFloat(newData[index][fieldName]) || 0;
-        const newValue = currentValue - step;
+const handleDecrement = (index, fieldName, type = "fixed", minValue = 0, step = 1) => {
+  if (type === "fixed") {
+    setFixedData(prev => {
+      const newData = [...prev];
+      const currentValue = parseInt(newData[index][fieldName]) || 0;
+      const newValue = currentValue - step;
 
-        if (newValue < minValue) {
-          return prev;
-        }
+      if (newValue < minValue) {
+        return prev;
+      }
 
-        newData[index][fieldName] = newValue.toString();
-        setIsAlert(true);
-        return newData;
-      });
-    } else if (type === "flexible") {
-      setFlexibleData(prev => {
-        const newData = [...prev];
-        const currentValue = parseFloat(newData[index][fieldName]) || 0;
-        const newValue = currentValue - step;
+      newData[index][fieldName] = newValue.toString();
+      setIsAlert(true);
+      return newData;
+    });
+  } else if (type === "flexible") {
+    setFlexibleData(prev => {
+      const newData = [...prev];
+      const currentValue = parseInt(newData[index][fieldName]) || 0;
+      const newValue = currentValue - step;
 
-        if (newValue < minValue) {
-          return prev;
-        }
+      if (newValue < minValue) {
+        return prev;
+      }
 
-        newData[index][fieldName] = newValue.toString();
-        setIsAlert(true);
-        return newData;
-      });
-    }
-  };
+      newData[index][fieldName] = newValue.toString();
+      setIsAlert(true);
+      return newData;
+    });
+  }
+};
 
   // Rest of your existing functions remain the same...
   const handleModalClose1 = () => {
@@ -2133,7 +2084,7 @@ const handleMandatoryHrsFlexible = (e, index) => {
     menuList: (provided) => ({
       ...provided,
       backgroundColor: themeStore.theme === "light" ? "#fff" : "#1e1d2e",
-      padding: "8px",
+      padding: "10px",
       maxHeight: "200px",
     }),
     multiValue: (provided) => ({
@@ -2386,8 +2337,8 @@ const handleMandatoryHrsFlexible = (e, index) => {
           <div key={idx} style={{
             display: "flex",
             alignItems: "flex-start", // Keep as flex-start for proper alignment
-            gap: "10px",
-            padding: "8px",
+            gap: "12px",
+            padding: "10px",
             border: `1px solid ${themeStore.theme === "light" ? "rgba(74, 42, 82, 0.1)" : "rgba(255, 255, 255, 0.1)"}`,
             borderRadius: "6px",
             marginBottom: "8px",
@@ -2400,7 +2351,7 @@ const handleMandatoryHrsFlexible = (e, index) => {
             {/* Days buttons - FIXED HEIGHT CONTAINER */}
             <div style={{ 
               flexShrink: 0,
-              height: "46px", // Fixed height to align with others
+              height: "52px", // Fixed height to align with others
               display: "flex",
               flexDirection: "column",
               justifyContent: "space-between"
@@ -2408,13 +2359,13 @@ const handleMandatoryHrsFlexible = (e, index) => {
               <div style={{ 
                 display: "flex", 
                 flexDirection: "column", 
-                gap: "4px"
+                gap: "6px"
               }}>
                 <label style={{
-                  fontSize: "12px",
+                  fontSize: "14px",
                   fontWeight: "600",
                   color: themeStore.theme === "light" ? "#111" : "#fff",
-                  height: "18px",
+                  height: "22px",
                   display: "flex",
                   alignItems: "center"
                 }}>
@@ -2423,8 +2374,8 @@ const handleMandatoryHrsFlexible = (e, index) => {
                 <div style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: "2px",
-                  height: "24px"
+                  gap: "4px",
+                  height: "28px"
                 }}>
                   {/* Day buttons */}
                   {[
@@ -2460,16 +2411,16 @@ const handleMandatoryHrsFlexible = (e, index) => {
                           padding: "0",
                           margin: "0",
                           border: `1px solid ${isDaySelected ? "rgba(153, 77, 245, 0.5)" : themeStore.theme === "light" ? "rgba(74, 42, 82, 0.2)" : "rgba(255, 255, 255, 0.2)"}`,
-                          borderRadius: "4px",
+                          borderRadius: "6px",
                           backgroundColor: isDaySelected ? 
                             "rgba(153, 77, 245, 0.5)" : 
                             themeStore.theme === "light" ? "rgba(74, 42, 82, 0.08)" : "rgba(255, 255, 255, 0.08)",
                           color: isDaySelected ? "#fff" : (themeStore.theme === "light" ? "#4a2a52" : "#fff"),
                           cursor: "pointer",
-                          fontSize: "12px",
+                          fontSize: "14px",
                           fontWeight: "600",
                           width: "24px",
-                          height: "24px",
+                          height: "28px",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
@@ -2490,17 +2441,17 @@ const handleMandatoryHrsFlexible = (e, index) => {
               <div style={{
                 display: "flex",
                 flexDirection: "column",
-                gap: "4px",
+                gap: "6px",
                 flexShrink: 0,
                 minWidth: isWeekOffChecked ? "180px" : "90px",
-                height: "46px", // Same fixed height as Days
+                height: "52px", // Same fixed height as Days
                 justifyContent: "space-between"
               }}>
                 <label style={{
-                  fontSize: "12px",
+                  fontSize: "14px",
                   fontWeight: "600",
                   color: themeStore.theme === "light" ? "#111" : "#fff",
-                  height: "18px",
+                  height: "22px",
                   display: "flex",
                   alignItems: "center"
                 }}>
@@ -2510,8 +2461,8 @@ const handleMandatoryHrsFlexible = (e, index) => {
                 <div style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: "8px",
-                  height: "24px" // Same as other input heights
+                  gap: "10px",
+                  height: "28px" // Same as other input heights
                 }}>
                   {/* Checkbox */}
                   <div
@@ -2525,9 +2476,9 @@ const handleMandatoryHrsFlexible = (e, index) => {
                     }}
                     style={{
                       width: "18px",
-                      height: "18px",
+                      height: "22px",
                       border: `2px solid ${themeStore.theme === "light" ? "#4a2a52" : "#667eea"}`,
-                      borderRadius: "3px",
+                      borderRadius: "5px",
                       backgroundColor: row.weekOff === 1 || row.weekOff == "1" 
                         ? (themeStore.theme === "light" ? "#4a2a52" : "#667eea") 
                         : "transparent",
@@ -2542,7 +2493,7 @@ const handleMandatoryHrsFlexible = (e, index) => {
                     {(row.weekOff === 1 || row.weekOff == "1") && (
                       <span style={{
                         color: "#fff",
-                        fontSize: "12px",
+                        fontSize: "14px",
                         fontWeight: "bold",
                         lineHeight: "1"
                       }}>
@@ -2584,10 +2535,10 @@ const handleMandatoryHrsFlexible = (e, index) => {
               <div style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "10px",
+                gap: "12px",
                 flexWrap: "nowrap",
                 flexShrink: 0,
-                height: "46px", // Same fixed height
+                height: "52px", // Same fixed height
                 justifyContent: "space-between"
               }}>
                 {/* Shift Timing */}
@@ -2700,8 +2651,8 @@ const handleMandatoryHrsFlexible = (e, index) => {
           <div key={idx} style={{
             display: "flex",
             alignItems: "flex-start", // Align to top
-            gap: "10px",
-            padding: "8px",
+            gap: "12px",
+            padding: "10px",
             border: `1px solid ${themeStore.theme === "light" ? "rgba(74, 42, 82, 0.1)" : "rgba(255, 255, 255, 0.1)"}`,
             borderRadius: "6px",
             marginBottom: "8px",
@@ -2715,7 +2666,7 @@ const handleMandatoryHrsFlexible = (e, index) => {
             {/* Days buttons - FIXED HEIGHT CONTAINER */}
             <div style={{ 
               flexShrink: 0,
-              height: "46px", // Fixed height
+              height: "52px", // Fixed height
               display: "flex",
               flexDirection: "column",
               justifyContent: "space-between"
@@ -2723,13 +2674,13 @@ const handleMandatoryHrsFlexible = (e, index) => {
               <div style={{ 
                 display: "flex", 
                 flexDirection: "column", 
-                gap: "4px"
+                gap: "6px"
               }}>
                 <label style={{
-                  fontSize: "12px",
+                  fontSize: "14px",
                   fontWeight: "600",
                   color: themeStore.theme === "light" ? "#111" : "#fff",
-                  height: "18px",
+                  height: "22px",
                   display: "flex",
                   alignItems: "center"
                 }}>
@@ -2738,8 +2689,8 @@ const handleMandatoryHrsFlexible = (e, index) => {
                 <div style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: "2px",
-                  height: "24px"
+                  gap: "4px",
+                  height: "28px"
                 }}>
                   {/* Day buttons */}
                   {[
@@ -2775,16 +2726,16 @@ const handleMandatoryHrsFlexible = (e, index) => {
                           padding: "0",
                           margin: "0",
                           border: `1px solid ${isDaySelected ? "rgba(153, 77, 245, 0.5)" : themeStore.theme === "light" ? "rgba(74, 42, 82, 0.2)" : "rgba(255, 255, 255, 0.2)"}`,
-                          borderRadius: "4px",
+                          borderRadius: "6px",
                           backgroundColor: isDaySelected ? 
                             "rgba(153, 77, 245, 0.5)" : 
                             themeStore.theme === "light" ? "rgba(74, 42, 82, 0.08)" : "rgba(255, 255, 255, 0.08)",
                           color: isDaySelected ? "#fff" : (themeStore.theme === "light" ? "#4a2a52" : "#fff"),
                           cursor: "pointer",
-                          fontSize: "12px",
+                          fontSize: "14px",
                           fontWeight: "600",
                           width: "24px",
-                          height: "24px",
+                          height: "28px",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
@@ -2805,17 +2756,17 @@ const handleMandatoryHrsFlexible = (e, index) => {
               <div style={{
                 display: "flex",
                 flexDirection: "column",
-                gap: "4px",
+                gap: "6px",
                 flexShrink: 0,
                 minWidth: isWeekOffChecked ? "180px" : "90px",
-                height: "46px",
+                height: "52px",
                 justifyContent: "space-between"
               }}>
                 <label style={{
-                  fontSize: "12px",
+                  fontSize: "14px",
                   fontWeight: "600",
                   color: themeStore.theme === "light" ? "#111" : "#fff",
-                  height: "18px",
+                  height: "22px",
                   display: "flex",
                   alignItems: "center"
                 }}>
@@ -2825,8 +2776,8 @@ const handleMandatoryHrsFlexible = (e, index) => {
                 <div style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: "8px",
-                  height: "24px"
+                  gap: "10px",
+                  height: "28px"
                 }}>
                   {/* Checkbox */}
                   <div
@@ -2840,9 +2791,9 @@ const handleMandatoryHrsFlexible = (e, index) => {
                     }}
                     style={{
                       width: "18px",
-                      height: "18px",
+                      height: "22px",
                       border: `2px solid ${themeStore.theme === "light" ? "#4a2a52" : "#667eea"}`,
-                      borderRadius: "3px",
+                      borderRadius: "5px",
                       backgroundColor: row.weekOff === 1 || row.weekOff == "1" 
                         ? (themeStore.theme === "light" ? "#4a2a52" : "#667eea") 
                         : "transparent",
@@ -2857,7 +2808,7 @@ const handleMandatoryHrsFlexible = (e, index) => {
                     {(row.weekOff === 1 || row.weekOff == "1") && (
                       <span style={{
                         color: "#fff",
-                        fontSize: "12px",
+                        fontSize: "14px",
                         fontWeight: "bold",
                         lineHeight: "1"
                       }}>
@@ -2899,7 +2850,7 @@ const handleMandatoryHrsFlexible = (e, index) => {
               <div style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "10px",
+                gap: "12px",
                 flexWrap: "nowrap",
                 flexShrink: 0,
                 height: "60px", // Same fixed height as NumberInputField
@@ -3005,7 +2956,7 @@ const handleMandatoryHrsFlexible = (e, index) => {
                       fontWeight: "300",
                       fontSize: "14px",
                       height: "30px",
-                      width: "100px",
+                      width: "120px",
                       backgroundColor: themeStore.theme === "light" ? "#f5f5f5" : "#2a2a2a",
                       color: themeStore.theme === "light" ? "#111" : "#fff",
                       border: themeStore.theme === "light" ? "1px solid #ccc" : "1px solid rgba(255, 255, 255, 0.2)",
@@ -3021,7 +2972,7 @@ const handleMandatoryHrsFlexible = (e, index) => {
                     style={{
                       fontWeight: "300",
                       height: "30px",
-                      width: "100px",
+                      width: "120px",
                       backgroundColor: themeStore.theme === "light" ? "#1976d2" : "#667eea",
                       color: "#fff",
                     }}
@@ -3074,7 +3025,7 @@ const handleMandatoryHrsFlexible = (e, index) => {
               fontWeight: "300",
               fontSize: "14px",
               height: "38px",
-              width: "100px",
+              width: "120px",
               backgroundColor: "gray",
               color: "white",
             }}
@@ -3092,7 +3043,7 @@ const handleMandatoryHrsFlexible = (e, index) => {
               fontWeight: "300",
               fontSize: "14px",
               height: "38px",
-              width: "100px",
+              width: "120px",
               color: "white",
               backgroundColor: themeStore.theme === "light" ? "#1976d2" : "#667eea",
             }}
