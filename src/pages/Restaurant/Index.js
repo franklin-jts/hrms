@@ -624,7 +624,8 @@ const Index = () => {
           }
           body={
             <>
-              <div className="d-flex justify-content-start align-items-center gap-2 mt-3 mb-1">
+             {/* CHANGE THIS LINE */}
+<div className="d-flex justify-content-start align-items-center gap-2 mt-3 mb-1 filter-section">
                 <Form.Control
                   placeholder="Search by model name"
                   name="modelName"
