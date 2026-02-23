@@ -636,14 +636,14 @@ const Dashboard = () => {
                         <div className="d-flex align-items-center justify-content-between mb-4">
                             <h3 className="text-purple font-weight-200 mb-0">Slab-wise Tax Distribution</h3>
                             <div className="d-flex gap-2">
-                                <button 
-                                    className={`border-radius-8px px-4 py-2 ${regimeType === "old" ? "universal-btn" : "universal-sec-btn"}`} 
+                                <button
+                                    className={`border-radius-8px px-4 py-2 ${regimeType === "old" ? "universal-btn" : "universal-sec-btn"}`}
                                     onClick={() => setState(prev => ({ ...prev, regimeType: "old" }))}
                                 >
                                     Old Regime
                                 </button>
-                                <button 
-                                    className={`border-radius-8px px-4 py-2 ${regimeType === "new" ? "universal-btn" : "universal-sec-btn"}`} 
+                                <button
+                                    className={`border-radius-8px px-4 py-2 ${regimeType === "new" ? "universal-btn" : "universal-sec-btn"}`}
                                     onClick={() => setState(prev => ({ ...prev, regimeType: "new" }))}
                                 >
                                     New Regime
@@ -727,29 +727,29 @@ const Dashboard = () => {
                             <h3 className="text-purple font-weight-200 mb-0">Processing Time Trends</h3>
                             <span className="color-gray font-weight-200">Last 6 months</span>
                         </div>
-                       <div 
-  style={{ 
-    height: "360px",           // ← Medium size (was 280px)
-    width: "100%",
-    padding: "10px 0",
-    background: "rgba(30, 30, 50, 0.3)",
-    borderRadius: "12px",
-    margin: "16px 0"
-  }}
->
-  <div style={{ height: "100%", width: "100%" }}>
-    {tdsAllRecord.processingTrends.length > 0 ? (
-      <BarChart 
-        data={tdsAllRecord.processingTrends}
-        // You can also pass height prop if your BarChart component supports it
-      />
-    ) : (
-      <div className="h-100 d-flex align-items-center justify-content-center">
-        <p className="color-gray">No trend data available yet</p>
-      </div>
-    )}
-  </div>
-</div>
+                        <div
+                            style={{
+                                height: "360px",           // ← Medium size (was 280px)
+                                width: "100%",
+                                padding: "10px 0",
+                                background: "rgba(30, 30, 50, 0.3)",
+                                borderRadius: "12px",
+                                margin: "16px 0"
+                            }}
+                        >
+                            <div style={{ height: "100%", width: "100%" }}>
+                                {tdsAllRecord.processingTrends.length > 0 ? (
+                                    <BarChart
+                                        data={tdsAllRecord.processingTrends}
+                                    // You can also pass height prop if your BarChart component supports it
+                                    />
+                                ) : (
+                                    <div className="h-100 d-flex align-items-center justify-content-center">
+                                        <p className="color-gray">No trend data available yet</p>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
                     </div>
                 </Col>
             </Row>
@@ -807,15 +807,40 @@ const Dashboard = () => {
                             {empListLoading ? (
                                 <TableSkeleton />
                             ) : tdsEmpList.length > 0 ? (
-                                <AgGridReact
-                                    rowData={tdsEmpList}
-                                    columnDefs={columnDefs}
-                                    pagination={true}
-                                    paginationPageSize={paginationPageSize}
-                                    paginationPageSizeSelector={paginationPageSizeSelector}
-                                    onGridReady={onGridReady}
-                                    domLayout="normal"
-                                />
+                               <AgGridReact
+    rowData={tdsEmpList}
+    columnDefs={columnDefs}
+    pagination={true}
+    paginationPageSize={paginationPageSize}
+    paginationPageSizeSelector={paginationPageSizeSelector}
+    onGridReady={onGridReady}
+    domLayout="normal"
+    defaultColDef={{
+        resizable: true,
+        sortable: true,
+        filter: true,
+        cellStyle: {
+            display: "flex",
+            alignItems: "center",
+            padding: "0 12px",
+            fontSize: "14px",
+            lineHeight: "1.4",
+        },
+    }}
+    rowHeight={68}
+    headerHeight={48}
+    suppressHorizontalScroll={false}
+    animateRows={true}
+    className="ag-theme-quartz"
+    onFirstDataRendered={(params) => {
+        setTimeout(() => {
+            params.api.sizeColumnsToFit();
+        }, 100);
+    }}
+    onGridSizeChanged={(params) => {
+        params.api.sizeColumnsToFit();
+    }}
+/>
                             ) : (
                                 <div className="text-center py-5">
                                     <p className="color-gray">No employee records found</p>
