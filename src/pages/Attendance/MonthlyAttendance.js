@@ -5,7 +5,7 @@ import { AgGridReact } from "ag-grid-react";
 import { Link, useNavigate } from "react-router-dom";
 
 import Switch from "@mui/material/Switch";
-import { MdClear } from 'react-icons/md';
+import { MdClear } from "react-icons/md";
 
 import Dropdown from "react-bootstrap/Dropdown";
 
@@ -71,9 +71,7 @@ import {
   getForm22Path,
 } from "../../services/config";
 import CustomPagination from "../../components/CustomPagination";
-
 import { HasPermission } from "../../services/hasPermission";
-
 import Form_22 from "../../components/Excel/Form_22.js";
 
 const MonthlyAttendance = () => {
@@ -98,19 +96,24 @@ const MonthlyAttendance = () => {
   const [branchList, setBranchList] = useState([]);
   const [departmentList, setDepartmentList] = useState([]);
   const [shiftList, setShiftList] = useState([]);
-  const [isShow, setIsShow] = useState(false); // 🔑 manual control
-  const [isOpen, setIsOpen] = useState(false); // 🔑 manual control
-  const [showAttendanceType, setShowAttendanceType] = useState(false); // 🔑 manual control
+  const [isShow, setIsShow] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const [showAttendanceType, setShowAttendanceType] = useState(false);
   const [filterByValue, setFilterByValue] = useState("");
   const [editAttValue, setEditAttValue] = useState("");
   const [attendanceType, setAttendanceType] = useState({});
   const [maxMonth, setMaxMonth] = useState(null);
   const [formType, setFormType] = useState("");
   const [gridApi, setGridApi] = useState(null);
-
   const [isToggle, setIsToggle] = useState(true);
-
   const [validated, setValidated] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isDownload, setIsDownload] = useState(false);
+  const [fileFormat, setFileFormat] = useState("");
+  const [nStaffId, setNStaffId] = useState("");
+  const [nStaffName, setNStaffName] = useState("");
+  const [selectedRowsData, setSelectedRowsData] = useState([]);
+  const gridRef = useRef(null);
 
   const [form22State, setForm22State] = useState({
     contractorName: "",
@@ -126,11 +129,14 @@ const MonthlyAttendance = () => {
     principalEmployerAddress: "",
   });
 
+  const date_1 = new Date();
+  const year_1 = date_1.getFullYear();
+  const month_1 = String(date_1.getMonth() + 1).padStart(2, "0");
+
   const onGridReady = (params) => {
     setGridApi(params.api);
   };
 
-  // const maxMonth = new Date();
   const getAttendance = useCallback((date, branchId, shiftId, departmentId) => {
     dispatch(
       fetchDailyAttData({
@@ -146,10 +152,6 @@ const MonthlyAttendance = () => {
     );
   }, []);
 
-  const date_1 = new Date();
-  const year_1 = date_1.getFullYear();
-  const month_1 = String(date_1.getMonth() + 1).padStart(2, "0");
-
   useEffect(() => {
     const date = new Date();
     const year = date.getFullYear();
@@ -160,28 +162,22 @@ const MonthlyAttendance = () => {
   }, []);
 
   const handleAttChange = ({ target: { value, name } }) => {
-    if (name == "shiftId") {
+    if (name === "shiftId") {
       setShiftId(value);
       getAttendance(currentDate + "-01", branchId, value, departId);
       return;
     }
-    if (name == "branchId") {
+    if (name === "branchId") {
       setBranchId(value);
       getAttendance(currentDate + "-01", value, shiftId, departId);
       return;
     }
-    if (name == "departId") {
+    if (name === "departId") {
       setDepartId(value);
       getAttendance(currentDate + "-01", branchId, shiftId, value);
       return;
     }
   };
-
-  // useEffect(() => {
-  //   dispatch(fetchBranchData(user.user_id));
-  //   dispatch(fetchDepartmentData(user.user_id));
-  //   dispatch(fetchShiftData(user.user_id));
-  // }, [dispatch, user.user_id]);
 
   useEffect(() => {
     if (branchState.brnGetSuccess) {
@@ -201,26 +197,19 @@ const MonthlyAttendance = () => {
 
     if (dailyAttendanceState.dailyAttGetSuccess) {
       const { status, data } = dailyAttendanceState.dailyAttGetData;
-      if (status == true || status == "true") {
+      if (status === true || status === "true") {
         if (searchQuery) {
-          searchEmployees(searchQuery,
-            data.staffAttendanceData
-          )
-        }
-        else {
+          searchEmployees(searchQuery, data.staffAttendanceData);
+        } else {
           setDailySummary(data.staffAttendanceData);
           setDailyAttendance(data.staffAttendanceData);
           setFilteredAttendance(data.staffAttendanceData);
-
           let path = getForm22Path + user.user_id;
           dispatch(commonGetData(path));
-
           dispatch(fetchBranchData(user.user_id));
           dispatch(fetchDepartmentData(user.user_id));
           dispatch(fetchShiftData(user.user_id));
         }
-
-
       } else {
         setDailySummary({});
         setDailyAttendance([]);
@@ -233,12 +222,10 @@ const MonthlyAttendance = () => {
       setDailySummary({});
       setDailyAttendance([]);
       setFilteredAttendance([]);
-
       dispatch(initDailyAttState());
     }
 
     if (commonStore.commonSuccess) {
-      // toast.success(commonStore.commonMessage);
       setEditAttValue("");
       setAttendanceType({});
       setShowAttendanceType(false);
@@ -246,19 +233,12 @@ const MonthlyAttendance = () => {
       dispatch(initCommonState());
     }
     if (commonStore.commonError) {
-      // toast.error(commonStore.commonMessage);
       setShowAttendanceType(false);
       dispatch(initCommonState());
     }
 
     if (commonStore.commonGetSuccess) {
       const data = commonStore.commonGetData;
-
-      // const divDate = data.wagesPeriod.split("-");
-
-      // const d1 = divDate[0].replaceAll("/", "-");
-      // const d2 = divDate[1].replaceAll("/", "-");
-
       setForm22State((pre) => ({
         ...pre,
         contractorName: data.contractorName,
@@ -267,26 +247,13 @@ const MonthlyAttendance = () => {
         locationOfWork: data.locationOfWork,
         establishmentName: data.establishmentName,
         establishmentAddress: data.establishmentAddress,
-        // fromDate: d1,
-        // toDate: d2,
         wagesPeriod: data.wagesPeriod,
         principalEmployerName: data.principalEmployerName,
         principalEmployerAddress: data.principalEmployerAddress,
       }));
-
       dispatch(initCommonState());
     }
-  }, [
-    branchState,
-    departmentState,
-    shiftState,
-    dailyAttendanceState,
-    commonStore,
-    dispatch,
-  ]);
-
-  const [nStaffId, setNStaffId] = useState("")
-  const [nStaffName, setNStaffName] = useState("")
+  }, [branchState, departmentState, shiftState, dailyAttendanceState, commonStore, dispatch]);
 
   const handleShowAttendance = (data) => {
     setNStaffId(data.data.staffId);
@@ -299,24 +266,20 @@ const MonthlyAttendance = () => {
     }
   };
 
-  const [selectedRowsData, setSelectedRowsData] = useState([]);
-  const gridRef = useRef(null);
-  // Function to track selected rows on change
   const onSelectionChanged = useCallback(() => {
     const selectedNodes = gridRef.current.api.getSelectedNodes();
     const selectedData = selectedNodes.map((node) => node.data);
     setSelectedRowsData(selectedData);
   }, []);
 
+  // ── Column Definitions ────────────────────────────────────
   const columnDefs = [
     {
       headerName: "",
       field: "checkbox",
-
       checkboxSelection: (params) => !isToggle,
       headerCheckboxSelection: !isToggle ? true : false,
       headerCheckboxSelectionFilteredOnly: false,
-
       width: 40,
       suppressMenu: true,
       suppressSorting: true,
@@ -324,85 +287,73 @@ const MonthlyAttendance = () => {
     },
     {
       headerName: "Employee ID",
-      width: "120px",
+      width: 120,
       pinned: "left",
       suppressRowClickSelection: true,
-      cellRenderer: (rowData) => {
-        return <span>{rowData.data.employeeId}</span>;
-      },
+      cellRenderer: (rowData) => (
+        <span style={{
+          fontFamily: "'Outfit', sans-serif",
+          fontSize: "12px",
+          color: "#9998A2",
+          fontWeight: 400,
+        }}>
+          {rowData.data.employeeId}
+        </span>
+      ),
     },
     {
       headerName: "Staff Name",
-      cellRenderer: (rowData) => {
-        return (
-          <>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "10px",
-                cursor: "pointer",
-                height: "auto", // Adjusted from fixed height
-                overflow: "unset",
-              }}
-              onClick={() => handleShowAttendance(rowData)}
-            >
-              <div
-                style={{
-                  width: "30px",
-                  height: "30px",
-                  border: "1px solid lightgray",
-                  borderRadius: "50%",
-                  overflow: "hidden",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: getInitialColor(rowData.data.staffName), // 🎯 Apply color
-                  color: "white", // Text contrast
-                  fontWeight: "bold",
-                  fontSize: "12px",
-                }}
-              >
-                {getInitials(rowData.data.staffName)}
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "flex-start",
-                  gap: "10px",
-                }}
-              >
-                <h4 style={{ fontWeight: "400" }} className="link-hover">{rowData.data.staffName}</h4>
-                {/* <p
-                    style={{
-                      fontSize: "12px",
-                      color: "gray",
-                    }}
-                  >
-                    ({rowData.data.employeeId})
-                  </p> */}
-              </div>
-            </div>
-          </>
-        );
-      },
+      width: 240,
       pinned: "left",
-      height: "60px",
-      width: "350px",
+      cellRenderer: (rowData) => (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            cursor: "pointer",
+            height: "100%",
+          }}
+          onClick={() => handleShowAttendance(rowData)}
+        >
+          {/* Avatar */}
+          <div
+            style={{
+              width: "32px",
+              height: "32px",
+              borderRadius: "50%",
+              overflow: "hidden",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: getInitialColor(rowData.data.staffName),
+              color: "#FFFFFF",
+              fontWeight: 600,
+              fontSize: "12px",
+              fontFamily: "'Outfit', sans-serif",
+              flexShrink: 0,
+            }}
+          >
+            {getInitials(rowData.data.staffName)}
+          </div>
+          {/* Name */}
+          <span className="link-hover">{rowData.data.staffName}</span>
+        </div>
+      ),
     },
     {
       headerName: "Phone Number",
-      width: "130px",
-      cellRenderer: (rowData) => {
-        return <span>{rowData.data.mobileNumber}</span>;
-      },
+      width: 140,
+      cellRenderer: (rowData) => (
+        <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: "13px", color: "#9998A2" }}>
+          {rowData.data.mobileNumber}
+        </span>
+      ),
     },
-
     {
       headerName: "Job Title",
       field: "jobTitle",
-      width: "130px",
+      width: 140,
     },
     {
       headerName: "Present",
@@ -411,7 +362,12 @@ const MonthlyAttendance = () => {
       wrapText: true,
       resizable: true,
       cellClass: "custom-wrap-cell",
-      width: "80px",
+      width: 90,
+      cellRenderer: (p) => (
+        <span style={{ color: "#22C55E", fontWeight: 600, fontFamily: "'Outfit', sans-serif" }}>
+          {p.value ?? "—"}
+        </span>
+      ),
     },
     {
       headerName: "Absent",
@@ -420,7 +376,12 @@ const MonthlyAttendance = () => {
       wrapText: true,
       resizable: true,
       cellClass: "custom-wrap-cell",
-      width: "80px",
+      width: 90,
+      cellRenderer: (p) => (
+        <span style={{ color: "#EF4444", fontWeight: 600, fontFamily: "'Outfit', sans-serif" }}>
+          {p.value ?? "—"}
+        </span>
+      ),
     },
     {
       headerName: "Half Day",
@@ -429,7 +390,7 @@ const MonthlyAttendance = () => {
       wrapText: true,
       resizable: true,
       cellClass: "custom-wrap-cell",
-      width: "80px",
+      width: 90,
     },
     {
       headerName: "Week Off",
@@ -438,7 +399,7 @@ const MonthlyAttendance = () => {
       wrapText: true,
       resizable: true,
       cellClass: "custom-wrap-cell",
-      width: "80px",
+      width: 90,
     },
     {
       headerName: "Holiday",
@@ -447,7 +408,7 @@ const MonthlyAttendance = () => {
       wrapText: true,
       resizable: true,
       cellClass: "custom-wrap-cell",
-      width: "80px",
+      width: 90,
     },
     {
       headerName: "Paid Leave",
@@ -456,7 +417,7 @@ const MonthlyAttendance = () => {
       wrapText: true,
       resizable: true,
       cellClass: "custom-wrap-cell",
-      width: "100px",
+      width: 100,
     },
     {
       headerName: "Unpaid Leave",
@@ -465,34 +426,34 @@ const MonthlyAttendance = () => {
       wrapText: true,
       resizable: true,
       cellClass: "custom-wrap-cell",
-      width: "100px",
+      width: 110,
     },
     {
-      headerName: "Overtime On Working Day",
+      headerName: "OT Working Day",
       valueGetter: (params) => params.data.attendanceSummary?.["Un Paid Leave"],
       autoHeight: true,
       wrapText: true,
       resizable: true,
       cellClass: "custom-wrap-cell",
-      width: "130px",
+      width: 120,
     },
     {
-      headerName: "Overtime On Week Off",
+      headerName: "OT Week Off",
       valueGetter: (params) => params.data.attendanceSummary?.["Un Paid Leave"],
       autoHeight: true,
       wrapText: true,
       resizable: true,
       cellClass: "custom-wrap-cell",
-      width: "120px",
+      width: 110,
     },
     {
-      headerName: "Overtime On Holiday",
+      headerName: "OT Holiday",
       valueGetter: (params) => params.data.attendanceSummary?.["Un Paid Leave"],
       autoHeight: true,
       wrapText: true,
       resizable: true,
       cellClass: "custom-wrap-cell",
-      width: "120px",
+      width: 100,
     },
     {
       headerName: "Late Coming",
@@ -501,17 +462,26 @@ const MonthlyAttendance = () => {
       wrapText: true,
       resizable: true,
       cellClass: "custom-wrap-cell",
-      width: "100px",
+      width: 110,
+      cellRenderer: (p) => (
+        <span style={{ color: "#F59E0B", fontFamily: "'Outfit', sans-serif" }}>
+          {p.value ?? "—"}
+        </span>
+      ),
     },
     {
       headerName: "Early Leaving",
-      valueGetter: (params) =>
-        params.data.attendanceSummary?.["Early CheckOut"],
+      valueGetter: (params) => params.data.attendanceSummary?.["Early CheckOut"],
       autoHeight: true,
       wrapText: true,
       resizable: true,
       cellClass: "custom-wrap-cell",
-      width: "100px",
+      width: 110,
+      cellRenderer: (p) => (
+        <span style={{ color: "#F59E0B", fontFamily: "'Outfit', sans-serif" }}>
+          {p.value ?? "—"}
+        </span>
+      ),
     },
   ];
 
@@ -522,78 +492,59 @@ const MonthlyAttendance = () => {
     const date = new Date(value);
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
-
     setCurrentDate(`${year}-${month}`);
     getAttendance(`${year}-${month}-01`, branchId, shiftId);
   };
 
-  const handleClose = () => {
-    setIsShow(false);
-  };
+  const handleClose = () => setIsShow(false);
 
   const filterEmployee = () => {
-    const filteredEmployees = dailyAttendance?.filter(
-      (v) =>
-        v.status?.toLowerCase().trim() === filterByValue.toLowerCase().trim()
-    ) || [];
+    const filteredEmployees =
+      dailyAttendance?.filter(
+        (v) => v.status?.toLowerCase().trim() === filterByValue.toLowerCase().trim()
+      ) || [];
     setFilteredAttendance(filteredEmployees);
     setIsShow(false);
   };
 
-  const [searchQuery, setSearchQuery] = useState("");
   const searchEmployees = (val, dataList) => {
     setSearchQuery(val);
-    const filteredEmployees = dataList?.filter(
-      (v) =>
-        v.staffName.toLowerCase().includes(val.toLowerCase()) ||
-        v.employeeId.toLowerCase().includes(val.toLowerCase())
-    ) || [];
+    const filteredEmployees =
+      dataList?.filter(
+        (v) =>
+          v.staffName.toLowerCase().includes(val.toLowerCase()) ||
+          v.employeeId.toLowerCase().includes(val.toLowerCase())
+      ) || [];
     setFilteredAttendance(filteredEmployees);
-    setDailyAttendance(dailyAttendance)
+    setDailyAttendance(dailyAttendance);
   };
 
-  // Download FUnctions ---------------------------
-  const [isDownload, setIsDownload] = useState(false);
-
-  const [fileFormat, setFileFormat] = useState("");
-  const handleDownloadOpen = () => {
-    setIsDownload(true);
-  };
-
+  const handleDownloadOpen = () => setIsDownload(true);
   const handleDownloadClose = () => {
     setIsDownload(false);
     setFileFormat("");
   };
-
   const handleDownloadAction = (formType) => {
     setFormType(formType);
     handleDownloadOpen();
   };
 
   const handleForm22InputChange = ({ target: { name, value } }) => {
-    setForm22State((pre) => ({
-      ...pre,
-      [name]: value,
-    }));
+    setForm22State((pre) => ({ ...pre, [name]: value }));
   };
 
   const preSubmit = () => {
-    let elem = document.querySelector("#submitForm");
-    if (elem) {
-      elem.click();
-    }
+    const elem = document.querySelector("#submitForm");
+    if (elem) elem.click();
   };
 
   const downloadFileInFormat = (e) => {
     const data =
-      !isToggle && selectedRowsData?.length
-        ? selectedRowsData
-        : dailyAttendance;
-
+      !isToggle && selectedRowsData?.length ? selectedRowsData : dailyAttendance;
     const initDateArray = data[0].monthlyAttendance;
     const formDownloadDate = formatDateToMonthYear(initDateArray[0].date);
 
-    if (formType == "form_22") {
+    if (formType === "form_22") {
       const form = e.currentTarget;
       e.preventDefault();
       e.stopPropagation();
@@ -601,7 +552,6 @@ const MonthlyAttendance = () => {
         setValidated(true);
       } else {
         handleDownloadClose();
-
         const headerData = {
           userId: user.user_id,
           contractorName: form22State.contractorName,
@@ -615,54 +565,25 @@ const MonthlyAttendance = () => {
           principalEmployerAddress: form22State.principalEmployerAddress,
           employeeData: getMonthlyAttendanceInExcelFormat(data),
         };
-        const dataForm22 = {
-          path: createForm22PAth,
-          data: headerData,
-        };
+        const dataForm22 = { path: createForm22PAth, data: headerData };
         dispatch(commonSaveData(dataForm22));
-        if (fileFormat == "excel") {
-          // `${form22State.fromDate.replaceAll(
-          //     "-",
-          //     "/"
-          //   )}-${form22State.toDate.replaceAll("-", "/")}`
-
-          downloadForm22Excel(
-            headerData,
-            initDateArray,
-            formDownloadDate,
-            "xlsx"
-          );
-        } else if (fileFormat == "csv") {
-          downloadForm22Excel(
-            headerData,
-            initDateArray,
-            formDownloadDate,
-            "csv"
-          );
-          // generateForm22Doc(employeeData);
+        if (fileFormat === "excel") {
+          downloadForm22Excel(headerData, initDateArray, formDownloadDate, "xlsx");
+        } else if (fileFormat === "csv") {
+          downloadForm22Excel(headerData, initDateArray, formDownloadDate, "csv");
         } else {
-          toast.info(
-            "This feature is not available for now. It will coming soon"
-          );
-          // csvDataWithNestedObject(data);
+          toast.info("This feature is not available for now. It will be coming soon.");
         }
         setValidated(false);
       }
     } else {
       handleDownloadClose();
-      if (fileFormat == "excel") {
+      if (fileFormat === "excel") {
         exportToTrackerExcel(trackerDataFormat(data), formDownloadDate);
-      } else if (fileFormat == "csv") {
-        downloadCSV(
-          trackerDataFormat(data),
-          `Attendance_Tracker_Report_${formDownloadDate}.csv`
-        );
-        // generateForm22Doc(employeeData);
+      } else if (fileFormat === "csv") {
+        downloadCSV(trackerDataFormat(data), `Attendance_Tracker_Report_${formDownloadDate}.csv`);
       } else {
-        toast.info(
-          "This feature is not available for now. It will coming soon"
-        );
-        // csvDataWithNestedObject(data);
+        toast.info("This feature is not available for now. It will be coming soon.");
       }
     }
   };
@@ -670,12 +591,11 @@ const MonthlyAttendance = () => {
   const clearFilter = () => {
     getAttendance(currentDate, "", "", "");
     setCurrentDate(`${year_1}-${month_1}`);
-    setSearchQuery("")
+    setSearchQuery("");
     setBranchId("");
     setShiftId("");
     setDepartId("");
-
-  }
+  };
 
   useEffect(() => {
     if (nStaffId) {
@@ -684,12 +604,23 @@ const MonthlyAttendance = () => {
     }
   }, [nStaffId, nStaffName]);
 
+  const hasActiveFilter =
+    searchQuery ||
+    currentDate !== `${year_1}-${month_1}` ||
+    shiftId ||
+    departId ||
+    branchId;
 
-
+  // ── Render ─────────────────────────────────────────────────
   return (
     <div className="mt-4">
-
-      <Link id={`navigetToReport`} to={`#monthly-attendance-report?staffId=${nStaffId}&staffName=${nStaffName}&date=${currentDate}`} style={{ display: "none" }}>l</Link>
+      <Link
+        id="navigetToReport"
+        to={`#monthly-attendance-report?staffId=${nStaffId}&staffName=${nStaffName}&date=${currentDate}`}
+        style={{ display: "none" }}
+      >
+        l
+      </Link>
 
       <ToastContainer
         position="top-right"
@@ -697,7 +628,9 @@ const MonthlyAttendance = () => {
         className="toast-custom"
       />
 
+      {/* ── Filter Bar ── */}
       <Form className="d-flex align-items-center justify-content-start gap-3 mt-2">
+        {/* Search */}
         <Form.Group>
           <Form.Control
             name="searchQuery"
@@ -709,6 +642,7 @@ const MonthlyAttendance = () => {
           />
         </Form.Group>
 
+        {/* Month picker */}
         <Form.Group>
           <Form.Control
             type="month"
@@ -716,16 +650,20 @@ const MonthlyAttendance = () => {
             max={maxMonth}
             onChange={(e) => handleDateChange(e.target.value)}
             className="universal-input-one"
+            style={{ width: "160px" }}
           />
         </Form.Group>
+
+        {/* Branch */}
         <Form.Group>
           <Form.Select
             value={branchId}
-            name={"branchId"}
+            name="branchId"
             onChange={handleAttChange}
             className="universal-input-one"
+            style={{ width: "160px" }}
           >
-            <option value="">Select Branches</option>
+            <option value="">Select Branch</option>
             {branchList.map((branch) => (
               <option key={branch.branchId} value={branch.branchId}>
                 {branch.branch_name}
@@ -733,15 +671,17 @@ const MonthlyAttendance = () => {
             ))}
           </Form.Select>
         </Form.Group>
+
+        {/* Shift */}
         <Form.Group>
           <Form.Select
             value={shiftId}
-            name={"shiftId"}
+            name="shiftId"
             onChange={handleAttChange}
             className="universal-input-one"
-            style={{ width: "170px" }}
+            style={{ width: "160px" }}
           >
-            <option value="">Select Shifts</option>
+            <option value="">Select Shift</option>
             {shiftList.map((shift) => (
               <option key={shift.shiftId} value={shift.shiftId}>
                 {shift.shiftName}
@@ -750,13 +690,14 @@ const MonthlyAttendance = () => {
           </Form.Select>
         </Form.Group>
 
+        {/* Department */}
         <Form.Group>
           <Form.Select
             value={departId}
-            name={"departId"}
+            name="departId"
             onChange={handleAttChange}
             className="universal-input-one"
-            style={{ width: "170px" }}
+            style={{ width: "160px" }}
           >
             <option value="">Select Department</option>
             {departmentList.map((dep) => (
@@ -767,18 +708,16 @@ const MonthlyAttendance = () => {
           </Form.Select>
         </Form.Group>
 
-        <Form.Group>
-          {
-            (searchQuery ||
-              currentDate != `${year_1}-${month_1}` ||
-              shiftId ||
-              departId ||
-              branchId) && <button type="button" className="clear" onClick={clearFilter}>
+        {/* Clear */}
+        {hasActiveFilter && (
+          <Form.Group>
+            <button type="button" className="clear" onClick={clearFilter}>
               <MdClear /> Clear
             </button>
-          }
-        </Form.Group>
+          </Form.Group>
+        )}
 
+        {/* Toggle */}
         <Switch
           name="isToggle"
           checked={isToggle}
@@ -787,6 +726,7 @@ const MonthlyAttendance = () => {
         />
       </Form>
 
+      {/* ── Table ── */}
       <div
         className="ag-theme-quartz custom-grid mt-2"
         style={{ height: "calc(100vh - 280px)", width: "100%" }}
@@ -796,7 +736,7 @@ const MonthlyAttendance = () => {
           <TableSkeleton />
         ) : (
           <AgGridReact
-            rowHeight={50}
+            rowHeight={52}
             rowData={Array.isArray(filteredAttendance) ? filteredAttendance : []}
             columnDefs={columnDefs}
             pagination={true}
@@ -810,6 +750,8 @@ const MonthlyAttendance = () => {
           />
         )}
       </div>
+
+      {/* ── Pagination + Download Row ── */}
       <div className="d-flex align-items-center justify-content-between custom-pagination">
         {gridApi && <CustomPagination gridApi={gridApi} />}
 
@@ -818,23 +760,16 @@ const MonthlyAttendance = () => {
             <Dropdown.Toggle
               variant="success"
               id="dropdown-basic"
-              className={"universal-btn height_35"}
-              style={{ width: "150px" }}
+              className="universal-btn height_35"
+              style={{ width: "140px" }}
             >
               Download
             </Dropdown.Toggle>
-
             <Dropdown.Menu>
-              <Dropdown.Item
-                onClick={() => handleDownloadAction("form_22")}
-              // href="#monthly"
-              >
+              <Dropdown.Item onClick={() => handleDownloadAction("form_22")}>
                 Form 22
               </Dropdown.Item>
-              <Dropdown.Item
-                onClick={() => handleDownloadAction("tracker")}
-              // href="#monthly"
-              >
+              <Dropdown.Item onClick={() => handleDownloadAction("tracker")}>
                 Attendance Tracker
               </Dropdown.Item>
             </Dropdown.Menu>
@@ -842,6 +777,7 @@ const MonthlyAttendance = () => {
         )}
       </div>
 
+      {/* ── Filter Dialog ── */}
       <Dialog
         open={isShow}
         onClose={handleClose}
@@ -849,66 +785,69 @@ const MonthlyAttendance = () => {
         aria-describedby="alert-dialog-description"
       >
         <DialogTitle id="alert-dialog-title">
-          {"Filter Employee by status"}
+          Filter Employee by Status
         </DialogTitle>
-        <DialogContent></DialogContent>
+        <DialogContent />
         <DialogActions>
           <Button
             onClick={handleClose}
-            style={{ backgroundColor: "lightgray", color: "#000" }}
+            style={{
+              backgroundColor: "#2D2A45",
+              color: "#E3E2EB",
+              fontFamily: "'Outfit', sans-serif",
+            }}
           >
             Cancel
           </Button>
           <Button
             onClick={filterEmployee}
-            style={{ backgroundColor: "lightblue", color: "#000" }}
+            style={{
+              backgroundColor: "#8660F8",
+              color: "#FFFFFF",
+              fontFamily: "'Outfit', sans-serif",
+            }}
             autoFocus
           >
-            Filter
+            Apply Filter
           </Button>
         </DialogActions>
       </Dialog>
 
+      {/* ── Download Dialog ── */}
       <Dialog
         open={isDownload}
-        maxWidth="xs" // 'xs', 'sm', 'md', 'lg', 'xl'
+        maxWidth="xs"
         fullWidth
         onClose={handleDownloadClose}
-        aria-labelledby="alert-dialog-title"
-        aria-describedby="alert-dialog-description"
+        aria-labelledby="download-dialog-title"
       >
         <DialogTitle className="dialog-title">
           <div className="dialog-title-icon">
-            <span className="close-icon" onClick={handleDownloadClose}>
-              X
-            </span>
+            <span className="close-icon" onClick={handleDownloadClose}>✕</span>
             <span className="title">
-              {" "}
-              {formType == "form_22" ? "Form 22" : "Form Type"}{" "}
+              {formType === "form_22" ? "Form 22" : "Attendance Tracker"}
             </span>
           </div>
-
           <button
             className="universal-btn"
-            onClick={formType == "form_22" ? preSubmit : downloadFileInFormat}
+            style={{ padding: "7px 16px", fontSize: "12px" }}
+            onClick={formType === "form_22" ? preSubmit : downloadFileInFormat}
           >
             Download
           </button>
         </DialogTitle>
+
         <DialogContent>
-          {formType == "form_22" ? (
-            <Form
-              noValidate
-              validated={validated}
-              onSubmit={downloadFileInFormat}
-            >
+          {formType === "form_22" ? (
+            <Form noValidate validated={validated} onSubmit={downloadFileInFormat}>
+
               <Form.Group className="mt-2">
                 <Form.Label className="color-white">Contractor Name</Form.Label>
                 <Form.Control
                   className="universal-input-one"
                   name="contractorName"
                   value={form22State.contractorName}
-                  placeholder={"Enter Contractor Name Here"}
+                  placeholder="Enter Contractor Name"
                   onChange={handleForm22InputChange}
                   required
                 />
@@ -917,21 +856,15 @@ const MonthlyAttendance = () => {
                 </Form.Control.Feedback>
               </Form.Group>
 
-              <Form.Group
-                className="mt-2"
-                controlId="exampleForm.ControlTextarea1"
-              >
-                <Form.Label className="color-white">
-                  Contractor Address
-                </Form.Label>
+              <Form.Group className="mt-2">
+                <Form.Label className="color-white">Contractor Address</Form.Label>
                 <Form.Control
                   className="universal-input-one height_100"
-                  type="textarea"
                   as="textarea"
-                  row={5}
+                  rows={3}
                   name="contractorAddress"
                   value={form22State.contractorAddress}
-                  placeholder={"Enter Contractor Address Here"}
+                  placeholder="Enter Contractor Address"
                   onChange={handleForm22InputChange}
                   required
                 />
@@ -946,7 +879,7 @@ const MonthlyAttendance = () => {
                   className="universal-input-one"
                   name="natureOfWork"
                   value={form22State.natureOfWork}
-                  placeholder={"Enter Nature Of Work Here"}
+                  placeholder="Enter Nature of Work"
                   onChange={handleForm22InputChange}
                   required
                 />
@@ -956,18 +889,15 @@ const MonthlyAttendance = () => {
               </Form.Group>
 
               <Form.Group className="mt-2">
-                <Form.Label className="color-white">
-                  Location Of Work
-                </Form.Label>
+                <Form.Label className="color-white">Location of Work</Form.Label>
                 <Form.Control
                   className="universal-input-one height_100"
                   as="textarea"
-                  row={5}
+                  rows={3}
                   name="locationOfWork"
                   value={form22State.locationOfWork}
-                  placeholder={"Enter Location Of Work Here"}
+                  placeholder="Enter Location of Work"
                   onChange={handleForm22InputChange}
-                  style={{ height: "100px" }}
                   required
                 />
                 <Form.Control.Feedback type="invalid">
@@ -976,14 +906,12 @@ const MonthlyAttendance = () => {
               </Form.Group>
 
               <Form.Group className="mt-2">
-                <Form.Label className="color-white">
-                  Establishment Name
-                </Form.Label>
+                <Form.Label className="color-white">Establishment Name</Form.Label>
                 <Form.Control
                   className="universal-input-one"
                   name="establishmentName"
                   value={form22State.establishmentName}
-                  placeholder={"Enter Establishment Name Here"}
+                  placeholder="Enter Establishment Name"
                   onChange={handleForm22InputChange}
                   required
                 />
@@ -993,18 +921,15 @@ const MonthlyAttendance = () => {
               </Form.Group>
 
               <Form.Group className="mt-2">
-                <Form.Label className="color-white">
-                  Establishment Address
-                </Form.Label>
+                <Form.Label className="color-white">Establishment Address</Form.Label>
                 <Form.Control
                   className="universal-input-one height_100"
                   as="textarea"
-                  row={5}
+                  rows={3}
                   name="establishmentAddress"
                   value={form22State.establishmentAddress}
-                  placeholder={"Enter Location Of Work Here"}
+                  placeholder="Enter Establishment Address"
                   onChange={handleForm22InputChange}
-                  style={{ height: "100px" }}
                   required
                 />
                 <Form.Control.Feedback type="invalid">
@@ -1012,48 +937,13 @@ const MonthlyAttendance = () => {
                 </Form.Control.Feedback>
               </Form.Group>
 
-              {/* <Form.Group className="mt-2">
-                <Row>
-                  <Col sm="6">
-                    <Form.Label className="color-white">From Date</Form.Label>
-                    <Form.Control
-                      className="universal-input-one"
-                      type="date"
-                      name="fromDate"
-                      value={form22State.fromDate}
-                      placeholder={"Enter Wages Period Here"}
-                      onChange={handleForm22InputChange}
-                      required
-                    />
-                  </Col>
-                  <Col sm="6">
-                    <Form.Label className="color-white">To Date</Form.Label>
-                    <Form.Control
-                      className="universal-input-one"
-                      type="date"
-                      name="toDate"
-                      value={form22State.toDate}
-                      placeholder={"Enter Wages Period Here"}
-                      onChange={handleForm22InputChange}
-                      required
-                    />
-                  </Col>
-                </Row>
-
-                <Form.Control.Feedback type="invalid">
-                  Please provide a valid date.
-                </Form.Control.Feedback>
-              </Form.Group> */}
-
               <Form.Group className="mt-2">
-                <Form.Label className="color-white">
-                  Principal Employer Name
-                </Form.Label>
+                <Form.Label className="color-white">Principal Employer Name</Form.Label>
                 <Form.Control
                   className="universal-input-one"
                   name="principalEmployerName"
                   value={form22State.principalEmployerName}
-                  placeholder={"Enter Principal Employer Name Here"}
+                  placeholder="Enter Principal Employer Name"
                   onChange={handleForm22InputChange}
                   required
                 />
@@ -1063,18 +953,15 @@ const MonthlyAttendance = () => {
               </Form.Group>
 
               <Form.Group className="mt-2">
-                <Form.Label className="color-white">
-                  Principal Employer Address
-                </Form.Label>
+                <Form.Label className="color-white">Principal Employer Address</Form.Label>
                 <Form.Control
                   className="universal-input-one height_100"
                   as="textarea"
-                  row={5}
+                  rows={3}
                   name="principalEmployerAddress"
                   value={form22State.principalEmployerAddress}
-                  placeholder={"Enter Principal Employer Address Here"}
+                  placeholder="Enter Principal Employer Address"
                   onChange={handleForm22InputChange}
-                  style={{ height: "100px" }}
                   required
                 />
                 <Form.Control.Feedback type="invalid">
@@ -1083,20 +970,18 @@ const MonthlyAttendance = () => {
               </Form.Group>
 
               <Form.Group className="mt-2">
-                <Form.Label className="color-gray mt-3 d-flex align-items-center justify-content-between">
-                  Select a file format to download
-                </Form.Label>
+                <Form.Label className="color-white">File Format</Form.Label>
                 <Form.Select
                   onChange={(e) => setFileFormat(e.target.value)}
                   className="universal-input-one"
                   required
                 >
-                  <option value={""}>Select File Format</option>
-                  <option value={"excel"}>Excel</option>
-                  <option value={"csv"}>CSV</option>
+                  <option value="">Select File Format</option>
+                  <option value="excel">Excel (.xlsx)</option>
+                  <option value="csv">CSV</option>
                 </Form.Select>
                 <Form.Control.Feedback type="invalid">
-                  Please select a valid file format.
+                  Please select a file format.
                 </Form.Control.Feedback>
               </Form.Group>
 
@@ -1106,22 +991,18 @@ const MonthlyAttendance = () => {
             </Form>
           ) : (
             <Form.Group className="mt-2">
-              <Form.Label className="color-gray mt-3 d-flex align-items-center justify-content-between">
-                Select a file format to download
-              </Form.Label>
+              <Form.Label className="color-white">File Format</Form.Label>
               <Form.Select
                 onChange={(e) => setFileFormat(e.target.value)}
                 className="universal-input-one"
                 required
               >
-                <option value={""}>Select File Format</option>
-                <option value={"excel"}>Excel</option>
-                <option value={"csv"}>CSV</option>
-                {/* <option value={"pdf"}>Download as PDF</option>
-              <option value={"doc"}>Download as DOC</option> */}
+                <option value="">Select File Format</option>
+                <option value="excel">Excel (.xlsx)</option>
+                <option value="csv">CSV</option>
               </Form.Select>
               <Form.Control.Feedback type="invalid">
-                Please select a valid file format.
+                Please select a file format.
               </Form.Control.Feedback>
             </Form.Group>
           )}
