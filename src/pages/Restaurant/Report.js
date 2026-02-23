@@ -7,8 +7,6 @@ import { Link } from "react-router-dom";
 import { AgGridReact } from "ag-grid-react";
 import Select from "react-select";
 import { ToastContainer, toast } from "react-toastify";
-import Card from "react-bootstrap/Card";
-import Placeholder from "react-bootstrap/Placeholder";
 
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
@@ -22,7 +20,6 @@ import {
   commonGetData,
   commonGetDataOne,
   commonGetDataTwo,
-  commonSaveData,
   initCommonState,
 } from "../../redux/slices/commonSlice";
 import {
@@ -33,58 +30,194 @@ import { useDispatch, useSelector } from "react-redux";
 import Widgets from "../../components/Widgets";
 import { HasPermission } from "../../services/hasPermission.js";
 
-import { customSelectStyles } from "../../services/commonServices.js";
-
 const paginationPageSize = 10;
 const paginationPageSizeSelector = [10, 20, 50, 100];
 
-
-
 const Report = () => {
+  const themeStore = useSelector((state) => state.theme);
+  const isLight = themeStore.theme === "light";
 
-  const themeStore = useSelector((state) => state.theme)
+  // ============================================================
+  // THEME-AWARE REACT SELECT STYLES
+  // ============================================================
+  const customStyles = useMemo(
+    () => ({
+      menuPortal: (base) => ({
+        ...base,
+        zIndex: 1600,
+      }),
 
-  const customStyles = {
-  menuPortal: (base) => ({
-    ...base,
-    zIndex: 1600,
-    width: "340px", // Higher than MUI Dialog (1300)
-  }),
+      control: (provided, state) => ({
+        ...provided,
+        backgroundColor: isLight ? "#FFFFFF" : "#161421",
+        border: `1px solid ${
+          state.isFocused
+            ? isLight
+              ? "#7C6FFF"
+              : "#8660F8"
+            : isLight
+            ? "#D1D5DB"
+            : "#3D3A58"
+        }`,
+        borderRadius: "12px",
+        boxShadow: state.isFocused
+          ? isLight
+            ? "0 0 0 3px rgba(124, 111, 255, 0.15)"
+            : "0 0 0 3px rgba(134, 96, 248, 0.18)"
+          : "none",
+        minHeight: "38px",
+        cursor: "pointer",
+        transition: "border-color 0.2s ease, box-shadow 0.2s ease",
+        "&:hover": {
+          borderColor: isLight ? "#7C6FFF" : "#8660F8",
+        },
+      }),
 
+      valueContainer: (provided) => ({
+        ...provided,
+        padding: "2px 12px",
+      }),
 
-control: (provided) => ({
-    ...provided,
-    border: "1px solid #ababab",
+      placeholder: (provided) => ({
+        ...provided,
+        color: isLight ? "#6B7280" : "#9998A2",
+        fontSize: "13px",
+        fontFamily: "'Outfit', sans-serif",
+        fontWeight: 400,
+      }),
+
+      singleValue: (provided) => ({
+        ...provided,
+        color: isLight ? "#111827" : "#E3E2EB",
+        fontSize: "13px",
+        fontFamily: "'Outfit', sans-serif",
+      }),
+
+      multiValue: (provided) => ({
+        ...provided,
+        backgroundColor: isLight
+          ? "rgba(124, 111, 255, 0.12)"
+          : "rgba(134, 96, 248, 0.2)",
+        borderRadius: "4px",
+      }),
+
+      multiValueLabel: (provided) => ({
+        ...provided,
+        color: isLight ? "#111827" : "#E3E2EB",
+        fontSize: "12px",
+        fontFamily: "'Outfit', sans-serif",
+      }),
+
+      multiValueRemove: (provided) => ({
+        ...provided,
+        color: isLight ? "#6B7280" : "#9998A2",
+        borderRadius: "0 4px 4px 0",
+        "&:hover": {
+          backgroundColor: "#EF4444",
+          color: "#FFFFFF",
+        },
+      }),
+
+      input: (provided) => ({
+        ...provided,
+        color: isLight ? "#111827" : "#E3E2EB",
+        fontFamily: "'Outfit', sans-serif",
+        fontSize: "13px",
+      }),
+
+      dropdownIndicator: (provided) => ({
+        ...provided,
+        color: isLight ? "#6B7280" : "#9998A2",
+        padding: "6px 8px",
+        "&:hover": {
+          color: isLight ? "#7C6FFF" : "#8660F8",
+        },
+      }),
+
+      indicatorSeparator: (provided) => ({
+        ...provided,
+        backgroundColor: isLight ? "#D1D5DB" : "#3D3A58",
+      }),
+
+      clearIndicator: (provided) => ({
+        ...provided,
+        color: isLight ? "#9CA3AF" : "#9998A2",
+        "&:hover": {
+          color: "#EF4444",
+        },
+      }),
+
+      menu: (provided) => ({
+        ...provided,
+        backgroundColor: isLight ? "#FFFFFF" : "#19152C",
+        borderRadius: "12px",
+        border: `1px solid ${isLight ? "#E3E3EE" : "#3D3A58"}`,
+        boxShadow: isLight
+          ? "0 8px 24px rgba(80, 80, 120, 0.13)"
+          : "0 8px 32px rgba(0, 0, 0, 0.4)",
+        padding: "4px 0",
+        zIndex: 9999,
+      }),
+
+      menuList: (provided) => ({
+        ...provided,
+        padding: "4px",
+      }),
+
+      option: (provided, state) => ({
+        ...provided,
+        backgroundColor: state.isSelected
+          ? isLight
+            ? "#7C6FFF"
+            : "#8660F8"
+          : state.isFocused
+          ? isLight
+            ? "rgba(124, 111, 255, 0.08)"
+            : "rgba(134, 96, 248, 0.15)"
+          : "transparent",
+        color: state.isSelected
+          ? "#FFFFFF"
+          : isLight
+          ? "#111827"
+          : "#E3E2EB",
+        cursor: "pointer",
+        padding: "10px 14px",
+        borderRadius: "6px",
+        fontSize: "13px",
+        fontFamily: "'Outfit', sans-serif",
+        transition: "background-color 0.2s ease",
+      }),
+
+      noOptionsMessage: (provided) => ({
+        ...provided,
+        color: isLight ? "#6B7280" : "#9998A2",
+        fontSize: "13px",
+        fontFamily: "'Outfit', sans-serif",
+      }),
+
+      loadingMessage: (provided) => ({
+        ...provided,
+        color: isLight ? "#6B7280" : "#9998A2",
+        fontSize: "13px",
+      }),
+    }),
+    [isLight]
+  );
+
+  // ============================================================
+  // DATE INPUT STYLE (theme-aware inline)
+  // ============================================================
+  const dateInputStyle = {
+    backgroundColor: isLight ? "#FFFFFF" : "#161421",
+    color: isLight ? "#111827" : "#E3E2EB",
+    border: `1px solid ${isLight ? "#D1D5DB" : "#3D3A58"}`,
     borderRadius: "12px",
-    boxShadow: "none",
-    backgroundColor: "transparent",
-  }),
+    WebkitTextFillColor: isLight ? "#111827" : "#E3E2EB",
+  };
 
-  // 👇 Menu ka background ek hi color
-  menu: (provided) => ({
-    ...provided,
-    backgroundColor: themeStore.theme === "light" ? "#F0F2F8" : "#181818",
-    borderRadius: "12px",
-    boxShadow: "0 4px 10px rgba(0, 0, 0, 0.1)", // subtle shadow
-    padding: "4px 0",
-  }),
-
-  // 👇 Options ke liye hover aur normal state alag
-  option: (provided, state) => ({
-    ...provided,
-    backgroundColor: state.isFocused
-      ? themeStore.theme === "light"
-        ? "#e2e2e4ff" // light hover
-        : "#2a2a2a" // dark hover
-      : "transparent", // normal transparent
-    color: themeStore.theme === "light" ? "#111" : "#fff",
-    cursor: "pointer",
-    padding: "10px 14px",
-    borderRadius: "4px",
-    transition: "background-color 0.2s ease",
-  }),
-}
-
+  // ============================================================
+  // STATE
+  // ============================================================
   const user = JSON.parse(localStorage.getItem("user_data")) || {};
   const dispatch = useDispatch();
   const commonStore = useSelector((state) => state.common);
@@ -101,26 +234,25 @@ control: (provided) => ({
   const [selectedModule, setSelectedModule] = useState([]);
 
   const [selectedDate, setSelectedDate] = useState("");
-
   const [outletList, setOutletList] = useState([]);
-  const [filteredOutletList, setFilteredOutletList] = useState([
-    {
-      id: 1,
-      outletName: "First Outlet",
-    },
-  ]);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const getReport = useCallback((staffId, moduleId, branchId, customDate) => {
-    const path = getAuditModuleReportPath(
-      user.user_id,
-      staffId,
-      moduleId,
-      branchId,
-      customDate
-    );
-    dispatch(commonGetDataTwo(path));
-  }, []);
+  // ============================================================
+  // DATA FETCHING
+  // ============================================================
+  const getReport = useCallback(
+    (staffId, moduleId, branchId, customDate) => {
+      const path = getAuditModuleReportPath(
+        user.user_id,
+        staffId,
+        moduleId,
+        branchId,
+        customDate
+      );
+      dispatch(commonGetDataTwo(path));
+    },
+    []
+  );
 
   const getEmployeeList = useCallback(() => {
     dispatch(commonGetData(`${getEmployeeStaffListPath}${user.user_id}`));
@@ -137,19 +269,22 @@ control: (provided) => ({
   useEffect(() => {
     if (commonStore.commonGetSuccess) {
       if (commonStore.commonGetData) {
-        const newArr = commonStore.commonGetData.map((row) => {
-          return { value: row.staffId, label: row.full_name };
-        });
+        const newArr = commonStore.commonGetData.map((row) => ({
+          value: row.staffId,
+          label: row.full_name,
+        }));
         setFilteredEmployeeList(newArr);
         setEmployeeList(commonStore.commonGetData);
       }
       dispatch(initCommonState());
     }
+
     if (commonStore.commonGetOneSuccess || commonStore.commonGetOneError) {
       if (commonStore.commonGetOneSuccess) {
-        const newArr = commonStore.commonGetOneData.map((row) => {
-          return { value: row.id, label: row.outletName };
-        });
+        const newArr = commonStore.commonGetOneData.map((row) => ({
+          value: row.id,
+          label: row.outletName,
+        }));
         setModuleList(newArr);
       }
       dispatch(initCommonState());
@@ -169,22 +304,24 @@ control: (provided) => ({
 
     if (branchStore.brnGetSuccess) {
       if (branchStore.brnGetData) {
-        const newArr = branchStore.brnGetData?.map((row) => {
-          return { value: row.branchId, label: row.branch_name };
-        });
+        const newArr = branchStore.brnGetData?.map((row) => ({
+          value: row.branchId,
+          label: row.branch_name,
+        }));
         setBranchList(newArr);
       }
-
       dispatch(initBranchState());
     }
   }, [dispatch, commonStore, branchStore]);
 
+  // ============================================================
+  // HANDLERS
+  // ============================================================
   const handleEmployeeChange = (obj) => {
     setSelectedEmployee(obj);
     const empArray = obj ? obj.map((item) => item.value) : [];
     const modArray = selectedModule.map((item) => item.value);
     const braArray = selectedBranch.map((item) => item.value);
-
     getReport(
       empArray.toString(),
       modArray.toString(),
@@ -198,7 +335,6 @@ control: (provided) => ({
     const empArray = selectedEmployee.map((item) => item.value);
     const modArray = selectedModule.map((item) => item.value);
     const braArray = obj ? obj?.map((item) => item.value) : [];
-
     getReport(
       empArray.toString(),
       modArray.toString(),
@@ -212,11 +348,12 @@ control: (provided) => ({
     const empArray = selectedEmployee.map((item) => item.value);
     const modArray = selectedModule.map((item) => item.value);
     const braArray = selectedBranch.map((item) => item.value);
+    // FIX: pass `value` directly — not stale `selectedDate` state
     getReport(
       empArray.toString(),
       modArray.toString(),
       braArray.toString(),
-      selectedDate
+      value
     );
   };
 
@@ -237,40 +374,38 @@ control: (provided) => ({
     localStorage.setItem("auditAnswer", JSON.stringify(data));
   };
 
+  // ============================================================
+  // COLUMNS
+  // ============================================================
   const columns = useMemo(
     () => [
       {
         headerName: "Title",
         flex: 1,
         height: "100px",
-        cellRenderer: (row) => {
-          return (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "start",
-              }}
-            >
-              <span style={{ fontSize: "16px" }}>
-                {row.data.fullName} ({row.data.employeeId})
-              </span>
-              <span style={{ position: "relative", top: "-15px" }}>
-                {row.data.auditModelName}
-              </span>
-            </div>
-          );
-        },
+        cellRenderer: (row) => (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "start",
+            }}
+          >
+            <span style={{ fontSize: "16px" }}>
+              {row.data.fullName} ({row.data.employeeId})
+            </span>
+            <span style={{ position: "relative", top: "-15px" }}>
+              {row.data.auditModelName}
+            </span>
+          </div>
+        ),
       },
-
       {
         headerName: "Actions",
-        cellRenderer: (row) => {
-          return (
-            <div style={{ position: "relative", top: "12px" }}>
-
-              {
-                HasPermission("Audit Report", "view") &&  <Link
+        cellRenderer: (row) => (
+          <div style={{ position: "relative", top: "12px" }}>
+            {HasPermission("Audit Report", "view") && (
+              <Link
                 onClick={() => setQuestionnaireData(row.data)}
                 to={`/audit/report/questionnaire?outletId=${row.data.outletId}&staffId=${row.data.staffId}&staffName=${row.data.fullName}`}
               >
@@ -283,11 +418,9 @@ control: (provided) => ({
                   className="eye-icon"
                 />
               </Link>
-              }
-             
-            </div>
-          );
-        },
+            )}
+          </div>
+        ),
         ignoreRowClick: true,
         allowOverflow: true,
         button: true,
@@ -305,17 +438,25 @@ control: (provided) => ({
     setFilteredEmployeeList(filteredEmployee);
   };
 
+  // ============================================================
+  // RENDER
+  // ============================================================
   return (
     <div className="audit-report-section">
+
+      {/* ── Header ── */}
       <div className="header dark-bg-color">
-        <Link to="/audit" className=" color-white">
+        <Link to="/audit" className="color-white">
           <IoIosArrowRoundBack className="icon" /> Report
         </Link>
       </div>
+
+      {/* ── Filter Bar ── */}
       <div
         className="search-container dark-bg-color"
         style={{ padding: "0 60px" }}
       >
+        {/* Employee Select */}
         <Form.Group>
           <Select
             options={filteredEmployeeList}
@@ -325,15 +466,11 @@ control: (provided) => ({
             placeholder="Select a employee..."
             className="input-field"
             styles={customStyles}
+            menuPortalTarget={document.body}
           />
-          {/* <Form.Select className="input-field universal-input-one">
-            <option value={""}>Select Employee</option>
-            {employeeList?.map((row, idx) => (
-              <option value={row.staffId}>{row.full_name}</option>
-            ))}
-          </Form.Select> */}
         </Form.Group>
 
+        {/* Branch Select */}
         <Form.Group>
           <Select
             options={branchList}
@@ -343,12 +480,11 @@ control: (provided) => ({
             placeholder="Select a branch..."
             className="input-field"
             styles={customStyles}
+            menuPortalTarget={document.body}
           />
-          {/* <Form.Select className="input-field universal-input-one">
-            <option value={""}>Select Branch</option>
-          </Form.Select> */}
         </Form.Group>
 
+        {/* Module Select */}
         <Form.Group>
           <Select
             options={moduleList}
@@ -358,12 +494,11 @@ control: (provided) => ({
             placeholder="Select a modules..."
             className="input-field"
             styles={customStyles}
+            menuPortalTarget={document.body}
           />
-          {/* <Form.Select className="input-field universal-input-one">
-            <option value={""}>Select Branch</option>
-          </Form.Select> */}
         </Form.Group>
 
+        {/* Date Input */}
         <Form.Group>
           <Form.Control
             type="date"
@@ -371,19 +506,13 @@ control: (provided) => ({
             onChange={handleDateChange}
             placeholder="Select a date.."
             className="input-field universal-input-one"
+            style={dateInputStyle}
           />
         </Form.Group>
-        {/* |
-        <input
-          className="search-employee"
-          type="text"
-          placeholder="Filter Employee..."
-          value={searchQuery}
-          onChange={(e) => filterEmployeeList(e.target.value)}
-          style={{ width: "100%", height: "38px" }}
-        /> */}
       </div>
-      <div className="result-body" style={{ backgroundColor: " transparent" }}>
+
+      {/* ── Results Table ── */}
+      <div className="result-body" style={{ backgroundColor: "transparent" }}>
         <Widgets
           body={
             <div
@@ -392,93 +521,29 @@ control: (provided) => ({
                 height: "calc(100vh - 220px)",
                 width: "100%",
                 padding: "10px 60px",
-                marginTop: "-30px"
+                marginTop: "-30px",
               }}
             >
               {commonStore.commonGetTwoLoading ? (
-                // <Placeholder as={Card.Text} animation="glow">
-                //   <Placeholder xs={10} /> <Placeholder xs={2} />
-                // </Placeholder>
                 <Stack spacing={1}>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItem: "center",
-                      justifyContent: "space-between",
-                      gap: "50px",
-                    }}
-                  >
-                    <Skeleton
-                      variant="text"
-                      sx={{ fontSize: "2rem" }}
-                      style={{ width: "100%" }}
-                    />
-                    <Skeleton variant="circular" width={40} height={40} />
-                  </div>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItem: "center",
-                      justifyContent: "space-between",
-                      gap: "50px",
-                    }}
-                  >
-                    <Skeleton
-                      variant="text"
-                      sx={{ fontSize: "2rem" }}
-                      style={{ width: "100%" }}
-                    />
-                    <Skeleton variant="circular" width={40} height={40} />
-                  </div>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItem: "center",
-                      justifyContent: "space-between",
-                      gap: "50px",
-                    }}
-                  >
-                    <Skeleton
-                      variant="text"
-                      sx={{ fontSize: "2rem" }}
-                      style={{ width: "100%" }}
-                    />
-                    <Skeleton variant="circular" width={40} height={40} />
-                  </div>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItem: "center",
-                      justifyContent: "space-between",
-                      gap: "50px",
-                    }}
-                  >
-                    <Skeleton
-                      variant="text"
-                      sx={{ fontSize: "2rem" }}
-                      style={{ width: "100%" }}
-                    />
-                    <Skeleton variant="circular" width={40} height={40} />
-                  </div>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItem: "center",
-                      justifyContent: "space-between",
-                      gap: "50px",
-                    }}
-                  >
-                    <Skeleton
-                      variant="text"
-                      sx={{ fontSize: "2rem" }}
-                      style={{ width: "100%" }}
-                    />
-                    <Skeleton variant="circular" width={40} height={40} />
-                  </div>
+                  {[...Array(5)].map((_, i) => (
+                    <div
+                      key={i}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "50px",
+                      }}
+                    >
+                      <Skeleton
+                        variant="text"
+                        sx={{ fontSize: "2rem" }}
+                        style={{ width: "100%" }}
+                      />
+                      <Skeleton variant="circular" width={40} height={40} />
+                    </div>
+                  ))}
                 </Stack>
               ) : (
                 <AgGridReact
