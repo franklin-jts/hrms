@@ -204,33 +204,161 @@ const prepareRequestData = (data, defaultAction = null) => {
     
     // ========== FIXED: STAFF_ID EXTRACTION ==========
     // CRITICAL: EXTRACT AND ADD STAFF_ID FROM MULTIPLE SOURCES
-    const extractStaffId = () => {
-        // Priority 1: From explicit request data
-        if (requestData.staff_id) return requestData.staff_id;
-        if (requestData.staffId) return requestData.staffId;
-        if (requestData.staffids) return requestData.staffids;
-        
-        // Priority 2: From user_data in localStorage
-        if (userData.staff_id) return userData.staff_id;
-        if (userData.staffId) return userData.staffId;
-        if (userData.staff_code) return userData.staff_code;
-        if (userData.employee_id) return userData.employee_id;
-        if (userData.id) return userData.id;
-        
-        // Priority 3: From localStorage directly
-        const localStorageStaffId = localStorage.getItem('staff_id') || 
-                                   localStorage.getItem('staffId') ||
-                                   localStorage.getItem('staffCode') ||
-                                   localStorage.getItem('employee_id') ||
-                                   localStorage.getItem('userId') ||
-                                   localStorage.getItem('id');
-        
-        if (localStorageStaffId) return localStorageStaffId;
-        
-        console.error("COULD NOT FIND STAFF_ID IN ANY SOURCE");
-        return null;
+// ============================================
+// UPDATED extractStaffId FUNCTION
+// ============================================
+const extractStaffId = (state) => {
+    console.log('🔍 Extracting staff ID from sources...');
+    
+    // Debug: Log what's available
+    console.log('📦 Redux state available:', !!state);
+    console.log('📦 localStorage keys:', Object.keys(localStorage));
+    
+    // Priority 1: From Redux state (if available)
+    if (state?.auth?.user?.staff_id) {
+        console.log('✅ Found in state.auth.user.staff_id:', state.auth.user.staff_id);
+        return state.auth.user.staff_id;
+    }
+    if (state?.auth?.user?.staffId) {
+        console.log('✅ Found in state.auth.user.staffId:', state.auth.user.staffId);
+        return state.auth.user.staffId;
+    }
+    if (state?.auth?.user?.id) {
+        console.log('✅ Found in state.auth.user.id:', state.auth.user.id);
+        return state.auth.user.id;
+    }
+    
+    // Priority 2: From tdsUser in localStorage (YOUR ACTUAL SOURCE)
+    try {
+        const tdsUserStr = localStorage.getItem('tdsUser');
+        if (tdsUserStr) {
+            const tdsUser = JSON.parse(tdsUserStr);
+            console.log('📦 tdsUser found:', tdsUser);
+            
+            if (tdsUser.staffId) {
+                console.log('✅ Found in tdsUser.staffId:', tdsUser.staffId);
+                // Also save to other formats for compatibility
+                localStorage.setItem('staff_id', tdsUser.staffId);
+                localStorage.setItem('staffId', tdsUser.staffId);
+                return tdsUser.staffId;
+            }
+            if (tdsUser.staff_id) {
+                console.log('✅ Found in tdsUser.staff_id:', tdsUser.staff_id);
+                localStorage.setItem('staff_id', tdsUser.staff_id);
+                localStorage.setItem('staffId', tdsUser.staff_id);
+                return tdsUser.staff_id;
+            }
+            if (tdsUser.employeeId) {
+                console.log('✅ Found in tdsUser.employeeId:', tdsUser.employeeId);
+                localStorage.setItem('staff_id', tdsUser.employeeId);
+                localStorage.setItem('staffId', tdsUser.employeeId);
+                return tdsUser.employeeId;
+            }
+        }
+    } catch (e) {
+        console.warn('Error parsing tdsUser:', e);
+    }
+    
+    // Priority 3: From user_data in localStorage
+    try {
+        const userDataStr = localStorage.getItem('user_data');
+        if (userDataStr) {
+            const userData = JSON.parse(userDataStr);
+            console.log('📦 user_data found:', userData);
+            
+            const possibleIds = [
+                userData.staff_id,
+                userData.staffId,
+                userData.employee_id,
+                userData.id,
+                userData.user_id,
+                userData.userId
+            ].filter(id => id);
+            
+            if (possibleIds.length > 0) {
+                const staffId = possibleIds[0];
+                console.log('✅ Found in user_data:', staffId);
+                localStorage.setItem('staff_id', staffId);
+                localStorage.setItem('staffId', staffId);
+                return staffId;
+            }
+        }
+    } catch (e) {
+        console.warn('Error parsing user_data:', e);
+    }
+    
+    // Priority 4: From selectedEmployee in localStorage
+    try {
+        const selectedEmpStr = localStorage.getItem('selectedEmployee');
+        if (selectedEmpStr) {
+            const selectedEmp = JSON.parse(selectedEmpStr);
+            console.log('📦 selectedEmployee found:', selectedEmp);
+            
+            if (selectedEmp.staffId) {
+                console.log('✅ Found in selectedEmployee.staffId:', selectedEmp.staffId);
+                localStorage.setItem('staff_id', selectedEmp.staffId);
+                localStorage.setItem('staffId', selectedEmp.staffId);
+                return selectedEmp.staffId;
+            }
+            if (selectedEmp.staff_id) {
+                console.log('✅ Found in selectedEmployee.staff_id:', selectedEmp.staff_id);
+                localStorage.setItem('staff_id', selectedEmp.staff_id);
+                localStorage.setItem('staffId', selectedEmp.staff_id);
+                return selectedEmp.staff_id;
+            }
+        }
+    } catch (e) {
+        console.warn('Error parsing selectedEmployee:', e);
+    }
+    
+    // Priority 5: From direct localStorage keys
+    const directKeys = [
+        'staff_id', 'staffId', 'employee_id', 'userId', 'id', 
+        'tdsStaffId', 'user_id', 'staff_code', 'employeeId'
+    ];
+    
+    for (const key of directKeys) {
+        const value = localStorage.getItem(key);
+        if (value) {
+            console.log(`✅ Found in localStorage.${key}:`, value);
+            return value;
+        }
+    }
+    
+    // Priority 6: From sessionStorage
+    const sessionKeys = ['staffId', 'tdsStaffId', 'employeeId', 'userId'];
+    for (const key of sessionKeys) {
+        const value = sessionStorage.getItem(key);
+        if (value) {
+            console.log(`✅ Found in sessionStorage.${key}:`, value);
+            return value;
+        }
+    }
+    
+    console.error("❌ COULD NOT FIND STAFF_ID IN ANY SOURCE");
+    return null;
+};
+
+// ============================================
+// UPDATED prepareRequestData FUNCTION
+// ============================================
+const prepareRequestData = (state, action) => {
+    const staffId = extractStaffId(state);
+    
+    if (!staffId) {
+        console.warn('⚠️ No staff ID found, but continuing with request');
+        // Don't throw error, just continue with available data
+    }
+    
+    const requestData = {
+        ...action.payload,
+        staff_id: staffId || action.payload?.staff_id || action.payload?.staffId,
+        timestamp: new Date().toISOString()
     };
     
+    console.log('📤 Prepared request data:', requestData);
+    return requestData;
+};
     const staffId = extractStaffId();
     
     // CRITICAL: ADD STAFF_ID IN ALL FORMATS
