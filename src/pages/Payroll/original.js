@@ -19,7 +19,6 @@ import {
 } from "../../redux/slices/departmentSlice";
 import { fetchData, initShiftState } from "../../redux/slices/shiftsSlice";
 
-
 import { useDispatch, useSelector } from "react-redux";
 
 // Child Components ------------------------------
@@ -35,7 +34,7 @@ import TDS from "./components/TDS/index.js"
 
 const Payroll = () => {
   const navigate = useNavigate();
-  const location = useLocation()
+  const location = useLocation();
   const currentHash = location.hash.replace('#', '');
   const dispatch = useDispatch();
 
@@ -53,14 +52,14 @@ const Payroll = () => {
     dispatch(fetchBranchData(user.user_id));
     dispatch(fetchDepartmentData(user.user_id));
     dispatch(fetchData(user.user_id));
-  }, []);
+  }, [dispatch, user.user_id]);
 
   useEffect(() => {
     getData();
-  }, []);
+  }, [getData]);
 
+  // Define tabs in the CORRECT ORDER (Payroll Summary first, Payroll Configuration last)
   const [tabs] = useState([
-    { tab: "Payroll Configuration", path: "payroll-configurations" },
     { tab: "Payroll Summary", path: "payroll-summary" },
     { tab: "Run Payroll", path: "run-payroll" },
     { tab: "Advance", path: "advance" },
@@ -68,20 +67,34 @@ const Payroll = () => {
     { tab: "Reimbursement", path: "reimbursement" },
     { tab: "TDS", path: "tds" },
     { tab: "Payment History", path: "payment-history" },
+    { tab: "Payroll Configuration", path: "payroll-configurations" },
   ]);
 
-  const [activeTab, setActiveTab] = useState(0);
+  // Initialize activeTab with a string, not a number
+  const [activeTab, setActiveTab] = useState("payroll-summary");
   const [activeList, setActiveList] = useState(true);
 
   const [branch, setBranch] = useState([]);
   const [depart, setDepart] = useState([]);
   const [shift, setShift] = useState([]);
 
+  // Handle hash changes
   useEffect(() => {
     if (currentHash) {
-      setActiveTab(currentHash);
+      // Check if the hash matches any tab
+      const tabExists = tabs.some(tab => tab.path === currentHash);
+      if (tabExists) {
+        setActiveTab(currentHash);
+      } else {
+        // If hash doesn't match, default to payroll-summary
+        setActiveTab("payroll-summary");
+        navigate("#payroll-summary", { replace: true });
+      }
+    } else {
+      // No hash, set to payroll-summary
+      setActiveTab("payroll-summary");
     }
-  }, [currentHash]);
+  }, [currentHash, navigate, tabs]);
 
   useEffect(() => {
     if (branchState.brnGetSuccess) {
@@ -102,17 +115,17 @@ const Payroll = () => {
     branchState.brnGetSuccess,
     departState.depGetSuccess,
     shiftState.shiftGetSuccess,
+    dispatch,
   ]);
 
   const date = new Date();
   const year = date.getFullYear();
   const month = date.toLocaleString("default", { month: "long" });
 
-  const activateTab = (data) => {
-    // setActiveTab(data.path)
-    // console.log(data)
-    navigate(`#${data.path}`);
-  }
+  const activateTab = (tab) => {
+    setActiveTab(tab.path);
+    navigate(`#${tab.path}`);
+  };
 
   return (
     <div className="" style={{ position: "fixed", height: "100%", width: "100%", overflow: "auto", zIndex: "4" }}>
@@ -134,10 +147,15 @@ const Payroll = () => {
         })}
       </div>
 
-      <div
-        className="page-body mt-5"
-      >
-        {activeTab == "payroll-configurations" && (
+      <div className="page-body mt-5">
+        {activeTab === "payroll-summary" && <PayrollSummary />}
+        {activeTab === "run-payroll" && <RunPayroll />}
+        {activeTab === "advance" && <Advance />}
+        {activeTab === "incentive" && <Incentive />}
+        {activeTab === "reimbursement" && <Reimbursement />}
+        {activeTab === "tds" && <TDS />}
+        {activeTab === "payment-history" && <PaymentHistory />}
+        {activeTab === "payroll-configurations" && (
           <div>
             {activeList ? (
               <PayrollConfigurationList onChange={setActiveList} />
@@ -146,15 +164,6 @@ const Payroll = () => {
             )}
           </div>
         )}
-
-        {activeTab == "payroll-summary" && <PayrollSummary />}
-        {activeTab == "run-payroll" && <RunPayroll />}
-        {activeTab == "advance" && <Advance />}
-        {activeTab == "incentive" && <Incentive />}
-        {activeTab == "reimbursement" && <Reimbursement />}
-        {activeTab == "tds" && <TDS />}
-        {activeTab == "payment-history" && <PaymentHistory />}
-        
       </div>
     </div>
   );
