@@ -61,6 +61,105 @@ import AttendanceSummary from "../../components/InfoCard/attendanceInfoCard";
 
 const animatedComponents = makeAnimated();
 
+// ============================================
+// STYLE CONSTANTS - Based on Figma/SeekNow Design System
+// ============================================
+const COLORS = {
+  // Background colors
+  bgPage: '#121425',
+  bgNav: '#0C0A18',
+  bgSubtab: '#0D0B19',
+  bgSearch: '#161421',
+  bgTableHdr: '#171522',
+  bgRowOdd: '#100D1B',
+  bgRowEven: '#131022',
+  bgCard: '#19152C',
+  bgChartPanel: '#19142A',
+  
+  // Primary colors
+  primary: '#9070F9',
+  primaryBtn: '#8862F5',
+  
+  // Text colors
+  textPrimary: '#E3E2EB',
+  textMuted: '#9998A2',
+  textWhite: '#FFFFFF',
+  textAccent: '#9070F9',
+  
+  // Status colors
+  badgeActive: '#37AC7E',
+  badgeInactive: '#D09E1B',
+  success: '#22C55E',
+  warning: '#F59E0B',
+  danger: '#EF4444',
+  
+  // Chart colors
+  chartGreen: '#42AC8A',
+  chartYellow: '#F2C659',
+  chartRed: '#E55E70',
+  donutBlue: '#5F77E1',
+  donutGreen: '#3EAC86',
+  donutPurple: '#A78DED',
+  donutYellow: '#D7B23C',
+  
+  // Borders
+  borderDefault: '#2D2A45',
+  borderInput: '#3D3A58',
+};
+
+const TYPOGRAPHY = {
+  // Font sizes
+  nav: '13px',
+  tab: '12px',
+  h1: '18px',
+  h2: '14px',
+  h3: '12px',
+  tableHeader: '12px',
+  tableCell: '13px',
+  employeeId: '12px',
+  kpiNumber: '28px',
+  kpiDenom: '18px',
+  kpiLabel: '12px',
+  badge: '11px',
+  button: '13px',
+  input: '12px',
+  placeholder: '12px',
+  caption: '10px',
+  chartAxis: '10px',
+  chartLegend: '10px',
+  donutPercent: '11px',
+};
+
+const SPACING = {
+  xs: '4px',
+  sm: '8px',
+  md: '12px',
+  lg: '16px',
+  xl: '20px',
+  xxl: '24px',
+  xxxl: '32px',
+};
+
+const RADIUS = {
+  sm: '4px',
+  default: '8px',
+  card: '12px',
+  pill: '20px',
+  avatar: '50%',
+};
+
+const HEIGHTS = {
+  nav: '48px',
+  subtab: '44px',
+  tableHdr: '44px',
+  tableRow: '52px',
+  input: '38px',
+  badge: '22px',
+};
+
+// ============================================
+// CUSTOM STYLES FOR REACT-SELECT
+// ============================================
 const customStyles = {
   menuPortal: (base) => ({
     ...base,
@@ -69,23 +168,54 @@ const customStyles = {
   }),
   control: (provided, state) => ({
     ...provided,
-    border: "1px solid gray",
+    border: `1px solid ${COLORS.borderInput}`,
     boxShadow: "none",
-    backgroundColor: "transparent",
+    backgroundColor: COLORS.bgCard,
+    minHeight: HEIGHTS.input,
+    borderRadius: RADIUS.default,
+    '&:hover': {
+      borderColor: COLORS.primary,
+    },
   }),
   option: (provided, state) => ({
     ...provided,
     backgroundColor: state.isFocused
-      ? "gray"
+      ? COLORS.bgNav
       : state.isSelected
-        ? "#90caf9"
-        : "#1e1d2e",
-    color: "#fff",
+        ? COLORS.primary
+        : COLORS.bgCard,
+    color: COLORS.textWhite,
+    fontSize: TYPOGRAPHY.input,
     cursor: "pointer",
+    padding: SPACING.sm,
   }),
   menu: (provided) => ({
     ...provided,
-    backgroundColor: "#1e1d2e",
+    backgroundColor: COLORS.bgCard,
+    border: `1px solid ${COLORS.borderDefault}`,
+    borderRadius: RADIUS.default,
+  }),
+  singleValue: (provided) => ({
+    ...provided,
+    color: COLORS.textPrimary,
+    fontSize: TYPOGRAPHY.input,
+  }),
+  placeholder: (provided) => ({
+    ...provided,
+    color: COLORS.textMuted,
+    fontSize: TYPOGRAPHY.placeholder,
+  }),
+  input: (provided) => ({
+    ...provided,
+    color: COLORS.textPrimary,
+    fontSize: TYPOGRAPHY.input,
+  }),
+  dropdownIndicator: (provided) => ({
+    ...provided,
+    color: COLORS.textMuted,
+    '&:hover': {
+      color: COLORS.textPrimary,
+    },
   }),
 };
 
@@ -113,10 +243,10 @@ const DailyAttendance = () => {
   const [branchList, setBranchList] = useState([]);
   const [departmentList, setDepartmentList] = useState([]);
   const [shiftList, setShiftList] = useState([]);
-  const [isShow, setIsShow] = useState(false); // 🔑 manual control
-  const [isOpen, setIsOpen] = useState(false); // 🔑 manual control
-  const [open, setOpen] = useState(false); // 🔑 manual control
-  const [showAttendanceType, setShowAttendanceType] = useState(false); // 🔑 manual control
+  const [isShow, setIsShow] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [showAttendanceType, setShowAttendanceType] = useState(false);
   const [filterByValue, setFilterByValue] = useState("");
   const [editAttValue, setEditAttValue] = useState("");
   const [editLeaveValue, setEditLeaveValue] = useState("");
@@ -141,9 +271,8 @@ const DailyAttendance = () => {
     setGridApi(params.api);
   };
 
-
-  // const [maxMonth, setMaxMonth] = useState(null);
   const maxMonth = new Date();
+  
   const getAttendance = (date, branchId, shiftId, departmentId) => {
     dispatch(
       fetchDailyAttData({
@@ -163,14 +292,6 @@ const DailyAttendance = () => {
     if (branchId || shiftId || currentDate) {
       getAttendance(currentDate, branchId, shiftId, departId);
     }
-
-    // const interval = setInterval(() => {
-    //   if (branchId || shiftId || currentDate) {
-    //     getAttendance(currentDate, branchId, shiftId, departId);
-    //   }
-    // }, 100000);
-
-    // return () => clearInterval(interval); // Clean up interval on unmount
   }, []);
 
   const handleAttChange = ({ target: { value, name } }) => {
@@ -289,14 +410,6 @@ const DailyAttendance = () => {
     dispatch,
   ]);
 
-  // useEffect(() => {
-  //   if (branchId || shiftId || currentDate) {
-  //     getAttendance(currentDate);
-  //   }
-  // }, []);
-
-
-
   const handleSelectionChange = (setter) => (event) => {
     setter(event.target.value);
   };
@@ -360,91 +473,93 @@ const DailyAttendance = () => {
     link.click();
   };
 
+  // ============================================
+  // COLUMN DEFINITIONS WITH STYLES FROM FIGMA
+  // ============================================
   const columnDefs = [
     {
       headerName: "Employee ID",
-      width: "120px",
+      width: 120,
       pinned: "left",
+      headerClass: 'ag-header-custom',
       cellRenderer: (rowData) => {
         return (
-          <p
+          <span
             style={{
-              fontSize: "14px",
-              color: "gray",
-              fontWeight: "bold",
+              fontSize: TYPOGRAPHY.employeeId,
+              color: COLORS.textMuted,
+              fontWeight: "400",
+              fontFamily: "monospace",
             }}
           >
             {rowData.data.employeeId}
-          </p>
+          </span>
         );
       },
     },
     {
       headerName: "Staff Name",
-      width: "350px",
+      width: 350,
       pinned: "left",
+      headerClass: 'ag-header-custom',
       cellRenderer: (rowData) => {
         return (
-          <>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: SPACING.sm,
+              cursor: "pointer",
+              height: "auto",
+            }}
+            onClick={() => handleShowAttendance(rowData)}
+          >
+            <div
+              style={{
+                width: "28px",
+                height: "28px",
+                borderRadius: RADIUS.avatar,
+                overflow: "hidden",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: getInitialColor(rowData.data.staffName),
+                color: COLORS.textWhite,
+                fontWeight: "500",
+                fontSize: TYPOGRAPHY.badge,
+              }}
+            >
+              {getInitials(rowData.data.staffName)}
+            </div>
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "10px",
-                cursor: "pointer",
-                height: "auto", // Adjusted from fixed height
-                overflow: "unset",
+                gap: SPACING.sm,
               }}
-              onClick={() => handleShowAttendance(rowData)}
             >
-              <div
-                style={{
-                  width: "30px",
-                  height: "30px",
-                  border: "1px solid lightgray",
-                  borderRadius: "50%",
-                  overflow: "hidden",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: getInitialColor(rowData.data.staffName), // 🎯 Apply color
-                  color: "white", // Text contrast
-                  fontWeight: "bold",
-                  fontSize: "12px",
-                }}
-              >
-                {getInitials(rowData.data.staffName)}
-                {/* <img
-                    src={Avatar}
-                    style={{ width: "40px", height: "40px", borderRadius: "50%" }}
-                  /> */}
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "flex-start",
-                  gap: "10px",
-                }}
-              >
-                <h4 style={{ fontWeight: "400" }} className="link-hover">{rowData.data.staffName}</h4>
-              </div>
+              <span style={{ 
+                fontSize: TYPOGRAPHY.tableCell, 
+                color: COLORS.textPrimary,
+                fontWeight: "400",
+              }} className="link-hover">{rowData.data.staffName}</span>
             </div>
-          </>
+          </div>
         );
       },
       flex: 2,
-      height: "60px",
-      // width: "200px",
     },
     {
       headerName: "Designation",
-      width: "180px",
+      width: 180,
+      headerClass: 'ag-header-custom',
       cellStyle: {
         display: "flex",
         alignItems: "center",
         whiteSpace: "normal",
         lineHeight: "1.5",
+        fontSize: TYPOGRAPHY.tableCell,
+        color: COLORS.textPrimary,
       },
       autoHeight: true,
       cellRenderer: (rowData) => {
@@ -457,12 +572,15 @@ const DailyAttendance = () => {
     },
     {
       headerName: "Branch",
-      width: "180px",
+      width: 180,
+      headerClass: 'ag-header-custom',
       cellStyle: {
         display: "flex",
         alignItems: "center",
         whiteSpace: "normal",
         lineHeight: "1.5",
+        fontSize: TYPOGRAPHY.tableCell,
+        color: COLORS.textPrimary,
       },
       autoHeight: true,
       cellRenderer: (rowData) => {
@@ -471,38 +589,42 @@ const DailyAttendance = () => {
         );
       },
     },
-
     {
       headerName: "Check In Image",
-      width: "180px",
+      width: 180,
+      headerClass: 'ag-header-custom',
       cellRenderer: (rowData) => {
         return rowData.data.clockInImage ? (
           <div
             style={{
               backgroundColor: getInitialColor(rowData.data.staffName),
+              width: "40px",
+              height: "40px",
+              borderRadius: RADIUS.avatar,
+              overflow: "hidden",
+              cursor: "pointer",
             }}
-            className="table-row-image"
             onClick={() => showImage(rowData.data.clockInImage)}
           >
-            (
             <img
               src={rowData.data.clockInImage}
-              style={{ width: "40px", height: "40px", borderRadius: "50%" }}
+              style={{ width: "40px", height: "40px", borderRadius: RADIUS.avatar }}
+              alt="check-in"
             />
-            )
           </div>
         ) : (
-          "-"
+          <span style={{ color: COLORS.textMuted, fontSize: TYPOGRAPHY.tableCell }}>-</span>
         );
       },
     },
     {
       headerName: "First In",
       field: "checkInTime",
-      width: "130px",
+      width: 130,
+      headerClass: 'ag-header-custom',
       cellRenderer: (rowData) => {
         return (
-          <span>
+          <span style={{ fontSize: TYPOGRAPHY.tableCell, color: COLORS.textPrimary }}>
             {rowData.data.checkInTime ? rowData.data.checkInTime : "-"}
           </span>
         );
@@ -510,12 +632,15 @@ const DailyAttendance = () => {
     },
     {
       headerName: "Check In Location",
-      width: "180px",
+      width: 180,
+      headerClass: 'ag-header-custom',
       cellStyle: {
         display: "flex",
         alignItems: "center",
         whiteSpace: "normal",
         lineHeight: "1.5",
+        fontSize: TYPOGRAPHY.tableCell,
+        color: COLORS.textPrimary,
       },
       autoHeight: true,
       cellRenderer: (rowData) => {
@@ -529,10 +654,11 @@ const DailyAttendance = () => {
     {
       headerName: "Shift Start Time",
       field: "shiftStartTime",
-      width: "140px",
+      width: 140,
+      headerClass: 'ag-header-custom',
       cellRenderer: (rowData) => {
         return (
-          <span>
+          <span style={{ fontSize: TYPOGRAPHY.tableCell, color: COLORS.textPrimary }}>
             {rowData.data.shiftStartTime || "-"}
           </span>
         );
@@ -541,127 +667,139 @@ const DailyAttendance = () => {
     {
       headerName: "Check Out Image",
       field: "punchOut",
-      width: "180px",
+      width: 180,
+      headerClass: 'ag-header-custom',
       cellRenderer: (rowData) => {
         return rowData.data.clockOutImage ? (
           <div
             style={{
               backgroundColor: getInitialColor(rowData.data.staffName),
+              width: "40px",
+              height: "40px",
+              borderRadius: RADIUS.avatar,
+              overflow: "hidden",
+              cursor: "pointer",
             }}
-            className="table-row-image"
             onClick={() => showImage(rowData.data.clockOutImage)}
           >
-            (
             <img
               src={rowData.data.clockOutImage}
-              style={{ width: "40px", height: "40px", borderRadius: "50%" }}
+              style={{ width: "40px", height: "40px", borderRadius: RADIUS.avatar }}
+              alt="check-out"
             />
-            )
           </div>
         ) : (
-          "-"
+          <span style={{ color: COLORS.textMuted, fontSize: TYPOGRAPHY.tableCell }}>-</span>
         );
       },
     },
-
     {
       headerName: "Last Out",
       field: "checkOutTime",
-      width: "130px",
+      width: 130,
+      headerClass: 'ag-header-custom',
       cellRenderer: (rowData) => {
         return (
-          <span>
+          <span style={{ fontSize: TYPOGRAPHY.tableCell, color: COLORS.textPrimary }}>
             {rowData.data.checkOutTime ? rowData.data.checkOutTime : "-"}
           </span>
         );
       },
     },
-
     {
       headerName: "Check Out Location",
-      width: "180px",
+      width: 180,
+      headerClass: 'ag-header-custom',
       cellStyle: {
         display: "flex",
         alignItems: "center",
         whiteSpace: "normal",
         lineHeight: "1.5",
+        fontSize: TYPOGRAPHY.tableCell,
+        color: COLORS.textPrimary,
       },
       autoHeight: true,
       cellRenderer: (rowData) => {
         return (
           <span>
-            {rowData.data.checkOutLocation
-              ? rowData.data.checkOutLocation
-              : "-"}
+            {rowData.data.checkOutLocation ? rowData.data.checkOutLocation : "-"}
           </span>
         );
       },
     },
-
     {
       headerName: "Shift End Time",
       field: "shiftEndTime",
-      width: "140px",
+      width: 140,
+      headerClass: 'ag-header-custom',
       cellRenderer: (rowData) => {
         return (
-          <span>
+          <span style={{ fontSize: TYPOGRAPHY.tableCell, color: COLORS.textPrimary }}>
             {rowData.data.shiftEndTime ? rowData.data.shiftEndTime : "-"}
           </span>
         );
       },
     },
-
     {
       headerName: "Hours Worked",
       field: "totalHours",
-      width: "130px",
+      width: 130,
+      headerClass: 'ag-header-custom',
+      cellStyle: {
+        fontSize: TYPOGRAPHY.tableCell,
+        color: COLORS.textPrimary,
+      },
     },
     {
       headerName: "Status",
-      width: "200px",
+      width: 200,
       pinned: "right",
+      headerClass: 'ag-header-custom',
       cellRenderer: (rowData) => {
+        const statusCode = rowData.data.statusCode;
+        const status = rowData.data.status;
+        
+        let bgColor = COLORS.bgCard;
+        let textColor = COLORS.textPrimary;
+        
+        if (statusCode == "1" || statusCode == "9") {
+          bgColor = COLORS.badgeActive;
+          textColor = COLORS.textWhite;
+        } else if (statusCode == "2") {
+          bgColor = COLORS.danger;
+          textColor = COLORS.textWhite;
+        } else if (statusCode == "3") {
+          bgColor = COLORS.warning;
+          textColor = COLORS.textWhite;
+        } else if (statusCode == "4") {
+          bgColor = COLORS.badgeInactive;
+          textColor = COLORS.textWhite;
+        } else if (statusCode == "5" || statusCode == "6" || statusCode == "7" || statusCode == "8") {
+          bgColor = COLORS.chartGreen;
+          textColor = COLORS.textWhite;
+        } else if (statusCode == "10") {
+          bgColor = COLORS.chartYellow;
+          textColor = COLORS.textWhite;
+        }
+
         return (
-          <>
-            <div
-              style={{
-                textAlign: "center",
-                width: "auto",
-                height: "30px",
-                lineHeight: "30px",
-                borderRadius: "7px",
-                padding: "0px 10px",
-                marginTop: "8px",
-              }}
-              className={
-                rowData.data.statusCode == "1"
-                  ? "status-present"
-                  : rowData.data.statusCode == "2"
-                    ? "status-absent"
-                    : rowData.data.statusCode == "3"
-                      ? "status-half-day"
-                      : rowData.data.statusCode == "4"
-                        ? "status-week-off"
-                        : rowData.data.statusCode == "5"
-                          ? "status-holiday"
-                          : rowData.data.statusCode == "6"
-                            ? "status-holiday"
-                            : rowData.data.statusCode == "7"
-                              ? "status-holiday"
-                              : rowData.data.statusCode == "8"
-                                ? "status-holiday"
-                                : rowData.data.statusCode == "9"
-                                  ? "status-present"
-                                  : rowData.data.statusCode == "10"
-                                    ? "status-auto-clock-out"
-                                    : rowData.data.statusCode == "11"
-                                      ? "status-no-att-set"
-                                      : "status-no-shift-ass"
-              }
-            >
-              {formatHeader(rowData.data.status)}
-            </div>
-          </>
+          <div
+            style={{
+              textAlign: "center",
+              height: HEIGHTS.badge,
+              lineHeight: HEIGHTS.badge,
+              borderRadius: RADIUS.pill,
+              padding: `0 ${SPACING.sm}`,
+              backgroundColor: bgColor,
+              color: textColor,
+              fontSize: TYPOGRAPHY.badge,
+              fontWeight: "600",
+              display: "inline-block",
+              minWidth: "80px",
+            }}
+          >
+            {formatHeader(status)}
+          </div>
         );
       },
     },
@@ -691,7 +829,6 @@ const DailyAttendance = () => {
       const dd = d.getDate();
       const ddd = dd < 10 ? `0${dd}` : dd;
       const date = `${year}-${month}-${ddd}`;
-      // setCurrentDate(value);
       setCurrentDate(date);
       getAttendance(date, branchId, shiftId);
     } else {
@@ -756,9 +893,9 @@ const DailyAttendance = () => {
       path: editAttendancePath,
       data: {
         userId: user.user_id,
-        selectedDate: attendanceType.date, // Default its current date
+        selectedDate: attendanceType.date,
         staffId: attendanceType.staffId,
-        attendanceType: editAttValue, //1-Present, 2-Absent, 3-HalfDay,4-Weekoff,5-Holiday
+        attendanceType: editAttValue,
       },
     };
     dispatch(commonSaveData(data));
@@ -770,9 +907,9 @@ const DailyAttendance = () => {
       path: editAttendancePath,
       data: {
         userId: user.user_id,
-        selectedDate: attendanceType.date, // Default its current date
+        selectedDate: attendanceType.date,
         staffId: attendanceType.staffId,
-        attendanceType: type, //1-Present, 2-Absent, 3-HalfDay, 4-Weekoff, 5-Holiday
+        attendanceType: type,
       },
     };
     dispatch(commonSaveData(data));
@@ -792,9 +929,6 @@ const DailyAttendance = () => {
   const handleDateSelection = (date) => {
     setValue(date);
     setSelectedDate(date);
-    // const dateStr = formatDate(date);
-    // const detail = attendanceData.find(item => item.dates === dateStr) || null;
-    // setAttendanceDetail(detail);
   };
 
   const tileClassName = ({ date, view }) => {
@@ -803,7 +937,6 @@ const DailyAttendance = () => {
         date.getMonth() + 1 === value.getMonth() + 1 &&
         date.getFullYear() === value.getFullYear();
 
-      // local date string banana, UTC ki jagah
       const dateStr = `${date.getFullYear()}-${String(
         date.getMonth() + 1
       ).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -846,8 +979,6 @@ const DailyAttendance = () => {
             total={totalStaffCount}
           />
 
-          {/* value={dailySummary.present ? dailySummary.present : 0} */}
-
           <AttendanceSummary
             color="red-bg-1"
             label="Absent Employees"
@@ -861,20 +992,6 @@ const DailyAttendance = () => {
             value={dailySummary?.halfDay ?? 0}
             total={totalStaffCount}
           />
-
-          {/* <AttendanceSummary
-            color="blue-bg-1"
-            label="Late Clock In"
-            value={dailySummary.lateCheckIn ? dailySummary.lateCheckIn : 0}
-            total={totalStaffCount}
-          />
-
-          <AttendanceSummary
-            color="orange-bg-1"
-            label="Early Clock Out"
-            value={dailySummary.earlyCheckOut ? dailySummary.earlyCheckOut : 0}
-            total={totalStaffCount}
-          /> */}
         </div>
 
         <Form className="d-flex align-items-center justify-content-start gap-3 mt-2">
@@ -883,7 +1000,16 @@ const DailyAttendance = () => {
             value={searchQuery}
             onChange={(e) => searchEmployees(e.target.value, dailyAttendance)}
             className="universal-input-search"
-            style={{ width: "250px" }}
+            style={{ 
+              width: "250px",
+              height: HEIGHTS.input,
+              backgroundColor: COLORS.bgSearch,
+              border: `1px solid ${COLORS.borderInput}`,
+              borderRadius: RADIUS.default,
+              color: COLORS.textPrimary,
+              fontSize: TYPOGRAPHY.input,
+              padding: `0 ${SPACING.md}`,
+            }}
           />
           <div style={{ width: "200px" }}>
             <DatePicker
@@ -894,7 +1020,7 @@ const DailyAttendance = () => {
               style={{
                 position: "relative",
                 outline: "none",
-                fontSize: "30px",
+                fontSize: TYPOGRAPHY.input,
                 zIndex: "99",
                 width: "200px",
               }}
@@ -912,8 +1038,15 @@ const DailyAttendance = () => {
             value={branchId}
             name={"branchId"}
             onChange={handleAttChange}
-            className="universal-input-one"
-            style={{ width: "200px" }}
+            style={{ 
+              width: "200px",
+              height: HEIGHTS.input,
+              backgroundColor: COLORS.bgSearch,
+              border: `1px solid ${COLORS.borderInput}`,
+              borderRadius: RADIUS.default,
+              color: COLORS.textPrimary,
+              fontSize: TYPOGRAPHY.input,
+            }}
           >
             <option value="">Select Branch</option>
             {branchList.map((branch) => (
@@ -926,8 +1059,15 @@ const DailyAttendance = () => {
             value={shiftId}
             name={"shiftId"}
             onChange={handleAttChange}
-            className="universal-input-one"
-            style={{ width: "200px" }}
+            style={{ 
+              width: "200px",
+              height: HEIGHTS.input,
+              backgroundColor: COLORS.bgSearch,
+              border: `1px solid ${COLORS.borderInput}`,
+              borderRadius: RADIUS.default,
+              color: COLORS.textPrimary,
+              fontSize: TYPOGRAPHY.input,
+            }}
           >
             <option value="">Select Shifts</option>
             {shiftList.map((shift) => (
@@ -941,8 +1081,15 @@ const DailyAttendance = () => {
             value={departId}
             name={"departId"}
             onChange={handleAttChange}
-            className="universal-input-one"
-            style={{ width: "200px" }}
+            style={{ 
+              width: "200px",
+              height: HEIGHTS.input,
+              backgroundColor: COLORS.bgSearch,
+              border: `1px solid ${COLORS.borderInput}`,
+              borderRadius: RADIUS.default,
+              color: COLORS.textPrimary,
+              fontSize: TYPOGRAPHY.input,
+            }}
           >
             <option value="">Select Department</option>
             {departmentList.map((dep) => (
@@ -958,14 +1105,32 @@ const DailyAttendance = () => {
                 currentDate != getCurrentDate() ||
                 shiftId ||
                 departId ||
-                branchId) && <button type="button" className="clear" onClick={() => { getAttendance(currentDate, "", "", ""); clearFilter(); }}>
-                <MdClear /> Clear
-              </button>
+                branchId) && (
+                <button 
+                  type="button" 
+                  className="clear" 
+                  onClick={() => { getAttendance(currentDate, "", "", ""); clearFilter(); }}
+                  style={{
+                    backgroundColor: COLORS.primaryBtn,
+                    color: COLORS.textWhite,
+                    border: 'none',
+                    borderRadius: RADIUS.default,
+                    padding: `${SPACING.xs} ${SPACING.md}`,
+                    fontSize: TYPOGRAPHY.button,
+                    fontWeight: '500',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: SPACING.xs,
+                  }}
+                >
+                  <MdClear /> Clear
+                </button>
+              )
             }
           </Form.Group>
         </Form>
 
-        {/* rowData={filteredAttendance?.length ? filteredAttendance : []} */}
         <div
           className="ag-theme-quartz custom-grid mt-2"
           style={{ height: "calc(100vh - 353px)", width: "100%" }}
@@ -981,6 +1146,14 @@ const DailyAttendance = () => {
               paginationPageSize={paginationPageSize}
               paginationPageSizeSelector={paginationPageSizeSelector}
               onGridReady={onGridReady}
+              rowHeight={HEIGHTS.tableRow}
+              headerHeight={HEIGHTS.tableHdr}
+              defaultColDef={{
+                cellStyle: {
+                  display: "flex",
+                  alignItems: "center",
+                },
+              }}
             />
           )}
         </div>
@@ -1006,8 +1179,19 @@ const DailyAttendance = () => {
           maxWidth={"sm"}
           style={{ overflow: "visible" }}
           className="dark-bg-color"
+          PaperProps={{
+            style: {
+              backgroundColor: COLORS.bgCard,
+              borderRadius: RADIUS.card,
+            },
+          }}
         >
-          <DialogTitle id="alert-dialog-title" className="color-white mb-3">
+          <DialogTitle id="alert-dialog-title" style={{ 
+            color: COLORS.textWhite, 
+            fontSize: TYPOGRAPHY.h2,
+            fontWeight: "600",
+            marginBottom: SPACING.md,
+          }}>
             {"Filter Employee by status"}
           </DialogTitle>
           <DialogContent>
@@ -1018,145 +1202,62 @@ const DailyAttendance = () => {
                   flexWrap: "wrap",
                   alignItems: "center",
                   justifyContent: "flex-start",
-                  gap: "10px",
+                  gap: SPACING.sm,
                 }}
               >
-                <span
-                  onClick={() => filterUserAccordingStatusOne("leave")}
-                  style={{
-                    backgroundColor: filterByValue === "leave" ? "#f2f3f4" : "",
-                    color: filterByValue === "leave" ? "#000" : "#fff",
-                    border: "1px solid lightgray",
-                    borderRadius: "5px",
-                    padding: "5px",
-                    cursor: "pointer",
-                  }}
-                >
-                  Leave ({dailySummary?.leave ?? 0})
-                </span>
-                <span
-                  onClick={() => filterUserAccordingStatusOne("lateCheckIn")}
-                  style={{
-                    backgroundColor:
-                      filterByValue === "lateCheckIn" ? "#f2f3f4" : "",
-                    color: filterByValue === "lateCheckIn" ? "#000" : "#fff",
-                    border: "1px solid lightgray",
-                    borderRadius: "5px",
-                    padding: "5px",
-                    cursor: "pointer",
-                  }}
-                >
-                  Late Check In ({dailySummary?.lateCheckIn ?? 0})
-                </span>
-                <span
-                  onClick={() => filterUserAccordingStatusOne("earlyCheckOut")}
-                  style={{
-                    backgroundColor:
-                      filterByValue === "earlyCheckOut" ? "#f2f3f4" : "",
-                    color: filterByValue === "earlyCheckOut" ? "#000" : "#fff",
-                    border: "1px solid lightgray",
-                    borderRadius: "5px",
-                    padding: "5px",
-                    cursor: "pointer",
-                  }}
-                >
-                  Early Check Out ({dailySummary?.earlyCheckOut ?? 0})
-                </span>
-                <span
-                  onClick={() => filterUserAccordingStatusOne("overtime")}
-                  style={{
-                    backgroundColor:
-                      filterByValue === "overtime" ? "#f2f3f4" : "",
-                    color: filterByValue === "overtime" ? "#000" : "#fff",
-                    border: "1px solid lightgray",
-                    borderRadius: "5px",
-                    padding: "5px",
-                    cursor: "pointer",
-                  }}
-                >
-                  Overtime ({dailySummary?.overtime ?? 0})
-                </span>
-                <span
-                  onClick={() => filterUserAccordingStatusOne("weekOff")}
-                  style={{
-                    backgroundColor:
-                      filterByValue === "weekOff" ? "#f2f3f4" : "",
-                    color: filterByValue === "weekOff" ? "#000" : "#fff",
-                    border: "1px solid lightgray",
-                    borderRadius: "5px",
-                    padding: "5px",
-                    cursor: "pointer",
-                  }}
-                >
-                  WeekOff ({dailySummary?.weekOff ?? 0})
-                </span>
-                <span
-                  onClick={() => filterUserAccordingStatusOne("holiday")}
-                  style={{
-                    backgroundColor:
-                      filterByValue === "holiday" ? "#f2f3f4" : "",
-                    color: filterByValue === "holiday" ? "#000" : "#fff",
-                    border: "1px solid lightgray",
-                    borderRadius: "5px",
-                    padding: "5px",
-                    cursor: "pointer",
-                  }}
-                >
-                  Holiday ({dailySummary?.holiday ?? 0})
-                </span>
-                <span
-                  onClick={() =>
-                    filterUserAccordingStatusOne("Auto Clocked Out")
-                  }
-                  style={{
-                    backgroundColor:
-                      filterByValue === "Auto Clocked Out" ? "#f2f3f4" : "",
-                    color:
-                      filterByValue === "Auto Clocked Out" ? "#000" : "#fff",
-                    border: "1px solid lightgray",
-                    borderRadius: "5px",
-                    padding: "5px",
-                    cursor: "pointer",
-                  }}
-                >
-                  Auto Clocked Out ({dailySummary["Auto Clocked Out"]})
-                </span>
-                <span
-                  onClick={() =>
-                    filterUserAccordingStatusOne("lateCheckInEarlyCheckOut")
-                  }
-                  style={{
-                    backgroundColor:
-                      filterByValue === "lateCheckInEarlyCheckOut"
-                        ? "#f2f3f4"
-                        : "",
-                    color:
-                      filterByValue === "lateCheckInEarlyCheckOut"
-                        ? "#000"
-                        : "#fff",
-                    border: "1px solid lightgray",
-                    borderRadius: "5px",
-                    padding: "5px",
-                    cursor: "pointer",
-                  }}
-                >
-                  Late Check In Early Check Out (
-                  {dailySummary?.lateCheckInEarlyCheckOut ?? 0})
-                </span>
+                {[
+                  { key: 'leave', label: 'Leave', count: dailySummary?.leave ?? 0 },
+                  { key: 'lateCheckIn', label: 'Late Check In', count: dailySummary?.lateCheckIn ?? 0 },
+                  { key: 'earlyCheckOut', label: 'Early Check Out', count: dailySummary?.earlyCheckOut ?? 0 },
+                  { key: 'overtime', label: 'Overtime', count: dailySummary?.overtime ?? 0 },
+                  { key: 'weekOff', label: 'WeekOff', count: dailySummary?.weekOff ?? 0 },
+                  { key: 'holiday', label: 'Holiday', count: dailySummary?.holiday ?? 0 },
+                  { key: 'Auto Clocked Out', label: 'Auto Clocked Out', count: dailySummary["Auto Clocked Out"] },
+                  { key: 'lateCheckInEarlyCheckOut', label: 'Late In Early Out', count: dailySummary?.lateCheckInEarlyCheckOut ?? 0 },
+                ].map((item) => (
+                  <span
+                    key={item.key}
+                    onClick={() => filterUserAccordingStatusOne(item.key)}
+                    style={{
+                      backgroundColor: filterByValue === item.key ? COLORS.primary : 'transparent',
+                      color: filterByValue === item.key ? COLORS.textWhite : COLORS.textMuted,
+                      border: `1px solid ${COLORS.borderDefault}`,
+                      borderRadius: RADIUS.pill,
+                      padding: `${SPACING.xs} ${SPACING.sm}`,
+                      cursor: "pointer",
+                      fontSize: TYPOGRAPHY.badge,
+                    }}
+                  >
+                    {item.label} ({item.count})
+                  </span>
+                ))}
               </div>
             </DialogContentText>
           </DialogContent>
           <DialogActions>
             <Button
               onClick={handleClose}
-              style={{ backgroundColor: "lightgray", color: "#000" }}
+              style={{ 
+                backgroundColor: 'transparent', 
+                color: COLORS.textMuted,
+                border: `1px solid ${COLORS.borderDefault}`,
+                borderRadius: RADIUS.default,
+                padding: `${SPACING.xs} ${SPACING.lg}`,
+                fontSize: TYPOGRAPHY.button,
+              }}
             >
               Cancel
             </Button>
             <Button
               onClick={filterEmployee}
-              style={{ color: "#fff" }}
-              className="universal-btn"
+              style={{ 
+                backgroundColor: COLORS.primaryBtn,
+                color: COLORS.textWhite,
+                border: 'none',
+                borderRadius: RADIUS.default,
+                padding: `${SPACING.xs} ${SPACING.lg}`,
+                fontSize: TYPOGRAPHY.button,
+              }}
               autoFocus
             >
               Filter
@@ -1170,10 +1271,20 @@ const DailyAttendance = () => {
           open={open}
           onClose={handleTimeClose}
           className="dark-bg-color"
+          PaperProps={{
+            style: {
+              backgroundColor: COLORS.bgCard,
+              borderRadius: RADIUS.card,
+            },
+          }}
         >
           <DialogTitle
             className="dialog-title"
-            style={{ fontSize: "16px", fontWeight: "600" }}
+            style={{ 
+              fontSize: TYPOGRAPHY.h2, 
+              fontWeight: "600",
+              color: COLORS.textWhite,
+            }}
           >
             Select Time
           </DialogTitle>
@@ -1183,13 +1294,13 @@ const DailyAttendance = () => {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              padding: "0 50px",
+              padding: `0 ${SPACING.xxxl}`,
               overflow: "visible",
             }}
             disableEnforceFocus
             disableAutoFocus
           >
-            <Form.Group style={{ width: "100%", marginTop: "30px" }}>
+            <Form.Group style={{ width: "100%", marginTop: SPACING.xxxl }}>
               <Select
                 closeMenuOnSelect={true}
                 components={animatedComponents}
@@ -1204,15 +1315,28 @@ const DailyAttendance = () => {
               />
             </Form.Group>
           </DialogContent>
-          <DialogActions style={{ padding: "10px 50px" }}>
-            <Button onClick={handleTimeClose} className="border-gray">
+          <DialogActions style={{ padding: `0 ${SPACING.xxxl} ${SPACING.lg}` }}>
+            <Button onClick={handleTimeClose} style={{ 
+              backgroundColor: 'transparent',
+              color: COLORS.textMuted,
+              border: `1px solid ${COLORS.borderDefault}`,
+              borderRadius: RADIUS.default,
+              padding: `${SPACING.xs} ${SPACING.lg}`,
+              fontSize: TYPOGRAPHY.button,
+            }}>
               Cancel
             </Button>
             <Button
               type="button"
               onClick={handleAddTimeChange}
-              style={{ color: "#fff" }}
-              className="border-gray"
+              style={{ 
+                backgroundColor: COLORS.primaryBtn,
+                color: COLORS.textWhite,
+                border: 'none',
+                borderRadius: RADIUS.default,
+                padding: `${SPACING.xs} ${SPACING.lg}`,
+                fontSize: TYPOGRAPHY.button,
+              }}
             >
               Add
             </Button>
@@ -1230,26 +1354,26 @@ const DailyAttendance = () => {
           className="date-hamberger-header"
           style={{
             display: "flex",
-            alignItem: "center",
+            alignItems: "center",
             justifyContent: "space-between",
-            fontSize: "14px",
+            fontSize: TYPOGRAPHY.h3,
           }}
         >
-          <div className="color-white">
+          <div style={{ color: COLORS.textWhite }}>
             <RxCross2
               className="icon color-white border-gray fixed-icon"
               style={{
                 fontSize: "15px",
                 marginTop: "2px",
-                color: "#fff",
+                color: COLORS.textWhite,
                 zIndex: "999",
+                cursor: "pointer",
               }}
               onClick={() => setShowAttendanceType(false)}
             />{" "}
             &nbsp;&nbsp; Edit Attendance
-            {/* <span style={{ marginLeft: "10px" }}>{staffName}</span> */}
           </div>
-          <span className="color-white">
+          <span style={{ color: COLORS.textWhite }}>
             {getCapitalizeWord(attendanceType.staffName)}
           </span>
         </div>
@@ -1257,14 +1381,13 @@ const DailyAttendance = () => {
           <div className="calendar-wrapper" style={{ height: "350px" }}>
             <Calendar
               onChange={handleDateSelection}
-              // onActiveStartDateChange={handleMonthChange}
               value={value}
               tileClassName={tileClassName}
               calendarType="gregory"
             />
           </div>
 
-          <h5 className="mt-2 color-white">
+          <h5 className="mt-2" style={{ color: COLORS.textWhite, fontSize: TYPOGRAPHY.h3 }}>
             {currentDate && getDateWithMonthName(currentDate)}
           </h5>
 
@@ -1274,37 +1397,23 @@ const DailyAttendance = () => {
               flexWrap: "wrap",
               alignItems: "center",
               justifyContent: "flex-start",
-              gap: "10px",
-              marginTop: "20px",
+              gap: SPACING.sm,
+              marginTop: SPACING.xl,
             }}
           >
-            {/* <button
-              onClick={() => editAttendance("1")}
-              style={{
-                backgroundColor: editAttValue === "1" ? "#2ecc71" : "#fff",
-                border: `1px solid #2ecc71`,
-                color: `${editAttValue === "1" ? "#fff" : "#2ecc71"}`,
-                borderRadius: "5px",
-                padding: "5px",
-                cursor: "pointer",
-                width: "93px",
-                textAlign: "center",
-              }}
-            >
-              Present
-            </button> */}
-
             <button
               onClick={() => editAttendance("2")}
               style={{
-                backgroundColor: editAttValue === "2" ? "#e74c3c" : "#0c0a17",
-                border: `1px solid #e74c3c`,
-                color: `${editAttValue === "2" ? "#fff" : "#e74c3c"}`,
-                borderRadius: "5px",
-                padding: "5px",
+                backgroundColor: editAttValue === "2" ? COLORS.danger : 'transparent',
+                border: `1px solid ${COLORS.danger}`,
+                color: editAttValue === "2" ? COLORS.textWhite : COLORS.danger,
+                borderRadius: RADIUS.pill,
+                padding: `${SPACING.xs} ${SPACING.md}`,
                 cursor: "pointer",
-                width: "93px",
+                minWidth: "80px",
                 textAlign: "center",
+                fontSize: TYPOGRAPHY.badge,
+                fontWeight: "600",
               }}
             >
               Absent
@@ -1312,14 +1421,16 @@ const DailyAttendance = () => {
             <button
               onClick={() => editAttendance("3")}
               style={{
-                backgroundColor: editAttValue === "3" ? "#f4d03f" : "#0c0a17",
-                border: `1px solid #f4d03f`,
-                color: `${editAttValue === "3" ? "#fff" : "#f4d03f"}`,
-                borderRadius: "5px",
-                padding: "5px",
+                backgroundColor: editAttValue === "3" ? COLORS.warning : 'transparent',
+                border: `1px solid ${COLORS.warning}`,
+                color: editAttValue === "3" ? COLORS.textWhite : COLORS.warning,
+                borderRadius: RADIUS.pill,
+                padding: `${SPACING.xs} ${SPACING.md}`,
                 cursor: "pointer",
-                width: "93px",
+                minWidth: "80px",
                 textAlign: "center",
+                fontSize: TYPOGRAPHY.badge,
+                fontWeight: "600",
               }}
             >
               HalfDay
@@ -1327,14 +1438,16 @@ const DailyAttendance = () => {
             <button
               onClick={() => editAttendance("4")}
               style={{
-                backgroundColor: editAttValue === "4" ? "#99a3a4" : "#0c0a17",
-                border: `1px solid #99a3a4`,
-                color: `${editAttValue === "4" ? "#fff" : "#99a3a4"}`,
-                borderRadius: "5px",
-                padding: "5px",
+                backgroundColor: editAttValue === "4" ? COLORS.badgeInactive : 'transparent',
+                border: `1px solid ${COLORS.badgeInactive}`,
+                color: editAttValue === "4" ? COLORS.textWhite : COLORS.badgeInactive,
+                borderRadius: RADIUS.pill,
+                padding: `${SPACING.xs} ${SPACING.md}`,
                 cursor: "pointer",
-                width: "93px",
+                minWidth: "80px",
                 textAlign: "center",
+                fontSize: TYPOGRAPHY.badge,
+                fontWeight: "600",
               }}
             >
               Weekoff
@@ -1342,14 +1455,16 @@ const DailyAttendance = () => {
             <button
               onClick={() => editAttendance("5")}
               style={{
-                backgroundColor: editAttValue === "5" ? "#019eff" : "#0c0a17",
-                border: `1px solid #019eff`,
-                color: `${editAttValue === "5" ? "#fff" : "#019eff"}`,
-                borderRadius: "5px",
-                padding: "5px",
+                backgroundColor: editAttValue === "5" ? COLORS.chartGreen : 'transparent',
+                border: `1px solid ${COLORS.chartGreen}`,
+                color: editAttValue === "5" ? COLORS.textWhite : COLORS.chartGreen,
+                borderRadius: RADIUS.pill,
+                padding: `${SPACING.xs} ${SPACING.md}`,
                 cursor: "pointer",
-                width: "93px",
+                minWidth: "80px",
                 textAlign: "center",
+                fontSize: TYPOGRAPHY.badge,
+                fontWeight: "600",
               }}
             >
               Holiday
@@ -1360,38 +1475,49 @@ const DailyAttendance = () => {
                 variant="success"
                 id="dropdown-basic"
                 style={{
-                  backgroundColor:
-                    editAttValue === "1" || editAttValue === "9"
-                      ? "#2ecc71"
-                      : "#0c0a17",
-                  border: `1px solid #2ecc71`,
-                  color: `${editAttValue === "1" || editAttValue === "9"
-                    ? "#fff"
-                    : "#2ecc71"
-                    }`,
-                  borderRadius: "5px",
-                  padding: "5px",
+                  backgroundColor: editAttValue === "1" || editAttValue === "9"
+                    ? COLORS.badgeActive
+                    : 'transparent',
+                  border: `1px solid ${COLORS.badgeActive}`,
+                  color: editAttValue === "1" || editAttValue === "9"
+                    ? COLORS.textWhite
+                    : COLORS.badgeActive,
+                  borderRadius: RADIUS.pill,
+                  padding: `${SPACING.xs} ${SPACING.md}`,
                   cursor: "pointer",
-                  width: "93px",
+                  minWidth: "80px",
                   textAlign: "center",
+                  fontSize: TYPOGRAPHY.badge,
+                  fontWeight: "600",
                 }}
               >
-                {/* {editAttValue === "1" ? "Present" : editAttValue === "9" ? "Double Present" : "Present"} */}
                 Present
               </Dropdown.Toggle>
 
-              <Dropdown.Menu>
+              <Dropdown.Menu style={{
+                backgroundColor: COLORS.bgCard,
+                border: `1px solid ${COLORS.borderDefault}`,
+                borderRadius: RADIUS.default,
+              }}>
                 <Dropdown.Item
                   href="#daily"
                   onClick={() => editAttendance("1")}
-                  style={{ color: editAttValue === "1" ? "#2ecc71" : "#000" }}
+                  style={{ 
+                    color: editAttValue === "1" ? COLORS.badgeActive : COLORS.textMuted,
+                    fontSize: TYPOGRAPHY.badge,
+                    padding: SPACING.sm,
+                  }}
                 >
                   Present
                 </Dropdown.Item>
                 <Dropdown.Item
                   href="#daily"
                   onClick={() => editAttendance("9")}
-                  style={{ color: editAttValue === "9" ? "#2ecc71" : "#000" }}
+                  style={{ 
+                    color: editAttValue === "9" ? COLORS.badgeActive : COLORS.textMuted,
+                    fontSize: TYPOGRAPHY.badge,
+                    padding: SPACING.sm,
+                  }}
                 >
                   Double Present
                 </Dropdown.Item>
@@ -1400,29 +1526,30 @@ const DailyAttendance = () => {
           </div>
 
           {/* Leaves ------------------------------ */}
-          <hr />
-          <h4 className="mt-3 mb-3">Leaves</h4>
+          <hr style={{ borderColor: COLORS.borderDefault, margin: `${SPACING.lg} 0` }} />
+          <h4 className="mt-3 mb-3" style={{ color: COLORS.textWhite, fontSize: TYPOGRAPHY.h2 }}>Leaves</h4>
           <div
             style={{
               display: "flex",
               flexWrap: "wrap",
               alignItems: "center",
               justifyContent: "flex-start",
-              gap: "10px",
-              marginTop: "20px",
+              gap: SPACING.sm,
+              marginTop: SPACING.xl,
             }}
           >
             <button
               onClick={() => editAttendance("6")}
               style={{
-                backgroundColor: editAttValue === "6" ? "#c39bd3" : "#0c0a17",
-                border: `1px solid #c39bd3`,
-                color: `${editAttValue === "6" ? "#fff" : "#c39bd3"}`,
-                borderRadius: "5px",
-                padding: "5px",
+                backgroundColor: editAttValue === "6" ? COLORS.donutPurple : 'transparent',
+                border: `1px solid ${COLORS.donutPurple}`,
+                color: editAttValue === "6" ? COLORS.textWhite : COLORS.donutPurple,
+                borderRadius: RADIUS.pill,
+                padding: `${SPACING.xs} ${SPACING.md}`,
                 cursor: "pointer",
-                width: "auto",
                 textAlign: "center",
+                fontSize: TYPOGRAPHY.badge,
+                fontWeight: "600",
               }}
             >
               Paid Leave
@@ -1430,14 +1557,15 @@ const DailyAttendance = () => {
             <button
               onClick={() => editAttendance("8")}
               style={{
-                backgroundColor: editAttValue === "8" ? "#f4d03f" : "#0c0a17",
-                border: `1px solid #f4d03f`,
-                color: `${editAttValue === "8" ? "#fff" : "#f4d03f"}`,
-                borderRadius: "5px",
-                padding: "5px",
+                backgroundColor: editAttValue === "8" ? COLORS.warning : 'transparent',
+                border: `1px solid ${COLORS.warning}`,
+                color: editAttValue === "8" ? COLORS.textWhite : COLORS.warning,
+                borderRadius: RADIUS.pill,
+                padding: `${SPACING.xs} ${SPACING.md}`,
                 cursor: "pointer",
-                width: "auto",
                 textAlign: "center",
+                fontSize: TYPOGRAPHY.badge,
+                fontWeight: "600",
               }}
             >
               Half Day Leave
@@ -1446,20 +1574,21 @@ const DailyAttendance = () => {
             <button
               onClick={() => editAttendance("7")}
               style={{
-                backgroundColor: editAttValue === "7" ? "#99a3a4" : "#0c0a17",
-                border: `1px solid #99a3a4`,
-                color: `${editAttValue === "7" ? "#fff" : "#99a3a4"}`,
-                borderRadius: "5px",
-                padding: "5px",
+                backgroundColor: editAttValue === "7" ? COLORS.badgeInactive : 'transparent',
+                border: `1px solid ${COLORS.badgeInactive}`,
+                color: editAttValue === "7" ? COLORS.textWhite : COLORS.badgeInactive,
+                borderRadius: RADIUS.pill,
+                padding: `${SPACING.xs} ${SPACING.md}`,
                 cursor: "pointer",
-                width: "auto",
                 textAlign: "center",
+                fontSize: TYPOGRAPHY.badge,
+                fontWeight: "600",
               }}
             >
               Unpaid Leave
             </button>
           </div>
-          <hr />
+          <hr style={{ borderColor: COLORS.borderDefault, margin: `${SPACING.lg} 0` }} />
 
           {editPunchIn && (
             <>
@@ -1475,37 +1604,33 @@ const DailyAttendance = () => {
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    justifyContent: "flex-start",
-                    gap: "10px",
-                    fontSize: "14px",
+                    gap: SPACING.sm,
+                    fontSize: TYPOGRAPHY.tableCell,
                   }}
                 >
                   <div
                     style={{
-                      width: "30px",
-                      height: "30px",
-                      border: "1px solid lightgray",
-                      borderRadius: "50%",
+                      width: "28px",
+                      height: "28px",
+                      border: `1px solid ${COLORS.borderDefault}`,
+                      borderRadius: RADIUS.avatar,
                       overflow: "hidden",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      backgroundColor: getInitialColor(
-                        attendanceType.staffName
-                      ),
-                      color: "white",
-                      fontWeight: "bold",
-                      fontSize: "12px",
+                      backgroundColor: getInitialColor(attendanceType.staffName),
+                      color: COLORS.textWhite,
+                      fontWeight: "500",
+                      fontSize: TYPOGRAPHY.badge,
                     }}
                   >
                     {getInitials(attendanceType.staffName)}
                   </div>
-                  <span> {editPunchIn} In</span>
+                  <span style={{ color: COLORS.textPrimary }}> {editPunchIn} In</span>
                 </div>
-                <span></span>
               </div>
 
-              <hr />
+              <hr style={{ borderColor: COLORS.borderDefault }} />
             </>
           )}
 
@@ -1523,37 +1648,33 @@ const DailyAttendance = () => {
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    justifyContent: "flex-start",
-                    gap: "10px",
-                    fontSize: "14px",
+                    gap: SPACING.sm,
+                    fontSize: TYPOGRAPHY.tableCell,
                   }}
                 >
                   <div
                     style={{
-                      width: "30px",
-                      height: "30px",
-                      border: "1px solid lightgray",
-                      borderRadius: "50%",
+                      width: "28px",
+                      height: "28px",
+                      border: `1px solid ${COLORS.borderDefault}`,
+                      borderRadius: RADIUS.avatar,
                       overflow: "hidden",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      backgroundColor: getInitialColor(
-                        attendanceType.staffName
-                      ),
-                      color: "white",
-                      fontWeight: "bold",
-                      fontSize: "12px",
+                      backgroundColor: getInitialColor(attendanceType.staffName),
+                      color: COLORS.textWhite,
+                      fontWeight: "500",
+                      fontSize: TYPOGRAPHY.badge,
                     }}
                   >
                     {getInitials(attendanceType.staffName)}
                   </div>
 
-                  <span>{editPunchOut} Out</span>
+                  <span style={{ color: COLORS.textPrimary }}>{editPunchOut} Out</span>
                 </div>
-                <span></span>
               </div>
-              <hr />
+              <hr style={{ borderColor: COLORS.borderDefault }} />
             </>
           )}
 
@@ -1564,8 +1685,13 @@ const DailyAttendance = () => {
                 className="status-no-punch-in mt-3 mb-3"
                 style={{
                   border: "none",
-                  padding: "5px 10px",
-                  borderRadius: "12px",
+                  padding: `${SPACING.sm} ${SPACING.md}`,
+                  borderRadius: RADIUS.pill,
+                  backgroundColor: COLORS.chartYellow,
+                  color: COLORS.textWhite,
+                  fontSize: TYPOGRAPHY.badge,
+                  fontWeight: "600",
+                  cursor: "pointer",
                 }}
                 onClick={() => setOpen(true)}
               >
@@ -1578,8 +1704,13 @@ const DailyAttendance = () => {
               className="status-present mt-3 mb-3"
               style={{
                 border: "none",
-                padding: "5px 10px",
-                borderRadius: "12px",
+                padding: `${SPACING.sm} ${SPACING.md}`,
+                borderRadius: RADIUS.pill,
+                backgroundColor: COLORS.badgeActive,
+                color: COLORS.textWhite,
+                fontSize: TYPOGRAPHY.badge,
+                fontWeight: "600",
+                cursor: "pointer",
               }}
               onClick={() => setOpen(true)}
             >
