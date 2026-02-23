@@ -513,15 +513,8 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
 
   const [states, setStates] = useState([]);
   const [qualification_, setQualification_] = useState([]);
-  const [qualificationState, setQualificationState] = useState({
-    qualification: "",
-    fromYear: "",
-    toYear: "",
-    institute: "",
-  });
-
-  const [checked1, setChecked1] = useState(false);
-  const [checked, setChecked] = useState(false);
+  const [validationErrors, setValidationErrors] = useState({});
+  const [touchedFields, setTouchedFields] = useState({});
 
   const [isEnableFace, setEnableFace] = useState("");
   const [staffImage, setStaffImage] = useState("");
@@ -564,41 +557,266 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
     staffImage: userDetails[0]?.personalDetails?.staffImage,
     userId: user.user_id,
     staffId: userDetails[0]?.staffId,
-    staff_name: userDetails[0]?.full_name,
-    staff_mobile: userDetails[0]?.mobile_number,
-    staff_personal_email: userDetails[0]?.personalDetails?.personalEmail,
-    dob: userDetails[0]?.personalDetails?.dob,
-    gender: userDetails[0]?.gender,
-    marital_status: userDetails[0]?.personalDetails?.maritalStatus,
+    staff_name: userDetails[0]?.full_name || "",
+    staff_mobile: userDetails[0]?.mobile_number || "",
+    staff_personal_email: userDetails[0]?.personalDetails?.personalEmail || "",
+    dob: userDetails[0]?.personalDetails?.dob || "",
+    gender: userDetails[0]?.gender || "",
+    marital_status: userDetails[0]?.personalDetails?.maritalStatus || "",
     marriageDate: userDetails[0]?.personalDetails?.marriageDate
       ? userDetails[0]?.personalDetails?.marriageDate.substring(0, 10)
       : "",
-    spouseName: userDetails[0]?.personalDetails?.spouseName,
-    emerg_cont_name: userDetails[0]?.personalDetails?.emergency_contact_name,
-    emerg_cont_mobile: userDetails[0]?.personalDetails?.emergency_contact_mobile,
-    emerg_cont_address: userDetails[0]?.personalDetails?.emergency_contact_address,
+    spouseName: userDetails[0]?.personalDetails?.spouseName || "",
+    emerg_cont_name: userDetails[0]?.personalDetails?.emergency_contact_name || "",
+    emerg_cont_mobile: userDetails[0]?.personalDetails?.emergency_contact_mobile || "",
+    emerg_cont_address: userDetails[0]?.personalDetails?.emergency_contact_address || "",
     // Address -----------------------------------------------
-    address: userDetails[0]?.addressDetails?.addressText,
-    country: userDetails[0]?.addressDetails?.country,
-    city: userDetails[0]?.addressDetails?.city,
-    state: userDetails[0]?.addressDetails?.state,
-    pincode: userDetails[0]?.addressDetails?.pincode,
+    address: userDetails[0]?.addressDetails?.addressText || "",
+    country: userDetails[0]?.addressDetails?.country || "1",
+    city: userDetails[0]?.addressDetails?.city || "",
+    state: userDetails[0]?.addressDetails?.state || "",
+    pincode: userDetails[0]?.addressDetails?.pincode || "",
     // Government ID -----------------------------------------------
-    aadharName: userDetails[0]?.personalDetails?.aadharName,
-    aadharNumber: userDetails[0]?.personalDetails?.aadharNumber,
-    panName: userDetails[0]?.personalDetails?.panName,
-    panNumber: userDetails[0]?.personalDetails?.panNumber,
-    uanNumber: userDetails[0]?.personalDetails?.uanNumber,
-    pfAccountNumber: userDetails[0]?.personalDetails?.pfNumber,
-    educationNum: userDetails[0]?.qualificationDetails?.educationNum,
+    aadharName: userDetails[0]?.personalDetails?.aadharName || "",
+    aadharNumber: userDetails[0]?.personalDetails?.aadharNumber || "",
+    panName: userDetails[0]?.personalDetails?.panName || "",
+    panNumber: userDetails[0]?.personalDetails?.panNumber || "",
+    uanNumber: userDetails[0]?.personalDetails?.uanNumber || "",
+    pfAccountNumber: userDetails[0]?.personalDetails?.pfNumber || "",
+    educationNum: userDetails[0]?.qualificationDetails?.educationNum || "",
     // Qualification -----------------------------------------------
-    qualification: userDetails[0]?.qualificationDetails?.qualification,
-    fromYear: userDetails[0]?.qualificationDetails?.fromYear,
-    toYear: userDetails[0]?.qualificationDetails?.toYear,
-    institute: userDetails[0]?.qualificationDetails?.institute,
-    enableFace: userDetails[0]?.personalDetails?.enableFace,
-    isActiveUser: userDetails[0]?.status,
+    qualification: userDetails[0]?.qualificationDetails?.qualification || "",
+    fromYear: userDetails[0]?.qualificationDetails?.fromYear || "",
+    toYear: userDetails[0]?.qualificationDetails?.toYear || "",
+    institute: userDetails[0]?.qualificationDetails?.institute || "",
+    enableFace: userDetails[0]?.personalDetails?.enableFace || "",
+    isActiveUser: userDetails[0]?.status || "",
   });
+
+  // Validation functions
+  const validateEmail = (email) => {
+    if (!email) return true; // Optional field
+    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return re.test(email);
+  };
+
+  const validateMobile = (mobile) => {
+    if (!mobile) return false; // Required field
+    const re = /^[0-9]{10}$/;
+    return re.test(mobile);
+  };
+
+  const validateAadhar = (aadhar) => {
+    if (!aadhar) return false; // Required field
+    const re = /^[0-9]{12}$/;
+    return re.test(aadhar);
+  };
+
+  const validatePAN = (pan) => {
+    if (!pan) return false; // Required field
+    const re = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
+    return re.test(pan);
+  };
+
+  const validatePincode = (pincode) => {
+    if (!pincode) return false; // Required field
+    const re = /^[0-9]{6}$/;
+    return re.test(pincode);
+  };
+
+  const validateYear = (year) => {
+    if (!year) return false;
+    const date = new Date(year);
+    return date instanceof Date && !isNaN(date);
+  };
+
+  const validateName = (name) => {
+    if (!name) return false;
+    return name.trim().length >= 2;
+  };
+
+  const validateCity = (city) => {
+    if (!city) return false;
+    return city.trim().length >= 2;
+  };
+
+  const validateAddress = (address) => {
+    if (!address) return false;
+    return address.trim().length >= 5;
+  };
+
+  const validateInstitute = (institute) => {
+    if (!institute) return false;
+    return institute.trim().length >= 2;
+  };
+
+  const validateField = (name, value, formType) => {
+    let error = "";
+
+    // Check if field is empty for required fields
+    const requiredFields = {
+      basic: {
+        staff_name: "Name is required",
+        staff_mobile: "Mobile number is required",
+        dob: "Date of birth is required",
+        gender: "Gender is required",
+      },
+      govtId: {
+        aadharNumber: "Aadhar number is required",
+        panNumber: "PAN number is required",
+      },
+      address: {
+        address: "Address is required",
+        city: "City is required",
+        state: "State is required",
+        pincode: "Pincode is required",
+      },
+      qualification: {
+        qualification: "Qualification is required",
+        fromYear: "From year is required",
+        toYear: "To year is required",
+        institute: "Institute name is required",
+      }
+    };
+
+    // Check required fields
+    if (requiredFields[formType] && requiredFields[formType][name]) {
+      if (!value || value.toString().trim() === "") {
+        return requiredFields[formType][name];
+      }
+    }
+
+    // Conditional required fields
+    if (name === 'marriageDate' && updateStaff.marital_status === "1" && !value) {
+      return "Marriage date is required for married employees";
+    }
+
+    if (name === 'spouseName' && updateStaff.marital_status === "1" && !value) {
+      return "Spouse name is required for married employees";
+    }
+
+    // Field-specific validations
+    switch (name) {
+      case 'staff_name':
+        if (value && !validateName(value)) {
+          error = "Name must be at least 2 characters";
+        }
+        break;
+
+      case 'staff_mobile':
+        if (value && !validateMobile(value)) {
+          error = "Mobile number must be exactly 10 digits";
+        }
+        break;
+
+      case 'staff_personal_email':
+        if (value && !validateEmail(value)) {
+          error = "Invalid email format (e.g., name@example.com)";
+        }
+        break;
+
+      case 'dob':
+        if (value) {
+          const dobDate = new Date(value);
+          const today = new Date();
+          const age = today.getFullYear() - dobDate.getFullYear();
+          if (age < 18) {
+            error = "Employee must be at least 18 years old";
+          } else if (age > 100) {
+            error = "Invalid date of birth";
+          }
+        }
+        break;
+
+      case 'aadharNumber':
+        if (value && !validateAadhar(value)) {
+          error = "Aadhar number must be exactly 12 digits";
+        }
+        break;
+
+      case 'panNumber':
+        if (value && !validatePAN(value)) {
+          error = "Invalid PAN format (e.g., ABCDE1234F)";
+        }
+        break;
+
+      case 'pincode':
+        if (value && !validatePincode(value)) {
+          error = "Pincode must be exactly 6 digits";
+        }
+        break;
+
+      case 'fromYear':
+      case 'toYear':
+        if (value && !validateYear(value)) {
+          error = "Invalid date format";
+        }
+        if (name === 'toYear' && updateStaff.fromYear && value) {
+          const fromDate = new Date(updateStaff.fromYear);
+          const toDate = new Date(value);
+          if (toDate < fromDate) {
+            error = "To year cannot be before from year";
+          }
+        }
+        break;
+
+      case 'emerg_cont_mobile':
+        if (value && !validateMobile(value)) {
+          error = "Emergency contact number must be exactly 10 digits";
+        }
+        break;
+
+      case 'city':
+        if (value && !validateCity(value)) {
+          error = "City must be at least 2 characters";
+        }
+        break;
+
+      case 'address':
+        if (value && !validateAddress(value)) {
+          error = "Address must be at least 5 characters";
+        }
+        break;
+
+      case 'institute':
+        if (value && !validateInstitute(value)) {
+          error = "Institute name must be at least 2 characters";
+        }
+        break;
+
+      default:
+        break;
+    }
+
+    return error;
+  };
+
+  const validateForm = (type) => {
+    const errors = {};
+    const fields = {
+      basic: ['staff_name', 'staff_mobile', 'staff_personal_email', 'dob', 'gender', 'marital_status', 'marriageDate', 'spouseName', 'emerg_cont_name', 'emerg_cont_mobile', 'emerg_cont_address'],
+      govtId: ['aadharName', 'aadharNumber', 'panName', 'panNumber', 'pfAccountNumber', 'uanNumber'],
+      address: ['address', 'city', 'state', 'pincode', 'country'],
+      qualification: ['qualification', 'fromYear', 'toYear', 'institute']
+    };
+
+    fields[type].forEach(field => {
+      const error = validateField(field, updateStaff[field], type);
+      if (error) {
+        errors[field] = error;
+      }
+    });
+
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleBlur = (e) => {
+    const { name } = e.target;
+    setTouchedFields(prev => ({ ...prev, [name]: true }));
+    const error = validateField(name, updateStaff[name], formType);
+    setValidationErrors(prev => ({ ...prev, [name]: error || "" }));
+  };
 
   const inputsOne = [
     {
@@ -614,16 +832,19 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
       name: "staff_personal_email",
       label: "Personal Email Id",
       placeholder: "Enter Personal Email Id",
+      type: "email",
     },
     {
       name: "dob",
       label: "Date Of Birth",
       placeholder: "Enter Date Of birth",
       type: "date",
+      required: true,
     },
     {
       name: "gender",
       label: "Gender",
+      required: true,
       chi: [
         { label: "Select gender", value: "" },
         { label: "Male", value: "1" },
@@ -646,14 +867,14 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
       label: "Marriage Date",
       placeholder: "Select Date Of Marriage",
       type: "date",
-      isVisible: false,
+      isVisible: updateStaff.marital_status === "1",
     },
     {
       name: "spouseName",
       label: "Spouse Name",
       placeholder: "Enter Spouse Name",
       type: "text",
-      isVisible: false,
+      isVisible: updateStaff.marital_status === "1",
     },
     {
       name: "emerg_cont_name",
@@ -672,15 +893,21 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
       name: "aadharNumber",
       label: "Aadhaar Number",
       placeholder: "Enter Aadhaar Number",
+      required: true,
     },
     { name: "panName", label: "PAN Name", placeholder: "Enter PAN Name" },
-    { name: "panNumber", label: "PAN Number", placeholder: "Enter PAN Number" },
+    { 
+      name: "panNumber", 
+      label: "PAN Number", 
+      placeholder: "Enter PAN Number",
+      required: true,
+    },
     {
       name: "pfAccountNumber",
       label: "PF Number",
       placeholder: "Enter PF Number",
     },
-    { name: "uanNumber", label: "UAN Number", placeholder: "Enter UNA" },
+    { name: "uanNumber", label: "UAN Number", placeholder: "Enter UAN" },
   ];
 
   const AddressInfos = [
@@ -688,22 +915,26 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
       name: "address",
       label: "Address",
       placeholder: "Enter Address",
+      required: true,
     },
     {
       name: "city",
       label: "City",
       placeholder: "Enter City",
+      required: true,
     },
     {
       name: "state",
       label: "State",
       placeholder: "Select State",
+      required: true,
       chi: states,
     },
     {
       name: "pincode",
       label: "Pincode",
       placeholder: "Enter Pin Code",
+      required: true,
     },
     {
       name: "country",
@@ -718,58 +949,69 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
       name: "qualification",
       label: "Qualification",
       placeholder: "Select Qualification",
+      required: true,
     },
     {
       name: "fromYear",
       label: "From Year",
       placeholder: "Enter From Year",
+      type: "date",
+      required: true,
     },
     {
       name: "toYear",
       label: "To Year",
       placeholder: "Enter To Year",
+      type: "date",
+      required: true,
     },
     {
       name: "institute",
       label: "Institute",
       placeholder: "Enter Institute",
+      required: true,
     },
   ];
 
   const handelChange = (e) => {
     const { name, value } = e.target;
     setUpdateStaff((pv) => ({ ...pv, [name]: value }));
-  };
-
-  const handleActiveUserChange = (event) => {
-    setChecked1(event.target.checked);
-    setUpdateStaff((pv) => ({
-      ...pv,
-      isActiveUser: event.target.checked ? 1 : 0,
-    }));
-    if (!event.target.checked) {
-      const data = {
-        path: deactivateEmployeePath,
-        data: {
-          userId: user.user_id,
-          staffId: updateStaff.staffId,
-          isActiveUser: event.target.checked ? 1 : 0,
-        },
-      };
-      dispatch(commonSaveData(data));
+    
+    // Clear validation error when user starts typing
+    if (validationErrors[name]) {
+      setValidationErrors(prev => ({ ...prev, [name]: "" }));
     }
   };
 
   const preSubmit = () => {
-    document.getElementById("submit-btn").click();
-  };
-
-  const preSubmitBsDtl = () => {
-    document.getElementById("submit-btn-bs-dt").click();
+    if (validateForm(formType)) {
+      document.getElementById("submit-btn-bs-dt").click();
+    } else {
+      // Mark all fields as touched to show errors
+      const fields = {
+        basic: ['staff_name', 'staff_mobile', 'staff_personal_email', 'dob', 'gender', 'marital_status', 'marriageDate', 'spouseName', 'emerg_cont_name', 'emerg_cont_mobile', 'emerg_cont_address'],
+        govtId: ['aadharName', 'aadharNumber', 'panName', 'panNumber', 'pfAccountNumber', 'uanNumber'],
+        address: ['address', 'city', 'state', 'pincode', 'country'],
+        qualification: ['qualification', 'fromYear', 'toYear', 'institute']
+      };
+      
+      const touched = {};
+      fields[formType].forEach(field => {
+        touched[field] = true;
+      });
+      setTouchedFields(touched);
+      
+      toast.error("Please fix all validation errors before saving");
+    }
   };
 
   const handelSubmit = (e) => {
     e.preventDefault();
+    if (!validateForm(formType)) {
+      toast.error("Please fix all validation errors");
+      return;
+    }
+
     if (formType === "qualification") {
       const data = {
         path: updateQualificationDetailsPath,
@@ -793,7 +1035,22 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
           city: updateStaff.city,
           state: updateStaff.state,
           pincode: updateStaff.pincode,
-          country: updateStaff.country || "1", // Use value from state, fallback to "1" only if not set
+          country: updateStaff.country || "1",
+        },
+      };
+      dispatch(commonSaveData(data));
+    } else if (formType === "govtId") {
+      const data = {
+        path: updatePersonalDetailsPath,
+        data: {
+          userId: user.user_id,
+          staffId: updateStaff.staffId,
+          aadharName: updateStaff.aadharName,
+          aadharNumber: updateStaff.aadharNumber,
+          panName: updateStaff.panName,
+          panNumber: updateStaff.panNumber,
+          uanNumber: updateStaff.uanNumber,
+          pfNumber: updateStaff.pfAccountNumber,
         },
       };
       dispatch(commonSaveData(data));
@@ -809,10 +1066,12 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
   useEffect(() => {
     if (commonState.commonSuccess) {
       setDialogForm(false);
+      setValidationErrors({});
+      setTouchedFields({});
       toast.success(commonState.commonMessage);
       dispatch(initState());
       dispatch(initCommonState());
-      getUserDetails(); // Refresh user data
+      getUserDetails();
     }
     if (commonState.commonError) {
       setDialogForm(false);
@@ -824,6 +1083,8 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
 
   const handleObjectList = (type) => {
     setFormType(type);
+    setValidationErrors({});
+    setTouchedFields({});
     setDialogForm(true);
   };
 
@@ -841,6 +1102,7 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
   };
 
   const handleCloseDialogForm = () => {
+    // Reset form to original values
     if (formType === "qualification") {
       setUpdateStaff((preState) => ({
         ...preState,
@@ -854,7 +1116,7 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
       setUpdateStaff((preState) => ({
         ...preState,
         address: userDetails[0]?.addressDetails?.addressText || "",
-        country: userDetails[0]?.addressDetails?.country || "",
+        country: userDetails[0]?.addressDetails?.country || "1",
         city: userDetails[0]?.addressDetails?.city || "",
         state: userDetails[0]?.addressDetails?.state || "",
         pincode: userDetails[0]?.addressDetails?.pincode || "",
@@ -891,7 +1153,63 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
       }));
     }
 
+    setValidationErrors({});
+    setTouchedFields({});
     setDialogForm(false);
+  };
+
+  // Render form field with validation
+  const renderField = (item, colSize = "6") => {
+    const isTouched = touchedFields[item.name];
+    const error = validationErrors[item.name];
+    const showError = isTouched && error;
+
+    return (
+      <Col sm={colSize} key={item.name} className="flex-column color-white mt-3">
+        <label>
+          {item.label}
+          {item.required && <span style={{ color: "red", marginLeft: "2px" }}>*</span>}
+        </label>
+        
+        {item.chi ? (
+          <select
+            name={item.name}
+            onChange={handelChange}
+            onBlur={handleBlur}
+            className={`universal-input ${showError ? 'is-invalid' : ''}`}
+            value={updateStaff[item.name] || ""}
+          >
+            {Array.isArray(item.chi) ? (
+              item.chi.map((dv, i) => (
+                <option key={i} value={dv.value}>
+                  {dv.label}
+                </option>
+              ))
+            ) : (
+              <>
+                <option value="1">India</option>
+              </>
+            )}
+          </select>
+        ) : (
+          <input
+            name={item.name}
+            type={item.type || "text"}
+            value={updateStaff[item.name] || ""}
+            placeholder={item.placeholder}
+            onChange={handelChange}
+            onBlur={handleBlur}
+            className={`universal-input ${showError ? 'is-invalid' : ''}`}
+          />
+        )}
+        
+        {showError && (
+          <div className="invalid-feedback" style={{ display: 'block' }}>
+            {error}
+          </div>
+        )}
+      </Col>
+    );
   };
 
   return (
@@ -1001,7 +1319,7 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
                               }).filter(Boolean).join(", ") || "-"
                             : updateStaff[item.name]
                               ? item.name == "fromYear" || item.name == "toYear"
-                                ? updateStaff[item.name].substring(0, 4)
+                                ? updateStaff[item.name].substring(0, 10)
                                 : updateStaff[item.name]
                               : "-"}
                         </span>
@@ -1155,7 +1473,7 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
               }
             </span>
           </div>
-          <button className="universal-btn" onClick={preSubmitBsDtl}>
+          <button className="universal-btn" onClick={preSubmit}>
             Save Changes
           </button>
         </DialogTitle>
@@ -1163,66 +1481,31 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
           {formType == "basic" && (
             <form onSubmit={handelSubmit}>
               <Row className="mt-3">
-                {inputsOne.map((item, i) => (
-                  <Col sm="6" key={i} className="flex-column color-white mt-3">
-                    <label>
-                      {item.label}
-                    </label>
-                    <input
-                      name={item.name}
-                      value={updateStaff.staff_name}
-                      placeholder={item.placeholder}
-                      onChange={handelChange}
-                      className="universal-input"
-                    />
-                  </Col>
-                ))}
+                {inputsOne.map((item) => renderField(item))}
 
                 <Col sm="6" className="flex-column color-white mt-3">
                   <label>
                     Mobile Number
+                    <span style={{ color: "red", marginLeft: "2px" }}>*</span>
                   </label>
                   <input
                     name="staff_mobile"
                     value={updateStaff.staff_mobile}
                     placeholder={"Enter Mobile Number"}
                     onChange={handelChange}
-                    className="universal-input"
+                    onBlur={handleBlur}
+                    className={`universal-input ${touchedFields.staff_mobile && validationErrors.staff_mobile ? 'is-invalid' : ''}`}
                   />
+                  {touchedFields.staff_mobile && validationErrors.staff_mobile && (
+                    <div className="invalid-feedback" style={{ display: 'block' }}>
+                      {validationErrors.staff_mobile}
+                    </div>
+                  )}
                 </Col>
 
-                {inputsTwo.map((item, i) => (
-                  <Col sm="6" key={i} className="flex-column color-white mt-3">
-                    <label>
-                      {item.label}
-                    </label>
-                    {item.chi ? (
-                      <select
-                        name={item.name}
-                        onChange={handelChange}
-                        className="universal-input"
-                        value={updateStaff[item.name] || ""}
-                      >
-                        {item.chi.length > 0
-                          ? item.chi.map((dv, i) => (
-                            <option key={i} value={dv.value}>
-                              {dv.label}
-                            </option>
-                          ))
-                          : null}
-                      </select>
-                    ) : (
-                      <input
-                        name={item.name}
-                        type={item.type || "text"}
-                        value={updateStaff[item.name] || ""}
-                        placeholder={item.placeholder}
-                        onChange={handelChange}
-                        className="universal-input"
-                      />
-                    )}
-                  </Col>
-                ))}
+                {inputsTwo.map((item) => 
+                  item.isVisible !== false && renderField(item)
+                )}
 
                 <Col sm="6" className="flex-column color-white mt-3">
                   <label>Emergency Contact Mobile Number</label>
@@ -1231,18 +1514,32 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
                     value={updateStaff.emerg_cont_mobile || ""}
                     placeholder={"Enter Mobile Number"}
                     onChange={handelChange}
-                    className="universal-input"
+                    onBlur={handleBlur}
+                    className={`universal-input ${touchedFields.emerg_cont_mobile && validationErrors.emerg_cont_mobile ? 'is-invalid' : ''}`}
                   />
+                  {touchedFields.emerg_cont_mobile && validationErrors.emerg_cont_mobile && (
+                    <div className="invalid-feedback" style={{ display: 'block' }}>
+                      {validationErrors.emerg_cont_mobile}
+                    </div>
+                  )}
                 </Col>
+                
                 <Col sm="6" className="flex-column color-white mt-3">
                   <label>Emergency Contact Member Relationship</label>
                   <textarea
                     name={"emerg_cont_address"}
                     value={updateStaff.emerg_cont_address || ""}
                     onChange={handelChange}
+                    onBlur={handleBlur}
                     placeholder={"Enter Address"}
-                    className="universal-input"
+                    className={`universal-input ${touchedFields.emerg_cont_address && validationErrors.emerg_cont_address ? 'is-invalid' : ''}`}
+                    rows="3"
                   />
+                  {touchedFields.emerg_cont_address && validationErrors.emerg_cont_address && (
+                    <div className="invalid-feedback" style={{ display: 'block' }}>
+                      {validationErrors.emerg_cont_address}
+                    </div>
+                  )}
                 </Col>
               </Row>
               <button
@@ -1256,18 +1553,7 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
           {formType == "govtId" && (
             <form onSubmit={handelSubmit}>
               <Row className="mt-3">
-                {GovernmentIdsInputsOnes.map((item, i) => (
-                  <Col sm="6" key={i} className="flex-column color-white mt-3">
-                    <label>{item.label}</label>
-                    <input
-                      name={item.name}
-                      value={updateStaff[item.name] || ""}
-                      placeholder={item.placeholder}
-                      onChange={handelChange}
-                      className="universal-input"
-                    />
-                  </Col>
-                ))}
+                {GovernmentIdsInputsOnes.map((item) => renderField(item))}
               </Row>
               <button
                 type="submit"
@@ -1280,41 +1566,7 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
           {formType == "qualification" && (
             <form onSubmit={handelSubmit}>
               <Row className="mt-3">
-                {qualification.map((item, i) => (
-                  <Col sm="6" key={i} className="flex-column color-white mt-3">
-                    <label>{item.label}</label>
-                    {item.name == "qualification" ? (
-                      <select
-                        name={item.name}
-                        value={updateStaff[item.name] || ""}
-                        onChange={handelChange}
-                        className="universal-input"
-                      >
-                        <option value={""}>Select Qualification</option>
-                        {qualification_.map((item, idx) => {
-                          return (
-                            <option value={item.value} key={idx}>
-                              {item.label}
-                            </option>
-                          );
-                        })}
-                      </select>
-                    ) : item.name == "educationNum" ? null : (
-                      <input
-                        type={
-                          item.name == "fromYear" || item.name == "toYear"
-                            ? "date"
-                            : "text"
-                        }
-                        name={item.name}
-                        value={updateStaff[item.name] || ""}
-                        placeholder={item.placeholder}
-                        onChange={handelChange}
-                        className="universal-input"
-                      />
-                    )}
-                  </Col>
-                ))}
+                {qualification.map((item) => renderField(item))}
               </Row>
               <button
                 type="submit"
@@ -1327,49 +1579,7 @@ const BasicDetails = ({ userDetails, user, getUserDetails }) => {
           {formType == "address" && (
             <form onSubmit={handelSubmit}>
               <Row className="mt-3">
-                {AddressInfos.map((item, i) => (
-                  <Col sm="6" key={i} className="flex-column color-white mt-3">
-                    <label>
-                      {item.label}
-                      <span style={{ color: "red" }}>
-                        {item.required ? "*" : ""}
-                      </span>
-                    </label>
-                    {item.name == "state" ? (
-                      <select
-                        name="state"
-                        value={updateStaff[item.name] || ""}
-                        onChange={handelChange}
-                        className="universal-input"
-                      >
-                        <option value="">Select State</option>
-                        {states.map((dv, i) => (
-                          <option key={i} value={dv.value}>
-                            {dv.label}
-                          </option>
-                        ))}
-                      </select>
-                    ) : item.name == "country" ? (
-                      <select
-                        name="country"
-                        value={updateStaff[item.name] || "1"}
-                        onChange={handelChange}
-                        className="universal-input"
-                      >
-                        <option value="1">India</option>
-                        {/* Add more countries here if needed */}
-                      </select>
-                    ) : (
-                      <input
-                        name={item.name}
-                        value={updateStaff[item.name] || ""}
-                        placeholder={item.placeholder}
-                        onChange={handelChange}
-                        className="universal-input"
-                      />
-                    )}
-                  </Col>
-                ))}
+                {AddressInfos.map((item) => renderField(item))}
               </Row>
               <button
                 type="submit"
