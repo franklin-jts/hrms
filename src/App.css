@@ -96,3 +96,16 @@ button{
   100% { background-position: -200% 0; }
 }
 
+
+
+/* Force dark theme when needed */
+.ag-theme-quartz.custom-grid.force-dark {
+  --ag-background-color: #100D1B !important;
+  --ag-foreground-color: #E3E2EB !important;
+  --ag-header-background-color: #171522 !important;
+  --ag-header-foreground-color: #9998A2 !important;
+  --ag-odd-row-background-color: #100D1B !important;
+  --ag-even-row-background-color: #131022 !important;
+  --ag-border-color: #2D2A45 !important;
+  --ag-row-border-color: #2D2A45 !important;
+}
