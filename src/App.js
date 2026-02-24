@@ -6,8 +6,8 @@
   // import './testToast';  
   
   import { Toast } from 'react-bootstrap';
-
-
+import "ag-grid-community/styles/ag-grid.css";
+import "ag-grid-community/styles/ag-theme-quartz.css";
 
   import { GlobalToastProvider } from './stopOldToastGlobally';
   import { Route, Routes } from "react-router-dom";
