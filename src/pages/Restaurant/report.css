@@ -1,56 +1,156 @@
-.audit-report-section {
-  position: relative;
-  width: 100%;
-  height: 100dvh;
+/* ============================================================
+   report.css — Audit Report Page
+   Surgically fixes the global CSS bleed into React Select
+   WITHOUT touching the rest of the app.
+   ============================================================ */
+
+/* ── 1. SELECT WRAPPER ──────────────────────────────────────────────────────
+   Each React Select sits in .report-select-wrap so it can grow
+   evenly and never overlap its siblings.
+   ──────────────────────────────────────────────────────────────────────── */
+.report-select-wrap {
+  flex: 1 1 200px;
+  min-width: 180px;
+  max-width: 280px;
 }
 
-.audit-report-section .header {
-  position: fixed;
-  width: 100%;
-  top: 100;
-  height: 40px;
-  line-height: 40px;
-  background-color: #fff;
-  padding: 0 20px;
+/* ── 2. KILL THE SQUARE ARTIFACT ───────────────────────────────────────────
+   The global CSS rule:
+     html body input[type="text"] { height: 38px !important; ... }
+   matches the hidden <input> inside React Select and renders it
+   as a visible grey box.
+
+   We override ONLY inside .audit-report-section, using a selector
+   that is MORE specific than "html body input" so we win without !important.
+   ──────────────────────────────────────────────────────────────────────── */
+
+/* Target the React Select input container */
+html body .audit-report-section .rpt__input-container,
+html body .audit-report-section [class^="rpt__input"],
+html body .audit-report-section [class*=" rpt__input"] {
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
-.audit-report-section .header a {
-  text-decoration: none;
-  color: #000;
+/* Target the actual <input> inside React Select */
+html body .audit-report-section .rpt__input-container input,
+html body .audit-report-section [class^="rpt__input"] input,
+html body .audit-report-section [class*=" rpt__input"] input {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
 }
 
-.audit-report-section .header a .icon {
-  font-size: 25px;
+/* Also target by the data-com attribute React Select puts on the input */
+html body .audit-report-section input[data-com-react-select] {
+  height: auto !important;
+  min-height: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
-.audit-report-section .search-container {
-  position: fixed;
-  top: 119px;
-  background-color: #fff;
-  width: 100%;
-  height: 60px;
-  padding: 0 20px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 20px;
-  z-index: 2;
+/* ── 3. DATE INPUT WRAPPER + STYLES ────────────────────────────────────────
+   Wrap the date input in .report-date-wrap so we can target it
+   with higher specificity than the global css.
+   ──────────────────────────────────────────────────────────────────────── */
+.report-date-wrap {
+  flex: 0 0 auto;
+  width: 170px;
 }
 
-.audit-report-section .search-container .input-field {
-  width: 250px;
+/* Override global "html body input[type='date']" with equal specificity */
+html body .report-date-wrap input.report-date-input,
+html body .report-date-wrap input[type="date"] {
+  display: block !important;
+  width: 100% !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  max-height: 40px !important;
+  padding: 0 12px !important;
+  font-size: 13px !important;
+  font-family: 'Outfit', sans-serif !important;
+  font-weight: 400 !important;
+  border-radius: 10px !important;
+  border: 1px solid #3D3A58 !important;
+  background-color: #1A1730 !important;
+  color: #E3E2EB !important;
+  -webkit-text-fill-color: #E3E2EB !important;
+  box-shadow: none !important;
+  outline: none !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
 }
 
-.audit-report-section .result-body {
-  position: fixed;
-  top: 181px;
-  width: 100%;
-  height: 100%;
-  background-color: #fff;
-  z-index: 1;
+/* Light mode date input */
+html.light body .report-date-wrap input.report-date-input,
+html.light body .report-date-wrap input[type="date"],
+[data-theme="light"] body .report-date-wrap input.report-date-input,
+[data-theme="light"] body .report-date-wrap input[type="date"] {
+  border: 1px solid #D1D5DB !important;
+  background-color: #FFFFFF !important;
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
 }
 
+/* Focus state */
+html body .report-date-wrap input.report-date-input:focus,
+html body .report-date-wrap input[type="date"]:focus {
+  border-color: #8660F8 !important;
+  box-shadow: 0 0 0 3px rgba(134, 96, 248, 0.18) !important;
+  background-color: #1A1730 !important;
+}
 
+html.light body .report-date-wrap input.report-date-input:focus,
+[data-theme="light"] body .report-date-wrap input[type="date"]:focus {
+  border-color: #7C6FFF !important;
+  box-shadow: 0 0 0 3px rgba(124, 111, 255, 0.15) !important;
+  background-color: #FFFFFF !important;
+}
 
+/* Calendar picker icon */
+.report-date-wrap input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.5;
+  filter: invert(0.8);
+}
 
+html.light .report-date-wrap input[type="date"]::-webkit-calendar-picker-indicator,
+[data-theme="light"] .report-date-wrap input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0);
+  opacity: 0.55;
+}
 
+/* ── 4. EYE ICON ────────────────────────────────────────────────────────── */
+.report-eye-icon {
+  color: #8660F8;
+  transition: color 0.2s ease, transform 0.15s ease;
+}
+
+.report-eye-icon:hover {
+  color: #7550E8;
+  transform: scale(1.1);
+}
+
+html.light .report-eye-icon,
+[data-theme="light"] .report-eye-icon {
+  color: #7C6FFF;
+}
+
+/* ── 5. AG Grid height inside the report page ───────────────────────────── */
+.audit-report-section .ag-theme-quartz.custom-grid,
+.audit-report-section .ag-theme-quartz-dark.custom-grid {
+  height: 100% !important;
+  border-radius: 12px;
+  overflow: hidden;
+}
