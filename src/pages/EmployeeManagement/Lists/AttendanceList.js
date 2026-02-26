@@ -21,8 +21,6 @@ import { FiDownload } from "react-icons/fi";
 import { PiPencilSimpleLineBold } from "react-icons/pi";
 import CustomPagination from "../../../components/CustomPagination";
 import {
-  downloadCSV,
-  getEmployeeFormattedDataOne,
   getCurrentDate,
   getInitials,
   getInitialColor,
@@ -30,6 +28,73 @@ import {
 import { HasPermission } from "../../../services/hasPermission";
 import TableSkeleton from "../../../components/table/TableSkeleton.js";
 import { MdClear } from 'react-icons/md';
+import { toast } from "react-toastify";
+import * as XLSX from "xlsx";
+
+// ============================================================
+// ATTENDANCE DOWNLOAD HEADERS (exact order from document)
+// ============================================================
+const ATTENDANCE_HEADERS = [
+  "Sl No",
+  "Employee ID",
+  "Employee Name",
+  "Department",
+  "Designation",
+  "Branch",
+  "Payroll Cycle",
+  "Attendance Month",
+  "Total Calendar Days",
+  "1",  "2",  "3",  "4",  "5",  "6",  "7",
+  "8",  "9",  "10", "11", "12", "13", "14",
+  "15", "16", "17", "18", "19", "20", "21",
+  "22", "23", "24", "25", "26", "27", "28",
+  "29", "30", "31",
+];
+
+// Map raw employee row → flat object matching ATTENDANCE_HEADERS
+const mapAttendanceRow = (item, index) => {
+  const base = {
+    "Sl No":               index + 1,
+    "Employee ID":         item.employeeId       || item.employee_id  || "-",
+    "Employee Name":       item.name             || item.full_name    || "-",
+    "Department":          item.departmentName   || item.department   || "-",
+    "Designation":         item.job_title        || item.designation  || "-",
+    "Branch":              item.branchName       || item.branch       || "-",
+    "Payroll Cycle":       item.payroll_cycle    || "-",
+    "Attendance Month":    item.attendance_month || "-",
+    "Total Calendar Days": item.total_days       || "-",
+  };
+  // Daily attendance: supports array, day_N keys, or direct number keys
+  for (let d = 1; d <= 31; d++) {
+    base[String(d)] =
+      item.daily_attendance?.[d - 1] ??
+      item[`day_${d}`]               ??
+      item[`${d}`]                   ??
+      "-";
+  }
+  return base;
+};
+
+// Excel column widths
+const ATTENDANCE_COL_WIDTHS = [
+  { wch: 6 },  { wch: 14 }, { wch: 24 }, { wch: 18 }, { wch: 20 },
+  { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 18 },
+  ...Array(31).fill({ wch: 4 }),
+];
+
+// CSV builder
+const buildCSV = (rows) => {
+  const escape = (val) => {
+    const str = String(val ?? "-");
+    return str.includes(",") || str.includes('"') || str.includes("\n")
+      ? `"${str.replace(/"/g, '""')}"`
+      : str;
+  };
+  return [
+    ATTENDANCE_HEADERS.map(escape).join(","),
+    ...rows.map((row) => ATTENDANCE_HEADERS.map((h) => escape(row[h])).join(",")),
+  ].join("\n");
+};
 
 const AttendanceList = ({
   dispatch,
@@ -46,7 +111,7 @@ const AttendanceList = ({
   const [jobTitle, setJobTitle] = useState("");
   const [attendanceType, setAttendanceType] = useState("");
   const [branch, setBranch] = useState(0);
-  const [departmentId, setDepartmentId] = useState(0)
+  const [departmentId, setDepartmentId] = useState(0);
 
   const [gridApi, setGridApi] = useState(null);
 
@@ -77,7 +142,7 @@ const AttendanceList = ({
         if (filterUser) {
           handleSearch(filterUser, state.commonGetData);
         } else {
-          if (state.commonGetData && state.commonGetData[0].name) {
+          if (state.commonGetData && state.commonGetData[0]?.name) {
             setUsersList(state.commonGetData);
             setFilteredUsersList(state.commonGetData);
             dispatch(initState());
@@ -115,69 +180,66 @@ const AttendanceList = ({
 
   const columns = [
     {
-      headerName: "SNo",
+      headerName: "S.No",
       valueGetter: (params) => params.node.rowIndex + 1,
-      width: 60,
-      pinned: "left",
-    },
-    {
-      headerName: "Employee ID",
-      field: "employeeId",
-      width: 120,
+      width: 70,
       pinned: "left",
     },
     {
       headerName: "Name",
       pinned: "left",
-      width: "350px",
+      width: 250,
       cellRenderer: NameCell
     },
     {
       headerName: "Job Title",
       field: "job_title",
       flex: 1,
+      minWidth: 150,
     },
-
     {
-      headerName: "Shift Type",
-      cellRenderer: (rowData) => {
-        return rowData.data.schedule_type || "-";
-      },
+      headerName: "Schedule Type",
+      field: "schedule_type",
       flex: 1,
+      minWidth: 130,
+      valueGetter: (params) => params.data?.schedule_type || "-",
     },
-
     {
       headerName: "Shift Name",
-      cellRenderer: (rowData) => {
-        return rowData.data.shiftName || "-";
-      },
+      field: "shiftName",
       flex: 1,
+      minWidth: 130,
+      valueGetter: (params) => params.data?.shiftName || "-",
     },
-
+    {
+      headerName: "Status",
+      field: "status",
+      width: 100,
+      cellRenderer: (rowData) => {
+        return (
+          <select
+            className={rowData.data.status == "1" ? "statusGreen" : "statusOrange"}
+            value={rowData.data.status}
+            onChange={(e) => handleActiveInactiveChange(e, rowData.data)}
+            style={{ width: "90px", fontSize: "12px", padding: "4px" }}
+          >
+            <option value="1">Active</option>
+            <option value="0">InActive</option>
+          </select>
+        );
+      },
+    },
     {
       headerName: "Action",
       pinned: "right",
-      width: "150px",
+      width: 80,
       cellRenderer: (rowData) => {
         return (
-          <div
-            style={{ position: "relative", top: "9px" }}
-            className="d-flex align-items-center justify-content-start gap-3"
-          >
-            <select
-              className={
-                rowData.data.status == "1" ? "statusGreen" : "statusOrange"
-              }
-              value={rowData.data.status}
-              onChange={(e) => handleActiveInactiveChange(e, rowData.data)}
-            >
-              <option value="1">Active</option>
-              <option value="0">InActive</option>
-            </select>
+          <div className="d-flex align-items-center justify-content-center">
             <Link
               to={`user-info/${rowData.data.staffId}`}
-              className="table-link d-flex align-items-center justify-content-start gap-2"
-              style={{ fontSize: "24px" }}
+              className="table-link"
+              style={{ fontSize: "20px" }}
             >
               <PiPencilSimpleLineBold className="edit-icon" />
             </Link>
@@ -204,24 +266,56 @@ const AttendanceList = ({
             employee.employeeId.toLowerCase().includes(debouncedQuery))
       );
       setFilteredUsersList(results);
-      setUsersList(dataList)
+      setUsersList(dataList);
     }, 500),
     [usersList]
   );
 
   const searchUser = (event) => {
-    const {
-      target: { value },
-    } = event;
+    const { target: { value } } = event;
     setFilterUser(value);
     handleSearch(value, usersList);
   };
 
+  // ── CSV Download ──
+  const downloadCSVFile = (data) => {
+    const rows = data.map((item, idx) => mapAttendanceRow(item, idx));
+    const csv  = buildCSV(rows);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url  = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `Attendance_Details_${getCurrentDate()}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success("CSV downloaded successfully!");
+  };
+
+  // ── Excel Download ──
+  const downloadExcel = (data) => {
+    const rows   = data.map((item, idx) => mapAttendanceRow(item, idx));
+    const wsData = [
+      ATTENDANCE_HEADERS,
+      ...rows.map((row) => ATTENDANCE_HEADERS.map((h) => row[h] ?? "-")),
+    ];
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    ws["!cols"] = ATTENDANCE_COL_WIDTHS;
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Attendance Details");
+    XLSX.writeFile(wb, `Attendance_Details_${getCurrentDate()}.xlsx`);
+    toast.success("Excel downloaded successfully!");
+  };
+
+  // ── Main download handler (replaces old downloadBulkData) ──
   const downloadBulkData = () => {
-    downloadCSV(
-      getEmployeeFormattedDataOne(filteredUsersList, 1),
-      `${getCurrentDate()}_Attendance_Detail.csv`
-    );
+    if (!filteredUsersList || filteredUsersList.length === 0) {
+      toast.warning("No data to export");
+      return;
+    }
+    // Default to CSV (same as original behaviour)
+    downloadCSVFile(filteredUsersList);
   };
 
   const paginationPageSize = 10;
@@ -229,13 +323,12 @@ const AttendanceList = ({
   const clearFilter = () => {
     setUsersList([]);
     setFilteredUsersList([]);
-    getEmployeeList()
-
-    setFilterUser("")
-    setJobTitle("")
-    setDepartmentId(0)
-    setBranch(0)
-  }
+    getEmployeeList();
+    setFilterUser("");
+    setJobTitle("");
+    setDepartmentId(0);
+    setBranch(0);
+  };
 
   return (
     <div>
@@ -332,16 +425,14 @@ const AttendanceList = ({
               {state.commonGetLoading ? (
                 <TableSkeleton />
               ) : (
-                // filteredUsersList.length ?
-                  <AgGridReact
-                    rowData={Array.isArray(filteredUsersList) ? filteredUsersList : []}
-                    columnDefs={columns}
-                    omLayout="autoHeight"
-                    pagination={true}
-                    paginationPageSize={paginationPageSize}
-                    onGridReady={onGridReady}
-                  /> 
-                  // : "No Data Found"
+                <AgGridReact
+                  rowData={Array.isArray(filteredUsersList) ? filteredUsersList : []}
+                  columnDefs={columns}
+                  domLayout="autoHeight"
+                  pagination={true}
+                  paginationPageSize={paginationPageSize}
+                  onGridReady={onGridReady}
+                />
               )}
             </div>
             <div className="d-flex align-items-center justify-content-between custom-pagination">
