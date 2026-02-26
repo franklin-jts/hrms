@@ -76,7 +76,7 @@ const UserPermission = ({ user, user_details }) => {
     dispatch(fetchData());
   }, []);
 
-  useEffect(() => {
+  useEffect(() =>  {
     getUserDetails();
   }, []);
 
