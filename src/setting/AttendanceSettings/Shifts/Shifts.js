@@ -1,4 +1,7 @@
 import "./Shifts.css";
+// Add these imports with your other imports
+import LateComingEarlyLeavingRules from "./LateComingEarlyLeavingRules";
+import WorkingHoursRules from "./WorkingHoursRules";
 import { useCallback, useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import Dialog from "@mui/material/Dialog";
@@ -418,13 +421,13 @@ const WeekOffDaysSelector = ({
 
   // Check if "All" is selected
   const isAllSelected = row.weekOffDays && row.weekOffDays.some(day => day.value === 5);
-  
+
   // Check if any specific week is selected (1st, 2nd, 3rd, Last)
   const hasSpecificWeekSelected = row.weekOffDays && row.weekOffDays.some(day => [1, 2, 3, 4].includes(day.value));
 
   return (
-    <div style={{ 
-      display: "flex", 
+    <div style={{
+      display: "flex",
       alignItems: "center",
       width: "100%",
       gap: "10px",
@@ -556,11 +559,11 @@ const WeekOffDaysSelector = ({
               }),
               option: (provided, state) => ({
                 ...provided,
-                backgroundColor: state.isSelected 
+                backgroundColor: state.isSelected
                   ? (isDark ? "rgba(197, 102, 234, 0.3)" : "rgba(153, 77, 245, 0.2)")
                   : state.isFocused
-                  ? (isDark ? "rgba(255, 255, 255, 0.1)" : "rgba(0, 0, 0, 0.05)")
-                  : "transparent",
+                    ? (isDark ? "rgba(255, 255, 255, 0.1)" : "rgba(0, 0, 0, 0.05)")
+                    : "transparent",
                 color: isDark ? "#fff" : "#111",
                 fontSize: "13px",
                 padding: "4px 8px",
@@ -759,7 +762,7 @@ const Shifts = () => {
       weekOffDays: [],
     },
   ]);
-  
+
 
   const [flexibleData, setFlexibleData] = useState([
     {
@@ -804,70 +807,70 @@ const Shifts = () => {
   }, []);
 
   // Helper functions for +/- controls
-// Helper functions for +/- controls with integer steps
-const handleIncrement = (index, fieldName, type = "fixed", maxValue = null, step = 1) => {
-  if (type === "fixed") {
-    setFixedData(prev => {
-      const newData = [...prev];
-      const currentValue = parseInt(newData[index][fieldName]) || 0;
-      const newValue = currentValue + step;
+  // Helper functions for +/- controls with integer steps
+  const handleIncrement = (index, fieldName, type = "fixed", maxValue = null, step = 1) => {
+    if (type === "fixed") {
+      setFixedData(prev => {
+        const newData = [...prev];
+        const currentValue = parseInt(newData[index][fieldName]) || 0;
+        const newValue = currentValue + step;
 
-      if (maxValue !== null && newValue > maxValue) {
-        return prev;
-      }
+        if (maxValue !== null && newValue > maxValue) {
+          return prev;
+        }
 
-      newData[index][fieldName] = newValue.toString();
-      setIsAlert(true);
-      return newData;
-    });
-  } else if (type === "flexible") {
-    setFlexibleData(prev => {
-      const newData = [...prev];
-      const currentValue = parseInt(newData[index][fieldName]) || 0;
-      const newValue = currentValue + step;
+        newData[index][fieldName] = newValue.toString();
+        setIsAlert(true);
+        return newData;
+      });
+    } else if (type === "flexible") {
+      setFlexibleData(prev => {
+        const newData = [...prev];
+        const currentValue = parseInt(newData[index][fieldName]) || 0;
+        const newValue = currentValue + step;
 
-      if (maxValue !== null && newValue > maxValue) {
-        return prev;
-      }
+        if (maxValue !== null && newValue > maxValue) {
+          return prev;
+        }
 
-      newData[index][fieldName] = newValue.toString();
-      setIsAlert(true);
-      return newData;
-    });
-  }
-};
+        newData[index][fieldName] = newValue.toString();
+        setIsAlert(true);
+        return newData;
+      });
+    }
+  };
 
-const handleDecrement = (index, fieldName, type = "fixed", minValue = 0, step = 1) => {
-  if (type === "fixed") {
-    setFixedData(prev => {
-      const newData = [...prev];
-      const currentValue = parseInt(newData[index][fieldName]) || 0;
-      const newValue = currentValue - step;
+  const handleDecrement = (index, fieldName, type = "fixed", minValue = 0, step = 1) => {
+    if (type === "fixed") {
+      setFixedData(prev => {
+        const newData = [...prev];
+        const currentValue = parseInt(newData[index][fieldName]) || 0;
+        const newValue = currentValue - step;
 
-      if (newValue < minValue) {
-        return prev;
-      }
+        if (newValue < minValue) {
+          return prev;
+        }
 
-      newData[index][fieldName] = newValue.toString();
-      setIsAlert(true);
-      return newData;
-    });
-  } else if (type === "flexible") {
-    setFlexibleData(prev => {
-      const newData = [...prev];
-      const currentValue = parseInt(newData[index][fieldName]) || 0;
-      const newValue = currentValue - step;
+        newData[index][fieldName] = newValue.toString();
+        setIsAlert(true);
+        return newData;
+      });
+    } else if (type === "flexible") {
+      setFlexibleData(prev => {
+        const newData = [...prev];
+        const currentValue = parseInt(newData[index][fieldName]) || 0;
+        const newValue = currentValue - step;
 
-      if (newValue < minValue) {
-        return prev;
-      }
+        if (newValue < minValue) {
+          return prev;
+        }
 
-      newData[index][fieldName] = newValue.toString();
-      setIsAlert(true);
-      return newData;
-    });
-  }
-};
+        newData[index][fieldName] = newValue.toString();
+        setIsAlert(true);
+        return newData;
+      });
+    }
+  };
 
   // Rest of your existing functions remain the same...
   const handleModalClose1 = () => {
@@ -928,17 +931,17 @@ const handleDecrement = (index, fieldName, type = "fixed", minValue = 0, step = 
 
 
   const hasAllWeekOffSelected = (weekOffDays) => {
-  if (!weekOffDays || !Array.isArray(weekOffDays)) return false;
-  return weekOffDays.some(day => day.value === 5); // 5 = "All"
-};
+    if (!weekOffDays || !Array.isArray(weekOffDays)) return false;
+    return weekOffDays.some(day => day.value === 5); // 5 = "All"
+  };
 
-// ============================================
-// CRITICAL UPDATE: Helper function to check if any specific week is selected (1st, 2nd, 3rd, Last)
-// ============================================
-const hasSpecificWeekSelected = (weekOffDays) => {
-  if (!weekOffDays || !Array.isArray(weekOffDays)) return false;
-  return weekOffDays.some(day => [1, 2, 3, 4].includes(day.value)); // 1=1st, 2=2nd, 3=3rd, 4=Last
-};
+  // ============================================
+  // CRITICAL UPDATE: Helper function to check if any specific week is selected (1st, 2nd, 3rd, Last)
+  // ============================================
+  const hasSpecificWeekSelected = (weekOffDays) => {
+    if (!weekOffDays || !Array.isArray(weekOffDays)) return false;
+    return weekOffDays.some(day => [1, 2, 3, 4].includes(day.value)); // 1=1st, 2=2nd, 3=3rd, 4=Last
+  };
   const getShiftList = useCallback(() => {
     dispatch(fetchData(shiftData.userId));
     dispatch(fetchBranchData());
@@ -1056,61 +1059,61 @@ const hasSpecificWeekSelected = (weekOffDays) => {
     setIsAlert(true)
   };
 
- const handleBreakDuration = (e, index) => {
-  const { name, value } = e.target;
-  const newArr = [...fixedData];
-  
-  // Allow empty or numeric input
-  if (value === '' || /^\d*\.?\d*$/.test(value)) {
-    // Only validate max if there's a value
-    if (value === '' || parseFloat(value) <= 480) {
-      newArr[index][name] = value;
-      setFixedData(newArr);
-    }
-  }
-  setIsAlert(true);
-};
+  const handleBreakDuration = (e, index) => {
+    const { name, value } = e.target;
+    const newArr = [...fixedData];
 
-const handleFixedLateBy = (e, index) => {
-  const { name, value } = e.target;
-  const newArr = [...fixedData];
-  
-  // Allow empty or numeric input with decimal
-  if (value === '' || /^\d*\.?\d*$/.test(value)) {
-    if (value === '' || parseFloat(value) <= 8) {
-      newArr[index][name] = value;
-      setFixedData(newArr);
+    // Allow empty or numeric input
+    if (value === '' || /^\d*\.?\d*$/.test(value)) {
+      // Only validate max if there's a value
+      if (value === '' || parseFloat(value) <= 480) {
+        newArr[index][name] = value;
+        setFixedData(newArr);
+      }
     }
-  }
-  setIsAlert(true);
-};
+    setIsAlert(true);
+  };
 
-const handleFlexibleLateBy = (e, index) => {
-  const { name, value } = e.target;
-  const newArr = [...flexibleData];
-  
-  if (value === '' || /^\d*\.?\d*$/.test(value)) {
-    if (value === '' || parseFloat(value) <= 8) {
-      newArr[index][name] = value;
-      setFlexibleData(newArr);
-    }
-  }
-  setIsAlert(true);
-};
+  const handleFixedLateBy = (e, index) => {
+    const { name, value } = e.target;
+    const newArr = [...fixedData];
 
-const handleMandatoryHrs = (e, index) => {
-  const { name, value } = e.target;
-  const newArr = [...fixedData];
-  
-  // Allow empty or numeric input with decimal
-  if (value === '' || /^\d*\.?\d*$/.test(value)) {
-    if (value === '' || parseFloat(value) <= 12) {
-      newArr[index][name] = value;
-      setFixedData(newArr);
+    // Allow empty or numeric input with decimal
+    if (value === '' || /^\d*\.?\d*$/.test(value)) {
+      if (value === '' || parseFloat(value) <= 8) {
+        newArr[index][name] = value;
+        setFixedData(newArr);
+      }
     }
-  }
-  setIsAlert(true);
-};
+    setIsAlert(true);
+  };
+
+  const handleFlexibleLateBy = (e, index) => {
+    const { name, value } = e.target;
+    const newArr = [...flexibleData];
+
+    if (value === '' || /^\d*\.?\d*$/.test(value)) {
+      if (value === '' || parseFloat(value) <= 8) {
+        newArr[index][name] = value;
+        setFlexibleData(newArr);
+      }
+    }
+    setIsAlert(true);
+  };
+
+  const handleMandatoryHrs = (e, index) => {
+    const { name, value } = e.target;
+    const newArr = [...fixedData];
+
+    // Allow empty or numeric input with decimal
+    if (value === '' || /^\d*\.?\d*$/.test(value)) {
+      if (value === '' || parseFloat(value) <= 12) {
+        newArr[index][name] = value;
+        setFixedData(newArr);
+      }
+    }
+    setIsAlert(true);
+  };
 
   const handleCheckChange = (e, idx, type) => {
     const { checked } = e.target;
@@ -1251,31 +1254,31 @@ const handleMandatoryHrs = (e, index) => {
     }
   };
 
- const handleBreakDurationFlexible = (e, index) => {
-  const { name, value } = e.target;
-  const newArr = [...flexibleData];
-  
-  if (value === '' || /^\d*\.?\d*$/.test(value)) {
-    if (value === '' || parseFloat(value) <= 480) {
-      newArr[index][name] = value;
-      setFlexibleData(newArr);
-    }
-  }
-  setIsAlert(true);
-};
+  const handleBreakDurationFlexible = (e, index) => {
+    const { name, value } = e.target;
+    const newArr = [...flexibleData];
 
-const handleMandatoryHrsFlexible = (e, index) => {
-  const { name, value } = e.target;
-  const newArr = [...flexibleData];
-  
-  if (value === '' || /^\d*\.?\d*$/.test(value)) {
-    if (value === '' || parseFloat(value) <= 24) {
-      newArr[index][name] = value;
-      setFlexibleData(newArr);
+    if (value === '' || /^\d*\.?\d*$/.test(value)) {
+      if (value === '' || parseFloat(value) <= 480) {
+        newArr[index][name] = value;
+        setFlexibleData(newArr);
+      }
     }
-  }
-  setIsAlert(true);
-};
+    setIsAlert(true);
+  };
+
+  const handleMandatoryHrsFlexible = (e, index) => {
+    const { name, value } = e.target;
+    const newArr = [...flexibleData];
+
+    if (value === '' || /^\d*\.?\d*$/.test(value)) {
+      if (value === '' || parseFloat(value) <= 24) {
+        newArr[index][name] = value;
+        setFlexibleData(newArr);
+      }
+    }
+    setIsAlert(true);
+  };
 
   const addFlexibleDataFields = (val) => {
     const newArr = [...flexibleData];
@@ -2325,18 +2328,18 @@ const handleMandatoryHrsFlexible = (e, index) => {
                       </div>
                     </Col>
                   </Row>
-{shiftData.shiftType == "1" && (
+               {shiftData.shiftType == "1" && (
   <Row className="mt-3">
     <Col sm="12">
       {fixedData.map((row, idx) => {
         const isAllSelected = hasAllWeekOffSelected(row.weekOffDays);
         const hasSpecificWeeks = hasSpecificWeekSelected(row.weekOffDays);
         const isWeekOffChecked = row.weekOff === 1 || row.weekOff == "1";
-        
+
         return (
           <div key={idx} style={{
             display: "flex",
-            alignItems: "flex-start", // Keep as flex-start for proper alignment
+            alignItems: "flex-start",
             gap: "12px",
             padding: "10px",
             border: `1px solid ${themeStore.theme === "light" ? "rgba(74, 42, 82, 0.1)" : "rgba(255, 255, 255, 0.1)"}`,
@@ -2347,18 +2350,17 @@ const handleMandatoryHrsFlexible = (e, index) => {
             width: "100%",
             boxSizing: "border-box"
           }}>
-            
             {/* Days buttons - FIXED HEIGHT CONTAINER */}
-            <div style={{ 
+            <div style={{
               flexShrink: 0,
-              height: "52px", // Fixed height to align with others
+              height: "52px",
               display: "flex",
               flexDirection: "column",
               justifyContent: "space-between"
             }}>
-              <div style={{ 
-                display: "flex", 
-                flexDirection: "column", 
+              <div style={{
+                display: "flex",
+                flexDirection: "column",
                 gap: "6px"
               }}>
                 <label style={{
@@ -2387,10 +2389,10 @@ const handleMandatoryHrsFlexible = (e, index) => {
                     { key: "fri", label: "F", value: 5 },
                     { key: "sat", label: "S", value: 6 },
                   ].map((day) => {
-                    const isDaySelected = idx === 0 ? 
-                      row[day.key] === 1 : 
+                    const isDaySelected = idx === 0 ?
+                      row[day.key] === 1 :
                       parseInt(row.days) === day.value;
-                    
+
                     return (
                       <button
                         key={day.key}
@@ -2412,8 +2414,8 @@ const handleMandatoryHrsFlexible = (e, index) => {
                           margin: "0",
                           border: `1px solid ${isDaySelected ? "rgba(153, 77, 245, 0.5)" : themeStore.theme === "light" ? "rgba(74, 42, 82, 0.2)" : "rgba(255, 255, 255, 0.2)"}`,
                           borderRadius: "6px",
-                          backgroundColor: isDaySelected ? 
-                            "rgba(153, 77, 245, 0.5)" : 
+                          backgroundColor: isDaySelected ?
+                            "rgba(153, 77, 245, 0.5)" :
                             themeStore.theme === "light" ? "rgba(74, 42, 82, 0.08)" : "rgba(255, 255, 255, 0.08)",
                           color: isDaySelected ? "#fff" : (themeStore.theme === "light" ? "#4a2a52" : "#fff"),
                           cursor: "pointer",
@@ -2435,8 +2437,8 @@ const handleMandatoryHrsFlexible = (e, index) => {
                 </div>
               </div>
             </div>
-            
-            {/* Week Off section - FIXED HEIGHT AND PROPER ALIGNMENT */}
+
+            {/* Week Off section */}
             {idx !== 0 && (
               <div style={{
                 display: "flex",
@@ -2444,7 +2446,7 @@ const handleMandatoryHrsFlexible = (e, index) => {
                 gap: "6px",
                 flexShrink: 0,
                 minWidth: isWeekOffChecked ? "180px" : "90px",
-                height: "52px", // Same fixed height as Days
+                height: "52px",
                 justifyContent: "space-between"
               }}>
                 <label style={{
@@ -2457,12 +2459,12 @@ const handleMandatoryHrsFlexible = (e, index) => {
                 }}>
                   Week Off
                 </label>
-                
+
                 <div style={{
                   display: "flex",
                   alignItems: "center",
                   gap: "10px",
-                  height: "28px" // Same as other input heights
+                  height: "28px"
                 }}>
                   {/* Checkbox */}
                   <div
@@ -2479,8 +2481,8 @@ const handleMandatoryHrsFlexible = (e, index) => {
                       height: "22px",
                       border: `2px solid ${themeStore.theme === "light" ? "#4a2a52" : "#667eea"}`,
                       borderRadius: "5px",
-                      backgroundColor: row.weekOff === 1 || row.weekOff == "1" 
-                        ? (themeStore.theme === "light" ? "#4a2a52" : "#667eea") 
+                      backgroundColor: row.weekOff === 1 || row.weekOff == "1"
+                        ? (themeStore.theme === "light" ? "#4a2a52" : "#667eea")
                         : "transparent",
                       cursor: "pointer",
                       display: "flex",
@@ -2501,13 +2503,13 @@ const handleMandatoryHrsFlexible = (e, index) => {
                       </span>
                     )}
                   </div>
-                  
+
                   {/* Dropdown - only show when checked */}
                   {isWeekOffChecked && (
-                    <div style={{ 
-                      width: "auto", 
-                      display: "flex", 
-                      alignItems: "center", 
+                    <div style={{
+                      width: "auto",
+                      display: "flex",
+                      alignItems: "center",
                       gap: "6px",
                       flexGrow: 1
                     }}>
@@ -2525,8 +2527,8 @@ const handleMandatoryHrsFlexible = (e, index) => {
                 </div>
               </div>
             )}
-            
-            {/* SHIFT TIMING FIELDS - FIXED HEIGHT AND ALIGNMENT */}
+
+            {/* SHIFT TIMING FIELDS */}
             {(
               idx === 0 ||
               !isWeekOffChecked ||
@@ -2538,11 +2540,11 @@ const handleMandatoryHrsFlexible = (e, index) => {
                 gap: "12px",
                 flexWrap: "nowrap",
                 flexShrink: 0,
-                height: "52px", // Same fixed height
+                height: "52px",
                 justifyContent: "space-between"
               }}>
                 {/* Shift Timing */}
-                <div style={{ 
+                <div style={{
                   flexShrink: 0,
                   height: "100%",
                   display: "flex",
@@ -2557,9 +2559,9 @@ const handleMandatoryHrsFlexible = (e, index) => {
                     theme={themeStore.theme}
                   />
                 </div>
-                
+
                 {/* Break Duration */}
-                <div style={{ 
+                <div style={{
                   flexShrink: 0,
                   height: "100%",
                   display: "flex",
@@ -2583,7 +2585,7 @@ const handleMandatoryHrsFlexible = (e, index) => {
                 </div>
 
                 {/* Mandatory work */}
-                <div style={{ 
+                <div style={{
                   flexShrink: 0,
                   height: "100%",
                   display: "flex",
@@ -2607,7 +2609,7 @@ const handleMandatoryHrsFlexible = (e, index) => {
                 </div>
 
                 {/* Half Day */}
-                <div style={{ 
+                <div style={{
                   flexShrink: 0,
                   height: "100%",
                   display: "flex",
@@ -2634,23 +2636,57 @@ const handleMandatoryHrsFlexible = (e, index) => {
           </div>
         );
       })}
+      
+      {/* ========== NEW: ADDITIONAL RULES CARDS ========== */}
+      {/* These cards will appear after all fixed shift rows */}
+      <div style={{
+        marginTop: "25px",
+        padding: "15px",
+        border: `2px dashed ${themeStore.theme === "light" ? "rgba(74, 42, 82, 0.2)" : "rgba(255, 255, 255, 0.2)"}`,
+        borderRadius: "10px",
+        backgroundColor: themeStore.theme === "light" ? "rgba(74, 42, 82, 0.02)" : "rgba(255, 255, 255, 0.02)"
+      }}>
+        <h5 style={{
+          color: themeStore.theme === "light" ? "#4a2a52" : "#fff",
+          marginBottom: "15px",
+          fontSize: "16px",
+          fontWeight: "600",
+          paddingLeft: "5px"
+        }}>
+          Additional Rules (Common for all days)
+        </h5>
+        
+        {/* Late Coming & Early Leaving Rules Card */}
+        <LateComingEarlyLeavingRules 
+          theme={themeStore.theme} 
+          shiftType="fixed" 
+        />
+        
+        {/* Working Hours Rules Card - with margin top for spacing */}
+        <div style={{ marginTop: "15px" }}>
+          <WorkingHoursRules 
+            theme={themeStore.theme} 
+            shiftType="fixed" 
+          />
+        </div>
+      </div>
     </Col>
   </Row>
 )}
 
 
-{shiftData.shiftType == "2" && (
+               {shiftData.shiftType == "2" && (
   <Row className="mt-3">
     <Col sm="12">
       {flexibleData.map((row, idx) => {
         const isAllSelected = hasAllWeekOffSelected(row.weekOffDays);
         const hasSpecificWeeks = hasSpecificWeekSelected(row.weekOffDays);
         const isWeekOffChecked = row.weekOff === 1 || row.weekOff == "1";
-        
+
         return (
           <div key={idx} style={{
             display: "flex",
-            alignItems: "flex-start", // Align to top
+            alignItems: "flex-start",
             gap: "12px",
             padding: "10px",
             border: `1px solid ${themeStore.theme === "light" ? "rgba(74, 42, 82, 0.1)" : "rgba(255, 255, 255, 0.1)"}`,
@@ -2660,20 +2696,19 @@ const handleMandatoryHrsFlexible = (e, index) => {
             flexWrap: "nowrap",
             width: "100%",
             boxSizing: "border-box",
-            minHeight: "70px" // Minimum height for consistency
+            minHeight: "70px"
           }}>
-            
             {/* Days buttons - FIXED HEIGHT CONTAINER */}
-            <div style={{ 
+            <div style={{
               flexShrink: 0,
-              height: "52px", // Fixed height
+              height: "52px",
               display: "flex",
               flexDirection: "column",
               justifyContent: "space-between"
             }}>
-              <div style={{ 
-                display: "flex", 
-                flexDirection: "column", 
+              <div style={{
+                display: "flex",
+                flexDirection: "column",
                 gap: "6px"
               }}>
                 <label style={{
@@ -2702,10 +2737,10 @@ const handleMandatoryHrsFlexible = (e, index) => {
                     { key: "fri", label: "F", value: 5 },
                     { key: "sat", label: "S", value: 6 },
                   ].map((day) => {
-                    const isDaySelected = idx === 0 ? 
-                      row[day.key] === 1 : 
+                    const isDaySelected = idx === 0 ?
+                      row[day.key] === 1 :
                       parseInt(row.days) === day.value;
-                    
+
                     return (
                       <button
                         key={day.key}
@@ -2727,8 +2762,8 @@ const handleMandatoryHrsFlexible = (e, index) => {
                           margin: "0",
                           border: `1px solid ${isDaySelected ? "rgba(153, 77, 245, 0.5)" : themeStore.theme === "light" ? "rgba(74, 42, 82, 0.2)" : "rgba(255, 255, 255, 0.2)"}`,
                           borderRadius: "6px",
-                          backgroundColor: isDaySelected ? 
-                            "rgba(153, 77, 245, 0.5)" : 
+                          backgroundColor: isDaySelected ?
+                            "rgba(153, 77, 245, 0.5)" :
                             themeStore.theme === "light" ? "rgba(74, 42, 82, 0.08)" : "rgba(255, 255, 255, 0.08)",
                           color: isDaySelected ? "#fff" : (themeStore.theme === "light" ? "#4a2a52" : "#fff"),
                           cursor: "pointer",
@@ -2750,7 +2785,7 @@ const handleMandatoryHrsFlexible = (e, index) => {
                 </div>
               </div>
             </div>
-            
+
             {/* Week Off section */}
             {idx !== 0 && (
               <div style={{
@@ -2772,7 +2807,7 @@ const handleMandatoryHrsFlexible = (e, index) => {
                 }}>
                   Week Off
                 </label>
-                
+
                 <div style={{
                   display: "flex",
                   alignItems: "center",
@@ -2794,8 +2829,8 @@ const handleMandatoryHrsFlexible = (e, index) => {
                       height: "22px",
                       border: `2px solid ${themeStore.theme === "light" ? "#4a2a52" : "#667eea"}`,
                       borderRadius: "5px",
-                      backgroundColor: row.weekOff === 1 || row.weekOff == "1" 
-                        ? (themeStore.theme === "light" ? "#4a2a52" : "#667eea") 
+                      backgroundColor: row.weekOff === 1 || row.weekOff == "1"
+                        ? (themeStore.theme === "light" ? "#4a2a52" : "#667eea")
                         : "transparent",
                       cursor: "pointer",
                       display: "flex",
@@ -2816,13 +2851,13 @@ const handleMandatoryHrsFlexible = (e, index) => {
                       </span>
                     )}
                   </div>
-                  
+
                   {/* Dropdown - only show when checked */}
                   {isWeekOffChecked && (
-                    <div style={{ 
-                      width: "auto", 
-                      display: "flex", 
-                      alignItems: "center", 
+                    <div style={{
+                      width: "auto",
+                      display: "flex",
+                      alignItems: "center",
                       gap: "6px",
                       flexGrow: 1
                     }}>
@@ -2840,7 +2875,7 @@ const handleMandatoryHrsFlexible = (e, index) => {
                 </div>
               </div>
             )}
-            
+
             {/* FLEXIBLE SHIFT FIELDS - Show fields based on conditions */}
             {(
               idx === 0 ||
@@ -2853,11 +2888,11 @@ const handleMandatoryHrsFlexible = (e, index) => {
                 gap: "12px",
                 flexWrap: "nowrap",
                 flexShrink: 0,
-                height: "60px", // Same fixed height as NumberInputField
+                height: "60px",
                 justifyContent: "center"
               }}>
                 {/* Gross Hours */}
-                <div style={{ 
+                <div style={{
                   flexShrink: 0,
                   height: "100%",
                   display: "flex",
@@ -2879,9 +2914,9 @@ const handleMandatoryHrsFlexible = (e, index) => {
                     theme={themeStore.theme}
                   />
                 </div>
-                
+
                 {/* Break Duration */}
-                <div style={{ 
+                <div style={{
                   flexShrink: 0,
                   height: "100%",
                   display: "flex",
@@ -2904,35 +2939,33 @@ const handleMandatoryHrsFlexible = (e, index) => {
                   />
                 </div>
 
-                {/* Half Day - Show for all entries except when week off is checked AND "All" is selected */}
+                {/* Half Day */}
                 {(
-                  idx === 0 || // Always show for first row
-                  !isWeekOffChecked || // Show when week off is not checked
-                  (isWeekOffChecked && hasSpecificWeeks && !isAllSelected) // Show when specific weeks are selected (not "All")
+                  idx === 0 ||
+                  !isWeekOffChecked ||
+                  (isWeekOffChecked && hasSpecificWeeks && !isAllSelected)
                 ) && (
-                  <div style={{ 
+                  <div style={{
                     flexShrink: 0,
                     height: "100%",
                     display: "flex",
                     flexDirection: "column",
-                    
                     justifyContent: "center"
                   }}>
-                   {/* Half Day field in flexible shift */}
-<NumberInputField
-  label="Mark Auto Half Day if Late by"
-  value={row.lateByHours}
-  onChange={(e) => handleFlexibleLateBy(e, idx)}
-  placeholder="1"
-  unit="hours"
-  onIncrease={() => handleIncrement(idx, "lateByHours", "flexible", 8, 0.5)}
-  onDecrease={() => handleDecrement(idx, "lateByHours", "flexible", 0, 0.5)}
-  max={8}
-  min={0}
-  step={0.5}
-  width="120px" // Increased width for the longer label
-  theme={themeStore.theme}
-/>
+                    <NumberInputField
+                      label="Mark Auto Half Day if Late by"
+                      value={row.lateByHours}
+                      onChange={(e) => handleFlexibleLateBy(e, idx)}
+                      placeholder="1"
+                      unit="hours"
+                      onIncrease={() => handleIncrement(idx, "lateByHours", "flexible", 8, 0.5)}
+                      onDecrease={() => handleDecrement(idx, "lateByHours", "flexible", 0, 0.5)}
+                      max={8}
+                      min={0}
+                      step={0.5}
+                      width="120px"
+                      theme={themeStore.theme}
+                    />
                   </div>
                 )}
               </div>
@@ -2940,6 +2973,40 @@ const handleMandatoryHrsFlexible = (e, index) => {
           </div>
         );
       })}
+      
+      {/* ========== NEW: ADDITIONAL RULES CARDS FOR FLEXIBLE SHIFT ========== */}
+      {/* These cards will appear after all flexible shift rows */}
+      <div style={{
+        marginTop: "25px",
+        padding: "15px",
+        border: `2px dashed ${themeStore.theme === "light" ? "rgba(74, 42, 82, 0.2)" : "rgba(255, 255, 255, 0.2)"}`,
+        borderRadius: "10px",
+        backgroundColor: themeStore.theme === "light" ? "rgba(74, 42, 82, 0.02)" : "rgba(255, 255, 255, 0.02)"
+      }}>
+        <h5 style={{
+          color: themeStore.theme === "light" ? "#4a2a52" : "#fff",
+          marginBottom: "15px",
+          fontSize: "16px",
+          fontWeight: "600",
+          paddingLeft: "5px"
+        }}>
+          Additional Rules (Common for all days)
+        </h5>
+        
+        {/* Late Coming & Early Leaving Rules Card */}
+        <LateComingEarlyLeavingRules 
+          theme={themeStore.theme} 
+          shiftType="flexible" 
+        />
+        
+        {/* Working Hours Rules Card - with margin top for spacing */}
+        <div style={{ marginTop: "15px" }}>
+          <WorkingHoursRules 
+            theme={themeStore.theme} 
+            shiftType="flexible" 
+          />
+        </div>
+      </div>
     </Col>
   </Row>
 )}
@@ -2992,16 +3059,16 @@ const handleMandatoryHrsFlexible = (e, index) => {
       <Dialog
         fullWidth={true}
         open={confirm}
-         maxWidth={"xl"}
+        maxWidth={"xl"}
         onClose={cancelChange}
         PaperProps={{
-    style: {
-      maxWidth: "30vw", // Increase width to 95% of viewport
-      width: "90vw", // Set width to 90% of viewport
-      maxHeight: "90vh", // Increase height to 90% of viewport
-      margin: "0", // Remove default margin
-    }
-  }}
+          style: {
+            maxWidth: "30vw", // Increase width to 95% of viewport
+            width: "90vw", // Set width to 90% of viewport
+            maxHeight: "90vh", // Increase height to 90% of viewport
+            margin: "0", // Remove default margin
+          }
+        }}
       >
         <DialogContent
           style={{
