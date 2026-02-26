@@ -87,7 +87,7 @@ import Payroll from "../pages/Payroll/Index";
 import RunPayroll from "../pages/Payroll/components/RunPayroll/RunPayroll";
 import TdsSetting from "../setting/TDS/Index";
 import EmployeeReviewDashboard from "../pages/Payroll/components/TDS/components/ui/ReviewComponents/MainContent";
-
+import OvertimeSettings from "../pages/Attendance/OvertimeSettings";
 // Redux --------------------------------------------------------------------
 import { useSelector } from "react-redux";
 import { Component } from "ag-grid-community";
@@ -192,6 +192,7 @@ const Routes = () => {
         { path: "myteam-Employees$Managers", Component: <EmployeesManagers />, },
         { path: "attendance-settings-shifts", Component: <Shifts />, },
         { path: "attendance-setting", Component: <MultiAttendance />, },
+        { path: "overtime-settings", Component: <OvertimeSettings /> },
         { path: "holiday-module", Component: <HolidayModule />, },
         { path: "attendance-settings-holiday/:id", Component: <Holiday />, },
         { path: "more-attendance-settings", Component: <MoreSettings />,},
