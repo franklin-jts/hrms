@@ -515,133 +515,33 @@ export const getFormattedUsers = (attendance) => {
 };
 
 export const getEmployeeFormattedData = (data) => {
-  return data.map((val) => {
+  return data.map((val, index) => {
     return {
-      "Employee Role": val.emp_role,
-      "Employee Id": val.employee_id,
-      Name:
-        val.full_name !== undefined
-          ? val.full_name
-          : val.name === undefined
-            ? "-"
-            : val.name,
-      "Job Title":
-        val.job_title == undefined ||
-          val.job_title == null ||
-          val.job_title == ""
-          ? "-"
-          : val.job_title,
-      Gender:
-        val.gender == undefined || val.gender == null || val.gender == ""
-          ? "-"
-          : val.gender,
-      "Official Email":
-        val.official_email == undefined ||
-          val.official_email == null ||
-          val.official_email == ""
-          ? "-"
-          : val.official_email,
-      "Personal Email":
-        val.personal_email == undefined ||
-          val.personal_email == null ||
-          val.personal_email == ""
-          ? "-"
-          : val.personal_email,
-      "Mobile Number":
-        val.mobile_number == undefined ||
-          val.mobile_number == null ||
-          val.mobile_number == ""
-          ? "-"
-          : val.mobile_number,
-      "Date of Birth":
-        val.dob == undefined || val.dob == null || val.dob == ""
-          ? "-"
-          : val.dob,
-      "Date of Join":
-        val.date_of_join == undefined ||
-          val.date_of_join == null ||
-          val.date_of_join == ""
-          ? "-"
-          : val.date_of_join,
-      "Marital Status":
-        val.marital_status == undefined ||
-          val.marital_status == null ||
-          val.marital_status == ""
-          ? "-"
-          : val.marital_status,
-      "Blood Group":
-        val.blood_group == undefined ||
-          val.blood_group == null ||
-          val.blood_group == ""
-          ? "-"
-          : val.blood_group,
-      Address:
-        val.addressDetails?.address == undefined ||
-          val.addressDetails?.address == null ||
-          val.addressDetails?.address == ""
-          ? "-"
-          : val.addressDetails.address,
-      "Aadhar Name":
-        val.governmentIds?.aadhar_name == undefined ||
-          val.governmentIds?.aadhar_name == null ||
-          val.governmentIds?.aadhar_name == ""
-          ? "-"
-          : val.governmentIds.aadhar_name,
-      "Aadhar Number":
-        val.governmentIds?.aadhar_number == undefined ||
-          val.governmentIds?.aadhar_number == null ||
-          val.governmentIds?.aadhar_number == ""
-          ? "-"
-          : val.governmentIds?.aadhar_number,
-      "ESI Number":
-        val.governmentIds?.esi_number == undefined ||
-          val.governmentIds?.esi_number == null ||
-          val.governmentIds?.esi_number == ""
-          ? "-"
-          : val.governmentIds?.esi_number,
-      "PAN Name":
-        val.governmentIds?.pan_name == undefined ||
-          val.governmentIds?.pan_name == null ||
-          val.governmentIds?.pan_name == ""
-          ? "-"
-          : val.governmentIds?.pan_name,
-      "PAN Number":
-        val.governmentIds?.pan_number == undefined ||
-          val.governmentIds?.pan_number == null ||
-          val.governmentIds?.pan_number == ""
-          ? "-"
-          : val.governmentIds?.pan_number,
-      "PF Number":
-        val.governmentIds?.pf_number == undefined ||
-          val.governmentIds?.pf_number == null ||
-          val.governmentIds?.pf_number == ""
-          ? "-"
-          : val.governmentIds?.pf_number,
-      "UAN Number":
-        val.governmentIds?.uan_number == undefined ||
-          val.governmentIds?.uan_number == null ||
-          val.governmentIds?.uan_number == ""
-          ? "-"
-          : val.governmentIds?.uan_number,
-      "Emergency Contact Name":
-        val.addressDetails?.emergencyContactName == undefined ||
-          val.addressDetails?.emergencyContactName == null ||
-          val.addressDetails?.emergencyContactName == ""
-          ? "-"
-          : val.addressDetails?.emergencyContactName,
-      "Emergency Contact Number":
-        val.addressDetails?.emergencyContactNumber == undefined ||
-          val.addressDetails?.emergencyContactNumber == null ||
-          val.addressDetails?.emergencyContactNumber == ""
-          ? "-"
-          : val.addressDetails?.emergencyContactNumber,
-      "Emergency Contact Relation":
-        val.addressDetails?.emergencyContactRelation == undefined ||
-          val.addressDetails?.emergencyContactRelation == null ||
-          val.addressDetails?.emergencyContactRelation == ""
-          ? "-"
-          : val.addressDetails?.emergencyContactRelation,
-      Status: val.status == 1 ? "Active" : "InActive",
+      "S.No": index + 1,
+      "Employee Role": val.emp_role || "-",
+      "Employee Id": val.employee_id || "-",
+      "Name": val.full_name || val.name || "-",
+      "Job Title": val.job_title || "-",
+      "Gender": val.gender || "-",
+      "Official Email": val.official_email || "-",
+      "Personal Email": val.personal_email || "-",
+      "Mobile Number": val.mobile_number || "-",
+      "Date Of Birth": val.dob || "-",
+      "Date Of Join": val.date_of_join || "-",
+      "Marital Status": val.marital_status || "-",
+      "Blood Group": val.blood_group || "-",
+      "Address": val.addressDetails?.address || "-",
+      "Aadhar Name": val.governmentIds?.aadhar_name || "-",
+      "Aadhar Number": val.governmentIds?.aadhar_number || "-",
+      "ESI Number": val.governmentIds?.esi_number || "-",
+      "PAN Name": val.governmentIds?.pan_name || "-",
+      "PAN Number": val.governmentIds?.pan_number || "-",
+      "PF Number": val.governmentIds?.pf_number || "-",
+      "UAN Number": val.governmentIds?.uan_number || "-",
+      "Emergency Contact Name": val.addressDetails?.emergencyContactName || "-",
+      "Emergency Contact Number": val.addressDetails?.emergencyContactNumber || "-",
+      "Emergency Contact Relation": val.addressDetails?.emergencyContactRelation || "-",
+      "Status": val.status == 1 ? "Active" : "InActive"
     };
   });
 };
