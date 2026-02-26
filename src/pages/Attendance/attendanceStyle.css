@@ -1,3 +1,25 @@
+/* ── Hide column menu icons (fixes □ tofu boxes in header) ── */
+.ag-theme-quartz.custom-grid .ag-header-cell-menu-button,
+.ag-theme-quartz-dark.custom-grid .ag-header-cell-menu-button,
+.ag-theme-quartz.custom-grid .ag-header-icon,
+.ag-theme-quartz-dark.custom-grid .ag-header-icon,
+.ag-theme-quartz.custom-grid .ag-icon,
+.ag-theme-quartz-dark.custom-grid .ag-icon {
+  display: none !important;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
 /* ============================================================
    SeekNow HRMS — Attendance Style
    Font: Outfit | Primary: #8660F8
@@ -53,14 +75,14 @@
   --font:               'Outfit', sans-serif;
   
   /* Status badge colors */
-  --status-not-marked: #6B7280;
-  --status-punch-in: #37AC7E;
-  --status-punch-out: #3B82F6;
+  --status-not-marked:      #6B7280;
+  --status-punch-in:        #37AC7E;
+  --status-punch-out:       #3B82F6;
   --status-early-check-out: #F59E0B;
-  --status-late-check-in: #EF4444;
-  --status-no-shift-ass: #8B5CF6;
-  --status-no-punch-in: #EC4899;
-  --status-no-att-set: #64748B;
+  --status-late-check-in:   #EF4444;
+  --status-no-shift-ass:    #8B5CF6;
+  --status-no-punch-in:     #EC4899;
+  --status-no-att-set:      #64748B;
 }
 
 /* ============================================================
@@ -102,15 +124,15 @@ html.light,
   --shadow-card:        0 2px 12px rgba(80, 80, 120, 0.08);
   --shadow-dropdown:    0 8px 24px rgba(80, 80, 120, 0.13);
   
-  /* Status badge colors */
-  --status-not-marked: #6B7280;
-  --status-punch-in: #16A34A;
-  --status-punch-out: #3B82F6;
+  /* Status badge colors — each unique (QA #13) */
+  --status-not-marked:      #6B7280;
+  --status-punch-in:        #16A34A;
+  --status-punch-out:       #3B82F6;
   --status-early-check-out: #F59E0B;
-  --status-late-check-in: #EF4444;
-  --status-no-shift-ass: #8B5CF6;
-  --status-no-punch-in: #EC4899;
-  --status-no-att-set: #64748B;
+  --status-late-check-in:   #EF4444;
+  --status-no-shift-ass:    #8B5CF6;
+  --status-no-punch-in:     #EC4899;
+  --status-no-att-set:      #64748B;
 }
 
 /* ============================================================
@@ -122,13 +144,25 @@ html.light,
   box-sizing: border-box;
 }
 
+/* QA #1 #2: All table body text and general text = 13px
+   QA #14 #15 #17 #22 #23 #28 #30: Force Outfit font everywhere */
+*,
+*::before,
+*::after,
+body,
+.attendance-root,
+.live-attendance-container,
+div, span, p, td, th, li, a, label, button, select, option, input, textarea {
+  font-family: 'Outfit';
+}
+
 body,
 .attendance-root,
 .live-attendance-container {
   font-family: var(--font);
   background: var(--bg-page);
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 13px;            /* QA #1 #2: base 13px */
   line-height: 1.5;
   transition: background-color 0.2s ease, color 0.2s ease;
   margin: 0;
@@ -192,8 +226,6 @@ body,
 /* ============================================================
    6. GLOBAL INPUT OVERRIDE
    ============================================================ */
-
-/* Shared base */
 html body .universal-input,
 html body .universal-input-one,
 html body .form-control,
@@ -207,11 +239,13 @@ html body input[type="tel"],
 html body input[type="date"],
 html body select:not(.statusGreen):not(.statusOrange),
 html body textarea {
-  font-family: var(--font) !important;
+  font-family: 'Outfit' !important;  /* QA #14 #15 #16 #17 */
   font-size: 12px !important;
   font-weight: 400 !important;
   height: 38px !important;
   border-radius: var(--radius-default) !important;
+  /* QA #8: Full border box, not just bottom line */
+  border: 1px solid #3D3A58 !important;
   box-shadow: none !important;
   outline: none !important;
   -webkit-appearance: none !important;
@@ -226,7 +260,6 @@ html body textarea {
   resize: vertical;
 }
 
-/* DARK inputs */
 html body .universal-input,
 html body .universal-input-one,
 html body .form-control,
@@ -242,7 +275,6 @@ html body select:not(.statusGreen):not(.statusOrange),
 html body textarea {
   background-color: #161421 !important;
   color: #E3E2EB !important;
-  border: 1px solid #3D3A58 !important;
   padding: 7px 12px !important;
 }
 
@@ -303,6 +335,7 @@ html.light body textarea,
 [data-theme="light"] body textarea {
   background-color: #FFFFFF !important;
   color: #2C2C3E !important;
+  /* QA #8: Full box border in light mode too */
   border: 1px solid #D8D8E6 !important;
 }
 
@@ -355,7 +388,7 @@ html.light body select:not(.statusGreen):not(.statusOrange),
 }
 
 /* ============================================================
-   7. FILTER SECTION - SINGLE ROW (HORIZONTAL)
+   7. FILTER SECTION
    ============================================================ */
 .filter-section {
   display: flex !important;
@@ -366,10 +399,9 @@ html.light body select:not(.statusGreen):not(.statusOrange),
   margin: 20px 0 25px 0 !important;
   padding: 0 !important;
   width: 100% !important;
-  flex-wrap: wrap !important; /* Allows wrapping on smaller screens */
+  flex-wrap: wrap !important;
 }
 
-/* Style for all inputs and selects */
 .filter-section .universal-input,
 .filter-section .form-control,
 .filter-section .form-select {
@@ -377,216 +409,18 @@ html.light body select:not(.statusGreen):not(.statusOrange),
   min-width: 180px !important;
   max-width: 220px !important;
   height: 40px !important;
-  padding: 0 0 5px 0 !important;
-  font-size: 14px !important;
-  font-family: 'Outfit', sans-serif !important;
+  font-size: 12px !important;
+  font-family: 'Outfit' !important;
   font-weight: 400 !important;
-  border: none !important;
-  border-bottom: 1px solid #e2e8f0 !important;
-  border-radius: 0 !important;
-  background-color: transparent !important;
-  color: #1e293b !important;
-  box-shadow: none !important;
-  outline: none !important;
-  transition: border-color 0.2s ease !important;
 }
 
-/* Make search input slightly wider */
 .filter-section .universal-input:first-child {
   min-width: 250px !important;
 }
 
-/* Focus state */
-.filter-section .universal-input:focus,
-.filter-section .form-control:focus,
-.filter-section .form-select:focus {
-  border-bottom: 2px solid #7C6FFF !important;
-}
-
 /* ============================================================
-   GREY LABELS IN LIGHT MODE
+   8. ATTENDANCE SUMMARY CARDS
    ============================================================ */
-
-/* ============================================================
-   FILTER SECTION - PROPER LABEL STYLING
-   ============================================================ */
-/* ============================================================
-   FILTER SECTION - LIGHT MODE FIX
-   ============================================================ */
-
-/* ============================================================
-   GLOBAL LIGHT MODE INPUT FIX
-   Applies to ALL inputs, selects, and labels across the app
-   Overrides the global dark mode rules using same specificity:
-   "html body input" pattern
-   ============================================================ */
-
-/* --- Core inputs & selects --- */
-html.light body input[type="text"],
-html.light body input[type="search"],
-html.light body input[type="email"],
-html.light body input[type="password"],
-html.light body input[type="number"],
-html.light body input[type="tel"],
-html.light body input[type="date"],
-html.light body input,
-html.light body select,
-html.light body textarea,
-html.light body .form-control,
-html.light body .form-select,
-html.light body .universal-input,
-html.light body .universal-input-one,
-[data-theme="light"] body input[type="text"],
-[data-theme="light"] body input[type="search"],
-[data-theme="light"] body input[type="email"],
-[data-theme="light"] body input[type="password"],
-[data-theme="light"] body input[type="number"],
-[data-theme="light"] body input[type="tel"],
-[data-theme="light"] body input[type="date"],
-[data-theme="light"] body input,
-[data-theme="light"] body select,
-[data-theme="light"] body textarea,
-[data-theme="light"] body .form-control,
-[data-theme="light"] body .form-select,
-[data-theme="light"] body .universal-input,
-[data-theme="light"] body .universal-input-one {
-  background-color: #FFFFFF !important;
-  color: #111827 !important;
-  -webkit-text-fill-color: #111827 !important;
-  border: 1px solid #D1D5DB !important;
-  border-radius: 8px !important;
-  box-shadow: none !important;
-}
-
-/* --- Placeholder text --- */
-html.light body input::placeholder,
-html.light body input[type="text"]::placeholder,
-html.light body input[type="search"]::placeholder,
-html.light body input[type="email"]::placeholder,
-html.light body input[type="password"]::placeholder,
-html.light body input[type="number"]::placeholder,
-html.light body input[type="tel"]::placeholder,
-html.light body input[type="date"]::placeholder,
-html.light body textarea::placeholder,
-html.light body .form-control::placeholder,
-html.light body .universal-input::placeholder,
-html.light body .universal-input-one::placeholder,
-[data-theme="light"] body input::placeholder,
-[data-theme="light"] body input[type="text"]::placeholder,
-[data-theme="light"] body input[type="search"]::placeholder,
-[data-theme="light"] body textarea::placeholder,
-[data-theme="light"] body .form-control::placeholder,
-[data-theme="light"] body .universal-input::placeholder,
-[data-theme="light"] body .universal-input-one::placeholder {
-  color: #6B7280 !important;
-  -webkit-text-fill-color: #6B7280 !important;
-  opacity: 1 !important;
-  font-weight: 400 !important;
-}
-
-/* --- Select label (unselected/placeholder state) --- */
-html.light body select,
-html.light body .form-select,
-[data-theme="light"] body select,
-[data-theme="light"] body .form-select {
-  color: #6B7280 !important;
-  -webkit-text-fill-color: #6B7280 !important;
-}
-
-/* --- Select when a value IS selected --- */
-html.light body select:has(option:checked:not([value=""])),
-html.light body .form-select:has(option:checked:not([value=""])),
-[data-theme="light"] body select:has(option:checked:not([value=""])),
-[data-theme="light"] body .form-select:has(option:checked:not([value=""])) {
-  color: #111827 !important;
-  -webkit-text-fill-color: #111827 !important;
-}
-
-/* --- Select options in dropdown --- */
-html.light body select option,
-html.light body .form-select option,
-[data-theme="light"] body select option,
-[data-theme="light"] body .form-select option {
-  background-color: #FFFFFF !important;
-  color: #111827 !important;
-  -webkit-text-fill-color: #111827 !important;
-}
-
-/* --- Dropdown chevron arrow --- */
-html.light body select:not(.statusGreen):not(.statusOrange),
-html.light body .form-select,
-[data-theme="light"] body select:not(.statusGreen):not(.statusOrange),
-[data-theme="light"] body .form-select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
-  background-repeat: no-repeat !important;
-  background-position: right 10px center !important;
-  background-size: 14px !important;
-  padding-right: 32px !important;
-}
-
-/* --- Focus state --- */
-html.light body input:focus,
-html.light body select:focus,
-html.light body textarea:focus,
-html.light body .form-control:focus,
-html.light body .form-select:focus,
-html.light body .universal-input:focus,
-html.light body .universal-input-one:focus,
-[data-theme="light"] body input:focus,
-[data-theme="light"] body select:focus,
-[data-theme="light"] body textarea:focus,
-[data-theme="light"] body .form-control:focus,
-[data-theme="light"] body .form-select:focus,
-[data-theme="light"] body .universal-input:focus,
-[data-theme="light"] body .universal-input-one:focus {
-  border: 1px solid #7C6FFF !important;
-  box-shadow: 0 0 0 3px rgba(124, 111, 255, 0.15) !important;
-  outline: none !important;
-  background-color: #FFFFFF !important;
-  color: #111827 !important;
-  -webkit-text-fill-color: #111827 !important;
-}
-
-/* --- Labels globally in light mode --- */
-html.light body label,
-[data-theme="light"] body label {
-  color: #374151 !important;
-  font-weight: 500 !important;
-}
-
-/* --- Muted / helper labels --- */
-html.light body .form-label,
-html.light body .input-label,
-html.light body .filter-label,
-html.light body .col-form-label,
-[data-theme="light"] body .form-label,
-[data-theme="light"] body .input-label,
-[data-theme="light"] body .filter-label,
-[data-theme="light"] body .col-form-label {
-  color: #374151 !important;
-  -webkit-text-fill-color: #374151 !important;
-  font-weight: 500 !important;
-}
-
-/* --- Disabled state --- */
-html.light body input:disabled,
-html.light body select:disabled,
-html.light body textarea:disabled,
-html.light body .form-control:disabled,
-[data-theme="light"] body input:disabled,
-[data-theme="light"] body select:disabled,
-[data-theme="light"] body textarea:disabled,
-[data-theme="light"] body .form-control:disabled {
-  background-color: #F3F4F6 !important;
-  color: #9CA3AF !important;
-  -webkit-text-fill-color: #9CA3AF !important;
-  cursor: not-allowed !important;
-  opacity: 0.7 !important;
-}
-/* ============================================================
-   8. ATTENDANCE SUMMARY CARDS - SINGLE ROW (HORIZONTAL)
-   ============================================================ */
-
 .attendance-summary-row {
   display: flex !important;
   flex-direction: row !important;
@@ -598,10 +432,9 @@ html.light body .form-control:disabled,
   width: 100% !important;
 }
 
-/* Card styling - all in one row */
 .attendance-summary-row .attendance-card {
   flex: 1 !important;
-  min-width: 0 !important; /* Allows flex items to shrink below content size */
+  min-width: 0 !important;
   background: #ffffff !important;
   border-radius: 12px !important;
   padding: 16px 12px !important;
@@ -614,16 +447,16 @@ html.light body .form-control:disabled,
   transition: all 0.2s ease !important;
 }
 
-/* Card hover effect */
 .attendance-summary-row .attendance-card:hover {
   transform: translateY(-2px) !important;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
 }
 
-/* Label styling */
+/* QA #12 #21: Card label = 12px */
 .attendance-summary-row .attendance-card .label {
   font-size: 12px !important;
   font-weight: 500 !important;
+  font-family: 'Outfit' !important;
   color: #64748b !important;
   margin: 0 0 6px 0 !important;
   padding: 0 !important;
@@ -636,7 +469,6 @@ html.light body .form-control:disabled,
   width: 100% !important;
 }
 
-/* Value container */
 .attendance-summary-row .attendance-card .value-container {
   display: flex !important;
   align-items: baseline !important;
@@ -645,95 +477,86 @@ html.light body .form-control:disabled,
   width: 80% !important;
 }
 
-/* Value styling */
 .attendance-summary-row .attendance-card .value {
   font-size: 24px !important;
   font-weight: 700 !important;
+  font-family: 'Outfit' !important;
   color: #0f172a !important;
   line-height: 1.2 !important;
 }
 
-/* Total styling */
 .attendance-summary-row .attendance-card .total {
   font-size: 14px !important;
   font-weight: 400 !important;
   color: #94a3b8 !important;
 }
 
-/* Card background colors - subtle variations */
+/* QA #13: Each card status with its own distinct color */
 .attendance-summary-row .green-bg-1 {
   background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%) !important;
   border-color: #86efac !important;
 }
+.attendance-summary-row .green-bg-1 .value  { color: #16a34a !important; }
+
 .attendance-summary-row .red-bg-1 {
   background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%) !important;
   border-color: #fca5a5 !important;
 }
+.attendance-summary-row .red-bg-1 .value    { color: #dc2626 !important; }
+
 .attendance-summary-row .lavender-bg-1 {
   background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%) !important;
   border-color: #d8b4fe !important;
 }
+.attendance-summary-row .lavender-bg-1 .value { color: #7c3aed !important; }
+
 .attendance-summary-row .blue-bg-1 {
   background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%) !important;
   border-color: #93c5fd !important;
 }
+.attendance-summary-row .blue-bg-1 .value   { color: #2563eb !important; }
+
 .attendance-summary-row .orange-bg-1 {
   background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%) !important;
   border-color: #fdba74 !important;
 }
+.attendance-summary-row .orange-bg-1 .value { color: #ea580c !important; }
 
-/* Dark mode */
+/* QA #26: Dark mode card background and corners */
 [data-theme="dark"] .attendance-summary-row .attendance-card {
-  background: #1e293b !important;
-  border-color: #334155 !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
+  background: var(--bg-card) !important;
+  border-color: var(--border) !important;
+  border-radius: var(--radius-card) !important;
+  box-shadow: var(--shadow-card) !important;
 }
 
 [data-theme="dark"] .attendance-summary-row .attendance-card .label {
-  color: #94a3b8 !important;
+  color: var(--text-muted) !important;
 }
-
 [data-theme="dark"] .attendance-summary-row .attendance-card .value {
-  color: #f8fafc !important;
+  color: var(--text-primary) !important;
 }
-
 [data-theme="dark"] .attendance-summary-row .attendance-card .total {
   color: #64748b !important;
 }
 
-/* Dark mode gradients */
-[data-theme="dark"] .attendance-summary-row .green-bg-1 {
-  background: #14532d !important;
-  border-color: #166534 !important;
-}
-[data-theme="dark"] .attendance-summary-row .red-bg-1 {
-  background: #7f1d1d !important;
-  border-color: #991b1b !important;
-}
-[data-theme="dark"] .attendance-summary-row .lavender-bg-1 {
-  background: #581c87 !important;
-  border-color: #6b21a8 !important;
-}
-[data-theme="dark"] .attendance-summary-row .blue-bg-1 {
-  background: #1e3a8a !important;
-  border-color: #1e40af !important;
-}
-[data-theme="dark"] .attendance-summary-row .orange-bg-1 {
-  background: #7c2d12 !important;
-  border-color: #9a3412 !important;
+[data-theme="dark"] .attendance-summary-row .green-bg-1   { background: rgba(22,163,74,0.12) !important;  border-color: rgba(22,163,74,0.3) !important; }
+[data-theme="dark"] .attendance-summary-row .green-bg-1 .value   { color: #4ade80 !important; }
+[data-theme="dark"] .attendance-summary-row .red-bg-1     { background: rgba(220,38,38,0.12) !important;  border-color: rgba(220,38,38,0.3) !important; }
+[data-theme="dark"] .attendance-summary-row .red-bg-1 .value     { color: #f87171 !important; }
+[data-theme="dark"] .attendance-summary-row .lavender-bg-1{ background: rgba(124,58,237,0.12) !important; border-color: rgba(124,58,237,0.3) !important; }
+[data-theme="dark"] .attendance-summary-row .lavender-bg-1 .value{ color: #c084fc !important; }
+[data-theme="dark"] .attendance-summary-row .blue-bg-1    { background: rgba(37,99,235,0.12) !important;  border-color: rgba(37,99,235,0.3) !important; }
+[data-theme="dark"] .attendance-summary-row .blue-bg-1 .value    { color: #60a5fa !important; }
+[data-theme="dark"] .attendance-summary-row .orange-bg-1  { background: rgba(234,88,12,0.12) !important;  border-color: rgba(234,88,12,0.3) !important; }
+[data-theme="dark"] .attendance-summary-row .orange-bg-1 .value  { color: #fb923c !important; }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .attendance-summary-row { flex-direction: column !important; gap: 10px !important; }
+  .attendance-summary-row .attendance-card { width: 100% !important; }
 }
 
-/* Responsive - stack on mobile */
-@media (max-width: 768px) {
-  .attendance-summary-row {
-    flex-direction: column !important;
-    gap: 10px !important;
-  }
-  
-  .attendance-summary-row .attendance-card {
-    width: 100% !important;
-  }
-}
 /* ============================================================
    9. CLEAR BUTTON
    ============================================================ */
@@ -741,7 +564,7 @@ button.clear {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-family: var(--font);
+  font-family: 'Outfit' !important;
   font-size: 12px;
   font-weight: 500;
   color: var(--text-muted);
@@ -753,20 +576,14 @@ button.clear {
   cursor: pointer;
   transition: color 0.2s, border-color 0.2s;
 }
+button.clear:hover { color: var(--color-danger); border-color: var(--color-danger); }
 
-button.clear:hover {
-  color: var(--color-danger);
-  border-color: var(--color-danger);
-}
-
-/* Light mode clear button */
 html.light button.clear,
 [data-theme="light"] button.clear {
   color: #64748B !important;
   border-color: #E2E8F0 !important;
   background-color: transparent !important;
 }
-
 html.light button.clear:hover,
 [data-theme="light"] button.clear:hover {
   color: #EF4444 !important;
@@ -775,131 +592,222 @@ html.light button.clear:hover,
 }
 
 /* ============================================================
-   10. AG GRID THEMES
+   10. AG GRID — DARK + LIGHT
+   QA #5:  S.No number alignment — padding-left
+   QA #7:  Employee ID not bold
+   QA #9:  Hide freeze column separator lines
+   QA #10: Employee ID font 14px
+   QA #11: Table headers 12px
+   QA #15 #17 #22 #23: Force Outfit font in grid
+   QA #19 #20: Footer fully visible, no separate scroll
+   QA #26: Background color and corners
+   QA #29: Payroll table header 13px
    ============================================================ */
 
-/* Base grid styles */
 .ag-theme-quartz.custom-grid,
 .ag-theme-quartz-dark.custom-grid {
-  --ag-font-family: 'Outfit', sans-serif;
-  --ag-font-size: 13px;
+  --ag-font-family:      'Outfit', sans-serif;
+  --ag-font-size:        13px;          /* QA #1 #2: table data 13px */
   --ag-cell-horizontal-padding: 16px;
-  --ag-row-height: 50px;
-  --ag-header-height: 45px;
+  --ag-row-height:       50px;
+  --ag-header-height:    45px;
   border-radius: var(--radius-card) !important;
   overflow: hidden;
   width: 100%;
   height: 60vh;
 }
 
+/* QA #9: Hide freeze/pinned column border lines */
+.ag-theme-quartz.custom-grid .ag-pinned-left-header,
+.ag-theme-quartz-dark.custom-grid .ag-pinned-left-header,
+.ag-theme-quartz.custom-grid .ag-pinned-right-header,
+.ag-theme-quartz-dark.custom-grid .ag-pinned-right-header {
+  border-right: 1px solid transparent !important;
+  border-left: 1px solid transparent !important;
+}
+
+.ag-theme-quartz.custom-grid .ag-pinned-left-cols-container,
+.ag-theme-quartz-dark.custom-grid .ag-pinned-left-cols-container {
+  border-right: 1px solid transparent !important;
+}
+
+.ag-theme-quartz.custom-grid .ag-pinned-right-cols-container,
+.ag-theme-quartz-dark.custom-grid .ag-pinned-right-cols-container {
+  border-left: 1px solid transparent !important;
+}
+
+/* QA #20: Prevent frozen/unfrozen columns scrolling separately */
+.ag-theme-quartz.custom-grid .ag-body-horizontal-scroll,
+.ag-theme-quartz-dark.custom-grid .ag-body-horizontal-scroll {
+  overflow-x: auto !important;
+}
+.ag-theme-quartz.custom-grid .ag-center-cols-viewport,
+.ag-theme-quartz-dark.custom-grid .ag-center-cols-viewport {
+  overflow-x: auto !important;
+}
+
 /* DARK grid */
 .ag-theme-quartz-dark.custom-grid {
-  --ag-background-color: #100D1B;
-  --ag-foreground-color: #E3E2EB;
-  --ag-header-background-color: #171522;
-  --ag-header-foreground-color: #9998A2;
-  --ag-odd-row-background-color: #100D1B;
-  --ag-even-row-background-color: #131022;
-  --ag-row-hover-color: rgba(134, 96, 248, 0.07);
+  --ag-background-color:           #100D1B;
+  --ag-foreground-color:           #E3E2EB;
+  --ag-header-background-color:    #171522;
+  --ag-header-foreground-color:    #9998A2;
+  --ag-odd-row-background-color:   #100D1B;
+  --ag-even-row-background-color:  #131022;
+  --ag-row-hover-color:            rgba(134, 96, 248, 0.07);
   --ag-selected-row-background-color: rgba(134, 96, 248, 0.12);
-  --ag-border-color: #2D2A45;
-  --ag-row-border-color: #2D2A45;
+  --ag-border-color:               #2D2A45;
+  --ag-row-border-color:           #2D2A45;
   --ag-header-column-separator-color: #2D2A45;
-  --ag-checkbox-checked-color: #8660F8;
-  --ag-checkbox-unchecked-color: #3D3A58;
+  --ag-checkbox-checked-color:     #8660F8;
+  --ag-checkbox-unchecked-color:   #3D3A58;
   border: 1px solid #2D2A45 !important;
+  /* QA #26: Dark grid background and rounded corners */
+  border-radius: var(--radius-card) !important;
+  background: #100D1B !important;
 }
 
 /* LIGHT grid */
 html.light .ag-theme-quartz.custom-grid,
 [data-theme="light"] .ag-theme-quartz.custom-grid {
-  --ag-background-color: #FFFFFF;
-  --ag-foreground-color: #2C2C3E;
-  --ag-header-background-color: #EDEEF5;
-  --ag-header-foreground-color: #8A8A9E;
-  --ag-odd-row-background-color: #FFFFFF;
-  --ag-even-row-background-color: #F6F6FB;
-  --ag-row-hover-color: rgba(124, 111, 255, 0.06);
+  --ag-background-color:           #FFFFFF;
+  --ag-foreground-color:           #2C2C3E;
+  --ag-header-background-color:    #EDEEF5;
+  --ag-header-foreground-color:    #8A8A9E;
+  --ag-odd-row-background-color:   #FFFFFF;
+  --ag-even-row-background-color:  #F6F6FB;
+  --ag-row-hover-color:            rgba(124, 111, 255, 0.06);
   --ag-selected-row-background-color: rgba(124, 111, 255, 0.10);
-  --ag-border-color: #E3E3EE;
-  --ag-row-border-color: #E3E3EE;
+  --ag-border-color:               #E3E3EE;
+  --ag-row-border-color:           #E3E3EE;
   --ag-header-column-separator-color: #D8D8E6;
-  --ag-checkbox-checked-color: #7C6FFF;
-  --ag-checkbox-unchecked-color: #D8D8E6;
+  --ag-checkbox-checked-color:     #7C6FFF;
+  --ag-checkbox-unchecked-color:   #D8D8E6;
   border: 1px solid #E3E3EE !important;
+  border-radius: var(--radius-card) !important;
 }
 
-/* AG Cell styles */
-.ag-cell {
-  display: flex;
-  align-items: center;
-  white-space: normal !important;
-  line-height: 1.5;
-  word-break: break-word;
-  padding: 6px 4px !important;
+/* QA #11 #29: Table header font = 12px (Attendance) / 13px (Payroll via override) */
+.ag-theme-quartz.custom-grid .ag-header-cell-text,
+.ag-theme-quartz-dark.custom-grid .ag-header-cell-text {
+  font-family: 'Outfit' !important;
+  font-size: 12px !important;             /* QA #11 */
+  font-weight: 600 !important;
+  color: inherit !important;
 }
 
-.ag-cell-wrap-text {
-  white-space: normal !important;
+/* QA #29: Payroll table header override 13px — add .payroll-grid class on that grid */
+.payroll-grid .ag-header-cell-text {
+  font-size: 13px !important;
+}
+
+/* QA #5: S.No cell — number alignment with left padding */
+.ag-theme-quartz.custom-grid .ag-cell:first-child,
+.ag-theme-quartz-dark.custom-grid .ag-cell:first-child {
+  padding-left: 12px !important;
+}
+
+/* QA #7: Employee ID — not bold */
+.ag-theme-quartz.custom-grid .ag-cell[col-id="employeeId"],
+.ag-theme-quartz.custom-grid .ag-cell[col-id="employee_id"],
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="employeeId"],
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="employee_id"] {
+  font-weight: 400 !important;
+}
+
+/* QA #10: Employee ID font = 14px */
+.ag-theme-quartz.custom-grid .ag-cell[col-id="employeeId"],
+.ag-theme-quartz.custom-grid .ag-cell[col-id="employee_id"],
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="employeeId"],
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="employee_id"] {
+  font-size: 14px !important;
+  font-family: 'Outfit' !important;   /* QA #16: no monospace */
+}
+
+/* QA #16: All grid cells use Outfit — prevent browser monospace fallback */
+.ag-theme-quartz.custom-grid .ag-cell,
+.ag-theme-quartz-dark.custom-grid .ag-cell {
+  font-family: 'Outfit' !important;
+  font-size: 13px !important;
+}
+
+/* QA #18 #24: Status buttons and edit attendance buttons = 12px */
+.ag-theme-quartz.custom-grid .ag-cell button,
+.ag-theme-quartz-dark.custom-grid .ag-cell button,
+.ag-theme-quartz.custom-grid .ag-cell .status-not-marked,
+.ag-theme-quartz.custom-grid .ag-cell .status-punch-in,
+.ag-theme-quartz.custom-grid .ag-cell .status-punch-out,
+.ag-theme-quartz.custom-grid .ag-cell .status-early-check-out,
+.ag-theme-quartz.custom-grid .ag-cell .status-late-check-in,
+.ag-theme-quartz.custom-grid .ag-cell .status-no-shift-ass,
+.ag-theme-quartz.custom-grid .ag-cell .status-no-punch-in,
+.ag-theme-quartz.custom-grid .ag-cell .status-no-att-set,
+.ag-theme-quartz-dark.custom-grid .ag-cell .status-not-marked,
+.ag-theme-quartz-dark.custom-grid .ag-cell .status-punch-in,
+.ag-theme-quartz-dark.custom-grid .ag-cell .status-punch-out,
+.ag-theme-quartz-dark.custom-grid .ag-cell .status-early-check-out,
+.ag-theme-quartz-dark.custom-grid .ag-cell .status-late-check-in,
+.ag-theme-quartz-dark.custom-grid .ag-cell .status-no-shift-ass,
+.ag-theme-quartz-dark.custom-grid .ag-cell .status-no-punch-in,
+.ag-theme-quartz-dark.custom-grid .ag-cell .status-no-att-set {
+  font-size: 12px !important;
+  font-family: 'Outfit' !important;
+}
+
+/* QA #19: Footer pagination always fully visible */
+.ag-theme-quartz.custom-grid .ag-paging-panel,
+.ag-theme-quartz-dark.custom-grid .ag-paging-panel {
+  min-height: 44px !important;
+  height: auto !important;
   overflow: visible !important;
+  font-family: 'Outfit' !important;
+  font-size: 12px !important;
+  flex-shrink: 0 !important;
 }
 
-/* Header cells background */
-.ag-theme-quartz-dark.custom-grid .ag-header-cell {
-  background: #171522 !important;
-  border-right: 1px solid #2D2A45 !important;
-}
-
-html.light .ag-theme-quartz.custom-grid .ag-header-cell,
-[data-theme="light"] .ag-theme-quartz.custom-grid .ag-header-cell {
-  background: #EDEEF5 !important;
-  border-right: 1px solid #D8D8E6 !important;
-}
-
-/* Rows - DARK */
-.ag-theme-quartz-dark.custom-grid .ag-row-odd {
-  background: #100D1B !important;
-}
-.ag-theme-quartz-dark.custom-grid .ag-row-even {
-  background: #131022 !important;
-}
-.ag-theme-quartz-dark.custom-grid .ag-row {
-  border-bottom: 1px solid #2D2A45 !important;
-}
-
-/* Rows - LIGHT */
-html.light .ag-theme-quartz.custom-grid .ag-row-odd,
-[data-theme="light"] .ag-theme-quartz.custom-grid .ag-row-odd {
-  background: #FFFFFF !important;
-}
-html.light .ag-theme-quartz.custom-grid .ag-row-even,
-[data-theme="light"] .ag-theme-quartz.custom-grid .ag-row-even {
-  background: #F6F6FB !important;
-}
-html.light .ag-theme-quartz.custom-grid .ag-row,
-[data-theme="light"] .ag-theme-quartz.custom-grid .ag-row {
-  border-bottom: 1px solid #E3E3EE !important;
-}
-
-/* Pagination - DARK */
+/* Dark pagination */
 .ag-theme-quartz-dark.custom-grid .ag-paging-panel {
   background: #171522;
   border-top: 1px solid #2D2A45;
   color: #9998A2;
-  height: 44px;
 }
 
-/* Pagination - LIGHT */
+/* Light pagination */
 html.light .ag-theme-quartz.custom-grid .ag-paging-panel,
 [data-theme="light"] .ag-theme-quartz.custom-grid .ag-paging-panel {
   background: #EDEEF5;
   border-top: 1px solid #E3E3EE;
   color: #8A8A9E;
-  height: 44px;
 }
+
+/* QA #9 DARK: header cell borders (freeze lines) */
+.ag-theme-quartz-dark.custom-grid .ag-header-cell {
+  background: #171522 !important;
+  border-right: none !important;
+}
+html.light .ag-theme-quartz.custom-grid .ag-header-cell,
+[data-theme="light"] .ag-theme-quartz.custom-grid .ag-header-cell {
+  background: #EDEEF5 !important;
+  border-right: none !important;
+}
+
+/* Rows - DARK */
+.ag-theme-quartz-dark.custom-grid .ag-row-odd  { background: #100D1B !important; }
+.ag-theme-quartz-dark.custom-grid .ag-row-even { background: #131022 !important; }
+.ag-theme-quartz-dark.custom-grid .ag-row      { border-bottom: 1px solid #2D2A45 !important; }
+
+/* Rows - LIGHT */
+html.light .ag-theme-quartz.custom-grid .ag-row-odd,
+[data-theme="light"] .ag-theme-quartz.custom-grid .ag-row-odd  { background: #FFFFFF !important; }
+html.light .ag-theme-quartz.custom-grid .ag-row-even,
+[data-theme="light"] .ag-theme-quartz.custom-grid .ag-row-even { background: #F6F6FB !important; }
+html.light .ag-theme-quartz.custom-grid .ag-row,
+[data-theme="light"] .ag-theme-quartz.custom-grid .ag-row      { border-bottom: 1px solid #E3E3EE !important; }
 
 /* ============================================================
    11. STATUS BADGES
+   QA #13: Each status has its own distinct color
+   QA #18: Font size 12px
    ============================================================ */
 .status-not-marked,
 .status-punch-in,
@@ -919,18 +827,20 @@ html.light .ag-theme-quartz.custom-grid .ag-paging-panel,
   margin-top: 6px;
   cursor: pointer;
   font-weight: 500;
-  font-size: 12px;
+  font-size: 12px !important;            /* QA #18 */
+  font-family: 'Outfit' !important;
   color: #FFFFFF !important;
 }
 
-.status-not-marked { background-color: var(--status-not-marked) !important; }
-.status-punch-in { background-color: var(--status-punch-in) !important; }
-.status-punch-out { background-color: var(--status-punch-out) !important; }
-.status-early-check-out { background-color: var(--status-early-check-out) !important; }
-.status-late-check-in { background-color: var(--status-late-check-in) !important; }
-.status-no-shift-ass { background-color: var(--status-no-shift-ass) !important; }
-.status-no-punch-in { background-color: var(--status-no-punch-in) !important; }
-.status-no-att-set { background-color: var(--status-no-att-set) !important; }
+/* QA #13: Each status its own distinct color */
+.status-not-marked      { background-color: var(--status-not-marked)      !important; }
+.status-punch-in        { background-color: var(--status-punch-in)         !important; }
+.status-punch-out       { background-color: var(--status-punch-out)        !important; }
+.status-early-check-out { background-color: var(--status-early-check-out)  !important; }
+.status-late-check-in   { background-color: var(--status-late-check-in)    !important; }
+.status-no-shift-ass    { background-color: var(--status-no-shift-ass)     !important; }
+.status-no-punch-in     { background-color: var(--status-no-punch-in)      !important; }
+.status-no-att-set      { background-color: var(--status-no-att-set)       !important; }
 
 /* ============================================================
    12. CUSTOM PAGINATION
@@ -940,20 +850,22 @@ html.light .ag-theme-quartz.custom-grid .ag-paging-panel,
   align-items: center !important;
   justify-content: flex-end !important;
   margin-top: 10px !important;
+  font-family: 'Outfit' !important;
 }
 
 /* ============================================================
-   13. WRAP CELL & LINK HOVER
+   13. WRAP CELL & LINK
    ============================================================ */
 .custom-wrap-cell {
   white-space: normal !important;
   line-height: 1.4 !important;
   display: flex;
   align-items: center;
+  font-family: 'Outfit' !important;
 }
 
 .link-hover {
-  font-family: var(--font);
+  font-family: 'Outfit' !important;
   font-size: 13px;
   font-weight: 500;
   color: var(--text-primary);
@@ -961,122 +873,311 @@ html.light .ag-theme-quartz.custom-grid .ag-paging-panel,
   transition: color 0.2s;
   cursor: pointer;
 }
+.link-hover:hover { color: var(--primary); }
 
-.link-hover:hover {
-  color: var(--primary);
+/* ============================================================
+   14. TABS — QA #14: Force Outfit font on all tab elements
+   ============================================================ */
+.nav-tabs,
+.nav-tabs .nav-link,
+.nav-tabs .nav-item,
+.tab-content,
+.tab-pane,
+[role="tab"],
+[role="tablist"],
+[role="tabpanel"] {
+  font-family: 'Outfit' !important;
+  font-size: 13px !important;
 }
 
 /* ============================================================
-   14. RESPONSIVE
+   15. EDIT ATTENDANCE MODAL / DIALOG
+   QA #24: buttons 12px, Outfit font
+   QA #25: Scrollable overlay — full height, opaque background
    ============================================================ */
-@media screen and (max-width: 767px) {
-  .attendance-left-box {
-    height: auto;
-    border-right: none;
-  }
-  .attendance-right-box {
-    margin-top: 30px;
-  }
-  .search-staff {
-    width: 100%;
-  }
+
+/* QA #25: Edit modal background fully opaque, full height */
+.edit-attendance-modal,
+.modal-backdrop,
+.modal-overlay {
+  background-color: var(--bg-dialog) !important;
+  opacity: 1 !important;
 }
 
-@media (max-width: 768px) {
-  .filter-section {
-    flex-direction: column;
-    align-items: stretch !important;
-  }
-  
-  .filter-section .universal-input,
-  .filter-section .form-select {
-    width: 100% !important;
-  }
-  
-  .ag-theme-quartz.custom-grid,
-  .ag-theme-quartz-dark.custom-grid {
-    height: calc(100vh - 400px) !important;
-  }
-  
-  .attendance-summary-row .attendance-card,
-  .attendance-summary-row > div {
-    height: 48px !important;
-  }
+.modal-content,
+.edit-attendance-dialog {
+  background-color: var(--bg-dialog) !important;
+  font-family: 'Outfit' !important;
+  max-height: 90vh !important;
+  overflow-y: auto !important;
+  scrollbar-width: thin !important;
 }
 
+/* QA #25: Scrollbar styling — not transparent */
+.modal-content::-webkit-scrollbar,
+.edit-attendance-dialog::-webkit-scrollbar {
+  width: 6px !important;
+}
+.modal-content::-webkit-scrollbar-track,
+.edit-attendance-dialog::-webkit-scrollbar-track {
+  background: var(--bg-dialog) !important;
+}
+.modal-content::-webkit-scrollbar-thumb,
+.edit-attendance-dialog::-webkit-scrollbar-thumb {
+  background: var(--border-input) !important;
+  border-radius: 3px !important;
+}
 
+/* QA #24: Edit attendance all buttons 12px Outfit */
+.modal-content button,
+.edit-attendance-dialog button,
+.modal-footer button,
+.edit-attendance-actions button {
+  font-family: 'Outfit' !important;
+  font-size: 12px !important;
+}
 
 /* ============================================================
-   REPORT PAGE — REACT SELECT DARK MODE FIX
-   Override .input-field interference with React Select internals
+   16. PAYROLL — QA #28 #30 #31 #32
    ============================================================ */
 
-/* Reset .input-field so it doesn't bleed into React Select */
-.input-field {
-  color: unset !important;
-  background-color: unset !important;
+/* QA #28 #30: All payroll text = Outfit */
+.payroll-root,
+.payroll-configuration,
+.payroll-root *,
+.payroll-configuration * {
+  font-family: 'Outfit' !important;
 }
 
-/* Dark mode — force all React Select text to be visible */
-.input-field .react-select__placeholder,
-.input-field [class$="__placeholder"],
-.input-field [class*="placeholder"] {
-  color: #9998A2 !important;
-  opacity: 1 !important;
+/* QA #31: Remove black small box artifact inside "Add Allowance" button
+   — caused by a stray ::before or icon element */
+.add-allowance-btn::before,
+.add-allowance-btn > span:empty,
+.add-allowance-btn > i:not([class]),
+button[class*="allowance"]::before {
+  display: none !important;
+  content: none !important;
+  background: none !important;
+  border: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
-.input-field .react-select__single-value,
-.input-field [class$="__single-value"] {
-  color: #E3E2EB !important;
+/* QA #32: Rupee symbol — inline with input, not under placeholder */
+.rupee-input-wrapper {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
 }
 
-.input-field .react-select__input-container,
-.input-field .react-select__input,
-.input-field [class$="__input-container"],
-.input-field [class$="__input"] {
-  color: #E3E2EB !important;
-  -webkit-text-fill-color: #E3E2EB !important;
+.rupee-input-wrapper .rupee-symbol,
+.rupee-prefix {
+  position: absolute !important;
+  left: 10px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  font-family: 'Outfit' !important;
+  font-size: 13px !important;
+  color: var(--text-muted) !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+  line-height: 1 !important;
 }
 
-.input-field .react-select__control,
-.input-field [class$="__control"] {
-  background-color: #161421 !important;
-  border-color: #3D3A58 !important;
+.rupee-input-wrapper input,
+.rupee-input-wrapper .form-control {
+  padding-left: 24px !important;
 }
 
-/* Light mode overrides */
-html.light .input-field .react-select__placeholder,
-html.light .input-field [class$="__placeholder"],
-[data-theme="light"] .input-field [class$="__placeholder"] {
-  color: #6B7280 !important;
-  opacity: 1 !important;
+/* Fallback: if rupee symbol is rendered via LiaRupeeSignSolid inline */
+.input-with-rupee {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+.input-with-rupee svg {
+  flex-shrink: 0 !important;
+  font-size: 14px !important;
+  color: var(--text-muted) !important;
+  position: relative !important;
+  top: 0 !important;
+  margin-top: 0 !important;
 }
 
-html.light .input-field .react-select__single-value,
-[data-theme="light"] .input-field .react-select__single-value {
+/* ============================================================
+   17. LIGHT MODE — GLOBAL INPUT FIX
+   ============================================================ */
+html.light body input[type="text"],
+html.light body input[type="search"],
+html.light body input[type="email"],
+html.light body input[type="password"],
+html.light body input[type="number"],
+html.light body input[type="tel"],
+html.light body input[type="date"],
+html.light body input,
+html.light body select,
+html.light body textarea,
+html.light body .form-control,
+html.light body .form-select,
+html.light body .universal-input,
+html.light body .universal-input-one,
+[data-theme="light"] body input,
+[data-theme="light"] body select,
+[data-theme="light"] body textarea,
+[data-theme="light"] body .form-control,
+[data-theme="light"] body .form-select,
+[data-theme="light"] body .universal-input,
+[data-theme="light"] body .universal-input-one {
+  background-color: #FFFFFF !important;
   color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
+  border: 1px solid #D1D5DB !important;      /* QA #8: full box */
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  font-family: 'Outfit' !important;
 }
 
-html.light .input-field .react-select__input-container,
-html.light .input-field .react-select__input,
-[data-theme="light"] .input-field .react-select__input-container,
-[data-theme="light"] .input-field .react-select__input {
+html.light body input::placeholder,
+html.light body textarea::placeholder,
+html.light body .form-control::placeholder,
+html.light body .universal-input::placeholder,
+html.light body .universal-input-one::placeholder,
+[data-theme="light"] body input::placeholder,
+[data-theme="light"] body textarea::placeholder,
+[data-theme="light"] body .form-control::placeholder,
+[data-theme="light"] body .universal-input::placeholder,
+[data-theme="light"] body .universal-input-one::placeholder {
+  color: #6B7280 !important;
+  -webkit-text-fill-color: #6B7280 !important;
+  opacity: 1 !important;
+  font-weight: 400 !important;
+}
+
+html.light body select,
+html.light body .form-select,
+[data-theme="light"] body select,
+[data-theme="light"] body .form-select {
+  color: #6B7280 !important;
+  -webkit-text-fill-color: #6B7280 !important;
+}
+
+html.light body select:has(option:checked:not([value=""])),
+[data-theme="light"] body select:has(option:checked:not([value=""])) {
   color: #111827 !important;
   -webkit-text-fill-color: #111827 !important;
 }
 
-html.light .input-field .react-select__control,
-[data-theme="light"] .input-field .react-select__control {
+html.light body select option,
+html.light body .form-select option,
+[data-theme="light"] body select option,
+[data-theme="light"] body .form-select option {
   background-color: #FFFFFF !important;
-  border-color: #D1D5DB !important;
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
 }
 
-/* Remove the weird small square icon artifact */
+html.light body select:not(.statusGreen):not(.statusOrange),
+html.light body .form-select,
+[data-theme="light"] body select:not(.statusGreen):not(.statusOrange),
+[data-theme="light"] body .form-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 14px !important;
+  padding-right: 32px !important;
+}
+
+html.light body input:focus,
+html.light body select:focus,
+html.light body textarea:focus,
+html.light body .form-control:focus,
+html.light body .form-select:focus,
+html.light body .universal-input:focus,
+html.light body .universal-input-one:focus,
+[data-theme="light"] body input:focus,
+[data-theme="light"] body select:focus,
+[data-theme="light"] body .form-control:focus,
+[data-theme="light"] body .form-select:focus,
+[data-theme="light"] body .universal-input:focus {
+  border: 1px solid #7C6FFF !important;
+  box-shadow: 0 0 0 3px rgba(124, 111, 255, 0.15) !important;
+  outline: none !important;
+  background-color: #FFFFFF !important;
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
+}
+
+html.light body label,
+[data-theme="light"] body label {
+  color: #374151 !important;
+  font-weight: 500 !important;
+  font-family: 'Outfit' !important;
+}
+
+html.light body input:disabled,
+html.light body select:disabled,
+html.light body textarea:disabled,
+html.light body .form-control:disabled,
+[data-theme="light"] body input:disabled,
+[data-theme="light"] body select:disabled,
+[data-theme="light"] body textarea:disabled,
+[data-theme="light"] body .form-control:disabled {
+  background-color: #F3F4F6 !important;
+  color: #9CA3AF !important;
+  -webkit-text-fill-color: #9CA3AF !important;
+  cursor: not-allowed !important;
+  opacity: 0.7 !important;
+}
+
+/* ============================================================
+   18. REACT SELECT DARK MODE FIX
+   ============================================================ */
+.input-field { color: unset !important; background-color: unset !important; }
+
+.input-field .react-select__placeholder,
+.input-field [class$="__placeholder"],
+.input-field [class*="placeholder"] {
+  color: #9998A2 !important; opacity: 1 !important;
+}
+.input-field .react-select__single-value,
+.input-field [class$="__single-value"] { color: #E3E2EB !important; }
+.input-field .react-select__input-container,
+.input-field .react-select__input,
+.input-field [class$="__input-container"],
+.input-field [class$="__input"] { color: #E3E2EB !important; -webkit-text-fill-color: #E3E2EB !important; }
+.input-field .react-select__control,
+.input-field [class$="__control"] { background-color: #161421 !important; border-color: #3D3A58 !important; }
+
+html.light .input-field [class$="__placeholder"],
+[data-theme="light"] .input-field [class$="__placeholder"] { color: #6B7280 !important; opacity: 1 !important; }
+html.light .input-field .react-select__single-value,
+[data-theme="light"] .input-field .react-select__single-value { color: #111827 !important; }
+html.light .input-field .react-select__input-container,
+html.light .input-field .react-select__input,
+[data-theme="light"] .input-field .react-select__input-container,
+[data-theme="light"] .input-field .react-select__input { color: #111827 !important; -webkit-text-fill-color: #111827 !important; }
+html.light .input-field .react-select__control,
+[data-theme="light"] .input-field .react-select__control { background-color: #FFFFFF !important; border-color: #D1D5DB !important; }
+
 .input-field .react-select__value-container > div:first-child:not(.react-select__placeholder):not(.react-select__single-value):not([class*="multi"]) {
   display: none !important;
 }
 
+/* ============================================================
+   19. RESPONSIVE
+   ============================================================ */
+@media screen and (max-width: 767px) {
+  .attendance-left-box { height: auto; border-right: none; }
+  .attendance-right-box { margin-top: 30px; }
+  .search-staff { width: 100%; }
+}
 
-
-
-
+@media (max-width: 768px) {
+  .filter-section { flex-direction: column; align-items: stretch !important; }
+  .filter-section .universal-input,
+  .filter-section .form-select { width: 100% !important; }
+  .ag-theme-quartz.custom-grid,
+  .ag-theme-quartz-dark.custom-grid { height: calc(100vh - 400px) !important; }
+  .attendance-summary-row .attendance-card,
+  .attendance-summary-row > div { height: 48px !important; }
+}
