@@ -12,7 +12,7 @@ import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined
 import FileCopyOutlinedIcon from "@mui/icons-material/FileCopyOutlined";
 import NotificationsOutlinedIcon from "@mui/icons-material/NotificationsOutlined";
 import { PiBuildingOfficeFill } from "react-icons/pi";
-import { MdOutlineCastForEducation } from "react-icons/md";
+import { MdOutlineCastForEducation, MdAccessTime } from "react-icons/md"; // ← added MdAccessTime
 import { TbReceiptRupee } from "react-icons/tb";
 import { FaUserSecret } from "react-icons/fa";
 import { LuLogOut } from "react-icons/lu";
@@ -35,12 +35,10 @@ import { dropdownFunc } from "../../services/commonServices";
 import { getCalendarMonthListPath } from "../../services/config";
 import Widgets from "../../components/Widgets";
 import SettingCards from "../../components/card/SettingCards";
-
 import { HasPermission } from "../../services/hasPermission";
 
 
 const SettingBody = () => {
- 
   const user = localStorage.getItem("user_data")
     ? JSON.parse(localStorage.getItem("user_data"))
     : [];
@@ -49,6 +47,7 @@ const SettingBody = () => {
     const splitArray = user.accessModules.split(",");
     setAccessModules(splitArray);
   }, []);
+
   return (
     <div className="SettingBody">
       <div className="SettingBody-card color-white">
@@ -73,7 +72,6 @@ const SettingBody = () => {
                   accessModules.includes("20") ||
                   accessModules.includes("21")) && <AttendanceSettings />}
               </Col>
-
               <Col sm="12" className="mb-3">
                 <AlertNotifications />
               </Col>
@@ -83,8 +81,6 @@ const SettingBody = () => {
             </Row>
           </Col>
         </Row>
-
-        {/* <PayrollSetting /> */}
       </div>
     </div>
   );
@@ -115,7 +111,6 @@ const CompanyDetails = () => {
               </Link>
             }
           />
-          {/* ---------------------------- */}
           {accessModules.includes("10") && (
             <SettingCards
               icon={<HiOutlineLocationMarker sx={{ scale: 1.1 }} />}
@@ -128,7 +123,6 @@ const CompanyDetails = () => {
               }
             />
           )}
-          {/* ---------------------------- */}
           {accessModules.includes("11") && (
             <SettingCards
               icon={<PiBuildingOfficeFill sx={{ scale: 1.1 }} />}
@@ -141,8 +135,6 @@ const CompanyDetails = () => {
               }
             />
           )}
-
-          {/* ---------------------------- */}
           {accessModules.includes("12") && (
             <SettingCards
               icon={<MdOutlineCastForEducation sx={{ scale: 1.1 }} />}
@@ -155,8 +147,6 @@ const CompanyDetails = () => {
               }
             />
           )}
-
-          {/* ---------------------------- */}
           {accessModules.includes("14") && (
             <SettingCards
               icon={<BiSolidUserPin sx={{ scale: 1.1 }} />}
@@ -190,15 +180,12 @@ const MyTeam = () => {
       body={
         <>
           <h3 className="color-white mb-3">My Team</h3>
-
           <SettingCards
             icon={<SummarizeOutlinedIcon sx={{ scale: 1.1 }} />}
             title={"Custom Fields"}
             subtitle={"Create Custom staff information fields"}
             button={null}
           />
-          {/* ---------------------------- */}
-
           <SettingCards
             icon={<PeopleAltOutlinedIcon sx={{ scale: 1.1 }} />}
             title={"Today Check In List"}
@@ -209,13 +196,15 @@ const MyTeam = () => {
               </Link>
             }
           />
-          {/* ---------------------------- */}
         </>
       }
     />
   );
 };
 
+// ─────────────────────────────────────────────────────────────────────────────
+// UPDATED: AttendanceSettings — Overtime Settings card added at the bottom
+// ─────────────────────────────────────────────────────────────────────────────
 const AttendanceSettings = () => {
   const user = localStorage.getItem("user_data")
     ? JSON.parse(localStorage.getItem("user_data"))
@@ -231,6 +220,7 @@ const AttendanceSettings = () => {
       body={
         <>
           <h3 className="color-white mb-3">Attendance Settings</h3>
+
           {accessModules.includes("17") && (
             <SettingCards
               icon={<AvTimerOutlinedIcon sx={{ scale: 1.1 }} />}
@@ -243,7 +233,7 @@ const AttendanceSettings = () => {
               }
             />
           )}
-          {/* ---------------------------- */}
+
           {accessModules.includes("18") && (
             <SettingCards
               icon={<CoffeeOutlinedIcon sx={{ scale: 1.1 }} />}
@@ -256,7 +246,7 @@ const AttendanceSettings = () => {
               }
             />
           )}
-          {/* ---------------------------- */}
+
           {accessModules.includes("19") && (
             <SettingCards
               icon={<CalendarMonthOutlinedIcon sx={{ scale: 1.1 }} />}
@@ -269,7 +259,7 @@ const AttendanceSettings = () => {
               }
             />
           )}
-          {/* ---------------------------- */}
+
           {accessModules.includes("20") && (
             <SettingCards
               icon={<CalendarMonthOutlinedIcon sx={{ scale: 1.1 }} />}
@@ -282,7 +272,7 @@ const AttendanceSettings = () => {
               }
             />
           )}
-          {/* ---------------------------- */}
+
           {accessModules.includes("21") && (
             <SettingCards
               icon={
@@ -300,6 +290,18 @@ const AttendanceSettings = () => {
               }
             />
           )}
+
+          {/* ── NEW: Overtime Settings ── */}
+          <SettingCards
+            icon={<MdAccessTime style={{ width: "22px", height: "22px" }} />}
+            title={"Overtime Settings"}
+            subtitle={"Configure overtime calculation and approval"}
+            button={
+              <Link to={"/overtime-settings"}>
+                <ArrowForwardIcon className="btn-arrow" />
+              </Link>
+            }
+          />
         </>
       }
     />
@@ -318,7 +320,6 @@ const AlertNotifications = () => {
             subtitle={"Get important alerts on App"}
             button={<Switch inputProps={{ "aria-label": "controlled" }} />}
           />
-          {/* ---------------------------- */}
         </>
       }
     />
@@ -326,7 +327,7 @@ const AlertNotifications = () => {
 };
 
 const OtherSettings = () => {
-  const { theme, toggleTheme } = useTheme();  
+  const { theme, toggleTheme } = useTheme();
   const logOut = () => {
     localStorage.removeItem("auth");
     localStorage.removeItem("superadmin");
@@ -334,20 +335,19 @@ const OtherSettings = () => {
     localStorage.removeItem("user_data");
     localStorage.removeItem("employee-id");
     localStorage.clear();
-
     window.location.reload();
   };
 
   const [show, setShow] = useState(false);
   const [darkTheme, setDarkTheme] = useState(localStorage.getItem("theme") === "dark");
-  
+
   const handleModalClose = () => setShow(false);
   const handleShow = () => setShow(true);
 
   const handleDarkTheme = () => {
     toggleTheme();
     setDarkTheme(!darkTheme);
-  }
+  };
 
   const handleLogout = () => {
     logOut();
@@ -374,9 +374,7 @@ const OtherSettings = () => {
                 style={{ position: "relative" }}
               >
                 <div className="d-flex flex-column align-items-center justify-content-center gap-2">
-                  <RiUserShared2Line
-                    style={{ fontSize: "40px", color: "#fff" }}
-                  />
+                  <RiUserShared2Line style={{ fontSize: "40px", color: "#fff" }} />
                   <h2 className="color-white">LOGOUT</h2>
                   <h3 className="color-white mb-3">
                     Are you sure! you want to logout?
@@ -413,16 +411,15 @@ const OtherSettings = () => {
           </Dialog>
 
           <h3 className="color-white mb-3">Other Settings</h3>
-          
-          {/* Dark Mode Toggle - Impressive Design */}
+
           <SettingCards
             icon={darkTheme ? <MdDarkMode sx={{ scale: 1.1 }} /> : <MdLightMode sx={{ scale: 1.1 }} />}
             title={"Dark Mode"}
             subtitle={"Switch between light and dark theme"}
             button={
               <div className="impressive-toggle-container">
-                <input 
-                  type="checkbox" 
+                <input
+                  type="checkbox"
                   id="theme-toggle"
                   className="impressive-toggle-input"
                   checked={darkTheme}
@@ -465,7 +462,7 @@ const OtherSettings = () => {
             subtitle={"Give your valuable feedback and feature request"}
             button={<Switch inputProps={{ "aria-label": "controlled" }} />}
           />
-          
+
           <SettingCards
             icon={<LuLogOut sx={{ scale: 1.1 }} />}
             title={"Logout"}
@@ -482,14 +479,7 @@ const OtherSettings = () => {
   );
 };
 
-const SettingCard = ({
-  icon,
-  heading,
-  subHeading,
-  routPath,
-  switchBtn,
-  onClick,
-}) => {
+const SettingCard = ({ icon, heading, subHeading, routPath, switchBtn, onClick }) => {
   return (
     <div
       className="SettingCard universal-bg-color color-white"
@@ -519,14 +509,7 @@ const SettingCard = ({
   );
 };
 
-const SettingCardOne = ({
-  icon,
-  heading,
-  subHeading,
-  routPath,
-  switchBtn,
-  onClick,
-}) => {
+const SettingCardOne = ({ icon, heading, subHeading, routPath, switchBtn, onClick }) => {
   return (
     <div
       className="SettingCard"
