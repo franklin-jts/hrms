@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { MdAccessTime } from "react-icons/md";
 import { IoChevronDown, IoChevronUp } from "react-icons/io5";
 import { IoArrowBack } from "react-icons/io5";
 import Switch from "@mui/material/Switch";
@@ -74,7 +73,6 @@ const OvertimeSettings = ({ onClose }) => {
             <button className="ot-back-btn" onClick={(e) => { e.stopPropagation(); handleBack(); }}>
               <IoArrowBack />
             </button>
-            <div className="ot-icon-wrap"><MdAccessTime /></div>
             <div>
               <h2 className="ot-title">Overtime Settings</h2>
               <p className="ot-subtitle">Configure overtime calculation and approval</p>
@@ -98,7 +96,6 @@ const OvertimeSettings = ({ onClose }) => {
             <IoArrowBack />
           </button>
 
-          <div className="ot-icon-wrap"><MdAccessTime /></div>
           <div>
             <h2 className="ot-title">Overtime Settings</h2>
             <p className="ot-subtitle">Configure overtime calculation and approval</p>
