@@ -23,14 +23,130 @@ import { PiPencilSimpleLineBold } from "react-icons/pi";
 import { MdClear } from 'react-icons/md';
 import Button from "@mui/material/Button";
 import {
-  downloadCSV,
-  getEmployeeFormattedDataOne,
   getCurrentDate,
   getInitials,
   getInitialColor,
 } from "../../../services/commonServices";
 import { HasPermission } from "../../../services/hasPermission";
 import TableSkeleton from "../../../components/table/TableSkeleton.js";
+
+// ============================================================
+// SALARY DOWNLOAD HEADERS (exact order from document)
+// ============================================================
+const SALARY_HEADERS = [
+  "Sl No",
+  "Employee ID",
+  "Employee Name",
+  "Department",
+  "Designation",
+  "Branch",
+  "Employment Status",
+  "Payroll Cycle",
+  "Wage Type",
+  "Basic",
+  "Dearness Allowance",
+  "House Rent Allowance",
+  "Other Allowance",
+  "Gross Salary",
+  "Employee PF Contribution",
+  "Employee ESI Contribution",
+  "Employee LWF",
+  "Professional Tax",
+  "TDS Deduction",
+  "Net Salary",
+  "Employer PF Contribution",
+  "EDLI",
+  "Employer ESIC Contribution",
+  "Insurance",
+  "Cost to Company",
+];
+
+// Map raw salary row → flat object matching SALARY_HEADERS
+const mapSalaryRow = (item, index) => {
+  const sb = item.salaryBreakup || {};
+
+  // Dearness Allowance from allowanceList
+  const da = sb.allowanceList?.find((a) => a.name === "Dearness Allowance");
+  const daAmount = da?.monthlyAmount ? parseFloat(da.monthlyAmount).toFixed(2) : "0.00";
+
+  // Special/Other allowances
+  const otherAllowance = sb.otherAllowances
+    ? parseFloat(sb.otherAllowances).toFixed(2)
+    : "0.00";
+
+  // Employer Allowance (newAllowanceList)
+  const insurance = sb.newAllowanceList
+    ? sb.newAllowanceList.reduce((t, a) => t + parseFloat(a.monthlyAmount || 0), 0).toFixed(2)
+    : "0.00";
+
+  return {
+    "Sl No":                       index + 1,
+    "Employee ID":                 item.employee_id     || "-",
+    "Employee Name":               item.full_name        || "-",
+    "Department":                  item.departmentName   || item.department || "-",
+    "Designation":                 item.job_title        || "-",
+    "Branch":                      item.branchNames      || item.branchName || "-",
+    "Employment Status":           item.status === "1" ? "Active" : "Inactive",
+    "Payroll Cycle":               item.payroll_cycle    || "-",
+    "Wage Type":                   item.wage_type        || "-",
+    "Basic":                       sb.basicPay
+                                     ? parseFloat(sb.basicPay).toFixed(2)
+                                     : "0.00",
+    "Dearness Allowance":          daAmount,
+    "House Rent Allowance":        sb.hraPay
+                                     ? parseFloat(sb.hraPay).toFixed(2)
+                                     : "0.00",
+    "Other Allowance":             otherAllowance,
+    "Gross Salary":                sb.grossSalary
+                                     ? parseFloat(sb.grossSalary).toFixed(2)
+                                     : "0.00",
+    "Employee PF Contribution":    sb.employeePf
+                                     ? parseFloat(sb.employeePf).toFixed(2)
+                                     : "0.00",
+    "Employee ESI Contribution":   sb.employeeEsi
+                                     ? parseFloat(sb.employeeEsi).toFixed(2)
+                                     : "0.00",
+    "Employee LWF":                sb.lwfAmount
+                                     ? parseFloat(sb.lwfAmount).toFixed(2)
+                                     : "0.00",
+    "Professional Tax":            sb.professionalTax
+                                     ? parseFloat(sb.professionalTax).toFixed(2)
+                                     : "0.00",
+    "TDS Deduction":               sb.tdsAmount
+                                     ? parseFloat(sb.tdsAmount).toFixed(2)
+                                     : "0.00",
+    "Net Salary":                  sb.netSalary
+                                     ? parseFloat(sb.netSalary).toFixed(2)
+                                     : "0.00",
+    "Employer PF Contribution":    sb.employerPf
+                                     ? parseFloat(sb.employerPf).toFixed(2)
+                                     : "0.00",
+    "EDLI":                        sb.employerEdli
+                                     ? parseFloat(sb.employerEdli).toFixed(2)
+                                     : "0.00",
+    "Employer ESIC Contribution":  sb.employerEsi
+                                     ? parseFloat(sb.employerEsi).toFixed(2)
+                                     : "0.00",
+    "Insurance":                   insurance,
+    "Cost to Company":             sb.totalEmployerContributions
+                                     ? parseFloat(sb.totalEmployerContributions).toFixed(2)
+                                     : "0.00",
+  };
+};
+
+// CSV builder
+const buildCSV = (rows) => {
+  const escape = (val) => {
+    const str = String(val ?? "-");
+    return str.includes(",") || str.includes('"') || str.includes("\n")
+      ? `"${str.replace(/"/g, '""')}"`
+      : str;
+  };
+  return [
+    SALARY_HEADERS.map(escape).join(","),
+    ...rows.map((row) => SALARY_HEADERS.map((h) => escape(row[h])).join(",")),
+  ].join("\n");
+};
 
 const SalaryList = ({ dispatch, user, state, branchList, designationList, departmentList }) => {
   const [usersList, setUsersList] = useState([]);
@@ -40,7 +156,7 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
   const [jobTitle, setJobTitle] = useState("");
   const [status, setStatus] = useState("");
   const [branch, setBranch] = useState("");
-  const [departmentId, setDepartmentId] = useState("")
+  const [departmentId, setDepartmentId] = useState("");
 
   const [gridApi, setGridApi] = useState(null);
 
@@ -63,7 +179,6 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
 
   useEffect(() => {
     if (state.commonGetSuccess) {
-
       if (state.commonGetData == undefined || state.commonGetData == "") {
         setUsersList([]);
         setFilteredUsersList([]);
@@ -77,7 +192,6 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
             setFilteredUsersList(state.commonGetData.staffDetails || []);
             dispatch(initState());
           }
-
         }
       }
     }
@@ -140,20 +254,15 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: getInitialColor(rowData.data.full_name), // 🎯 Apply color
-                  color: "white", // Text contrast
+                  backgroundColor: getInitialColor(rowData.data.full_name),
+                  color: "white",
                   fontWeight: "bold",
                   fontSize: "12px",
                 }}
               >
                 {getInitials(rowData.data.full_name)}
-                {/* <img
-                            src={Avatar}
-                            style={{ width: "40px", height: "40px", borderRadius: "50%" }}
-                          /> */}
               </div>
               {rowData.data.full_name}
-              {/* <ArrowForwardIcon style={{ fontSize: "16px" }} /> */}
             </Link>
             : "-"
         );
@@ -235,7 +344,6 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
       cellClass: "custom-wrap-cell",
       width: "150px",
     },
-
     {
       headerName: "HRA",
       cellRenderer: (rowData) => {
@@ -255,7 +363,6 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
       cellClass: "custom-wrap-cell",
       width: "150px",
     },
-
     {
       headerName: "Special Allowance",
       cellRenderer: (rowData) => {
@@ -269,7 +376,6 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
             }
             return total;
           }, 0);
-
         return (
           <span>
             <LiaRupeeSignSolid />
@@ -283,7 +389,6 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
       cellClass: "custom-wrap-cell",
       width: "150px",
     },
-
     {
       headerName: "Other Allowance",
       cellRenderer: (rowData) => {
@@ -303,7 +408,6 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
       cellClass: "custom-wrap-cell",
       width: "150px",
     },
-
     {
       headerName: "Employer PF",
       cellRenderer: (rowData) => {
@@ -323,7 +427,6 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
       cellClass: "custom-wrap-cell",
       width: "150px",
     },
-
     {
       headerName: "Employer ESI",
       cellRenderer: (rowData) => {
@@ -343,7 +446,6 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
       cellClass: "custom-wrap-cell",
       width: "150px",
     },
-
     {
       headerName: "EDLI & Admin Charges",
       cellRenderer: (rowData) => {
@@ -366,7 +468,6 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
       cellClass: "custom-wrap-cell",
       width: "150px",
     },
-
     {
       headerName: "Employer LWF",
       cellRenderer: (rowData) => {
@@ -375,9 +476,7 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
             {" "}
             <LiaRupeeSignSolid />
             {rowData.data.salaryBreakup?.employerLwfAmount
-              ? parseFloat(
-                rowData.data.salaryBreakup?.employerLwfAmount
-              ).toFixed(2)
+              ? parseFloat(rowData.data.salaryBreakup?.employerLwfAmount).toFixed(2)
               : "0.00"}
           </span>
         );
@@ -388,7 +487,6 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
       cellClass: "custom-wrap-cell",
       width: "150px",
     },
-
     {
       headerName: "Total Employer Contribution",
       cellRenderer: (rowData) => {
@@ -397,9 +495,7 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
             {" "}
             <LiaRupeeSignSolid />
             {rowData.data.salaryBreakup?.totalEmployerContributions
-              ? parseFloat(
-                rowData.data.salaryBreakup?.totalEmployerContributions
-              ).toFixed(2)
+              ? parseFloat(rowData.data.salaryBreakup?.totalEmployerContributions).toFixed(2)
               : "0.00"}
           </span>
         );
@@ -410,7 +506,6 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
       cellClass: "custom-wrap-cell",
       width: "150px",
     },
-
     {
       headerName: "Employee PF",
       cellRenderer: (rowData) => {
@@ -430,7 +525,6 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
       cellClass: "custom-wrap-cell",
       width: "150px",
     },
-
     {
       headerName: "Employee ESI",
       cellRenderer: (rowData) => {
@@ -450,7 +544,6 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
       cellClass: "custom-wrap-cell",
       width: "150px",
     },
-
     {
       headerName: "Employee LWF",
       cellRenderer: (rowData) => {
@@ -470,7 +563,6 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
       cellClass: "custom-wrap-cell",
       width: "150px",
     },
-
     {
       headerName: "Professional Tax",
       cellRenderer: (rowData) => {
@@ -479,9 +571,7 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
             {" "}
             <LiaRupeeSignSolid />
             {rowData.data.salaryBreakup?.professionalTax
-              ? parseFloat(rowData.data.salaryBreakup?.professionalTax).toFixed(
-                2
-              )
+              ? parseFloat(rowData.data.salaryBreakup?.professionalTax).toFixed(2)
               : "0.00"}
           </span>
         );
@@ -492,7 +582,6 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
       cellClass: "custom-wrap-cell",
       width: "150px",
     },
-
     {
       headerName: "Total Employee Contribution",
       cellRenderer: (rowData) => {
@@ -501,9 +590,7 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
             {" "}
             <LiaRupeeSignSolid />
             {rowData.data.salaryBreakup?.totalEmployeeContributions
-              ? parseFloat(
-                rowData.data.salaryBreakup?.totalEmployeeContributions
-              ).toFixed(2)
+              ? parseFloat(rowData.data.salaryBreakup?.totalEmployeeContributions).toFixed(2)
               : "0.00"}
           </span>
         );
@@ -606,44 +693,52 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
   );
 
   const searchUser = (event) => {
-    const {
-      target: { value },
-    } = event;
+    const { target: { value } } = event;
     setFilterUser(value);
     handleSearch(value, usersList);
   };
 
+  // ── Updated download: CSV with correct headers ──
   const downloadBulkData = () => {
-    downloadCSV(
-      getEmployeeFormattedDataOne(filteredUsersList, 3),
-      `${getCurrentDate()}_Salary_Detail.csv`
-    );
+    if (!filteredUsersList || filteredUsersList.length === 0) return;
+
+    const rows = filteredUsersList.map((item, idx) => mapSalaryRow(item, idx));
+    const csv  = buildCSV(rows);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url  = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `${getCurrentDate()}_Salary_Detail.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const paginationPageSize = 10;
   const paginationPageSizeSelector = [10, 20, 50, 100];
 
-  const [statusVal, setStatusVal] = useState("")
+  const [statusVal, setStatusVal] = useState("");
   const handleSearchByStatus = useCallback(
     debounce((query) => {
-      setStatusVal(query)
+      setStatusVal(query);
       const debouncedQuery = query;
       const results = usersList.filter(
         (employee) => employee.status == debouncedQuery
       );
-      setFilteredUsersList(results); // getEmployeeSalaryList?userId=20&branchId=0&departmentId=0&jobTitle=0
+      setFilteredUsersList(results);
     }, 100),
     [usersList]
   );
 
   const clearFilter = () => {
-    setFilterUser("")
-    setJobTitle("")
-    setDepartmentId(0)
-    setBranch(0)
-    setStatusVal("")
-    getEmployeeList()
-  }
+    setFilterUser("");
+    setJobTitle("");
+    setDepartmentId(0);
+    setBranch(0);
+    setStatusVal("");
+    getEmployeeList();
+  };
 
   return (
     <>
