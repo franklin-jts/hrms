@@ -22,14 +22,157 @@ import { PiPencilSimpleLineBold } from "react-icons/pi";
 import { MdClear } from 'react-icons/md';
 import Button from "@mui/material/Button";
 import {
-  downloadCSV,
-  getEmployeeFormattedDataOne,
   getCurrentDate,
   getInitials,
   getInitialColor,
 } from "../../../services/commonServices";
 import { HasPermission } from "../../../services/hasPermission";
 import TableSkeleton from "../../../components/table/TableSkeleton.js";
+import * as XLSX from "xlsx";
+
+// ============================================================
+// Build Excel with 2-row merged header:
+//
+// Row 1: | (fixed cols merged) | Leave Policy (merged) | Utilised Leaves as on {date} (merged) |
+// Row 2: | Sl No | Emp ID | Name | Dept | Desig | Branch | L1 | L2 | L3 | L1 | L2 | L3 |
+// Row 3+: data
+// ============================================================
+const downloadLeaveExcel = (dataList) => {
+  if (!dataList || dataList.length === 0) return;
+
+  const today = new Date().toLocaleDateString("en-GB"); // DD/MM/YYYY
+
+  // ── Step 1: Collect unique leave type names ──
+  const leaveTypeSet = new Set();
+  dataList.forEach((item) => {
+    if (Array.isArray(item.leaveTypes)) {
+      item.leaveTypes.forEach((lt) => {
+        leaveTypeSet.add(lt.leaveName || lt.name || lt.leave_name);
+      });
+    } else {
+      // Fallback: direct keys like item["Casual Leave"]
+      const fixedKeys = [
+        "staffId", "employeeId", "name", "full_name", "job_title",
+        "branchName", "departmentName", "department", "status",
+        "mobileNumber", "employee_id",
+      ];
+      Object.keys(item).forEach((key) => {
+        if (!fixedKeys.includes(key) && typeof item[key] !== "object") {
+          leaveTypeSet.add(key);
+        }
+      });
+    }
+  });
+
+  const leaveTypes = Array.from(leaveTypeSet).filter(Boolean);
+  const fixedCount = 6; // Sl No, Emp ID, Name, Dept, Desig, Branch
+  const leaveCount = leaveTypes.length;
+
+  // ── Step 2: Build worksheet rows ──
+
+  // ROW 1 — Group headers (empty cells for fixed cols, then group labels)
+  // We'll fill blanks for fixed cols, then "Leave Policy", blanks for its span,
+  // then "Utilised Leaves as on {date}", blanks for its span
+  const row1 = [
+    "", "", "", "", "", "",                          // fixed cols (will be merged vertically in row 1+2)
+    "Leave Policy", ...Array(leaveCount - 1).fill(""),  // Leave Policy group
+    `Utilised Leaves as on ${today}`, ...Array(leaveCount - 1).fill(""), // Utilised group
+  ];
+
+  // ROW 2 — Column headers
+  const row2 = [
+    "Sl No",
+    "Employee ID",
+    "Employee Name",
+    "Department",
+    "Designation",
+    "Branch",
+    ...leaveTypes,   // allocated leave names
+    ...leaveTypes,   // utilised leave names
+  ];
+
+  // ROW 3+ — Data rows
+  const dataRows = dataList.map((item, index) => {
+    const base = [
+      index + 1,
+      item.employeeId    || item.employee_id   || "-",
+      item.name          || item.full_name      || "-",
+      item.departmentName || item.department    || "-",
+      item.job_title     || item.designation    || "-",
+      item.branchName    || item.branch         || "-",
+    ];
+
+    // Allocated values
+    const allocated = leaveTypes.map((lt) => {
+      if (Array.isArray(item.leaveTypes)) {
+        const entry = item.leaveTypes.find(
+          (x) => (x.leaveName || x.name || x.leave_name) === lt
+        ) || {};
+        return entry.allocated ?? entry.total ?? entry.totalLeave ?? "-";
+      }
+      return item[lt] ?? "-";
+    });
+
+    // Utilised values
+    const utilised = leaveTypes.map((lt) => {
+      if (Array.isArray(item.leaveTypes)) {
+        const entry = item.leaveTypes.find(
+          (x) => (x.leaveName || x.name || x.leave_name) === lt
+        ) || {};
+        return entry.used ?? entry.availed ?? entry.usedLeave ?? "-";
+      }
+      return item[`${lt}_used`] ?? "-";
+    });
+
+    return [...base, ...allocated, ...utilised];
+  });
+
+  // ── Step 3: Create worksheet from array of arrays ──
+  const wsData = [row1, row2, ...dataRows];
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+  // ── Step 4: Merge cells ──
+  const merges = [];
+
+  // Merge fixed column headers vertically (row1 + row2, cols 0–5)
+  for (let c = 0; c < fixedCount; c++) {
+    merges.push({ s: { r: 0, c }, e: { r: 1, c } }); // row 0–1, col c
+  }
+
+  // Merge "Leave Policy" horizontally across leaveCount cols
+  if (leaveCount > 0) {
+    merges.push({
+      s: { r: 0, c: fixedCount },
+      e: { r: 0, c: fixedCount + leaveCount - 1 },
+    });
+  }
+
+  // Merge "Utilised Leaves as on {date}" horizontally across leaveCount cols
+  if (leaveCount > 0) {
+    merges.push({
+      s: { r: 0, c: fixedCount + leaveCount },
+      e: { r: 0, c: fixedCount + leaveCount * 2 - 1 },
+    });
+  }
+
+  ws["!merges"] = merges;
+
+  // ── Step 5: Column widths ──
+  ws["!cols"] = [
+    { wch: 6 },   // Sl No
+    { wch: 14 },  // Employee ID
+    { wch: 24 },  // Employee Name
+    { wch: 18 },  // Department
+    { wch: 20 },  // Designation
+    { wch: 16 },  // Branch
+    ...Array(leaveCount * 2).fill({ wch: 18 }), // leave columns
+  ];
+
+  // ── Step 6: Write file ──
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Leave Balance");
+  XLSX.writeFile(wb, `${getCurrentDate()}_Leave_Balance_Policy_Detail.xlsx`);
+};
 
 const LeaveBalancePolicyList = ({
   dispatch,
@@ -82,7 +225,6 @@ const LeaveBalancePolicyList = ({
             setFilteredUsersList(state.commonGetData);
             dispatch(initState());
           }
-
         }
       }
     }
@@ -111,10 +253,11 @@ const LeaveBalancePolicyList = ({
     };
     dispatch(commonSaveData(data));
   };
-  const [isActive, setIsActive] = useState("")
+
+  const [isActive, setIsActive] = useState("");
   const handleSearchByStatus = (e, dataList) => {
     if (e.target.value) {
-      setIsActive(e.target.value)
+      setIsActive(e.target.value);
       const debouncedQuery = e.target.value;
       const results = dataList.filter(
         (employee) => employee.status == debouncedQuery
@@ -125,7 +268,6 @@ const LeaveBalancePolicyList = ({
       setFilteredUsersList(dataList);
       setUsersList(dataList);
     }
-
   };
 
   const columns = [
@@ -159,20 +301,15 @@ const LeaveBalancePolicyList = ({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: getInitialColor(params.data.name), // 🎯 Apply color
-                color: "white", // Text contrast
+                backgroundColor: getInitialColor(params.data.name),
+                color: "white",
                 fontWeight: "bold",
                 fontSize: "12px",
               }}
             >
               {getInitials(params.data.name)}
-              {/* <img
-                          src={Avatar}
-                          style={{ width: "40px", height: "40px", borderRadius: "50%" }}
-                        /> */}
             </div>
             {params.data.name}
-            {/* <ArrowForwardIcon style={{ fontSize: "16px" }} /> */}
           </Link>
         );
       },
@@ -185,7 +322,6 @@ const LeaveBalancePolicyList = ({
       field: "job_title",
       width: "250px",
     },
-
     {
       headerName: "Branch",
       field: "branchName",
@@ -195,7 +331,6 @@ const LeaveBalancePolicyList = ({
       resizable: true,
       cellClass: "custom-wrap-cell",
     },
-
     {
       headerName: "Casual Leave",
       cellRenderer: (rowData) => {
@@ -210,7 +345,6 @@ const LeaveBalancePolicyList = ({
       },
       width: "150px",
     },
-
     {
       headerName: "Other Leave",
       cellRenderer: (rowData) => {
@@ -218,7 +352,6 @@ const LeaveBalancePolicyList = ({
       },
       width: "150px",
     },
-
     {
       headerName: "Action",
       pinned: "right",
@@ -281,18 +414,15 @@ const LeaveBalancePolicyList = ({
   );
 
   const searchUser = (event) => {
-    const {
-      target: { value },
-    } = event;
+    const { target: { value } } = event;
     setFilterUser(value);
     handleSearch(value, usersList);
   };
 
+  // ── Updated download: Excel with 2-row merged header ──
   const downloadBulkData = () => {
-    downloadCSV(
-      getEmployeeFormattedDataOne(filteredUsersList, 4),
-      `${getCurrentDate()}_Leave_Balance_Policy_Detail.csv`
-    );
+    if (!filteredUsersList || filteredUsersList.length === 0) return;
+    downloadLeaveExcel(filteredUsersList);
   };
 
   const paginationPageSize = 10;
@@ -301,12 +431,12 @@ const LeaveBalancePolicyList = ({
   const clearFilter = () => {
     setUsersList([]);
     setFilteredUsersList([]);
-    getEmployeeList()
-    setFilterUser("")
-    setJobTitle("")
-    setDepartmentId(0)
-    setBranch(0)
-  }
+    getEmployeeList();
+    setFilterUser("");
+    setJobTitle("");
+    setDepartmentId(0);
+    setBranch(0);
+  };
 
   return (
     <div>
@@ -332,7 +462,7 @@ const LeaveBalancePolicyList = ({
             >
               <option value={0}>Select Job Title</option>
               {designationList?.map((row) => {
-                return <option value={row.label} key={row.label} >{row.label}</option>;
+                return <option value={row.label} key={row.label}>{row.label}</option>;
               })}
             </Form.Select>
           </Form.Group>
@@ -347,7 +477,7 @@ const LeaveBalancePolicyList = ({
             >
               <option value={0}>Select Branch</option>
               {branchList?.map((row) => {
-                return <option value={row.branchId} key={row.branchId} >{row.branch_name}</option>;
+                return <option value={row.branchId} key={row.branchId}>{row.branch_name}</option>;
               })}
             </Form.Select>
           </Form.Group>
@@ -369,8 +499,6 @@ const LeaveBalancePolicyList = ({
 
           <Form.Group>
             <Form.Select
-              // name="isActive"
-              // value={isActive}
               onChange={(e) => handleSearchByStatus(e, usersList)}
               className="universal-input-one"
               style={{ width: "140px" }}
@@ -382,7 +510,6 @@ const LeaveBalancePolicyList = ({
           </Form.Group>
 
           <Form.Group>
-
             {
               (filterUser ||
                 jobTitle ||
@@ -391,8 +518,6 @@ const LeaveBalancePolicyList = ({
                 <MdClear /> Clear
               </button>
             }
-
-
           </Form.Group>
         </Form>
       </div>
