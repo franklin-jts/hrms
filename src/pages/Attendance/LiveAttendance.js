@@ -549,7 +549,8 @@ const LiveAttendance = () => {
           total={totalStaffCount}
         />
       </div>
-{/* Filter section - Single column vertical stack */}
+
+    {/* Filter section - Single column with bottom border */}
 <Form className="filter-section">
   <Form.Control
     type="text"
@@ -603,7 +604,7 @@ const LiveAttendance = () => {
 
   {(searchQuery || state.shiftId || state.departId || state.branchId) && (
     <button type="button" className="clear" onClick={clearFilter}>
-      <MdClear /> Clear Filter
+      <MdClear /> Clear
     </button>
   )}
 </Form>
