@@ -23,14 +23,80 @@ import CustomPagination from "../../../components/CustomPagination";
 import { IoEyeOutline } from "react-icons/io5";
 import { PiPencilSimpleLineBold } from "react-icons/pi";
 import {
-  downloadCSV,
-  getEmployeeFormattedDataOne,
   getCurrentDate,
   getInitials,
   getInitialColor,
 } from "../../../services/commonServices";
 import { HasPermission } from "../../../services/hasPermission";
 import TableSkeleton from "../../../components/table/TableSkeleton.js";
+import * as XLSX from "xlsx";
+
+// ============================================================
+// BANK DOWNLOAD HEADERS (exact order from document)
+// ============================================================
+const BANK_HEADERS = [
+  "Sl No",
+  "Employee ID",
+  "Employee Name",
+  "Department",
+  "Designation",
+  "Branch",
+  "Name as in Account",
+  "Account Number",
+  "Account Type",
+  "Bank Name",
+  "Bank Branch",
+  "IFSC Code",
+  "Document (File)",
+];
+
+// Map raw bank row → flat object matching BANK_HEADERS
+const mapBankRow = (item, index) => ({
+  "Sl No":               index + 1,
+  "Employee ID":         item.employeeId   || item.employee_id  || "-",
+  "Employee Name":       item.name         || item.full_name    || "-",
+  "Department":          item.departmentName || item.department || "-",
+  "Designation":         item.job_title    || item.designation  || "-",
+  "Branch":              item.branchName   || item.branch       || "-",
+  "Name as in Account":  item.accountHolderName || item.account_holder_name || "-",
+  "Account Number":      item.accountNumber || item.account_number || "-",
+  "Account Type":        item.accountType == 1 ? "Saving" : item.accountType == 2 ? "Current" : "-",
+  "Bank Name":           item.bankName     || "-",
+  "Bank Branch":         item.bankBranch   || "-",
+  "IFSC Code":           item.ifscCode     || item.ifsc_code    || "-",
+  "Document (File)":     item.bankCheque   || "-",
+});
+
+// Excel column widths
+const BANK_COL_WIDTHS = [
+  { wch: 6 },   // Sl No
+  { wch: 14 },  // Employee ID
+  { wch: 24 },  // Employee Name
+  { wch: 18 },  // Department
+  { wch: 20 },  // Designation
+  { wch: 16 },  // Branch
+  { wch: 24 },  // Name as in Account
+  { wch: 20 },  // Account Number
+  { wch: 14 },  // Account Type
+  { wch: 20 },  // Bank Name
+  { wch: 20 },  // Bank Branch
+  { wch: 16 },  // IFSC Code
+  { wch: 40 },  // Document (File)
+];
+
+// CSV builder
+const buildCSV = (rows) => {
+  const escape = (val) => {
+    const str = String(val ?? "-");
+    return str.includes(",") || str.includes('"') || str.includes("\n")
+      ? `"${str.replace(/"/g, '""')}"`
+      : str;
+  };
+  return [
+    BANK_HEADERS.map(escape).join(","),
+    ...rows.map((row) => BANK_HEADERS.map((h) => escape(row[h])).join(",")),
+  ].join("\n");
+};
 
 const BankList = ({ dispatch, user, state, branchList, designationList, departmentList }) => {
   const [usersList, setUsersList] = useState([]);
@@ -39,7 +105,7 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
 
   const [jobTitle, setJobTitle] = useState("");
   const [branch, setBranch] = useState("0");
-  const [departmentId, setDepartmentId] = useState("0")
+  const [departmentId, setDepartmentId] = useState("0");
 
   const path = `${getEmployeeBankListPath}${user.user_id
     }&branchId=${branch}&departmentId=${departmentId}&jobTitle=${jobTitle}`;
@@ -81,7 +147,6 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
     if (state.commonGetError) {
       setUsersList([]);
       setFilteredUsersList([]);
-
       dispatch(initState());
     }
     if (state.commonSuccess) {
@@ -105,10 +170,9 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
     dispatch(commonSaveData(data));
   };
 
-
   const columns = [
     {
-      headerName: "SNo",
+      headerName: "S.No",
       valueGetter: (params) => params.node.rowIndex + 1,
       width: 60,
       pinned: "left",
@@ -137,20 +201,15 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: getInitialColor(params.data.name), // 🎯 Apply color
-                color: "white", // Text contrast
+                backgroundColor: getInitialColor(params.data.name),
+                color: "white",
                 fontWeight: "bold",
                 fontSize: "12px",
               }}
             >
               {getInitials(params.data.name)}
-              {/* <img
-                src={Avatar}
-                style={{ width: "40px", height: "40px", borderRadius: "50%" }}
-              /> */}
             </div>
             {params.data.name}
-            {/* <ArrowForwardIcon style={{ fontSize: "16px" }} /> */}
           </Link>
         );
       },
@@ -162,7 +221,6 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
       field: "job_title",
       width: "200px",
     },
-
     {
       headerName: "Branch",
       field: "branchName",
@@ -172,7 +230,6 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
       resizable: true,
       cellClass: "custom-wrap-cell",
     },
-
     {
       headerName: "Account Type",
       width: "120px",
@@ -180,7 +237,13 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
         return rowData.data.accountType == 1 ? "Saving" : "Current";
       },
     },
-
+    {
+      headerName: "Bank Name",
+      width: "150px",
+      cellRenderer: (rowData) => {
+        return rowData.data.bankName == "" ? "-" : rowData.data.bankName;
+      },
+    },
     {
       headerName: "Account Number",
       width: "150px",
@@ -190,7 +253,13 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
           : rowData.data.accountNumber;
       },
     },
-
+    {
+      headerName: "IFSC Code",
+      width: "150px",
+      cellRenderer: (rowData) => {
+        return rowData.data.ifscCode == "" ? "-" : rowData.data.ifscCode;
+      },
+    },
     {
       headerName: "Bank Branch",
       width: "150px",
@@ -198,23 +267,6 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
         return rowData.data.bankBranch == "" ? "-" : rowData.data.bankBranch;
       },
     },
-
-    {
-      headerName: "Bank IFSC Code",
-      width: "150px",
-      cellRenderer: (rowData) => {
-        return rowData.data.ifscCode == "" ? "-" : rowData.data.ifscCode;
-      },
-    },
-
-    {
-      headerName: "Bank Name",
-      width: "150px",
-      cellRenderer: (rowData) => {
-        return rowData.data.bankName == "" ? "-" : rowData.data.bankName;
-      },
-    },
-
     {
       headerName: "Attachment",
       width: "110px",
@@ -227,6 +279,28 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
           "-"
         );
       },
+    },
+    {
+      headerName: "Status",
+      field: "status",
+      width: "100px",
+      cellRenderer: (params) => {
+        const status = params.value;
+        return (
+          <span
+            className={`badge ${status == "1" ? "bg-success" : "bg-danger"}`}
+            style={{
+              padding: "5px 10px",
+              borderRadius: "20px",
+              fontSize: "12px",
+              fontWeight: "500"
+            }}
+          >
+            {status == "1" ? "Active" : "Inactive"}
+          </span>
+        );
+      },
+      cellClass: "text-center",
     },
     {
       headerName: "Action",
@@ -247,18 +321,8 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
               value={rowData.data.status}
               onChange={(e) => handleActiveInactiveChange(e, rowData.data)}
             >
-              <option
-                value="1"
-                selected={rowData.data.status == "1" && "selected"}
-              >
-                Active
-              </option>
-              <option
-                value="0"
-                selected={rowData.data.status !== "1" && "selected"}
-              >
-                InActive
-              </option>
+              <option value="1">Active</option>
+              <option value="0">InActive</option>
             </select>
             <Link
               to={`user-info/${rowData.data.staffId}`}
@@ -297,12 +361,11 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
     [usersList]
   );
 
-  const [statusVal, setStatusVal] = useState("")
+  const [statusVal, setStatusVal] = useState("");
 
   const handleSearchByStatus = useCallback(
-
     debounce((query) => {
-      setStatusVal(query)
+      setStatusVal(query);
       const debouncedQuery = query;
       const results = usersList.filter(
         (employee) => employee.status == debouncedQuery
@@ -313,18 +376,26 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
   );
 
   const searchUser = (event) => {
-    const {
-      target: { value },
-    } = event;
+    const { target: { value } } = event;
     setFilterUser(value);
     handleSearch(value, usersList);
   };
 
+  // ── Updated download: CSV with correct headers ──
   const downloadBulkData = () => {
-    downloadCSV(
-      getEmployeeFormattedDataOne(filteredUsersList, 2),
-      `${getCurrentDate()}_Bank_Detail.csv`
-    );
+    if (!filteredUsersList || filteredUsersList.length === 0) return;
+
+    const rows = filteredUsersList.map((item, idx) => mapBankRow(item, idx));
+    const csv  = buildCSV(rows);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url  = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `${getCurrentDate()}_Bank_Detail.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const paginationPageSize = 10;
@@ -332,13 +403,13 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
   const clearFilter = () => {
     setUsersList([]);
     setFilteredUsersList([]);
-    getEmployeeList()
-    setFilterUser("")
-    setJobTitle("")
-    setDepartmentId(0)
-    setBranch(0)
-    setStatusVal("")
-  }
+    getEmployeeList();
+    setFilterUser("");
+    setJobTitle("");
+    setDepartmentId(0);
+    setBranch(0);
+    setStatusVal("");
+  };
 
   return (
     <div>
