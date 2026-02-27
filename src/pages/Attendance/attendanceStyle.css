@@ -8,22 +8,11 @@
   display: none !important;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
 /* ============================================================
-   SeekNow HRMS — Attendance Style
+   SeekNow HRMS — Attendance + Payroll Style
    Font: Outfit | Primary: #8660F8
    Full Dark + Light theme support
+   QA Fixes: #1–#41
    ============================================================ */
 
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
@@ -73,8 +62,7 @@
   --shadow-dropdown:    0 8px 32px rgba(0, 0, 0, 0.4);
 
   --font:               'Outfit', sans-serif;
-  
-  /* Status badge colors */
+
   --status-not-marked:      #6B7280;
   --status-punch-in:        #37AC7E;
   --status-punch-out:       #3B82F6;
@@ -105,8 +93,8 @@ html.light,
   --primary-hover:      #6A5EEE;
   --primary-light:      rgba(124, 111, 255, 0.10);
 
-  --text-primary:       #2C2C3E;
-  --text-muted:         #8A8A9E;
+  --text-primary:       #111827;
+  --text-muted:         #6B7280;
   --text-white:         #FFFFFF;
 
   --badge-active-bg:    #16A34A;
@@ -118,13 +106,12 @@ html.light,
   --color-warning:      #F59E0B;
   --color-danger:       #EF4444;
 
-  --border:             #E3E3EE;
-  --border-input:       #D8D8E6;
+  --border:             #D1D5DB;
+  --border-input:       #D1D5DB;
 
   --shadow-card:        0 2px 12px rgba(80, 80, 120, 0.08);
   --shadow-dropdown:    0 8px 24px rgba(80, 80, 120, 0.13);
-  
-  /* Status badge colors — each unique (QA #13) */
+
   --status-not-marked:      #6B7280;
   --status-punch-in:        #16A34A;
   --status-punch-out:       #3B82F6;
@@ -142,27 +129,18 @@ html.light,
 *::before,
 *::after {
   box-sizing: border-box;
+  font-family: 'Outfit', sans-serif !important;
 }
 
-/* QA #1 #2: All table body text and general text = 13px
-   QA #14 #15 #17 #22 #23 #28 #30: Force Outfit font everywhere */
-*,
-*::before,
-*::after,
 body,
 .attendance-root,
 .live-attendance-container,
-div, span, p, td, th, li, a, label, button, select, option, input, textarea {
-  font-family: 'Outfit';
-}
-
-body,
-.attendance-root,
-.live-attendance-container {
-  font-family: var(--font);
+.payroll-root,
+.payroll-configuration {
+  font-family: 'Outfit', sans-serif !important;
   background: var(--bg-page);
   color: var(--text-primary);
-  font-size: 13px;            /* QA #1 #2: base 13px */
+  font-size: 13px;
   line-height: 1.5;
   transition: background-color 0.2s ease, color 0.2s ease;
   margin: 0;
@@ -170,7 +148,7 @@ body,
 }
 
 /* ============================================================
-   4. ATTENDANCE LEFT/RIGHT BOXES
+   4. ATTENDANCE BOXES
    ============================================================ */
 .attendance-left-box {
   border-right: 1px solid lightgray;
@@ -196,11 +174,7 @@ body,
 /* ============================================================
    5. TOOLTIP
    ============================================================ */
-.tooltip-container {
-  position: relative;
-  display: inline-block;
-}
-
+.tooltip-container { position: relative; display: inline-block; }
 .tooltip-box {
   visibility: hidden;
   background-color: #333;
@@ -217,14 +191,10 @@ body,
   transition: opacity 0.3s;
   white-space: nowrap;
 }
-
-.tooltip-container:hover .tooltip-box {
-  visibility: visible;
-  opacity: 1;
-}
+.tooltip-container:hover .tooltip-box { visibility: visible; opacity: 1; }
 
 /* ============================================================
-   6. GLOBAL INPUT OVERRIDE
+   6. GLOBAL INPUT/SELECT/TEXTAREA — DARK DEFAULT
    ============================================================ */
 html body .universal-input,
 html body .universal-input-one,
@@ -239,137 +209,46 @@ html body input[type="tel"],
 html body input[type="date"],
 html body select:not(.statusGreen):not(.statusOrange),
 html body textarea {
-  font-family: 'Outfit' !important;  /* QA #14 #15 #16 #17 */
+  font-family: 'Outfit', sans-serif !important;
   font-size: 12px !important;
   font-weight: 400 !important;
   height: 38px !important;
   border-radius: var(--radius-default) !important;
-  /* QA #8: Full border box, not just bottom line */
   border: 1px solid #3D3A58 !important;
   box-shadow: none !important;
   outline: none !important;
   -webkit-appearance: none !important;
   -moz-appearance: none !important;
   appearance: none !important;
-  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease !important;
-}
-
-html body textarea {
-  height: auto !important;
-  padding: 10px 12px !important;
-  resize: vertical;
-}
-
-html body .universal-input,
-html body .universal-input-one,
-html body .form-control,
-html body .form-select,
-html body input[type="text"],
-html body input[type="email"],
-html body input[type="search"],
-html body input[type="password"],
-html body input[type="number"],
-html body input[type="tel"],
-html body input[type="date"],
-html body select:not(.statusGreen):not(.statusOrange),
-html body textarea {
+  transition: border-color 0.2s ease, background-color 0.2s ease !important;
   background-color: #161421 !important;
   color: #E3E2EB !important;
   padding: 7px 12px !important;
 }
 
-html body .form-control::placeholder,
-html body .universal-input::placeholder,
-html body .universal-input-one::placeholder,
+html body textarea { height: auto !important; padding: 10px 12px !important; resize: vertical; }
+
 html body input::placeholder,
-html body textarea::placeholder {
-  color: #9998A2 !important;
-  opacity: 1 !important;
-}
+html body textarea::placeholder,
+html body .form-control::placeholder,
+html body .universal-input::placeholder { color: #9998A2 !important; opacity: 1 !important; }
 
 html body .form-select option,
-html body select option {
-  background-color: #19152C !important;
-  color: #E3E2EB !important;
-}
+html body select option { background-color: #19152C !important; color: #E3E2EB !important; }
 
-html body .universal-input:focus,
-html body .universal-input-one:focus,
-html body .form-control:focus,
-html body .form-select:focus,
 html body input:focus,
 html body select:focus,
-html body textarea:focus {
+html body textarea:focus,
+html body .form-control:focus,
+html body .form-select:focus,
+html body .universal-input:focus {
   border-color: #8660F8 !important;
   box-shadow: 0 0 0 3px rgba(134, 96, 248, 0.18) !important;
   background-color: #161421 !important;
   outline: none !important;
 }
 
-/* LIGHT inputs */
-html.light body .universal-input,
-html.light body .universal-input-one,
-html.light body .form-control,
-html.light body .form-select,
-html.light body input[type="text"],
-html.light body input[type="email"],
-html.light body input[type="search"],
-html.light body input[type="password"],
-html.light body input[type="number"],
-html.light body input[type="tel"],
-html.light body input[type="date"],
-html.light body select:not(.statusGreen):not(.statusOrange),
-html.light body textarea,
-[data-theme="light"] body .universal-input,
-[data-theme="light"] body .universal-input-one,
-[data-theme="light"] body .form-control,
-[data-theme="light"] body .form-select,
-[data-theme="light"] body input[type="text"],
-[data-theme="light"] body input[type="email"],
-[data-theme="light"] body input[type="search"],
-[data-theme="light"] body input[type="password"],
-[data-theme="light"] body input[type="number"],
-[data-theme="light"] body input[type="tel"],
-[data-theme="light"] body input[type="date"],
-[data-theme="light"] body select:not(.statusGreen):not(.statusOrange),
-[data-theme="light"] body textarea {
-  background-color: #FFFFFF !important;
-  color: #2C2C3E !important;
-  /* QA #8: Full box border in light mode too */
-  border: 1px solid #D8D8E6 !important;
-}
-
-html.light body .form-control::placeholder,
-html.light body .universal-input::placeholder,
-html.light body input::placeholder,
-[data-theme="light"] body .form-control::placeholder,
-[data-theme="light"] body .universal-input::placeholder {
-  color: #8A8A9E !important;
-  opacity: 1 !important;
-}
-
-html.light body .form-select option,
-html.light body select option,
-[data-theme="light"] body .form-select option,
-[data-theme="light"] body select option {
-  background-color: #FFFFFF !important;
-  color: #2C2C3E !important;
-}
-
-html.light body .universal-input:focus,
-html.light body .form-control:focus,
-html.light body .form-select:focus,
-[data-theme="light"] body .universal-input:focus,
-[data-theme="light"] body .form-control:focus,
-[data-theme="light"] body .form-select:focus {
-  border-color: #7C6FFF !important;
-  box-shadow: 0 0 0 3px rgba(124, 111, 255, 0.12) !important;
-  background-color: #FFFFFF !important;
-  outline: none !important;
-}
-
-/* Select arrow - DARK */
-html body .universal-input.form-select,
+/* Select arrow — DARK */
 html body .form-select,
 html body select:not(.statusGreen):not(.statusOrange) {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239998A2' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
@@ -379,12 +258,160 @@ html body select:not(.statusGreen):not(.statusOrange) {
   padding-right: 32px !important;
 }
 
-/* Select arrow - LIGHT */
-html.light body .form-select,
+/* ============================================================
+   6b. LIGHT MODE — ALL INPUTS + SELECTS (master fix)
+   Fixes: grey border, grey text on Select Branch / Shifts / Dept
+   ============================================================ */
+html.light body input,
+html.light body input[type="text"],
+html.light body input[type="email"],
+html.light body input[type="search"],
+html.light body input[type="password"],
+html.light body input[type="number"],
+html.light body input[type="tel"],
+html.light body input[type="date"],
+html.light body select,
 html.light body select:not(.statusGreen):not(.statusOrange),
+html.light body textarea,
+html.light body .form-control,
+html.light body .form-select,
+html.light body .universal-input,
+html.light body .universal-input-one,
+[data-theme="light"] body input,
+[data-theme="light"] body input[type="text"],
+[data-theme="light"] body input[type="email"],
+[data-theme="light"] body input[type="search"],
+[data-theme="light"] body input[type="password"],
+[data-theme="light"] body input[type="number"],
+[data-theme="light"] body input[type="tel"],
+[data-theme="light"] body input[type="date"],
+[data-theme="light"] body select,
+[data-theme="light"] body select:not(.statusGreen):not(.statusOrange),
+[data-theme="light"] body textarea,
+[data-theme="light"] body .form-control,
 [data-theme="light"] body .form-select,
-[data-theme="light"] body select:not(.statusGreen):not(.statusOrange) {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238A8A9E' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+[data-theme="light"] body .universal-input,
+[data-theme="light"] body .universal-input-one {
+  background-color: #FFFFFF !important;
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
+  border: 1.5px solid #D1D5DB !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  font-family: 'Outfit', sans-serif !important;
+  font-size: 12px !important;
+  height: 38px !important;
+  padding: 7px 12px !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  outline: none !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+html.light body textarea,
+[data-theme="light"] body textarea {
+  height: auto !important;
+  padding: 10px 12px !important;
+}
+
+/* Placeholder — grey is fine */
+html.light body input::placeholder,
+html.light body textarea::placeholder,
+html.light body .form-control::placeholder,
+html.light body .universal-input::placeholder,
+[data-theme="light"] body input::placeholder,
+[data-theme="light"] body textarea::placeholder,
+[data-theme="light"] body .form-control::placeholder,
+[data-theme="light"] body .universal-input::placeholder {
+  color: #9CA3AF !important;
+  -webkit-text-fill-color: #9CA3AF !important;
+  opacity: 1 !important;
+  font-weight: 400 !important;
+}
+
+/* Select with no value — placeholder grey */
+html.light body select,
+html.light body .form-select,
+[data-theme="light"] body select,
+[data-theme="light"] body .form-select {
+  color: #9CA3AF !important;
+  -webkit-text-fill-color: #9CA3AF !important;
+}
+
+/* Select WITH a value — dark text */
+html.light body select:has(option:checked:not([value=""])),
+[data-theme="light"] body select:has(option:checked:not([value=""])) {
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
+}
+
+/* Option items */
+html.light body select option,
+html.light body .form-select option,
+[data-theme="light"] body select option,
+[data-theme="light"] body .form-select option {
+  background-color: #FFFFFF !important;
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
+}
+
+/* Select arrow — LIGHT with dark chevron */
+html.light body select:not(.statusGreen):not(.statusOrange),
+html.light body .form-select,
+[data-theme="light"] body select:not(.statusGreen):not(.statusOrange),
+[data-theme="light"] body .form-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 14px !important;
+  padding-right: 32px !important;
+}
+
+/* Focus — LIGHT */
+html.light body input:focus,
+html.light body select:focus,
+html.light body textarea:focus,
+html.light body .form-control:focus,
+html.light body .form-select:focus,
+html.light body .universal-input:focus,
+[data-theme="light"] body input:focus,
+[data-theme="light"] body select:focus,
+[data-theme="light"] body textarea:focus,
+[data-theme="light"] body .form-control:focus,
+[data-theme="light"] body .form-select:focus,
+[data-theme="light"] body .universal-input:focus {
+  border-color: #7C6FFF !important;
+  border-width: 1.5px !important;
+  box-shadow: 0 0 0 3px rgba(124, 111, 255, 0.15) !important;
+  outline: none !important;
+  background-color: #FFFFFF !important;
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
+}
+
+/* Disabled — LIGHT */
+html.light body input:disabled,
+html.light body select:disabled,
+html.light body textarea:disabled,
+html.light body .form-control:disabled,
+[data-theme="light"] body input:disabled,
+[data-theme="light"] body select:disabled,
+[data-theme="light"] body textarea:disabled,
+[data-theme="light"] body .form-control:disabled {
+  background-color: #F3F4F6 !important;
+  color: #9CA3AF !important;
+  -webkit-text-fill-color: #9CA3AF !important;
+  cursor: not-allowed !important;
+  opacity: 0.7 !important;
+}
+
+/* Label — LIGHT */
+html.light body label,
+[data-theme="light"] body label {
+  color: #374151 !important;
+  font-weight: 500 !important;
+  font-family: 'Outfit', sans-serif !important;
 }
 
 /* ============================================================
@@ -404,18 +431,37 @@ html.light body select:not(.statusGreen):not(.statusOrange),
 
 .filter-section .universal-input,
 .filter-section .form-control,
-.filter-section .form-select {
+.filter-section .form-select,
+.filter-section select,
+.filter-section input {
   width: auto !important;
   min-width: 180px !important;
   max-width: 220px !important;
-  height: 40px !important;
+  height: 38px !important;
   font-size: 12px !important;
-  font-family: 'Outfit' !important;
+  font-family: 'Outfit', sans-serif !important;
   font-weight: 400 !important;
 }
 
+.filter-section input:first-child,
 .filter-section .universal-input:first-child {
   min-width: 250px !important;
+}
+
+/* Filter section light overrides — belt + suspenders */
+html.light .filter-section select,
+html.light .filter-section .form-select,
+html.light .filter-section input,
+html.light .filter-section .form-control,
+html.light .filter-section .universal-input,
+[data-theme="light"] .filter-section select,
+[data-theme="light"] .filter-section .form-select,
+[data-theme="light"] .filter-section input,
+[data-theme="light"] .filter-section .form-control,
+[data-theme="light"] .filter-section .universal-input {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #D1D5DB !important;
+  border-radius: 8px !important;
 }
 
 /* ============================================================
@@ -452,11 +498,13 @@ html.light body select:not(.statusGreen):not(.statusOrange),
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
 }
 
-/* QA #12 #21: Card label = 12px */
-.attendance-summary-row .attendance-card .label {
+.attendance-summary-row .attendance-card .label,
+.payroll-summary-card .label,
+.payroll-ctc-card .label,
+.card-label {
   font-size: 12px !important;
   font-weight: 500 !important;
-  font-family: 'Outfit' !important;
+  font-family: 'Outfit', sans-serif !important;
   color: #64748b !important;
   margin: 0 0 6px 0 !important;
   padding: 0 !important;
@@ -469,6 +517,27 @@ html.light body select:not(.statusGreen):not(.statusOrange),
   width: 100% !important;
 }
 
+.attendance-summary-row .attendance-card .value,
+.payroll-summary-card .value,
+.payroll-ctc-card .value,
+.card-value {
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  font-family: 'Outfit', sans-serif !important;
+  color: #0f172a !important;
+  line-height: 1.2 !important;
+}
+
+.attendance-summary-row .attendance-card .total,
+.payroll-summary-card .total,
+.payroll-ctc-card .total,
+.card-total {
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  color: #94a3b8 !important;
+  font-family: 'Outfit', sans-serif !important;
+}
+
 .attendance-summary-row .attendance-card .value-container {
   display: flex !important;
   align-items: baseline !important;
@@ -477,81 +546,32 @@ html.light body select:not(.statusGreen):not(.statusOrange),
   width: 80% !important;
 }
 
-.attendance-summary-row .attendance-card .value {
-  font-size: 24px !important;
-  font-weight: 700 !important;
-  font-family: 'Outfit' !important;
-  color: #0f172a !important;
-  line-height: 1.2 !important;
-}
-
-.attendance-summary-row .attendance-card .total {
-  font-size: 14px !important;
-  font-weight: 400 !important;
-  color: #94a3b8 !important;
-}
-
-/* QA #13: Each card status with its own distinct color */
-.attendance-summary-row .green-bg-1 {
-  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%) !important;
-  border-color: #86efac !important;
-}
-.attendance-summary-row .green-bg-1 .value  { color: #16a34a !important; }
-
-.attendance-summary-row .red-bg-1 {
-  background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%) !important;
-  border-color: #fca5a5 !important;
-}
-.attendance-summary-row .red-bg-1 .value    { color: #dc2626 !important; }
-
-.attendance-summary-row .lavender-bg-1 {
-  background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%) !important;
-  border-color: #d8b4fe !important;
-}
+.attendance-summary-row .green-bg-1   { background: linear-gradient(135deg, #f0fdf4, #dcfce7) !important; border-color: #86efac !important; }
+.attendance-summary-row .green-bg-1 .value   { color: #16a34a !important; }
+.attendance-summary-row .red-bg-1     { background: linear-gradient(135deg, #fef2f2, #fee2e2) !important; border-color: #fca5a5 !important; }
+.attendance-summary-row .red-bg-1 .value     { color: #dc2626 !important; }
+.attendance-summary-row .lavender-bg-1 { background: linear-gradient(135deg, #faf5ff, #f3e8ff) !important; border-color: #d8b4fe !important; }
 .attendance-summary-row .lavender-bg-1 .value { color: #7c3aed !important; }
+.attendance-summary-row .blue-bg-1    { background: linear-gradient(135deg, #eff6ff, #dbeafe) !important; border-color: #93c5fd !important; }
+.attendance-summary-row .blue-bg-1 .value    { color: #2563eb !important; }
+.attendance-summary-row .orange-bg-1  { background: linear-gradient(135deg, #fff7ed, #ffedd5) !important; border-color: #fdba74 !important; }
+.attendance-summary-row .orange-bg-1 .value  { color: #ea580c !important; }
 
-.attendance-summary-row .blue-bg-1 {
-  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%) !important;
-  border-color: #93c5fd !important;
-}
-.attendance-summary-row .blue-bg-1 .value   { color: #2563eb !important; }
-
-.attendance-summary-row .orange-bg-1 {
-  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%) !important;
-  border-color: #fdba74 !important;
-}
-.attendance-summary-row .orange-bg-1 .value { color: #ea580c !important; }
-
-/* QA #26: Dark mode card background and corners */
-[data-theme="dark"] .attendance-summary-row .attendance-card {
-  background: var(--bg-card) !important;
-  border-color: var(--border) !important;
-  border-radius: var(--radius-card) !important;
-  box-shadow: var(--shadow-card) !important;
-}
-
-[data-theme="dark"] .attendance-summary-row .attendance-card .label {
-  color: var(--text-muted) !important;
-}
-[data-theme="dark"] .attendance-summary-row .attendance-card .value {
-  color: var(--text-primary) !important;
-}
-[data-theme="dark"] .attendance-summary-row .attendance-card .total {
-  color: #64748b !important;
-}
-
-[data-theme="dark"] .attendance-summary-row .green-bg-1   { background: rgba(22,163,74,0.12) !important;  border-color: rgba(22,163,74,0.3) !important; }
+[data-theme="dark"] .attendance-summary-row .attendance-card { background: var(--bg-card) !important; border-color: var(--border) !important; border-radius: var(--radius-card) !important; box-shadow: var(--shadow-card) !important; }
+[data-theme="dark"] .attendance-summary-row .attendance-card .label { color: var(--text-muted) !important; }
+[data-theme="dark"] .attendance-summary-row .attendance-card .value { color: var(--text-primary) !important; }
+[data-theme="dark"] .attendance-summary-row .attendance-card .total { color: #64748b !important; }
+[data-theme="dark"] .attendance-summary-row .green-bg-1   { background: rgba(22,163,74,0.12) !important; border-color: rgba(22,163,74,0.3) !important; }
 [data-theme="dark"] .attendance-summary-row .green-bg-1 .value   { color: #4ade80 !important; }
-[data-theme="dark"] .attendance-summary-row .red-bg-1     { background: rgba(220,38,38,0.12) !important;  border-color: rgba(220,38,38,0.3) !important; }
+[data-theme="dark"] .attendance-summary-row .red-bg-1     { background: rgba(220,38,38,0.12) !important; border-color: rgba(220,38,38,0.3) !important; }
 [data-theme="dark"] .attendance-summary-row .red-bg-1 .value     { color: #f87171 !important; }
-[data-theme="dark"] .attendance-summary-row .lavender-bg-1{ background: rgba(124,58,237,0.12) !important; border-color: rgba(124,58,237,0.3) !important; }
-[data-theme="dark"] .attendance-summary-row .lavender-bg-1 .value{ color: #c084fc !important; }
-[data-theme="dark"] .attendance-summary-row .blue-bg-1    { background: rgba(37,99,235,0.12) !important;  border-color: rgba(37,99,235,0.3) !important; }
+[data-theme="dark"] .attendance-summary-row .lavender-bg-1 { background: rgba(124,58,237,0.12) !important; border-color: rgba(124,58,237,0.3) !important; }
+[data-theme="dark"] .attendance-summary-row .lavender-bg-1 .value { color: #c084fc !important; }
+[data-theme="dark"] .attendance-summary-row .blue-bg-1    { background: rgba(37,99,235,0.12) !important; border-color: rgba(37,99,235,0.3) !important; }
 [data-theme="dark"] .attendance-summary-row .blue-bg-1 .value    { color: #60a5fa !important; }
-[data-theme="dark"] .attendance-summary-row .orange-bg-1  { background: rgba(234,88,12,0.12) !important;  border-color: rgba(234,88,12,0.3) !important; }
+[data-theme="dark"] .attendance-summary-row .orange-bg-1  { background: rgba(234,88,12,0.12) !important; border-color: rgba(234,88,12,0.3) !important; }
 [data-theme="dark"] .attendance-summary-row .orange-bg-1 .value  { color: #fb923c !important; }
 
-/* Responsive */
 @media (max-width: 768px) {
   .attendance-summary-row { flex-direction: column !important; gap: 10px !important; }
   .attendance-summary-row .attendance-card { width: 100% !important; }
@@ -564,7 +584,7 @@ button.clear {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-family: 'Outfit' !important;
+  font-family: 'Outfit', sans-serif !important;
   font-size: 12px;
   font-weight: 500;
   color: var(--text-muted);
@@ -579,90 +599,58 @@ button.clear {
 button.clear:hover { color: var(--color-danger); border-color: var(--color-danger); }
 
 html.light button.clear,
-[data-theme="light"] button.clear {
-  color: #64748B !important;
-  border-color: #E2E8F0 !important;
-  background-color: transparent !important;
-}
+[data-theme="light"] button.clear { color: #64748B !important; border-color: #D1D5DB !important; background-color: transparent !important; }
 html.light button.clear:hover,
-[data-theme="light"] button.clear:hover {
-  color: #EF4444 !important;
-  border-color: #EF4444 !important;
-  background-color: #FEF2F2 !important;
-}
+[data-theme="light"] button.clear:hover { color: #EF4444 !important; border-color: #EF4444 !important; background-color: #FEF2F2 !important; }
 
 /* ============================================================
-   10. AG GRID — DARK + LIGHT
-   QA #5:  S.No number alignment — padding-left
-   QA #7:  Employee ID not bold
-   QA #9:  Hide freeze column separator lines
-   QA #10: Employee ID font 14px
-   QA #11: Table headers 12px
-   QA #15 #17 #22 #23: Force Outfit font in grid
-   QA #19 #20: Footer fully visible, no separate scroll
-   QA #26: Background color and corners
-   QA #29: Payroll table header 13px
+   10. AG GRID
    ============================================================ */
-
 .ag-theme-quartz.custom-grid,
 .ag-theme-quartz-dark.custom-grid {
-  --ag-font-family:      'Outfit', sans-serif;
-  --ag-font-size:        13px;          /* QA #1 #2: table data 13px */
+  --ag-font-family:             'Outfit', sans-serif;
+  --ag-font-size:               13px;
   --ag-cell-horizontal-padding: 16px;
-  --ag-row-height:       50px;
-  --ag-header-height:    45px;
+  --ag-row-height:              50px;
+  --ag-header-height:           45px;
   border-radius: var(--radius-card) !important;
   overflow: hidden;
   width: 100%;
   height: 60vh;
 }
 
-/* QA #9: Hide freeze/pinned column border lines */
+/* Freeze lines — hidden */
 .ag-theme-quartz.custom-grid .ag-pinned-left-header,
 .ag-theme-quartz-dark.custom-grid .ag-pinned-left-header,
 .ag-theme-quartz.custom-grid .ag-pinned-right-header,
-.ag-theme-quartz-dark.custom-grid .ag-pinned-right-header {
-  border-right: 1px solid transparent !important;
-  border-left: 1px solid transparent !important;
-}
-
+.ag-theme-quartz-dark.custom-grid .ag-pinned-right-header { border-right: 1px solid transparent !important; border-left: 1px solid transparent !important; }
 .ag-theme-quartz.custom-grid .ag-pinned-left-cols-container,
-.ag-theme-quartz-dark.custom-grid .ag-pinned-left-cols-container {
-  border-right: 1px solid transparent !important;
-}
-
+.ag-theme-quartz-dark.custom-grid .ag-pinned-left-cols-container { border-right: 1px solid transparent !important; }
 .ag-theme-quartz.custom-grid .ag-pinned-right-cols-container,
-.ag-theme-quartz-dark.custom-grid .ag-pinned-right-cols-container {
-  border-left: 1px solid transparent !important;
-}
+.ag-theme-quartz-dark.custom-grid .ag-pinned-right-cols-container { border-left: 1px solid transparent !important; }
 
-/* QA #20: Prevent frozen/unfrozen columns scrolling separately */
+/* Sync scroll */
 .ag-theme-quartz.custom-grid .ag-body-horizontal-scroll,
-.ag-theme-quartz-dark.custom-grid .ag-body-horizontal-scroll {
-  overflow-x: auto !important;
-}
+.ag-theme-quartz-dark.custom-grid .ag-body-horizontal-scroll { overflow-x: auto !important; }
 .ag-theme-quartz.custom-grid .ag-center-cols-viewport,
-.ag-theme-quartz-dark.custom-grid .ag-center-cols-viewport {
-  overflow-x: auto !important;
-}
+.ag-theme-quartz-dark.custom-grid .ag-center-cols-viewport { overflow-x: auto !important; }
 
 /* DARK grid */
 .ag-theme-quartz-dark.custom-grid {
-  --ag-background-color:           #100D1B;
-  --ag-foreground-color:           #E3E2EB;
-  --ag-header-background-color:    #171522;
-  --ag-header-foreground-color:    #9998A2;
-  --ag-odd-row-background-color:   #100D1B;
-  --ag-even-row-background-color:  #131022;
-  --ag-row-hover-color:            rgba(134, 96, 248, 0.07);
+  --ag-background-color:              #100D1B;
+  --ag-foreground-color:              #E3E2EB;
+  --ag-header-background-color:       #171522;
+  --ag-header-foreground-color:       #9998A2;
+  --ag-odd-row-background-color:      #100D1B;
+  --ag-even-row-background-color:     #131022;
+  --ag-row-hover-color:               rgba(134, 96, 248, 0.07);
   --ag-selected-row-background-color: rgba(134, 96, 248, 0.12);
-  --ag-border-color:               #2D2A45;
-  --ag-row-border-color:           #2D2A45;
+  --ag-border-color:                  #2D2A45;
+  --ag-row-border-color:              #2D2A45;
   --ag-header-column-separator-color: #2D2A45;
-  --ag-checkbox-checked-color:     #8660F8;
-  --ag-checkbox-unchecked-color:   #3D3A58;
+  --ag-checkbox-checked-color:        #8660F8;
+  --ag-checkbox-unchecked-color:      #3D3A58;
   border: 1px solid #2D2A45 !important;
-  /* QA #26: Dark grid background and rounded corners */
   border-radius: var(--radius-card) !important;
   background: #100D1B !important;
 }
@@ -670,133 +658,112 @@ html.light button.clear:hover,
 /* LIGHT grid */
 html.light .ag-theme-quartz.custom-grid,
 [data-theme="light"] .ag-theme-quartz.custom-grid {
-  --ag-background-color:           #FFFFFF;
-  --ag-foreground-color:           #2C2C3E;
-  --ag-header-background-color:    #EDEEF5;
-  --ag-header-foreground-color:    #8A8A9E;
-  --ag-odd-row-background-color:   #FFFFFF;
-  --ag-even-row-background-color:  #F6F6FB;
-  --ag-row-hover-color:            rgba(124, 111, 255, 0.06);
+  --ag-background-color:              #FFFFFF;
+  --ag-foreground-color:              #111827;
+  --ag-header-background-color:       #EDEEF5;
+  --ag-header-foreground-color:       #6B7280;
+  --ag-odd-row-background-color:      #FFFFFF;
+  --ag-even-row-background-color:     #F6F6FB;
+  --ag-row-hover-color:               rgba(124, 111, 255, 0.06);
   --ag-selected-row-background-color: rgba(124, 111, 255, 0.10);
-  --ag-border-color:               #E3E3EE;
-  --ag-row-border-color:           #E3E3EE;
+  --ag-border-color:                  #E3E3EE;
+  --ag-row-border-color:              #E3E3EE;
   --ag-header-column-separator-color: #D8D8E6;
-  --ag-checkbox-checked-color:     #7C6FFF;
-  --ag-checkbox-unchecked-color:   #D8D8E6;
+  --ag-checkbox-checked-color:        #7C6FFF;
+  --ag-checkbox-unchecked-color:      #D8D8E6;
   border: 1px solid #E3E3EE !important;
   border-radius: var(--radius-card) !important;
+  color: #111827 !important;
 }
 
-/* QA #11 #29: Table header font = 12px (Attendance) / 13px (Payroll via override) */
+/* Header text — 13px */
 .ag-theme-quartz.custom-grid .ag-header-cell-text,
 .ag-theme-quartz-dark.custom-grid .ag-header-cell-text {
-  font-family: 'Outfit' !important;
-  font-size: 12px !important;             /* QA #11 */
+  font-family: 'Outfit', sans-serif !important;
+  font-size: 13px !important;
   font-weight: 600 !important;
   color: inherit !important;
 }
 
-/* QA #29: Payroll table header override 13px — add .payroll-grid class on that grid */
-.payroll-grid .ag-header-cell-text {
-  font-size: 13px !important;
-}
+/* Header cell — no freeze line */
+.ag-theme-quartz-dark.custom-grid .ag-header-cell { background: #171522 !important; border-right: none !important; }
+html.light .ag-theme-quartz.custom-grid .ag-header-cell,
+[data-theme="light"] .ag-theme-quartz.custom-grid .ag-header-cell { background: #EDEEF5 !important; border-right: none !important; }
 
-/* QA #5: S.No cell — number alignment with left padding */
+/* S.No padding */
 .ag-theme-quartz.custom-grid .ag-cell:first-child,
-.ag-theme-quartz-dark.custom-grid .ag-cell:first-child {
-  padding-left: 12px !important;
-}
+.ag-theme-quartz-dark.custom-grid .ag-cell:first-child { padding-left: 12px !important; }
 
-/* QA #7: Employee ID — not bold */
+/* Employee ID — not bold, 14px, Outfit */
 .ag-theme-quartz.custom-grid .ag-cell[col-id="employeeId"],
 .ag-theme-quartz.custom-grid .ag-cell[col-id="employee_id"],
 .ag-theme-quartz-dark.custom-grid .ag-cell[col-id="employeeId"],
 .ag-theme-quartz-dark.custom-grid .ag-cell[col-id="employee_id"] {
   font-weight: 400 !important;
-}
-
-/* QA #10: Employee ID font = 14px */
-.ag-theme-quartz.custom-grid .ag-cell[col-id="employeeId"],
-.ag-theme-quartz.custom-grid .ag-cell[col-id="employee_id"],
-.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="employeeId"],
-.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="employee_id"] {
   font-size: 14px !important;
-  font-family: 'Outfit' !important;   /* QA #16: no monospace */
+  font-family: 'Outfit', sans-serif !important;
 }
 
-/* QA #16: All grid cells use Outfit — prevent browser monospace fallback */
+/* All cells — 13px Outfit */
 .ag-theme-quartz.custom-grid .ag-cell,
 .ag-theme-quartz-dark.custom-grid .ag-cell {
-  font-family: 'Outfit' !important;
+  font-family: 'Outfit', sans-serif !important;
   font-size: 13px !important;
 }
 
-/* QA #18 #24: Status buttons and edit attendance buttons = 12px */
-.ag-theme-quartz.custom-grid .ag-cell button,
-.ag-theme-quartz-dark.custom-grid .ag-cell button,
-.ag-theme-quartz.custom-grid .ag-cell .status-not-marked,
-.ag-theme-quartz.custom-grid .ag-cell .status-punch-in,
-.ag-theme-quartz.custom-grid .ag-cell .status-punch-out,
-.ag-theme-quartz.custom-grid .ag-cell .status-early-check-out,
-.ag-theme-quartz.custom-grid .ag-cell .status-late-check-in,
-.ag-theme-quartz.custom-grid .ag-cell .status-no-shift-ass,
-.ag-theme-quartz.custom-grid .ag-cell .status-no-punch-in,
-.ag-theme-quartz.custom-grid .ag-cell .status-no-att-set,
-.ag-theme-quartz-dark.custom-grid .ag-cell .status-not-marked,
-.ag-theme-quartz-dark.custom-grid .ag-cell .status-punch-in,
-.ag-theme-quartz-dark.custom-grid .ag-cell .status-punch-out,
-.ag-theme-quartz-dark.custom-grid .ag-cell .status-early-check-out,
-.ag-theme-quartz-dark.custom-grid .ag-cell .status-late-check-in,
-.ag-theme-quartz-dark.custom-grid .ag-cell .status-no-shift-ass,
-.ag-theme-quartz-dark.custom-grid .ag-cell .status-no-punch-in,
-.ag-theme-quartz-dark.custom-grid .ag-cell .status-no-att-set {
-  font-size: 12px !important;
-  font-family: 'Outfit' !important;
+/* LIGHT: all cell text DARK (not grey) */
+html.light .ag-theme-quartz.custom-grid .ag-cell,
+[data-theme="light"] .ag-theme-quartz.custom-grid .ag-cell {
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
 }
 
-/* QA #19: Footer pagination always fully visible */
+html.light .ag-theme-quartz.custom-grid .ag-row,
+[data-theme="light"] .ag-theme-quartz.custom-grid .ag-row { color: #111827 !important; }
+
+html.light .ag-theme-quartz.custom-grid .ag-cell[col-id="employeeId"],
+html.light .ag-theme-quartz.custom-grid .ag-cell[col-id="employee_id"],
+[data-theme="light"] .ag-theme-quartz.custom-grid .ag-cell[col-id="employeeId"],
+[data-theme="light"] .ag-theme-quartz.custom-grid .ag-cell[col-id="employee_id"] {
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
+}
+
+html.light .ag-theme-quartz.custom-grid .link-hover,
+[data-theme="light"] .ag-theme-quartz.custom-grid .link-hover { color: #111827 !important; }
+
+html.light .ag-theme-quartz.custom-grid .custom-wrap-cell,
+[data-theme="light"] .ag-theme-quartz.custom-grid .custom-wrap-cell { color: #111827 !important; }
+
+/* Status/action buttons in cells */
+.ag-theme-quartz.custom-grid .ag-cell button,
+.ag-theme-quartz-dark.custom-grid .ag-cell button,
+.ag-theme-quartz.custom-grid .ag-cell [class^="status-"],
+.ag-theme-quartz-dark.custom-grid .ag-cell [class^="status-"] {
+  font-size: 13px !important;
+  font-family: 'Outfit', sans-serif !important;
+}
+
+/* Footer pagination */
 .ag-theme-quartz.custom-grid .ag-paging-panel,
 .ag-theme-quartz-dark.custom-grid .ag-paging-panel {
   min-height: 44px !important;
   height: auto !important;
   overflow: visible !important;
-  font-family: 'Outfit' !important;
+  font-family: 'Outfit', sans-serif !important;
   font-size: 12px !important;
   flex-shrink: 0 !important;
 }
-
-/* Dark pagination */
-.ag-theme-quartz-dark.custom-grid .ag-paging-panel {
-  background: #171522;
-  border-top: 1px solid #2D2A45;
-  color: #9998A2;
-}
-
-/* Light pagination */
+.ag-theme-quartz-dark.custom-grid .ag-paging-panel { background: #171522; border-top: 1px solid #2D2A45; color: #9998A2; }
 html.light .ag-theme-quartz.custom-grid .ag-paging-panel,
-[data-theme="light"] .ag-theme-quartz.custom-grid .ag-paging-panel {
-  background: #EDEEF5;
-  border-top: 1px solid #E3E3EE;
-  color: #8A8A9E;
-}
+[data-theme="light"] .ag-theme-quartz.custom-grid .ag-paging-panel { background: #EDEEF5; border-top: 1px solid #E3E3EE; color: #6B7280; }
 
-/* QA #9 DARK: header cell borders (freeze lines) */
-.ag-theme-quartz-dark.custom-grid .ag-header-cell {
-  background: #171522 !important;
-  border-right: none !important;
-}
-html.light .ag-theme-quartz.custom-grid .ag-header-cell,
-[data-theme="light"] .ag-theme-quartz.custom-grid .ag-header-cell {
-  background: #EDEEF5 !important;
-  border-right: none !important;
-}
-
-/* Rows - DARK */
+/* Rows — DARK */
 .ag-theme-quartz-dark.custom-grid .ag-row-odd  { background: #100D1B !important; }
 .ag-theme-quartz-dark.custom-grid .ag-row-even { background: #131022 !important; }
 .ag-theme-quartz-dark.custom-grid .ag-row      { border-bottom: 1px solid #2D2A45 !important; }
 
-/* Rows - LIGHT */
+/* Rows — LIGHT */
 html.light .ag-theme-quartz.custom-grid .ag-row-odd,
 [data-theme="light"] .ag-theme-quartz.custom-grid .ag-row-odd  { background: #FFFFFF !important; }
 html.light .ag-theme-quartz.custom-grid .ag-row-even,
@@ -806,8 +773,6 @@ html.light .ag-theme-quartz.custom-grid .ag-row,
 
 /* ============================================================
    11. STATUS BADGES
-   QA #13: Each status has its own distinct color
-   QA #18: Font size 12px
    ============================================================ */
 .status-not-marked,
 .status-punch-in,
@@ -823,16 +788,15 @@ html.light .ag-theme-quartz.custom-grid .ag-row,
   line-height: 30px;
   border-radius: 7px;
   border: none;
-  padding: 0px 10px;
+  padding: 0 10px;
   margin-top: 6px;
   cursor: pointer;
   font-weight: 500;
-  font-size: 12px !important;            /* QA #18 */
-  font-family: 'Outfit' !important;
+  font-size: 13px !important;
+  font-family: 'Outfit', sans-serif !important;
   color: #FFFFFF !important;
 }
 
-/* QA #13: Each status its own distinct color */
 .status-not-marked      { background-color: var(--status-not-marked)      !important; }
 .status-punch-in        { background-color: var(--status-punch-in)         !important; }
 .status-punch-out       { background-color: var(--status-punch-out)        !important; }
@@ -843,14 +807,14 @@ html.light .ag-theme-quartz.custom-grid .ag-row,
 .status-no-att-set      { background-color: var(--status-no-att-set)       !important; }
 
 /* ============================================================
-   12. CUSTOM PAGINATION
+   12. PAGINATION
    ============================================================ */
 .custom-pagination {
   display: flex !important;
   align-items: center !important;
   justify-content: flex-end !important;
   margin-top: 10px !important;
-  font-family: 'Outfit' !important;
+  font-family: 'Outfit', sans-serif !important;
 }
 
 /* ============================================================
@@ -861,11 +825,11 @@ html.light .ag-theme-quartz.custom-grid .ag-row,
   line-height: 1.4 !important;
   display: flex;
   align-items: center;
-  font-family: 'Outfit' !important;
+  font-family: 'Outfit', sans-serif !important;
 }
 
 .link-hover {
-  font-family: 'Outfit' !important;
+  font-family: 'Outfit', sans-serif !important;
   font-size: 13px;
   font-weight: 500;
   color: var(--text-primary);
@@ -876,7 +840,7 @@ html.light .ag-theme-quartz.custom-grid .ag-row,
 .link-hover:hover { color: var(--primary); }
 
 /* ============================================================
-   14. TABS — QA #14: Force Outfit font on all tab elements
+   14. TABS
    ============================================================ */
 .nav-tabs,
 .nav-tabs .nav-link,
@@ -886,285 +850,129 @@ html.light .ag-theme-quartz.custom-grid .ag-row,
 [role="tab"],
 [role="tablist"],
 [role="tabpanel"] {
-  font-family: 'Outfit' !important;
+  font-family: 'Outfit', sans-serif !important;
   font-size: 13px !important;
 }
 
 /* ============================================================
-   15. EDIT ATTENDANCE MODAL / DIALOG
-   QA #24: buttons 12px, Outfit font
-   QA #25: Scrollable overlay — full height, opaque background
+   15. EDIT ATTENDANCE MODAL
    ============================================================ */
-
-/* QA #25: Edit modal background fully opaque, full height */
 .edit-attendance-modal,
 .modal-backdrop,
-.modal-overlay {
-  background-color: var(--bg-dialog) !important;
-  opacity: 1 !important;
-}
+.modal-overlay { background-color: var(--bg-dialog) !important; opacity: 1 !important; }
 
 .modal-content,
 .edit-attendance-dialog {
   background-color: var(--bg-dialog) !important;
-  font-family: 'Outfit' !important;
+  font-family: 'Outfit', sans-serif !important;
   max-height: 90vh !important;
   overflow-y: auto !important;
   scrollbar-width: thin !important;
 }
 
-/* QA #25: Scrollbar styling — not transparent */
 .modal-content::-webkit-scrollbar,
-.edit-attendance-dialog::-webkit-scrollbar {
-  width: 6px !important;
-}
+.edit-attendance-dialog::-webkit-scrollbar { width: 6px !important; }
 .modal-content::-webkit-scrollbar-track,
-.edit-attendance-dialog::-webkit-scrollbar-track {
-  background: var(--bg-dialog) !important;
-}
+.edit-attendance-dialog::-webkit-scrollbar-track { background: var(--bg-dialog) !important; }
 .modal-content::-webkit-scrollbar-thumb,
-.edit-attendance-dialog::-webkit-scrollbar-thumb {
-  background: var(--border-input) !important;
-  border-radius: 3px !important;
-}
+.edit-attendance-dialog::-webkit-scrollbar-thumb { background: var(--border-input) !important; border-radius: 3px !important; }
 
-/* QA #24: Edit attendance all buttons 12px Outfit */
 .modal-content button,
 .edit-attendance-dialog button,
 .modal-footer button,
-.edit-attendance-actions button {
-  font-family: 'Outfit' !important;
-  font-size: 12px !important;
-}
+.edit-attendance-actions button { font-family: 'Outfit', sans-serif !important; font-size: 13px !important; }
 
 /* ============================================================
-   16. PAYROLL — QA #28 #30 #31 #32
+   16. PAYROLL
    ============================================================ */
-
-/* QA #28 #30: All payroll text = Outfit */
-.payroll-root,
-.payroll-configuration,
-.payroll-root *,
-.payroll-configuration * {
-  font-family: 'Outfit' !important;
+.payroll-root, .payroll-root *,
+.payroll-configuration, .payroll-configuration *,
+.payroll-summary, .payroll-summary *,
+.payroll-run, .payroll-run *,
+.payroll-advance, .payroll-advance *,
+.payroll-incentive, .payroll-incentive *,
+.payroll-reimbursement, .payroll-reimbursement * {
+  font-family: 'Outfit', sans-serif !important;
 }
 
-/* QA #31: Remove black small box artifact inside "Add Allowance" button
-   — caused by a stray ::before or icon element */
-.add-allowance-btn::before,
+.payroll-summary .section-heading,
+.payroll-summary h2, .payroll-summary h3,
+.payroll-summary h4, .payroll-summary h5,
+.payroll-summary .finalize-btn,
+.payroll-summary button[class*="finalize"],
+.payroll-run .ag-header-cell-text,
+.payroll-run [class*="download-salary"],
+.payroll-run button[class*="download"] { font-family: 'Outfit', sans-serif !important; }
+
+.payroll-run .employee-name,
+.payroll-run [class*="employee-name"],
+.payroll-run .individual-emp-name { font-size: 13px !important; font-family: 'Outfit', sans-serif !important; }
+
+/* Remove black box artifact in Add Allowance button */
+.add-allowance-btn::before, .add-allowance-btn::after,
 .add-allowance-btn > span:empty,
 .add-allowance-btn > i:not([class]),
-button[class*="allowance"]::before {
-  display: none !important;
-  content: none !important;
-  background: none !important;
-  border: none !important;
-  width: 0 !important;
-  height: 0 !important;
+button[class*="allowance"]::before,
+button[class*="allowance"]::after {
+  display: none !important; content: none !important;
+  background: none !important; border: none !important;
+  width: 0 !important; height: 0 !important; box-shadow: none !important;
 }
 
-/* QA #32: Rupee symbol — inline with input, not under placeholder */
-.rupee-input-wrapper {
-  position: relative !important;
-  display: flex !important;
-  align-items: center !important;
-}
-
+/* Rupee symbol inline */
+.rupee-input-wrapper { position: relative !important; display: flex !important; align-items: center !important; }
 .rupee-input-wrapper .rupee-symbol,
 .rupee-prefix {
-  position: absolute !important;
-  left: 10px !important;
-  top: 50% !important;
-  transform: translateY(-50%) !important;
-  font-family: 'Outfit' !important;
-  font-size: 13px !important;
-  color: var(--text-muted) !important;
-  pointer-events: none !important;
-  z-index: 1 !important;
-  line-height: 1 !important;
+  position: absolute !important; left: 10px !important; top: 50% !important;
+  transform: translateY(-50%) !important; font-family: 'Outfit', sans-serif !important;
+  font-size: 13px !important; color: var(--text-muted) !important;
+  pointer-events: none !important; z-index: 1 !important; line-height: 1 !important;
 }
-
 .rupee-input-wrapper input,
-.rupee-input-wrapper .form-control {
-  padding-left: 24px !important;
-}
+.rupee-input-wrapper .form-control { padding-left: 24px !important; }
+.input-with-rupee { display: flex !important; align-items: center !important; gap: 4px !important; }
+.input-with-rupee svg { flex-shrink: 0 !important; font-size: 14px !important; color: var(--text-muted) !important; }
 
-/* Fallback: if rupee symbol is rendered via LiaRupeeSignSolid inline */
-.input-with-rupee {
-  display: flex !important;
-  align-items: center !important;
-  gap: 4px !important;
-}
-.input-with-rupee svg {
-  flex-shrink: 0 !important;
-  font-size: 14px !important;
-  color: var(--text-muted) !important;
-  position: relative !important;
-  top: 0 !important;
-  margin-top: 0 !important;
-}
-
-/* ============================================================
-   17. LIGHT MODE — GLOBAL INPUT FIX
-   ============================================================ */
-html.light body input[type="text"],
-html.light body input[type="search"],
-html.light body input[type="email"],
-html.light body input[type="password"],
-html.light body input[type="number"],
-html.light body input[type="tel"],
-html.light body input[type="date"],
-html.light body input,
-html.light body select,
-html.light body textarea,
-html.light body .form-control,
-html.light body .form-select,
-html.light body .universal-input,
-html.light body .universal-input-one,
-[data-theme="light"] body input,
-[data-theme="light"] body select,
-[data-theme="light"] body textarea,
-[data-theme="light"] body .form-control,
-[data-theme="light"] body .form-select,
-[data-theme="light"] body .universal-input,
-[data-theme="light"] body .universal-input-one {
-  background-color: #FFFFFF !important;
-  color: #111827 !important;
-  -webkit-text-fill-color: #111827 !important;
-  border: 1px solid #D1D5DB !important;      /* QA #8: full box */
-  border-radius: 8px !important;
-  box-shadow: none !important;
-  font-family: 'Outfit' !important;
-}
-
-html.light body input::placeholder,
-html.light body textarea::placeholder,
-html.light body .form-control::placeholder,
-html.light body .universal-input::placeholder,
-html.light body .universal-input-one::placeholder,
-[data-theme="light"] body input::placeholder,
-[data-theme="light"] body textarea::placeholder,
-[data-theme="light"] body .form-control::placeholder,
-[data-theme="light"] body .universal-input::placeholder,
-[data-theme="light"] body .universal-input-one::placeholder {
-  color: #6B7280 !important;
-  -webkit-text-fill-color: #6B7280 !important;
-  opacity: 1 !important;
-  font-weight: 400 !important;
-}
-
-html.light body select,
-html.light body .form-select,
-[data-theme="light"] body select,
-[data-theme="light"] body .form-select {
-  color: #6B7280 !important;
-  -webkit-text-fill-color: #6B7280 !important;
-}
-
-html.light body select:has(option:checked:not([value=""])),
-[data-theme="light"] body select:has(option:checked:not([value=""])) {
-  color: #111827 !important;
-  -webkit-text-fill-color: #111827 !important;
-}
-
-html.light body select option,
-html.light body .form-select option,
-[data-theme="light"] body select option,
-[data-theme="light"] body .form-select option {
-  background-color: #FFFFFF !important;
-  color: #111827 !important;
-  -webkit-text-fill-color: #111827 !important;
-}
-
-html.light body select:not(.statusGreen):not(.statusOrange),
-html.light body .form-select,
-[data-theme="light"] body select:not(.statusGreen):not(.statusOrange),
-[data-theme="light"] body .form-select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
-  background-repeat: no-repeat !important;
-  background-position: right 10px center !important;
-  background-size: 14px !important;
-  padding-right: 32px !important;
-}
-
-html.light body input:focus,
-html.light body select:focus,
-html.light body textarea:focus,
-html.light body .form-control:focus,
-html.light body .form-select:focus,
-html.light body .universal-input:focus,
-html.light body .universal-input-one:focus,
-[data-theme="light"] body input:focus,
-[data-theme="light"] body select:focus,
-[data-theme="light"] body .form-control:focus,
-[data-theme="light"] body .form-select:focus,
-[data-theme="light"] body .universal-input:focus {
-  border: 1px solid #7C6FFF !important;
-  box-shadow: 0 0 0 3px rgba(124, 111, 255, 0.15) !important;
-  outline: none !important;
-  background-color: #FFFFFF !important;
-  color: #111827 !important;
-  -webkit-text-fill-color: #111827 !important;
-}
-
-html.light body label,
-[data-theme="light"] body label {
-  color: #374151 !important;
+/* Form labels 12px */
+.payroll-advance .form-label, .payroll-advance label,
+.pay-advance-form .form-label, .pay-advance-form label,
+.payroll-incentive .form-label, .payroll-incentive label,
+.add-incentive-form .form-label, .add-incentive-form label,
+.payroll-reimbursement .form-label, .payroll-reimbursement label,
+.add-reimbursement-form .form-label, .add-reimbursement-form label {
+  font-size: 12px !important;
+  font-family: 'Outfit', sans-serif !important;
   font-weight: 500 !important;
-  font-family: 'Outfit' !important;
 }
 
-html.light body input:disabled,
-html.light body select:disabled,
-html.light body textarea:disabled,
-html.light body .form-control:disabled,
-[data-theme="light"] body input:disabled,
-[data-theme="light"] body select:disabled,
-[data-theme="light"] body textarea:disabled,
-[data-theme="light"] body .form-control:disabled {
-  background-color: #F3F4F6 !important;
-  color: #9CA3AF !important;
-  -webkit-text-fill-color: #9CA3AF !important;
-  cursor: not-allowed !important;
-  opacity: 0.7 !important;
-}
+/* Reimbursement table data 13px */
+.payroll-reimbursement .ag-cell,
+.reimbursement-table .ag-cell { font-size: 13px !important; font-family: 'Outfit', sans-serif !important; }
 
 /* ============================================================
-   18. REACT SELECT DARK MODE FIX
+   17. REACT SELECT LIGHT/DARK FIX
    ============================================================ */
 .input-field { color: unset !important; background-color: unset !important; }
-
-.input-field .react-select__placeholder,
-.input-field [class$="__placeholder"],
-.input-field [class*="placeholder"] {
-  color: #9998A2 !important; opacity: 1 !important;
-}
-.input-field .react-select__single-value,
+.input-field [class$="__placeholder"], .input-field [class*="placeholder"] { color: #9998A2 !important; opacity: 1 !important; }
 .input-field [class$="__single-value"] { color: #E3E2EB !important; }
-.input-field .react-select__input-container,
-.input-field .react-select__input,
-.input-field [class$="__input-container"],
-.input-field [class$="__input"] { color: #E3E2EB !important; -webkit-text-fill-color: #E3E2EB !important; }
-.input-field .react-select__control,
+.input-field [class$="__input-container"], .input-field [class$="__input"] { color: #E3E2EB !important; -webkit-text-fill-color: #E3E2EB !important; }
 .input-field [class$="__control"] { background-color: #161421 !important; border-color: #3D3A58 !important; }
 
 html.light .input-field [class$="__placeholder"],
-[data-theme="light"] .input-field [class$="__placeholder"] { color: #6B7280 !important; opacity: 1 !important; }
-html.light .input-field .react-select__single-value,
-[data-theme="light"] .input-field .react-select__single-value { color: #111827 !important; }
-html.light .input-field .react-select__input-container,
-html.light .input-field .react-select__input,
-[data-theme="light"] .input-field .react-select__input-container,
-[data-theme="light"] .input-field .react-select__input { color: #111827 !important; -webkit-text-fill-color: #111827 !important; }
-html.light .input-field .react-select__control,
-[data-theme="light"] .input-field .react-select__control { background-color: #FFFFFF !important; border-color: #D1D5DB !important; }
+[data-theme="light"] .input-field [class$="__placeholder"] { color: #9CA3AF !important; opacity: 1 !important; }
+html.light .input-field [class$="__single-value"],
+[data-theme="light"] .input-field [class$="__single-value"] { color: #111827 !important; }
+html.light .input-field [class$="__input-container"],
+html.light .input-field [class$="__input"],
+[data-theme="light"] .input-field [class$="__input-container"],
+[data-theme="light"] .input-field [class$="__input"] { color: #111827 !important; -webkit-text-fill-color: #111827 !important; }
+html.light .input-field [class$="__control"],
+[data-theme="light"] .input-field [class$="__control"] { background-color: #FFFFFF !important; border-color: #D1D5DB !important; border-width: 1.5px !important; }
 
-.input-field .react-select__value-container > div:first-child:not(.react-select__placeholder):not(.react-select__single-value):not([class*="multi"]) {
-  display: none !important;
-}
+.input-field .react-select__value-container > div:first-child:not(.react-select__placeholder):not(.react-select__single-value):not([class*="multi"]) { display: none !important; }
 
 /* ============================================================
-   19. RESPONSIVE
+   18. RESPONSIVE
    ============================================================ */
 @media screen and (max-width: 767px) {
   .attendance-left-box { height: auto; border-right: none; }
