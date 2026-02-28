@@ -1,4 +1,16 @@
-/* ── Hide column menu icons (fixes □ tofu boxes in header) ── */
+/* ============================================================
+   SeekNow HRMS — Global Style
+   Font: Outfit | Primary: #8660F8
+   Full Dark + Light theme support
+   QA Fixes: #1–#41
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+
+/* ============================================================
+   SECTION 0 — AG GRID: Hide ALL icons/menu buttons
+   Fixes □ tofu boxes in AG Grid headers AND input fields
+   ============================================================ */
 .ag-theme-quartz.custom-grid .ag-header-cell-menu-button,
 .ag-theme-quartz-dark.custom-grid .ag-header-cell-menu-button,
 .ag-theme-quartz.custom-grid .ag-header-icon,
@@ -9,13 +21,73 @@
 }
 
 /* ============================================================
-   SeekNow HRMS — Attendance + Payroll Style
-   Font: Outfit | Primary: #8660F8
-   Full Dark + Light theme support
-   QA Fixes: #1–#41
+   QA #4 / QA #31 — BLACK BOX ARTIFACT FIX
+   Removes stray ::before/::after pseudo-elements, empty spans,
+   unloaded icon glyphs inside ALL inputs, buttons, and wrappers.
+   This covers: Add new employee inputs, Add Allowance btn, etc.
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+/* Kill any ::before / ::after inside inputs that renders as a box */
+input::before,
+input::after,
+textarea::before,
+textarea::after,
+select::before,
+select::after,
+.form-control::before,
+.form-control::after,
+.universal-input::before,
+.universal-input::after,
+.universal-input-one::before,
+.universal-input-one::after {
+  display: none !important;
+  content: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: none !important;
+  border: none !important;
+}
+
+/* Kill stray empty spans or icon elements inside inputs / wrappers */
+.input-wrapper > span:empty,
+.input-wrapper > i:not([class]),
+.form-group > span:empty,
+.input-group-text:empty,
+.input-icon:empty,
+[class*="input"] > span:empty,
+[class*="field"] > span:empty {
+  display: none !important;
+}
+
+/* Kill black box inside ALL buttons (QA #31 — Add Allowance + others) */
+button::before,
+button::after,
+.btn::before,
+.btn::after,
+.add-allowance-btn::before,
+.add-allowance-btn::after,
+button[class*="allowance"]::before,
+button[class*="allowance"]::after,
+button[class*="add-"]::before,
+button[class*="add-"]::after {
+  display: none !important;
+  content: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Kill empty child elements inside buttons that render as black boxes */
+button > span:empty,
+button > i:not([class]),
+.btn > span:empty,
+.btn > i:not([class]),
+.add-allowance-btn > span:empty,
+.add-allowance-btn > i:not([class]) {
+  display: none !important;
+}
 
 /* ============================================================
    1. CSS VARIABLES — DARK (default)
@@ -123,7 +195,7 @@ html.light,
 }
 
 /* ============================================================
-   3. BASE RESET
+   3. BASE RESET — Force Outfit font everywhere
    ============================================================ */
 *,
 *::before,
@@ -195,6 +267,7 @@ body,
 
 /* ============================================================
    6. GLOBAL INPUT/SELECT/TEXTAREA — DARK DEFAULT
+   QA #8: Full border box (not just bottom line)
    ============================================================ */
 html body .universal-input,
 html body .universal-input-one,
@@ -224,9 +297,15 @@ html body textarea {
   background-color: #161421 !important;
   color: #E3E2EB !important;
   padding: 7px 12px !important;
+  /* QA #4: prevent stray background artifacts inside input */
+  background-image: none !important;
 }
 
-html body textarea { height: auto !important; padding: 10px 12px !important; resize: vertical; }
+html body textarea {
+  height: auto !important;
+  padding: 10px 12px !important;
+  resize: vertical;
+}
 
 html body input::placeholder,
 html body textarea::placeholder,
@@ -259,8 +338,8 @@ html body select:not(.statusGreen):not(.statusOrange) {
 }
 
 /* ============================================================
-   6b. LIGHT MODE — ALL INPUTS + SELECTS (master fix)
-   Fixes: grey border, grey text on Select Branch / Shifts / Dept
+   6b. LIGHT MODE — ALL INPUTS + SELECTS
+   Fixes: grey border, grey text on dropdowns/inputs
    ============================================================ */
 html.light body input,
 html.light body input[type="text"],
@@ -306,6 +385,8 @@ html.light body .universal-input-one,
   -moz-appearance: none !important;
   appearance: none !important;
   outline: none !important;
+  /* QA #4: no stray background artifacts */
+  background-image: none !important;
   transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
 }
 
@@ -315,7 +396,7 @@ html.light body textarea,
   padding: 10px 12px !important;
 }
 
-/* Placeholder — grey is fine */
+/* Placeholder */
 html.light body input::placeholder,
 html.light body textarea::placeholder,
 html.light body .form-control::placeholder,
@@ -330,7 +411,7 @@ html.light body .universal-input::placeholder,
   font-weight: 400 !important;
 }
 
-/* Select with no value — placeholder grey */
+/* Select: no value = placeholder grey */
 html.light body select,
 html.light body .form-select,
 [data-theme="light"] body select,
@@ -339,14 +420,14 @@ html.light body .form-select,
   -webkit-text-fill-color: #9CA3AF !important;
 }
 
-/* Select WITH a value — dark text */
+/* Select: has value = dark text */
 html.light body select:has(option:checked:not([value=""])),
 [data-theme="light"] body select:has(option:checked:not([value=""])) {
   color: #111827 !important;
   -webkit-text-fill-color: #111827 !important;
 }
 
-/* Option items */
+/* Select options */
 html.light body select option,
 html.light body .form-select option,
 [data-theme="light"] body select option,
@@ -356,7 +437,7 @@ html.light body .form-select option,
   -webkit-text-fill-color: #111827 !important;
 }
 
-/* Select arrow — LIGHT with dark chevron */
+/* Select arrow — LIGHT */
 html.light body select:not(.statusGreen):not(.statusOrange),
 html.light body .form-select,
 [data-theme="light"] body select:not(.statusGreen):not(.statusOrange),
@@ -444,11 +525,9 @@ html.light body label,
 }
 
 .filter-section input:first-child,
-.filter-section .universal-input:first-child {
-  min-width: 250px !important;
-}
+.filter-section .universal-input:first-child { min-width: 250px !important; }
 
-/* Filter section light overrides — belt + suspenders */
+/* Light: filter section — extra specificity */
 html.light .filter-section select,
 html.light .filter-section .form-select,
 html.light .filter-section input,
@@ -492,12 +571,9 @@ html.light .filter-section .universal-input,
   justify-content: center !important;
   transition: all 0.2s ease !important;
 }
+.attendance-summary-row .attendance-card:hover { transform: translateY(-2px) !important; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important; }
 
-.attendance-summary-row .attendance-card:hover {
-  transform: translateY(-2px) !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
-}
-
+/* Card label = 12px */
 .attendance-summary-row .attendance-card .label,
 .payroll-summary-card .label,
 .payroll-ctc-card .label,
@@ -517,6 +593,7 @@ html.light .filter-section .universal-input,
   width: 100% !important;
 }
 
+/* Card value = 24px */
 .attendance-summary-row .attendance-card .value,
 .payroll-summary-card .value,
 .payroll-ctc-card .value,
@@ -528,6 +605,7 @@ html.light .filter-section .universal-input,
   line-height: 1.2 !important;
 }
 
+/* Card total = 14px */
 .attendance-summary-row .attendance-card .total,
 .payroll-summary-card .total,
 .payroll-ctc-card .total,
@@ -546,6 +624,7 @@ html.light .filter-section .universal-input,
   width: 80% !important;
 }
 
+/* Card color variants */
 .attendance-summary-row .green-bg-1   { background: linear-gradient(135deg, #f0fdf4, #dcfce7) !important; border-color: #86efac !important; }
 .attendance-summary-row .green-bg-1 .value   { color: #16a34a !important; }
 .attendance-summary-row .red-bg-1     { background: linear-gradient(135deg, #fef2f2, #fee2e2) !important; border-color: #fca5a5 !important; }
@@ -557,6 +636,7 @@ html.light .filter-section .universal-input,
 .attendance-summary-row .orange-bg-1  { background: linear-gradient(135deg, #fff7ed, #ffedd5) !important; border-color: #fdba74 !important; }
 .attendance-summary-row .orange-bg-1 .value  { color: #ea580c !important; }
 
+/* Dark card overrides */
 [data-theme="dark"] .attendance-summary-row .attendance-card { background: var(--bg-card) !important; border-color: var(--border) !important; border-radius: var(--radius-card) !important; box-shadow: var(--shadow-card) !important; }
 [data-theme="dark"] .attendance-summary-row .attendance-card .label { color: var(--text-muted) !important; }
 [data-theme="dark"] .attendance-summary-row .attendance-card .value { color: var(--text-primary) !important; }
@@ -597,7 +677,6 @@ button.clear {
   transition: color 0.2s, border-color 0.2s;
 }
 button.clear:hover { color: var(--color-danger); border-color: var(--color-danger); }
-
 html.light button.clear,
 [data-theme="light"] button.clear { color: #64748B !important; border-color: #D1D5DB !important; background-color: transparent !important; }
 html.light button.clear:hover,
@@ -619,7 +698,7 @@ html.light button.clear:hover,
   height: 60vh;
 }
 
-/* Freeze lines — hidden */
+/* QA #9: Freeze/pinned lines — hidden */
 .ag-theme-quartz.custom-grid .ag-pinned-left-header,
 .ag-theme-quartz-dark.custom-grid .ag-pinned-left-header,
 .ag-theme-quartz.custom-grid .ag-pinned-right-header,
@@ -629,7 +708,7 @@ html.light button.clear:hover,
 .ag-theme-quartz.custom-grid .ag-pinned-right-cols-container,
 .ag-theme-quartz-dark.custom-grid .ag-pinned-right-cols-container { border-left: 1px solid transparent !important; }
 
-/* Sync scroll */
+/* QA #20: Sync scroll for frozen/unfrozen */
 .ag-theme-quartz.custom-grid .ag-body-horizontal-scroll,
 .ag-theme-quartz-dark.custom-grid .ag-body-horizontal-scroll { overflow-x: auto !important; }
 .ag-theme-quartz.custom-grid .ag-center-cols-viewport,
@@ -676,7 +755,7 @@ html.light .ag-theme-quartz.custom-grid,
   color: #111827 !important;
 }
 
-/* Header text — 13px */
+/* QA #11 #29: Header text = 13px Outfit */
 .ag-theme-quartz.custom-grid .ag-header-cell-text,
 .ag-theme-quartz-dark.custom-grid .ag-header-cell-text {
   font-family: 'Outfit', sans-serif !important;
@@ -685,16 +764,25 @@ html.light .ag-theme-quartz.custom-grid,
   color: inherit !important;
 }
 
-/* Header cell — no freeze line */
+/* QA #9: No border on header cells */
 .ag-theme-quartz-dark.custom-grid .ag-header-cell { background: #171522 !important; border-right: none !important; }
 html.light .ag-theme-quartz.custom-grid .ag-header-cell,
 [data-theme="light"] .ag-theme-quartz.custom-grid .ag-header-cell { background: #EDEEF5 !important; border-right: none !important; }
 
-/* S.No padding */
+/* QA #5: S.No column — proper left padding so numbers aren't flush */
 .ag-theme-quartz.custom-grid .ag-cell:first-child,
-.ag-theme-quartz-dark.custom-grid .ag-cell:first-child { padding-left: 12px !important; }
+.ag-theme-quartz-dark.custom-grid .ag-cell:first-child {
+  padding-left: 16px !important;
+  text-align: left !important;
+}
 
-/* Employee ID — not bold, 14px, Outfit */
+/* QA #5: Also fix the S.No header alignment */
+.ag-theme-quartz.custom-grid .ag-header-cell:first-child .ag-header-cell-text,
+.ag-theme-quartz-dark.custom-grid .ag-header-cell:first-child .ag-header-cell-text {
+  padding-left: 4px !important;
+}
+
+/* QA #7 + #10 + #16: Employee ID — not bold, 14px, Outfit (no monospace) */
 .ag-theme-quartz.custom-grid .ag-cell[col-id="employeeId"],
 .ag-theme-quartz.custom-grid .ag-cell[col-id="employee_id"],
 .ag-theme-quartz-dark.custom-grid .ag-cell[col-id="employeeId"],
@@ -704,23 +792,21 @@ html.light .ag-theme-quartz.custom-grid .ag-header-cell,
   font-family: 'Outfit', sans-serif !important;
 }
 
-/* All cells — 13px Outfit */
+/* QA #1 #2 #16 #23: All cells = 13px Outfit */
 .ag-theme-quartz.custom-grid .ag-cell,
 .ag-theme-quartz-dark.custom-grid .ag-cell {
   font-family: 'Outfit', sans-serif !important;
   font-size: 13px !important;
 }
 
-/* LIGHT: all cell text DARK (not grey) */
+/* LIGHT: All cell text = dark black (not grey) */
 html.light .ag-theme-quartz.custom-grid .ag-cell,
 [data-theme="light"] .ag-theme-quartz.custom-grid .ag-cell {
   color: #111827 !important;
   -webkit-text-fill-color: #111827 !important;
 }
-
 html.light .ag-theme-quartz.custom-grid .ag-row,
 [data-theme="light"] .ag-theme-quartz.custom-grid .ag-row { color: #111827 !important; }
-
 html.light .ag-theme-quartz.custom-grid .ag-cell[col-id="employeeId"],
 html.light .ag-theme-quartz.custom-grid .ag-cell[col-id="employee_id"],
 [data-theme="light"] .ag-theme-quartz.custom-grid .ag-cell[col-id="employeeId"],
@@ -728,14 +814,12 @@ html.light .ag-theme-quartz.custom-grid .ag-cell[col-id="employee_id"],
   color: #111827 !important;
   -webkit-text-fill-color: #111827 !important;
 }
-
 html.light .ag-theme-quartz.custom-grid .link-hover,
 [data-theme="light"] .ag-theme-quartz.custom-grid .link-hover { color: #111827 !important; }
-
 html.light .ag-theme-quartz.custom-grid .custom-wrap-cell,
 [data-theme="light"] .ag-theme-quartz.custom-grid .custom-wrap-cell { color: #111827 !important; }
 
-/* Status/action buttons in cells */
+/* QA #18 #24: Status/action buttons in cells = 13px */
 .ag-theme-quartz.custom-grid .ag-cell button,
 .ag-theme-quartz-dark.custom-grid .ag-cell button,
 .ag-theme-quartz.custom-grid .ag-cell [class^="status-"],
@@ -744,7 +828,7 @@ html.light .ag-theme-quartz.custom-grid .custom-wrap-cell,
   font-family: 'Outfit', sans-serif !important;
 }
 
-/* Footer pagination */
+/* QA #19: Footer pagination fully visible */
 .ag-theme-quartz.custom-grid .ag-paging-panel,
 .ag-theme-quartz-dark.custom-grid .ag-paging-panel {
   min-height: 44px !important;
@@ -758,12 +842,12 @@ html.light .ag-theme-quartz.custom-grid .custom-wrap-cell,
 html.light .ag-theme-quartz.custom-grid .ag-paging-panel,
 [data-theme="light"] .ag-theme-quartz.custom-grid .ag-paging-panel { background: #EDEEF5; border-top: 1px solid #E3E3EE; color: #6B7280; }
 
-/* Rows — DARK */
+/* Row backgrounds — DARK */
 .ag-theme-quartz-dark.custom-grid .ag-row-odd  { background: #100D1B !important; }
 .ag-theme-quartz-dark.custom-grid .ag-row-even { background: #131022 !important; }
 .ag-theme-quartz-dark.custom-grid .ag-row      { border-bottom: 1px solid #2D2A45 !important; }
 
-/* Rows — LIGHT */
+/* Row backgrounds — LIGHT */
 html.light .ag-theme-quartz.custom-grid .ag-row-odd,
 [data-theme="light"] .ag-theme-quartz.custom-grid .ag-row-odd  { background: #FFFFFF !important; }
 html.light .ag-theme-quartz.custom-grid .ag-row-even,
@@ -796,7 +880,6 @@ html.light .ag-theme-quartz.custom-grid .ag-row,
   font-family: 'Outfit', sans-serif !important;
   color: #FFFFFF !important;
 }
-
 .status-not-marked      { background-color: var(--status-not-marked)      !important; }
 .status-punch-in        { background-color: var(--status-punch-in)         !important; }
 .status-punch-out       { background-color: var(--status-punch-out)        !important; }
@@ -827,7 +910,6 @@ html.light .ag-theme-quartz.custom-grid .ag-row,
   align-items: center;
   font-family: 'Outfit', sans-serif !important;
 }
-
 .link-hover {
   font-family: 'Outfit', sans-serif !important;
   font-size: 13px;
@@ -855,7 +937,8 @@ html.light .ag-theme-quartz.custom-grid .ag-row,
 }
 
 /* ============================================================
-   15. EDIT ATTENDANCE MODAL
+   15. EDIT ATTENDANCE MODAL / DIALOG
+   QA #25: Opaque scrollable overlay, full height
    ============================================================ */
 .edit-attendance-modal,
 .modal-backdrop,
@@ -877,6 +960,7 @@ html.light .ag-theme-quartz.custom-grid .ag-row,
 .modal-content::-webkit-scrollbar-thumb,
 .edit-attendance-dialog::-webkit-scrollbar-thumb { background: var(--border-input) !important; border-radius: 3px !important; }
 
+/* QA #24: Modal buttons = 13px Outfit */
 .modal-content button,
 .edit-attendance-dialog button,
 .modal-footer button,
@@ -884,6 +968,8 @@ html.light .ag-theme-quartz.custom-grid .ag-row,
 
 /* ============================================================
    16. PAYROLL
+   QA #27: Tab order fix is a JSX change — dev must move
+           PayrollConfiguration to first position in tab list.
    ============================================================ */
 .payroll-root, .payroll-root *,
 .payroll-configuration, .payroll-configuration *,
@@ -895,45 +981,59 @@ html.light .ag-theme-quartz.custom-grid .ag-row,
   font-family: 'Outfit', sans-serif !important;
 }
 
+/* QA #34: Payroll summary headings + finalize button */
 .payroll-summary .section-heading,
 .payroll-summary h2, .payroll-summary h3,
 .payroll-summary h4, .payroll-summary h5,
 .payroll-summary .finalize-btn,
 .payroll-summary button[class*="finalize"],
+/* QA #35: Run Payroll headings + download button */
 .payroll-run .ag-header-cell-text,
 .payroll-run [class*="download-salary"],
 .payroll-run button[class*="download"] { font-family: 'Outfit', sans-serif !important; }
 
+/* QA #36: Employee name in Run Payroll = 13px */
 .payroll-run .employee-name,
 .payroll-run [class*="employee-name"],
 .payroll-run .individual-emp-name { font-size: 13px !important; font-family: 'Outfit', sans-serif !important; }
 
-/* Remove black box artifact in Add Allowance button */
+/* QA #31 / QA #4: Remove ALL black box artifacts in buttons and inputs */
 .add-allowance-btn::before, .add-allowance-btn::after,
-.add-allowance-btn > span:empty,
-.add-allowance-btn > i:not([class]),
-button[class*="allowance"]::before,
-button[class*="allowance"]::after {
-  display: none !important; content: none !important;
-  background: none !important; border: none !important;
-  width: 0 !important; height: 0 !important; box-shadow: none !important;
+.add-allowance-btn > span:empty, .add-allowance-btn > i:not([class]),
+button[class*="allowance"]::before, button[class*="allowance"]::after,
+button[class*="add-"]::before, button[class*="add-"]::after,
+.form-group::before, .form-group::after,
+.input-group::before, .input-group::after {
+  display: none !important;
+  content: none !important;
+  background: none !important;
+  border: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  box-shadow: none !important;
 }
 
-/* Rupee symbol inline */
+/* QA #32: Rupee symbol — inline, vertically centered */
 .rupee-input-wrapper { position: relative !important; display: flex !important; align-items: center !important; }
 .rupee-input-wrapper .rupee-symbol,
 .rupee-prefix {
-  position: absolute !important; left: 10px !important; top: 50% !important;
-  transform: translateY(-50%) !important; font-family: 'Outfit', sans-serif !important;
-  font-size: 13px !important; color: var(--text-muted) !important;
-  pointer-events: none !important; z-index: 1 !important; line-height: 1 !important;
+  position: absolute !important;
+  left: 10px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  font-family: 'Outfit', sans-serif !important;
+  font-size: 13px !important;
+  color: var(--text-muted) !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+  line-height: 1 !important;
 }
 .rupee-input-wrapper input,
 .rupee-input-wrapper .form-control { padding-left: 24px !important; }
 .input-with-rupee { display: flex !important; align-items: center !important; gap: 4px !important; }
 .input-with-rupee svg { flex-shrink: 0 !important; font-size: 14px !important; color: var(--text-muted) !important; }
 
-/* Form labels 12px */
+/* QA #38 #39 #41: Form labels = 12px */
 .payroll-advance .form-label, .payroll-advance label,
 .pay-advance-form .form-label, .pay-advance-form label,
 .payroll-incentive .form-label, .payroll-incentive label,
@@ -945,17 +1045,19 @@ button[class*="allowance"]::after {
   font-weight: 500 !important;
 }
 
-/* Reimbursement table data 13px */
+/* QA #40: Reimbursement table data = 13px */
 .payroll-reimbursement .ag-cell,
 .reimbursement-table .ag-cell { font-size: 13px !important; font-family: 'Outfit', sans-serif !important; }
 
 /* ============================================================
-   17. REACT SELECT LIGHT/DARK FIX
+   17. REACT SELECT DARK/LIGHT FIX
    ============================================================ */
 .input-field { color: unset !important; background-color: unset !important; }
-.input-field [class$="__placeholder"], .input-field [class*="placeholder"] { color: #9998A2 !important; opacity: 1 !important; }
+.input-field [class$="__placeholder"],
+.input-field [class*="placeholder"] { color: #9998A2 !important; opacity: 1 !important; }
 .input-field [class$="__single-value"] { color: #E3E2EB !important; }
-.input-field [class$="__input-container"], .input-field [class$="__input"] { color: #E3E2EB !important; -webkit-text-fill-color: #E3E2EB !important; }
+.input-field [class$="__input-container"],
+.input-field [class$="__input"] { color: #E3E2EB !important; -webkit-text-fill-color: #E3E2EB !important; }
 .input-field [class$="__control"] { background-color: #161421 !important; border-color: #3D3A58 !important; }
 
 html.light .input-field [class$="__placeholder"],
@@ -989,3 +1091,257 @@ html.light .input-field [class$="__control"],
   .attendance-summary-row .attendance-card,
   .attendance-summary-row > div { height: 48px !important; }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ============================================================
+   ACTIVE BADGE — FORCE GREEN IN BOTH LIGHT & DARK
+   Add at the very BOTTOM of the CSS file for max specificity
+   ============================================================ */
+
+/* Targets ANY button/span/div that says "Active" as a status badge */
+html body button.statusGreen,
+html body .statusGreen,
+html body span.statusGreen,
+html body div.statusGreen {
+  background-color: #16A34A !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 20px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  font-family: 'Outfit', sans-serif !important;
+  padding: 4px 16px !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 80px !important;
+  height: 30px !important;
+}
+
+html body button.statusOrange,
+html body .statusOrange,
+html body span.statusOrange,
+html body div.statusOrange {
+  background-color: #D09E1B !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 20px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  font-family: 'Outfit', sans-serif !important;
+  padding: 4px 16px !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 80px !important;
+  height: 30px !important;
+}
+
+/* Light mode explicit override */
+html.light body button.statusGreen,
+html.light body .statusGreen,
+[data-theme="light"] body button.statusGreen,
+[data-theme="light"] body .statusGreen {
+  background-color: #27AE60!important;
+  color: #FFFFFF !important;
+  border: none !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+
+html.light body button.statusOrange,
+html.light body .statusOrange,
+[data-theme="light"] body button.statusOrange,
+[data-theme="light"] body .statusOrange {
+  background-color: #D09E1B !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+
+
+/* ============================================================
+   GLOBAL TABLE ALIGNMENT FIX
+   Fixes: S.No, Name, all columns, status badge, action icons
+   ============================================================ */
+
+/* All AG Grid cells — vertically centered, consistent padding */
+.ag-theme-quartz.custom-grid .ag-cell,
+.ag-theme-quartz-dark.custom-grid .ag-cell {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+  line-height: 1.4 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* S.No column — centered */
+.ag-theme-quartz.custom-grid .ag-cell[col-id="sNo"],
+.ag-theme-quartz.custom-grid .ag-cell[col-id="sno"],
+.ag-theme-quartz.custom-grid .ag-cell[col-id="s_no"],
+.ag-theme-quartz.custom-grid .ag-cell[col-id="index"],
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="sNo"],
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="sno"],
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="s_no"],
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="index"] {
+  justify-content: center !important;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+  font-size: 13px !important;
+  color: var(--text-muted) !important;
+}
+
+/* S.No header — centered */
+.ag-theme-quartz.custom-grid .ag-header-cell[col-id="sNo"] .ag-header-cell-text,
+.ag-theme-quartz.custom-grid .ag-header-cell[col-id="sno"] .ag-header-cell-text,
+.ag-theme-quartz.custom-grid .ag-header-cell[col-id="s_no"] .ag-header-cell-text,
+.ag-theme-quartz.custom-grid .ag-header-cell[col-id="index"] .ag-header-cell-text,
+.ag-theme-quartz-dark.custom-grid .ag-header-cell[col-id="sNo"] .ag-header-cell-text,
+.ag-theme-quartz-dark.custom-grid .ag-header-cell[col-id="sno"] .ag-header-cell-text,
+.ag-theme-quartz-dark.custom-grid .ag-header-cell[col-id="s_no"] .ag-header-cell-text,
+.ag-theme-quartz-dark.custom-grid .ag-header-cell[col-id="index"] .ag-header-cell-text {
+  width: 100% !important;
+  text-align: center !important;
+  justify-content: center !important;
+  padding-left: 0 !important;
+}
+
+/* All header cells — vertically + horizontally aligned */
+.ag-theme-quartz.custom-grid .ag-header-cell,
+.ag-theme-quartz-dark.custom-grid .ag-header-cell {
+  display: flex !important;
+  align-items: center !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+.ag-theme-quartz.custom-grid .ag-header-cell-label,
+.ag-theme-quartz-dark.custom-grid .ag-header-cell-label {
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+}
+
+/* Name column — avatar + text side by side, vertically centered */
+.ag-theme-quartz.custom-grid .ag-cell[col-id="name"],
+.ag-theme-quartz.custom-grid .ag-cell[col-id="fullName"],
+.ag-theme-quartz.custom-grid .ag-cell[col-id="employeeName"],
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="name"],
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="fullName"],
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="employeeName"] {
+  gap: 10px !important;
+}
+
+/* Avatar inside name cell */
+.ag-theme-quartz.custom-grid .ag-cell .employee-avatar,
+.ag-theme-quartz-dark.custom-grid .ag-cell .employee-avatar,
+.ag-theme-quartz.custom-grid .ag-cell [class*="avatar"],
+.ag-theme-quartz-dark.custom-grid .ag-cell [class*="avatar"] {
+  flex-shrink: 0 !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+/* Status badge — compact pill, not full width */
+.ag-theme-quartz.custom-grid .ag-cell[col-id="status"] button,
+.ag-theme-quartz.custom-grid .ag-cell[col-id="status"] .statusGreen,
+.ag-theme-quartz.custom-grid .ag-cell[col-id="status"] .statusOrange,
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="status"] button,
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="status"] .statusGreen,
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="status"] .statusOrange {
+  width: auto !important;
+  min-width: 80px !important;
+  max-width: 110px !important;
+  height: 28px !important;
+  padding: 0 14px !important;
+  border-radius: 20px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+}
+
+/* Action column — centered icons */
+.ag-theme-quartz.custom-grid .ag-cell[col-id="action"],
+.ag-theme-quartz.custom-grid .ag-cell[col-id="actions"],
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="action"],
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="actions"] {
+  justify-content: center !important;
+  gap: 10px !important;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+}
+
+.ag-theme-quartz.custom-grid .ag-header-cell[col-id="action"] .ag-header-cell-text,
+.ag-theme-quartz.custom-grid .ag-header-cell[col-id="actions"] .ag-header-cell-text,
+.ag-theme-quartz-dark.custom-grid .ag-header-cell[col-id="action"] .ag-header-cell-text,
+.ag-theme-quartz-dark.custom-grid .ag-header-cell[col-id="actions"] .ag-header-cell-text {
+  text-align: center !important;
+  width: 100% !important;
+  justify-content: center !important;
+}
+
+/* Action icons inside cells */
+.ag-theme-quartz.custom-grid .ag-cell[col-id="action"] svg,
+.ag-theme-quartz.custom-grid .ag-cell[col-id="actions"] svg,
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="action"] svg,
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="actions"] svg,
+.ag-theme-quartz.custom-grid .ag-cell[col-id="action"] button,
+.ag-theme-quartz.custom-grid .ag-cell[col-id="actions"] button,
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="action"] button,
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="actions"] button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  vertical-align: middle !important;
+}
+
+/* Row height consistency */
+.ag-theme-quartz.custom-grid .ag-row,
+.ag-theme-quartz-dark.custom-grid .ag-row {
+  height: 52px !important;
+  min-height: 52px !important;
+}
+
+/* Header row height */
+.ag-theme-quartz.custom-grid .ag-header-row,
+.ag-theme-quartz-dark.custom-grid .ag-header-row {
+  height: 45px !important;
+}
+
