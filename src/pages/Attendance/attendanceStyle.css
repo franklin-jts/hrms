@@ -1738,3 +1738,479 @@ html.light .date-hamberger-body .dropdown-item:hover,
   background-color: rgba(124, 111, 255, 0.1) !important;
   color: #7C6FFF !important;
 }
+
+
+
+
+
+
+
+/* ============================================================
+   DIALOG FIXES - Fix awkward spacing and overlapping
+   ============================================================ */
+
+/* Fix dialog paper */
+.MuiDialog-paper {
+  overflow: visible !important;
+  position: relative !important;
+  margin: 20px !important;
+  max-width: 500px !important;
+  width: calc(100% - 40px) !important;
+}
+
+/* Fix dialog title */
+.MuiDialogTitle-root {
+  padding: 20px 24px !important;
+  border-bottom: 1px solid var(--border, #2D2A45) !important;
+  font-family: 'Outfit', sans-serif !important;
+}
+
+/* Fix dialog content */
+.MuiDialogContent-root {
+  padding: 24px !important;
+  overflow: visible !important;
+}
+
+/* Fix dialog actions */
+.MuiDialogActions-root {
+  padding: 16px 24px 24px !important;
+  border-top: 1px solid var(--border, #2D2A45) !important;
+  justify-content: flex-end !important;
+  gap: 12px !important;
+}
+
+/* Fix react-select in dialog */
+.react-select__menu-portal {
+  z-index: 9999 !important;
+}
+
+.react-select__menu {
+  background-color: var(--bg-card, #19152C) !important;
+  border: 1px solid var(--border, #2D2A45) !important;
+  border-radius: 8px !important;
+  max-height: 250px !important;
+  overflow: auto !important;
+  z-index: 9999 !important;
+}
+
+.react-select__option {
+  padding: 8px 12px !important;
+  font-size: 12px !important;
+  font-family: 'Outfit', sans-serif !important;
+  cursor: pointer !important;
+}
+
+.react-select__option:hover {
+  background-color: var(--bg-nav, #0C0A18) !important;
+}
+
+.react-select__option--is-selected {
+  background-color: var(--primary, #9070F9) !important;
+  color: white !important;
+}
+
+/* Fix date-hamberger positioning */
+.date-hamberger {
+  position: fixed !important;
+  right: 0 !important;
+  top: 0 !important;
+  height: 100vh !important;
+  width: 400px !important;
+  background-color: var(--bg-card, #19152C) !important;
+  box-shadow: -4px 0 20px rgba(0, 0, 0, 0.5) !important;
+  transform: translateX(100%) !important;
+  transition: transform 0.3s ease !important;
+  z-index: 1000 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.date-hamberger.active {
+  transform: translateX(0) !important;
+}
+
+.date-hamberger-header {
+  padding: 20px !important;
+  border-bottom: 1px solid var(--border, #2D2A45) !important;
+  flex-shrink: 0 !important;
+  background-color: var(--bg-card, #19152C) !important;
+}
+
+.date-hamberger-body {
+  padding: 20px !important;
+  overflow-y: auto !important;
+  flex: 1 !important;
+}
+
+/* Fix buttons in date-hamberger */
+.date-hamberger-body button {
+  margin-bottom: 8px !important;
+  white-space: nowrap !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  transition: all 0.2s ease !important;
+  border-radius: 4px !important;
+}
+
+/* Fix dropdown in date-hamberger */
+.date-hamberger-body .dropdown-toggle {
+  border-radius: 4px !important;
+  background-color: transparent !important;
+  padding: 8px 16px !important;
+  min-width: 80px !important;
+  height: 34px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+.date-hamberger-body .dropdown-menu {
+  border-radius: 4px !important;
+  margin-top: 4px !important;
+  padding: 8px 0 !important;
+  min-width: 140px !important;
+}
+
+/* Fix calendar in date-hamberger */
+.calendar-wrapper {
+  background-color: var(--bg-search, #161421) !important;
+  border: 1px solid var(--border, #2D2A45) !important;
+  border-radius: 8px !important;
+  padding: 10px !important;
+  margin-bottom: 20px !important;
+}
+
+/* ============================================================
+   STATUS BADGE FIXES - Ensure rectangle shape
+   ============================================================ */
+
+/* Override any pill shapes */
+.ag-theme-quartz.custom-grid .ag-cell[col-id="status"] div,
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="status"] div {
+  border-radius: 4px !important;
+}
+
+/* Fix status badge in grid */
+.ag-theme-quartz.custom-grid .ag-cell[col-id="status"] [class*="status-"],
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="status"] [class*="status-"] {
+  border-radius: 4px !important;
+  height: 28px !important;
+  line-height: 28px !important;
+  min-width: 80px !important;
+  text-align: center !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+/* ============================================================
+   FILTER DIALOG FIXES
+   ============================================================ */
+.dark-bg-color .MuiDialog-paper {
+  background-color: var(--bg-card, #19152C) !important;
+  border-radius: 12px !important;
+}
+
+.dark-bg-color .MuiDialogTitle-root {
+  color: var(--text-white, #FFFFFF) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+.dark-bg-color .MuiDialogContent-root {
+  padding: 0 24px 20px !important;
+}
+
+.dark-bg-color .filter-chips {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+
+.dark-bg-color .filter-chip {
+  padding: 4px 12px !important;
+  border: 1px solid var(--border, #2D2A45) !important;
+  border-radius: 20px !important;
+  font-size: 11px !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.dark-bg-color .filter-chip.active {
+  background-color: var(--primary, #9070F9) !important;
+  color: white !important;
+  border-color: var(--primary, #9070F9) !important;
+}
+
+/* ============================================================
+   ATTENDANCE SUMMARY CARD FIXES
+   ============================================================ */
+.attendance-summary-row {
+  display: flex !important;
+  gap: 12px !important;
+  margin: 20px 0 !important;
+  flex-wrap: wrap !important;
+}
+
+.attendance-summary-row .attendance-card {
+  flex: 1 !important;
+  min-width: 180px !important;
+  padding: 16px !important;
+  border-radius: 12px !important;
+  background: var(--bg-card, #19152C) !important;
+  border: 1px solid var(--border, #2D2A45) !important;
+}
+
+/* ============================================================
+   PAGINATION FIXES
+   ============================================================ */
+.custom-pagination {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  margin-top: 20px !important;
+  padding: 10px 0 !important;
+}
+
+/* ============================================================
+   RESPONSIVE FIXES
+   ============================================================ */
+@media (max-width: 768px) {
+  .date-hamberger {
+    width: 100% !important;
+  }
+  
+  .MuiDialog-paper {
+    margin: 10px !important;
+    width: calc(100% - 20px) !important;
+  }
+  
+  .attendance-summary-row {
+    flex-direction: column !important;
+  }
+  
+  .attendance-summary-row .attendance-card {
+    width: 100% !important;
+  }
+}
+
+
+/* ============================================================
+   FIX DATE-HAMBERGER AND BUTTON VISIBILITY
+   ============================================================ */
+
+/* Fix date-hamberger scrolling */
+.date-hamberger {
+  position: fixed !important;
+  right: 0 !important;
+  top: 0 !important;
+  height: 100vh !important;
+  width: 400px !important;
+  background-color: var(--bg-card, #19152C) !important;
+  box-shadow: -4px 0 20px rgba(0, 0, 0, 0.5) !important;
+  transform: translateX(100%) !important;
+  transition: transform 0.3s ease !important;
+  z-index: 1000 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.date-hamberger.active {
+  transform: translateX(0) !important;
+}
+
+/* Make body scrollable */
+.date-hamberger-body {
+  flex: 1 !important;
+  overflow-y: auto !important;
+  padding: 20px !important;
+}
+
+/* Fix buttons in date-hamberger */
+.date-hamberger-body button {
+  border-radius: 4px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  transition: all 0.2s ease !important;
+  margin-bottom: 0 !important;
+}
+
+/* Fix dropdown in date-hamberger */
+.date-hamberger-body .dropdown-toggle {
+  border-radius: 4px !important;
+  background-color: transparent !important;
+  padding: 8px 16px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+.date-hamberger-body .dropdown-menu {
+  border-radius: 4px !important;
+  background-color: var(--bg-card, #19152C) !important;
+  border: 1px solid var(--border, #2D2A45) !important;
+}
+
+.date-hamberger-body .dropdown-item {
+  color: var(--text-primary, #E3E2EB) !important;
+  font-size: 12px !important;
+  padding: 8px 16px !important;
+}
+
+.date-hamberger-body .dropdown-item:hover {
+  background-color: var(--primary-light, rgba(134, 96, 248, 0.15)) !important;
+  color: var(--primary, #9070F9) !important;
+}
+
+/* Fix punch in/out buttons */
+.date-hamberger-body button.status-no-punch-in,
+.date-hamberger-body button.status-present {
+  width: 100% !important;
+  padding: 12px 16px !important;
+  margin: 15px 0 !important;
+  border-radius: 4px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+/* Fix calendar */
+.calendar-wrapper {
+  background-color: var(--bg-search, #161421) !important;
+  border: 1px solid var(--border, #2D2A45) !important;
+  border-radius: 8px !important;
+  padding: 10px !important;
+  margin-bottom: 20px !important;
+}
+
+/* Fix react-calendar */
+.react-calendar {
+  width: 100% !important;
+  background-color: transparent !important;
+  border: none !important;
+}
+
+.react-calendar__tile {
+  padding: 8px !important;
+  color: var(--text-primary, #E3E2EB) !important;
+}
+
+.react-calendar__tile:enabled:hover {
+  background-color: var(--primary-light, rgba(134, 96, 248, 0.15)) !important;
+  border-radius: 4px !important;
+}
+
+.react-calendar__tile--active {
+  background-color: var(--primary, #9070F9) !important;
+  color: white !important;
+  border-radius: 4px !important;
+}
+
+/* Fix dialog */
+.MuiDialog-paper {
+  margin: 20px !important;
+  max-width: 500px !important;
+  width: calc(100% - 40px) !important;
+}
+
+
+/* ============================================================
+   TIME SELECT DROPDOWN FIXES
+   ============================================================ */
+
+/* Fix for react-select dropdown */
+.react-select__menu-portal {
+  z-index: 9999 !important;
+}
+
+.react-select__menu {
+  background-color: var(--bg-card, #19152C) !important;
+  border: 1px solid var(--border, #2D2A45) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5) !important;
+}
+
+.react-select__option {
+  font-size: 12px !important;
+  padding: 10px 12px !important;
+  cursor: pointer !important;
+  transition: background-color 0.2s ease !important;
+}
+
+.react-select__option:hover {
+  background-color: var(--bg-nav, #0C0A18) !important;
+}
+
+.react-select__option--is-selected {
+  background-color: var(--primary, #9070F9) !important;
+  color: white !important;
+}
+
+.react-select__option--is-focused {
+  background-color: var(--bg-nav, #0C0A18) !important;
+}
+
+/* Fix for dropdown indicator */
+.react-select__dropdown-indicator {
+  color: var(--text-muted, #9998A2) !important;
+}
+
+.react-select__dropdown-indicator:hover {
+  color: var(--text-primary, #E3E2EB) !important;
+}
+
+/* Fix for single value */
+.react-select__single-value {
+  color: var(--text-primary, #E3E2EB) !important;
+  font-size: 12px !important;
+}
+
+/* Fix for placeholder */
+.react-select__placeholder {
+  color: var(--text-muted, #9998A2) !important;
+  font-size: 12px !important;
+}
+
+/* Fix for control */
+.react-select__control {
+  background-color: var(--bg-search, #161421) !important;
+  border-color: var(--border-input, #3D3A58) !important;
+  min-height: 45px !important;
+  box-shadow: none !important;
+}
+
+.react-select__control:hover {
+  border-color: var(--primary, #9070F9) !important;
+}
+
+.react-select__control--is-focused {
+  border-color: var(--primary, #9070F9) !important;
+  box-shadow: 0 0 0 3px rgba(134, 96, 248, 0.18) !important;
+}
+
+/* Fix for value container */
+.react-select__value-container {
+  padding: 2px 12px !important;
+}
+
+/* Fix for indicators */
+.react-select__indicator-separator {
+  background-color: var(--border-input, #3D3A58) !important;
+}
+
+/* Fix for menu list scrollbar */
+.react-select__menu-list {
+  max-height: 250px !important;
+  overflow-y: auto !important;
+}
+
+.react-select__menu-list::-webkit-scrollbar {
+  width: 6px !important;
+}
+
+.react-select__menu-list::-webkit-scrollbar-track {
+  background: var(--bg-nav, #0C0A18) !important;
+}
+
+.react-select__menu-list::-webkit-scrollbar-thumb {
+  background: var(--border-input, #3D3A58) !important;
+  border-radius: 3px !important;
+}
