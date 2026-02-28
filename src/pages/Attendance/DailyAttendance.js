@@ -1,5 +1,5 @@
 import "./attendanceStyle.css";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { Form } from "react-bootstrap";
 import Calendar from "react-calendar";
 import { AgGridReact } from "ag-grid-react";
@@ -262,9 +262,6 @@ const DailyAttendance = () => {
   const [value, setValue] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date());
 
-  const [fullWidth, setFullWidth] = useState(true);
-  const [maxWidth, setMaxWidth] = useState("xs");
-
   const [gridApi, setGridApi] = useState(null);
 
   const onGridReady = (params) => {
@@ -272,101 +269,105 @@ const DailyAttendance = () => {
   };
 
   const maxMonth = new Date();
-  
-  const getAttendance = (date, branchId, shiftId, departmentId) => {
+
+  // Memoize the getAttendance function to prevent unnecessary re-renders
+  const getAttendance = useCallback((date, branchId, shiftId, departmentId) => {
+    if (!user?.user_id) return;
+    
     dispatch(
       fetchDailyAttData({
         path: dailyAttendancePath,
         data: {
           userId: user.user_id,
           selectedDate: date,
-          branchId: branchId,
-          shiftId: shiftId,
-          departmentId: departmentId,
+          branchId: branchId || "",
+          shiftId: shiftId || "",
+          departmentId: departmentId || "",
         },
       })
     );
-  };
+  }, [dispatch, user?.user_id]);
 
+  // Fetch initial data on component mount
   useEffect(() => {
-    if (branchId || shiftId || currentDate) {
+    if (user?.user_id) {
+      getAttendance(currentDate, branchId, shiftId, departId);
+      getFilters();
+    }
+  }, []); // Empty dependency array for initial mount only
+
+  // Separate effect for filter changes
+  useEffect(() => {
+    if (user?.user_id) {
       getAttendance(currentDate, branchId, shiftId, departId);
     }
-  }, []);
+  }, [branchId, shiftId, departId, currentDate, getAttendance, user?.user_id]);
 
   const handleAttChange = ({ target: { value, name } }) => {
-    if (name == "shiftId") {
+    if (name === "shiftId") {
       setShiftId(value);
-      getAttendance(currentDate, branchId, value, departId);
-      return;
-    }
-    if (name == "branchId") {
+    } else if (name === "branchId") {
       setBranchId(value);
-      getAttendance(currentDate, value, shiftId, departId);
-      return;
-    }
-
-    if (name == "departId") {
+    } else if (name === "departId") {
       setDepartId(value);
-      getAttendance(currentDate, branchId, shiftId, value);
-      return;
     }
   };
 
-  const getFilters = () => {
+  const getFilters = useCallback(() => {
+    if (!user?.user_id) return;
+    
     dispatch(fetchBranchData(user.user_id));
     dispatch(fetchDepartmentData(user.user_id));
     dispatch(fetchShiftData(user.user_id));
-  }
+  }, [dispatch, user?.user_id]);
 
   useEffect(() => {
     const list = generateTimeSlots().map((row) => {
       return { label: row, value: row };
     });
-
     setTimeList(list);
-  }, [dispatch, user.user_id]);
+  }, []);
 
   const handleTimeChange = (e) => {
     setSelectedTimeArray(e);
-    setSelectedTime(e.value);
+    setSelectedTime(e?.value || "");
   };
 
+  // Handle Redux state updates
   useEffect(() => {
     if (branchState.brnGetSuccess) {
-      setBranchList(branchState.brnGetData);
+      setBranchList(branchState.brnGetData || []);
       dispatch(initBranchState());
     }
 
     if (departmentState.depGetSuccess) {
-      setDepartmentList(departmentState.depGetData);
+      setDepartmentList(departmentState.depGetData || []);
       dispatch(initDepartState());
     }
 
     if (shiftState.shiftGetSuccess) {
-      setShiftList(shiftState.shiftGetData);
+      setShiftList(shiftState.shiftGetData || []);
       dispatch(initShiftState());
     }
 
     if (dailyAttendanceState.dailyAttGetSuccess) {
-      const { status, data } = dailyAttendanceState.dailyAttGetData;
-      if (status == true || status == "true") {
+      const { status, data } = dailyAttendanceState.dailyAttGetData || {};
+      if (status === true || status === "true") {
+        const attendanceList = data?.attendanceList || [];
+        setTotalStaffCount(data?.totalStaffCount || 0);
+        setDailySummary(data?.dailySummary || {});
+        setDailyAttendance(attendanceList);
+        
         if (searchQuery) {
-          searchEmployees(searchQuery, data.attendanceList)
+          searchEmployees(searchQuery, attendanceList);
+        } else {
+          setFilteredAttendance(attendanceList);
         }
-        else {
-          setTotalStaffCount(data.totalStaffCount);
-          setDailySummary(data.dailySummary);
-          setDailyAttendance(data.attendanceList);
-          setFilteredAttendance(data.attendanceList);
-
-          getFilters()
-        }
-
       } else {
         setDailySummary({});
         setDailyAttendance([]);
         setFilteredAttendance([]);
+        setTotalStaffCount(0);
       }
       dispatch(initDailyAttState());
     }
@@ -376,7 +377,6 @@ const DailyAttendance = () => {
       setDailySummary({});
       setDailyAttendance([]);
       setFilteredAttendance([]);
-
       dispatch(initDailyAttState());
     }
 
@@ -389,12 +389,12 @@ const DailyAttendance = () => {
       setOpen(false);
       setSelectedTime("");
       setSelectedTimeArray([]);
-      getAttendance(currentDate, "", "", "");
+      getAttendance(currentDate, branchId, shiftId, departId);
       dispatch(initCommonState());
     }
 
     if (commonStore.commonError) {
-      toast.success(commonStore.commonMessage);
+      toast.error(commonStore.commonMessage);
       setShowAttendanceType(false);
       setOpen(false);
       setSelectedTime("");
@@ -408,11 +408,13 @@ const DailyAttendance = () => {
     dailyAttendanceState,
     commonStore,
     dispatch,
+    searchQuery,
+    currentDate,
+    branchId,
+    shiftId,
+    departId,
+    getAttendance
   ]);
-
-  const handleSelectionChange = (setter) => (event) => {
-    setter(event.target.value);
-  };
 
   const goToEmployeeAttendance = (data) => {
     localStorage.setItem("user-name", data.data.staffName);
@@ -427,7 +429,7 @@ const DailyAttendance = () => {
       setEditPunchOut(data.data.checkOutTime);
     }
     setAttendanceType(data.data);
-    setEditAttValue(data.data.statusCode);
+    setEditAttValue(data.data.statusCode || "");
     setShowAttendanceType(!showAttendanceType);
   };
 
@@ -442,15 +444,17 @@ const DailyAttendance = () => {
   };
 
   const savePunchTime = (t1, t2) => {
+    if (!attendanceType.staffId || !attendanceType.date) return;
+    
     const data = {
       path: editAttendancePath,
       data: {
         userId: user.user_id,
         selectedDate: attendanceType.date,
         staffId: attendanceType.staffId,
-        attendanceType: editAttValue,
-        punchOut: t2,
-        punchIn: t1,
+        attendanceType: editAttValue || "1",
+        punchOut: t2 || "",
+        punchIn: t1 || "",
       },
     };
     dispatch(commonSaveData(data));
@@ -458,15 +462,14 @@ const DailyAttendance = () => {
 
   const handleAddTimeChange = () => {
     if (editPunchIn) {
-      setEditPunchOut(selectedTime);
       savePunchTime(editPunchIn, selectedTime);
     } else {
-      setEditPunchIn(selectedTime);
       savePunchTime(selectedTime, "");
     }
   };
 
   const showImage = (url) => {
+    if (!url) return;
     let link = document.createElement("a");
     link.href = url;
     link.target = "blank_";
@@ -476,7 +479,7 @@ const DailyAttendance = () => {
   // ============================================
   // COLUMN DEFINITIONS WITH STYLES FROM FIGMA
   // ============================================
-  const columnDefs = [
+  const columnDefs = useMemo(() => [
     {
       headerName: "Employee ID",
       width: 120,
@@ -492,7 +495,7 @@ const DailyAttendance = () => {
               fontFamily: "monospace",
             }}
           >
-            {rowData.data.employeeId}
+            {rowData.data.employeeId || "-"}
           </span>
         );
       },
@@ -503,6 +506,7 @@ const DailyAttendance = () => {
       pinned: "left",
       headerClass: 'ag-header-custom',
       cellRenderer: (rowData) => {
+        const staffName = rowData.data.staffName || "Unknown";
         return (
           <div
             style={{
@@ -523,13 +527,13 @@ const DailyAttendance = () => {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: getInitialColor(rowData.data.staffName),
+                backgroundColor: getInitialColor(staffName),
                 color: COLORS.textWhite,
                 fontWeight: "500",
                 fontSize: TYPOGRAPHY.badge,
               }}
             >
-              {getInitials(rowData.data.staffName)}
+              {getInitials(staffName)}
             </div>
             <div
               style={{
@@ -542,7 +546,7 @@ const DailyAttendance = () => {
                 fontSize: TYPOGRAPHY.tableCell, 
                 color: COLORS.textPrimary,
                 fontWeight: "400",
-              }} className="link-hover">{rowData.data.staffName}</span>
+              }} className="link-hover">{staffName}</span>
             </div>
           </div>
         );
@@ -597,7 +601,7 @@ const DailyAttendance = () => {
         return rowData.data.clockInImage ? (
           <div
             style={{
-              backgroundColor: getInitialColor(rowData.data.staffName),
+              backgroundColor: getInitialColor(rowData.data.staffName || "Unknown"),
               width: "40px",
               height: "40px",
               borderRadius: RADIUS.avatar,
@@ -673,7 +677,7 @@ const DailyAttendance = () => {
         return rowData.data.clockOutImage ? (
           <div
             style={{
-              backgroundColor: getInitialColor(rowData.data.staffName),
+              backgroundColor: getInitialColor(rowData.data.staffName || "Unknown"),
               width: "40px",
               height: "40px",
               borderRadius: RADIUS.avatar,
@@ -749,6 +753,13 @@ const DailyAttendance = () => {
         fontSize: TYPOGRAPHY.tableCell,
         color: COLORS.textPrimary,
       },
+      cellRenderer: (rowData) => {
+        return (
+          <span style={{ fontSize: TYPOGRAPHY.tableCell, color: COLORS.textPrimary }}>
+            {rowData.data.totalHours || "-"}
+          </span>
+        );
+      },
     },
     {
       headerName: "Status",
@@ -757,27 +768,27 @@ const DailyAttendance = () => {
       headerClass: 'ag-header-custom',
       cellRenderer: (rowData) => {
         const statusCode = rowData.data.statusCode;
-        const status = rowData.data.status;
+        const status = rowData.data.status || "";
         
         let bgColor = COLORS.bgCard;
         let textColor = COLORS.textPrimary;
         
-        if (statusCode == "1" || statusCode == "9") {
+        if (statusCode === "1" || statusCode === "9") {
           bgColor = COLORS.badgeActive;
           textColor = COLORS.textWhite;
-        } else if (statusCode == "2") {
+        } else if (statusCode === "2") {
           bgColor = COLORS.danger;
           textColor = COLORS.textWhite;
-        } else if (statusCode == "3") {
+        } else if (statusCode === "3") {
           bgColor = COLORS.warning;
           textColor = COLORS.textWhite;
-        } else if (statusCode == "4") {
+        } else if (statusCode === "4") {
           bgColor = COLORS.badgeInactive;
           textColor = COLORS.textWhite;
-        } else if (statusCode == "5" || statusCode == "6" || statusCode == "7" || statusCode == "8") {
+        } else if (statusCode === "5" || statusCode === "6" || statusCode === "7" || statusCode === "8") {
           bgColor = COLORS.chartGreen;
           textColor = COLORS.textWhite;
-        } else if (statusCode == "10") {
+        } else if (statusCode === "10") {
           bgColor = COLORS.chartYellow;
           textColor = COLORS.textWhite;
         }
@@ -798,12 +809,12 @@ const DailyAttendance = () => {
               minWidth: "80px",
             }}
           >
-            {formatHeader(status)}
+            {formatHeader(status) || "-"}
           </div>
         );
       },
     },
-  ];
+  ], [handleShowAttendance, showImage]);
 
   const DownloadCSVFile = () => {
     if (dailyAttendance.length) {
@@ -830,7 +841,6 @@ const DailyAttendance = () => {
       const ddd = dd < 10 ? `0${dd}` : dd;
       const date = `${year}-${month}-${ddd}`;
       setCurrentDate(date);
-      getAttendance(date, branchId, shiftId);
     } else {
       toast.error("Invalid date selected");
     }
@@ -840,17 +850,8 @@ const DailyAttendance = () => {
     setCurrentDate(getCurrentDate());
     setBranchId("");
     setShiftId("");
-    dispatch(
-      fetchDailyAttData({
-        path: dailyAttendancePath,
-        data: {
-          userId: user.user_id,
-          selectedDate: getCurrentDate(),
-          branchId: "",
-          shiftId: "",
-        },
-      })
-    );
+    setDepartId("");
+    setSearchQuery("");
   };
 
   const filterUserAccordingStatus = (value) => {
@@ -889,6 +890,8 @@ const DailyAttendance = () => {
   };
 
   const saveAttendance = () => {
+    if (!attendanceType.staffId || !attendanceType.date) return;
+    
     const data = {
       path: editAttendancePath,
       data: {
@@ -902,7 +905,9 @@ const DailyAttendance = () => {
   };
 
   const editLeaves = (type) => {
-    setEditLeaveValue()(type);
+    setEditLeaveValue(type);
+    if (!attendanceType.staffId || !attendanceType.date) return;
+    
     const data = {
       path: editAttendancePath,
       data: {
@@ -917,13 +922,13 @@ const DailyAttendance = () => {
 
   const searchEmployees = (val, dataList) => {
     setSearchQuery(val);
-    const filteredEmployees = dataList?.filter(
+    const listToSearch = dataList || dailyAttendance;
+    const filteredEmployees = listToSearch?.filter(
       (v) =>
-        v.staffName.toLowerCase().includes(val.toLowerCase()) ||
-        v.employeeId.toLowerCase().includes(val.toLowerCase())
+        (v.staffName && v.staffName.toLowerCase().includes(val.toLowerCase())) ||
+        (v.employeeId && v.employeeId.toLowerCase().includes(val.toLowerCase()))
     ) || [];
     setFilteredAttendance(filteredEmployees);
-    setDailyAttendance(dataList)
   };
 
   const handleDateSelection = (date) => {
@@ -955,12 +960,15 @@ const DailyAttendance = () => {
   };
 
   const clearFilter = () => {
-    setCurrentDate(getCurrentDate());
-    setSearchQuery("")
+    setSearchQuery("");
     setBranchId("");
     setShiftId("");
     setDepartId("");
-  }
+    setCurrentDate(getCurrentDate());
+  };
+
+  // Get current date for comparison
+  const today = getCurrentDate();
 
   return (
     <>
@@ -1014,7 +1022,7 @@ const DailyAttendance = () => {
           <div style={{ width: "200px" }}>
             <DatePicker
               id="datePicker"
-              selected={currentDate}
+              selected={currentDate ? new Date(currentDate) : null}
               onChange={handleDateChange}
               dateFormat="yyyy-MM-dd"
               style={{
@@ -1102,14 +1110,14 @@ const DailyAttendance = () => {
           <Form.Group>
             {
               (searchQuery ||
-                currentDate != getCurrentDate() ||
+                currentDate !== today ||
                 shiftId ||
                 departId ||
                 branchId) && (
                 <button 
                   type="button" 
                   className="clear" 
-                  onClick={() => { getAttendance(currentDate, "", "", ""); clearFilter(); }}
+                  onClick={clearFilter}
                   style={{
                     backgroundColor: COLORS.primaryBtn,
                     color: COLORS.textWhite,
@@ -1146,14 +1154,15 @@ const DailyAttendance = () => {
               paginationPageSize={paginationPageSize}
               paginationPageSizeSelector={paginationPageSizeSelector}
               onGridReady={onGridReady}
-              rowHeight={HEIGHTS.tableRow}
-              headerHeight={HEIGHTS.tableHdr}
+              rowHeight={parseInt(HEIGHTS.tableRow)}
+              headerHeight={parseInt(HEIGHTS.tableHdr)}
               defaultColDef={{
                 cellStyle: {
                   display: "flex",
                   alignItems: "center",
                 },
               }}
+              suppressCellFocus={true}
             />
           )}
         </div>
@@ -1212,7 +1221,7 @@ const DailyAttendance = () => {
                   { key: 'overtime', label: 'Overtime', count: dailySummary?.overtime ?? 0 },
                   { key: 'weekOff', label: 'WeekOff', count: dailySummary?.weekOff ?? 0 },
                   { key: 'holiday', label: 'Holiday', count: dailySummary?.holiday ?? 0 },
-                  { key: 'Auto Clocked Out', label: 'Auto Clocked Out', count: dailySummary["Auto Clocked Out"] },
+                  { key: 'Auto Clocked Out', label: 'Auto Clocked Out', count: dailySummary?.["Auto Clocked Out"] ?? 0 },
                   { key: 'lateCheckInEarlyCheckOut', label: 'Late In Early Out', count: dailySummary?.lateCheckInEarlyCheckOut ?? 0 },
                 ].map((item) => (
                   <span
@@ -1329,13 +1338,15 @@ const DailyAttendance = () => {
             <Button
               type="button"
               onClick={handleAddTimeChange}
+              disabled={!selectedTime}
               style={{ 
-                backgroundColor: COLORS.primaryBtn,
+                backgroundColor: selectedTime ? COLORS.primaryBtn : COLORS.borderDefault,
                 color: COLORS.textWhite,
                 border: 'none',
                 borderRadius: RADIUS.default,
                 padding: `${SPACING.xs} ${SPACING.lg}`,
                 fontSize: TYPOGRAPHY.button,
+                cursor: selectedTime ? 'pointer' : 'not-allowed',
               }}
             >
               Add
@@ -1374,7 +1385,7 @@ const DailyAttendance = () => {
             &nbsp;&nbsp; Edit Attendance
           </div>
           <span style={{ color: COLORS.textWhite }}>
-            {getCapitalizeWord(attendanceType.staffName)}
+            {getCapitalizeWord(attendanceType.staffName || "")}
           </span>
         </div>
         <div className="date-hamberger-body">
@@ -1618,13 +1629,13 @@ const DailyAttendance = () => {
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      backgroundColor: getInitialColor(attendanceType.staffName),
+                      backgroundColor: getInitialColor(attendanceType.staffName || "Unknown"),
                       color: COLORS.textWhite,
                       fontWeight: "500",
                       fontSize: TYPOGRAPHY.badge,
                     }}
                   >
-                    {getInitials(attendanceType.staffName)}
+                    {getInitials(attendanceType.staffName || "")}
                   </div>
                   <span style={{ color: COLORS.textPrimary }}> {editPunchIn} In</span>
                 </div>
@@ -1662,13 +1673,13 @@ const DailyAttendance = () => {
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      backgroundColor: getInitialColor(attendanceType.staffName),
+                      backgroundColor: getInitialColor(attendanceType.staffName || "Unknown"),
                       color: COLORS.textWhite,
                       fontWeight: "500",
                       fontSize: TYPOGRAPHY.badge,
                     }}
                   >
-                    {getInitials(attendanceType.staffName)}
+                    {getInitials(attendanceType.staffName || "")}
                   </div>
 
                   <span style={{ color: COLORS.textPrimary }}>{editPunchOut} Out</span>
@@ -1678,8 +1689,8 @@ const DailyAttendance = () => {
             </>
           )}
 
-          {editPunchIn != "" &&
-            editPunchOut == "" &&
+          {editPunchIn !== "" &&
+            editPunchOut === "" &&
             HasPermission("Daily Attendance", "edit") && (
               <button
                 className="status-no-punch-in mt-3 mb-3"
@@ -1699,7 +1710,7 @@ const DailyAttendance = () => {
               </button>
             )}
 
-          {editPunchIn == "" && HasPermission("Daily Attendance", "edit") && (
+          {editPunchIn === "" && HasPermission("Daily Attendance", "edit") && (
             <button
               className="status-present mt-3 mb-3"
               style={{
