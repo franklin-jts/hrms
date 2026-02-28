@@ -718,7 +718,7 @@ const handleUpdate = () => {
   console.log("✅ FINAL CORRECT PAYLOAD:", payload);
 
   dispatch(commonSaveData({
-    path: "/api/admin/updateLeaveCarryForward",
+    path: "/admin/updateLeaveCarryForward",
     data: payload
   }));
 };
