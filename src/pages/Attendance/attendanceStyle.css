@@ -858,7 +858,7 @@ html.light .ag-theme-quartz.custom-grid .ag-row,
 /* ============================================================
    11. STATUS BADGES
    ============================================================ */
-.status-not-marked,
+/* .status-not-marked,
 .status-punch-in,
 .status-punch-out,
 .status-early-check-out,
@@ -887,7 +887,7 @@ html.light .ag-theme-quartz.custom-grid .ag-row,
 .status-late-check-in   { background-color: var(--status-late-check-in)    !important; }
 .status-no-shift-ass    { background-color: var(--status-no-shift-ass)     !important; }
 .status-no-punch-in     { background-color: var(--status-no-punch-in)      !important; }
-.status-no-att-set      { background-color: var(--status-no-att-set)       !important; }
+.status-no-att-set      { background-color: var(--status-no-att-set)       !important; }  */
 
 /* ============================================================
    12. PAGINATION
@@ -1345,3 +1345,396 @@ html.light body .statusOrange,
   height: 45px !important;
 }
 
+
+
+
+
+/* ============================================================
+   STATUS BADGES - RECTANGLE SHAPE (NO ROUNDED CORNERS)
+   ============================================================ */
+
+/* Base badge styles - applies to all status badges */
+.status-badge,
+[class*="status-"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 80px !important;
+  height: 30px !important;
+  padding: 0 14px !important;
+  border-radius: 4px !important;  /* Changed from 20px to 4px for rectangle */
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  font-family: 'Outfit', sans-serif !important;
+  line-height: 1 !important;
+  text-align: center !important;
+  border: none !important;
+  cursor: default !important;
+  transition: all 0.2s ease !important;
+}
+
+/* ============================================================
+   STATUS COLORS - DARK MODE (default)
+   ============================================================ */
+[data-theme="dark"] .status-badge.status-present,
+[data-theme="dark"] .status-badge.status-double-present,
+[data-theme="dark"] .status-present,
+[data-theme="dark"] .status-double-present,
+[data-theme="dark"] [class*="status-"][data-code="1"],
+[data-theme="dark"] [class*="status-"][data-code="9"] {
+  background-color: #37AC7E !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .status-badge.status-absent,
+[data-theme="dark"] .status-absent,
+[data-theme="dark"] [class*="status-"][data-code="2"] {
+  background-color: #EF4444 !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .status-badge.status-halfday,
+[data-theme="dark"] .status-halfday,
+[data-theme="dark"] [class*="status-"][data-code="3"] {
+  background-color: #F59E0B !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .status-badge.status-weekoff,
+[data-theme="dark"] .status-weekoff,
+[data-theme="dark"] [class*="status-"][data-code="4"] {
+  background-color: #D09E1B !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .status-badge.status-holiday,
+[data-theme="dark"] .status-holiday,
+[data-theme="dark"] [class*="status-"][data-code="5"] {
+  background-color: #42AC8A !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .status-badge.status-paid-leave,
+[data-theme="dark"] .status-paid-leave,
+[data-theme="dark"] [class*="status-"][data-code="6"] {
+  background-color: #A78DED !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .status-badge.status-unpaid-leave,
+[data-theme="dark"] .status-unpaid-leave,
+[data-theme="dark"] [class*="status-"][data-code="7"] {
+  background-color: #64748B !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .status-badge.status-halfday-leave,
+[data-theme="dark"] .status-halfday-leave,
+[data-theme="dark"] [class*="status-"][data-code="8"] {
+  background-color: #F59E0B !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .status-badge.status-auto-clocked,
+[data-theme="dark"] .status-auto-clocked,
+[data-theme="dark"] [class*="status-"][data-code="10"] {
+  background-color: #F2C659 !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .status-badge.status-not-marked,
+[data-theme="dark"] .status-not-marked,
+[data-theme="dark"] [class*="status-"][data-code="0"] {
+  background-color: #6B7280 !important;
+  color: #FFFFFF !important;
+}
+
+/* ============================================================
+   STATUS COLORS - LIGHT MODE
+   ============================================================ */
+html.light .status-badge.status-present,
+html.light .status-present,
+[data-theme="light"] .status-badge.status-present,
+[data-theme="light"] .status-present,
+html.light [class*="status-"][data-code="1"],
+html.light [class*="status-"][data-code="9"],
+[data-theme="light"] [class*="status-"][data-code="1"],
+[data-theme="light"] [class*="status-"][data-code="9"] {
+  background-color: #16A34A !important;
+  color: #FFFFFF !important;
+}
+
+html.light .status-badge.status-absent,
+html.light .status-absent,
+[data-theme="light"] .status-badge.status-absent,
+[data-theme="light"] .status-absent,
+html.light [class*="status-"][data-code="2"],
+[data-theme="light"] [class*="status-"][data-code="2"] {
+  background-color: #DC2626 !important;
+  color: #FFFFFF !important;
+}
+
+html.light .status-badge.status-halfday,
+html.light .status-halfday,
+[data-theme="light"] .status-badge.status-halfday,
+[data-theme="light"] .status-halfday,
+html.light [class*="status-"][data-code="3"],
+[data-theme="light"] [class*="status-"][data-code="3"] {
+  background-color: #EA580C !important;
+  color: #FFFFFF !important;
+}
+
+html.light .status-badge.status-weekoff,
+html.light .status-weekoff,
+[data-theme="light"] .status-badge.status-weekoff,
+[data-theme="light"] .status-weekoff,
+html.light [class*="status-"][data-code="4"],
+[data-theme="light"] [class*="status-"][data-code="4"] {
+  background-color: #B45309 !important;
+  color: #FFFFFF !important;
+}
+
+html.light .status-badge.status-holiday,
+html.light .status-holiday,
+[data-theme="light"] .status-badge.status-holiday,
+[data-theme="light"] .status-holiday,
+html.light [class*="status-"][data-code="5"],
+[data-theme="light"] [class*="status-"][data-code="5"] {
+  background-color: #059669 !important;
+  color: #FFFFFF !important;
+}
+
+html.light .status-badge.status-paid-leave,
+html.light .status-paid-leave,
+[data-theme="light"] .status-badge.status-paid-leave,
+[data-theme="light"] .status-paid-leave,
+html.light [class*="status-"][data-code="6"],
+[data-theme="light"] [class*="status-"][data-code="6"] {
+  background-color: #7C3AED !important;
+  color: #FFFFFF !important;
+}
+
+html.light .status-badge.status-unpaid-leave,
+html.light .status-unpaid-leave,
+[data-theme="light"] .status-badge.status-unpaid-leave,
+[data-theme="light"] .status-unpaid-leave,
+html.light [class*="status-"][data-code="7"],
+[data-theme="light"] [class*="status-"][data-code="7"] {
+  background-color: #4B5563 !important;
+  color: #FFFFFF !important;
+}
+
+html.light .status-badge.status-halfday-leave,
+html.light .status-halfday-leave,
+[data-theme="light"] .status-badge.status-halfday-leave,
+[data-theme="light"] .status-halfday-leave,
+html.light [class*="status-"][data-code="8"],
+[data-theme="light"] [class*="status-"][data-code="8"] {
+  background-color: #EA580C !important;
+  color: #FFFFFF !important;
+}
+
+html.light .status-badge.status-auto-clocked,
+html.light .status-auto-clocked,
+[data-theme="light"] .status-badge.status-auto-clocked,
+[data-theme="light"] .status-auto-clocked,
+html.light [class*="status-"][data-code="10"],
+[data-theme="light"] [class*="status-"][data-code="10"] {
+  background-color: #D97706 !important;
+  color: #FFFFFF !important;
+}
+
+html.light .status-badge.status-not-marked,
+html.light .status-not-marked,
+[data-theme="light"] .status-badge.status-not-marked,
+[data-theme="light"] .status-not-marked,
+html.light [class*="status-"][data-code="0"],
+[data-theme="light"] [class*="status-"][data-code="0"] {
+  background-color: #9CA3AF !important;
+  color: #FFFFFF !important;
+}
+
+/* ============================================================
+   GREEN/ORANGE BADGES - RECTANGLE SHAPE
+   ============================================================ */
+html body button.statusGreen,
+html body .statusGreen,
+html body span.statusGreen,
+html body div.statusGreen {
+  background-color: #16A34A !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 4px !important;  /* Changed from 20px to 4px */
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  font-family: 'Outfit', sans-serif !important;
+  padding: 4px 16px !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 80px !important;
+  height: 30px !important;
+}
+
+html body button.statusOrange,
+html body .statusOrange,
+html body span.statusOrange,
+html body div.statusOrange {
+  background-color: #D09E1B !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 4px !important;  /* Changed from 20px to 4px */
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  font-family: 'Outfit', sans-serif !important;
+  padding: 4px 16px !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 80px !important;
+  height: 30px !important;
+}
+
+/* Light mode override for green/orange badges */
+html.light body button.statusGreen,
+html.light body .statusGreen,
+[data-theme="light"] body button.statusGreen,
+[data-theme="light"] body .statusGreen {
+  background-color: #27AE60 !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 4px !important;  /* Changed from 20px to 4px */
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+
+html.light body button.statusOrange,
+html.light body .statusOrange,
+[data-theme="light"] body button.statusOrange,
+[data-theme="light"] body .statusOrange {
+  background-color: #D09E1B !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 4px !important;  /* Changed from 20px to 4px */
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+
+/* ============================================================
+   AG GRID CELL STATUS BADGE STYLES - RECTANGLE
+   ============================================================ */
+.ag-theme-quartz.custom-grid .ag-cell[col-id="status"],
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="status"] {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  padding-left: 16px !important;
+}
+
+.ag-theme-quartz.custom-grid .ag-cell[col-id="status"] > div,
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="status"] > div {
+  min-width: 80px !important;
+  max-width: 110px !important;
+}
+
+.ag-theme-quartz.custom-grid .ag-cell[col-id="status"] .status-badge,
+.ag-theme-quartz.custom-grid .ag-cell[col-id="status"] [class*="status-"],
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="status"] .status-badge,
+.ag-theme-quartz-dark.custom-grid .ag-cell[col-id="status"] [class*="status-"] {
+  width: auto !important;
+  min-width: 80px !important;
+  max-width: 110px !important;
+  height: 28px !important;
+  padding: 0 14px !important;
+  border-radius: 4px !important;  /* Changed from 20px to 4px */
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  margin: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* ============================================================
+   EDIT ATTENDANCE MODAL BUTTON STYLES - RECTANGLE
+   ============================================================ */
+.date-hamberger-body button[style*="Absent"],
+.date-hamberger-body button[style*="HalfDay"],
+.date-hamberger-body button[style*="Weekoff"],
+.date-hamberger-body button[style*="Holiday"],
+.date-hamberger-body button[style*="Paid Leave"],
+.date-hamberger-body button[style*="Half Day Leave"],
+.date-hamberger-body button[style*="Unpaid Leave"] {
+  transition: all 0.2s ease !important;
+  font-family: 'Outfit', sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  border-radius: 4px !important;  /* Changed from 20px to 4px */
+  padding: 8px 16px !important;
+  min-width: 90px !important;
+  height: 34px !important;
+  line-height: 1 !important;
+}
+
+/* Dropdown toggle button in edit modal */
+.date-hamberger-body .dropdown-toggle {
+  font-family: 'Outfit', sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  border-radius: 4px !important;  /* Changed from 20px to 4px */
+  padding: 8px 16px !important;
+  min-width: 90px !important;
+  height: 34px !important;
+  line-height: 1 !important;
+  background-color: transparent !important;
+  transition: all 0.2s ease !important;
+}
+
+.date-hamberger-body .dropdown-toggle:hover {
+  opacity: 0.9 !important;
+}
+
+.date-hamberger-body .dropdown-menu {
+  background-color: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 4px !important;  /* Changed from 12px to 4px */
+  padding: 8px 0 !important;
+  min-width: 140px !important;
+  box-shadow: var(--shadow-dropdown) !important;
+}
+
+.date-hamberger-body .dropdown-item {
+  font-family: 'Outfit', sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--text-primary) !important;
+  padding: 8px 16px !important;
+  transition: all 0.2s ease !important;
+}
+
+.date-hamberger-body .dropdown-item:hover {
+  background-color: var(--primary-light) !important;
+  color: var(--primary) !important;
+}
+
+/* Light mode dropdown */
+html.light .date-hamberger-body .dropdown-menu,
+[data-theme="light"] .date-hamberger-body .dropdown-menu {
+  background-color: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  border-radius: 4px !important;  /* Changed from 12px to 4px */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+}
+
+html.light .date-hamberger-body .dropdown-item,
+[data-theme="light"] .date-hamberger-body .dropdown-item {
+  color: #111827 !important;
+}
+
+html.light .date-hamberger-body .dropdown-item:hover,
+[data-theme="light"] .date-hamberger-body .dropdown-item:hover {
+  background-color: rgba(124, 111, 255, 0.1) !important;
+  color: #7C6FFF !important;
+}
