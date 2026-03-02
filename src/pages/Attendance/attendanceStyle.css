@@ -2069,3 +2069,108 @@ html.light .date-hamberger-body .dropdown-item:hover,
   color: white !important;
   border-radius: 4px !important;
 }
+
+
+/* ============================================================
+   ██████████████████████████████████████████████████████████
+   DEFINITIVE STATUS BADGE FIX — ADD AT VERY BOTTOM
+   Fixes: Active showing green AND yellow in bank details table
+   Root cause: API returns status as mixed types (1/"1"/true/etc)
+   ██████████████████████████████████████████████████████████
+   ============================================================ */
+
+/* Force statusGreen = ALWAYS green, every context */
+html body .statusGreen,
+html body button.statusGreen,
+html body span.statusGreen,
+html body div.statusGreen,
+html body select.statusGreen,
+html.light body .statusGreen,
+html.light body button.statusGreen,
+html.light body span.statusGreen,
+html.light body div.statusGreen,
+html.light body select.statusGreen,
+[data-theme="light"] body .statusGreen,
+[data-theme="dark"] body .statusGreen,
+[data-theme="dark"] .statusGreen,
+[data-theme="light"] .statusGreen,
+.ag-theme-quartz.custom-grid .ag-cell .statusGreen,
+.ag-theme-quartz-dark.custom-grid .ag-cell .statusGreen {
+  background-color: #16A34A !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 4px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  font-family: 'Outfit', sans-serif !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 80px !important;
+  height: 30px !important;
+  padding: 0 14px !important;
+  /* Remove all select-style overrides */
+  background-image: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+}
+
+/* Force statusOrange = ALWAYS orange, every context */
+html body .statusOrange,
+html body button.statusOrange,
+html body span.statusOrange,
+html body div.statusOrange,
+html body select.statusOrange,
+html.light body .statusOrange,
+html.light body button.statusOrange,
+html.light body span.statusOrange,
+html.light body div.statusOrange,
+html.light body select.statusOrange,
+[data-theme="light"] body .statusOrange,
+[data-theme="dark"] body .statusOrange,
+[data-theme="dark"] .statusOrange,
+[data-theme="light"] .statusOrange,
+.ag-theme-quartz.custom-grid .ag-cell .statusOrange,
+.ag-theme-quartz-dark.custom-grid .ag-cell .statusOrange {
+  background-color: #D09E1B !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 4px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  font-family: 'Outfit', sans-serif !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 80px !important;
+  height: 30px !important;
+  padding: 0 14px !important;
+  background-image: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+}
+
+/* Option items inside the status selects */
+html body select.statusGreen option,
+html body select.statusOrange option {
+  background-color: #1A1730 !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  text-align: left !important;
+  font-size: 12px !important;
+}
+
+html.light body select.statusGreen option,
+html.light body select.statusOrange option,
+[data-theme="light"] body select.statusGreen option,
+[data-theme="light"] body select.statusOrange option {
+  background-color: #FFFFFF !important;
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
+}
