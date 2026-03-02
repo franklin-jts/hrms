@@ -2174,3 +2174,241 @@ html.light body select.statusOrange option,
   color: #111827 !important;
   -webkit-text-fill-color: #111827 !important;
 }
+
+
+/* ============================================================
+   ATTENDANCE SUMMARY CARDS - FULLY RESPONSIVE, FITS ANY SCREEN
+   ============================================================ */
+
+.attendance-summary-row {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 15px 0 20px 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+}
+
+.attendance-summary-row .attendance-card {
+  flex: 1 1 0 !important;                    /* Cards share available space equally */
+  min-width: 0 !important;                    /* Allow cards to shrink below content */
+  background: var(--bg-card) !important;
+  border-radius: 8px !important;
+  padding: 12px 8px !important;
+  border: 1px solid var(--border) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  transition: all 0.2s ease !important;
+}
+
+/* Card label */
+.attendance-summary-row .attendance-card .label {
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  font-family: 'Outfit', sans-serif !important;
+  color: var(--text-muted) !important;
+  margin: 0 0 4px 0 !important;
+  padding: 0 !important;
+  line-height: 1.3 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.3px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  width: 100% !important;
+}
+
+/* Card value */
+.attendance-summary-row .attendance-card .value {
+  font-size: clamp(16px, 2vw, 20px) !important;  /* Responsive font size */
+  font-weight: 700 !important;
+  font-family: 'Outfit', sans-serif !important;
+  color: var(--text-primary) !important;
+  line-height: 1.2 !important;
+}
+
+/* Card total */
+.attendance-summary-row .attendance-card .total {
+  font-size: clamp(10px, 1.5vw, 12px) !important; /* Responsive font size */
+  font-weight: 400 !important;
+  color: var(--text-muted) !important;
+  font-family: 'Outfit', sans-serif !important;
+  opacity: 0.8 !important;
+  margin-left: 2px !important;
+}
+
+/* Value container */
+.attendance-summary-row .attendance-card .value-container {
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: flex-start !important;
+  flex-wrap: wrap !important;
+  gap: 2px !important;
+  width: 100% !important;
+}
+
+/* Color variants with left border accent */
+.attendance-summary-row .green-bg-1 { 
+  background: linear-gradient(135deg, rgba(22, 163, 74, 0.08), rgba(22, 163, 74, 0.02)) !important; 
+  border-left: 4px solid #16A34A !important;
+}
+.attendance-summary-row .green-bg-1 .value { color: #16A34A !important; }
+
+.attendance-summary-row .red-bg-1 { 
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.08), rgba(220, 38, 38, 0.02)) !important; 
+  border-left: 4px solid #DC2626 !important;
+}
+.attendance-summary-row .red-bg-1 .value { color: #DC2626 !important; }
+
+.attendance-summary-row .lavender-bg-1 { 
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.08), rgba(124, 58, 237, 0.02)) !important; 
+  border-left: 4px solid #7C3AED !important;
+}
+.attendance-summary-row .lavender-bg-1 .value { color: #7C3AED !important; }
+
+.attendance-summary-row .blue-bg-1 { 
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(37, 99, 235, 0.02)) !important; 
+  border-left: 4px solid #2563EB !important;
+}
+.attendance-summary-row .blue-bg-1 .value { color: #2563EB !important; }
+
+.attendance-summary-row .orange-bg-1 { 
+  background: linear-gradient(135deg, rgba(234, 88, 12, 0.08), rgba(234, 88, 12, 0.02)) !important; 
+  border-left: 4px solid #EA580C !important;
+}
+.attendance-summary-row .orange-bg-1 .value { color: #EA580C !important; }
+
+/* Dark mode adjustments */
+[data-theme="dark"] .attendance-summary-row .green-bg-1 { 
+  background: rgba(22, 163, 74, 0.12) !important; 
+  border-left: 4px solid #4ADE80 !important;
+}
+[data-theme="dark"] .attendance-summary-row .green-bg-1 .value { color: #4ADE80 !important; }
+
+[data-theme="dark"] .attendance-summary-row .red-bg-1 { 
+  background: rgba(220, 38, 38, 0.12) !important; 
+  border-left: 4px solid #F87171 !important;
+}
+[data-theme="dark"] .attendance-summary-row .red-bg-1 .value { color: #F87171 !important; }
+
+[data-theme="dark"] .attendance-summary-row .lavender-bg-1 { 
+  background: rgba(124, 58, 237, 0.12) !important; 
+  border-left: 4px solid #C084FC !important;
+}
+[data-theme="dark"] .attendance-summary-row .lavender-bg-1 .value { color: #C084FC !important; }
+
+[data-theme="dark"] .attendance-summary-row .blue-bg-1 { 
+  background: rgba(37, 99, 235, 0.12) !important; 
+  border-left: 4px solid #60A5FA !important;
+}
+[data-theme="dark"] .attendance-summary-row .blue-bg-1 .value { color: #60A5FA !important; }
+
+[data-theme="dark"] .attendance-summary-row .orange-bg-1 { 
+  background: rgba(234, 88, 12, 0.12) !important; 
+  border-left: 4px solid #FB923C !important;
+}
+[data-theme="dark"] .attendance-summary-row .orange-bg-1 .value { color: #FB923C !important; }
+
+/* ============================================================
+   RESPONSIVE BREAKPOINTS
+   ============================================================ */
+
+/* Large screens (1200px and above) */
+@media (min-width: 1200px) {
+  .attendance-summary-row .attendance-card {
+    padding: 14px 10px !important;
+  }
+}
+
+/* Medium screens (992px to 1199px) */
+@media (max-width: 1199px) and (min-width: 992px) {
+  .attendance-summary-row .attendance-card {
+    padding: 12px 8px !important;
+  }
+}
+
+/* Small screens (768px to 991px) - 5 cards might be tight, wrap to 2 rows */
+@media (max-width: 991px) {
+  .attendance-summary-row {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  
+  .attendance-summary-row .attendance-card {
+    flex: 1 1 calc(33.333% - 8px) !important; /* 3 cards per row */
+    min-width: 120px !important;
+  }
+}
+
+/* Tablet screens (576px to 767px) */
+@media (max-width: 767px) {
+  .attendance-summary-row .attendance-card {
+    flex: 1 1 calc(50% - 8px) !important; /* 2 cards per row */
+    padding: 10px 6px !important;
+  }
+  
+  .attendance-summary-row .attendance-card .label {
+    font-size: 10px !important;
+  }
+  
+  .attendance-summary-row .attendance-card .value {
+    font-size: 16px !important;
+  }
+}
+
+/* Mobile screens (below 576px) - horizontal scroll */
+@media (max-width: 575px) {
+  .attendance-summary-row {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+    padding-bottom: 8px !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  
+  .attendance-summary-row .attendance-card {
+    flex: 0 0 auto !important;
+    width: 130px !important;
+    padding: 10px 6px !important;
+  }
+  
+  /* Custom scrollbar */
+  .attendance-summary-row::-webkit-scrollbar {
+    height: 4px !important;
+  }
+  
+  .attendance-summary-row::-webkit-scrollbar-track {
+    background: var(--border) !important;
+    border-radius: 4px !important;
+  }
+  
+  .attendance-summary-row::-webkit-scrollbar-thumb {
+    background: var(--primary) !important;
+    border-radius: 4px !important;
+  }
+}
+
+/* Very small screens (below 400px) */
+@media (max-width: 399px) {
+  .attendance-summary-row .attendance-card {
+    width: 120px !important;
+    padding: 8px 4px !important;
+  }
+  
+  .attendance-summary-row .attendance-card .label {
+    font-size: 9px !important;
+  }
+  
+  .attendance-summary-row .attendance-card .value {
+    font-size: 14px !important;
+  }
+  
+  .attendance-summary-row .attendance-card .total {
+    font-size: 9px !important;
+  }
+}
