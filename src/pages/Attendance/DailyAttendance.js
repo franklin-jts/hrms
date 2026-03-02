@@ -357,34 +357,66 @@ const DailyAttendance = () => {
     dispatch(fetchShiftData(user.user_id));
   }, [dispatch, user?.user_id]);
 
-  useEffect(() => {
-    const slots = generateTimeSlots();
-    console.log("Generated time slots:", slots); // Check what this returns
-
-    if (slots && slots.length > 0) {
-      const list = slots.map((row) => {
-        return { label: row, value: row };
-      });
-      setTimeList(list);
-    } else {
-      // Fallback time slots if generateTimeSlots returns empty
-      const fallbackSlots = [];
-      for (let hour = 0; hour < 24; hour++) {
-        for (let minute = 0; minute < 60; minute += 30) {
-          const timeString = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
-          fallbackSlots.push(timeString);
-        }
+useEffect(() => {
+  // Generate time slots in HH:MM format (without seconds)
+  const generateTimeSlotsList = () => {
+    const slots = [];
+    for (let hour = 0; hour < 24; hour++) {
+      for (let minute = 0; minute < 60; minute += 30) {
+        // Format as HH:MM (without seconds)
+        const timeString = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+        slots.push(timeString);
       }
-      const list = fallbackSlots.map((row) => ({ label: row, value: row }));
-      setTimeList(list);
     }
-  }, []);
-
-  const handleTimeChange = (e) => {
-    setSelectedTimeArray(e);
-    setSelectedTime(e?.value || "");
+    return slots;
   };
 
+  // Try to get slots from service
+  let slots = [];
+  try {
+    slots = generateTimeSlots();
+    console.log("Original time slots:", slots);
+    
+    // Clean the slots to remove seconds if present
+    if (slots && slots.length > 0) {
+      slots = slots.map(time => {
+        // If time includes seconds, remove them (keep only HH:MM)
+        if (time && time.includes(':')) {
+          const parts = time.split(':');
+          // Return only HH:MM (first two parts)
+          if (parts.length >= 2) {
+            return `${parts[0]}:${parts[1]}`;
+          }
+        }
+        return time;
+      });
+    } else {
+      // If no slots from service, use fallback
+      slots = generateTimeSlotsList();
+    }
+  } catch (error) {
+    console.log("Error generating time slots:", error);
+    slots = generateTimeSlotsList();
+  }
+
+  // Remove any invalid entries and duplicates
+  const validSlots = slots.filter(time => time && time.includes(':'));
+  const uniqueSlots = [...new Set(validSlots)].sort();
+  
+  const list = uniqueSlots.map((row) => ({ 
+    label: row, 
+    value: row 
+  }));
+  
+  setTimeList(list);
+  console.log("Final time slots:", list);
+}, []);
+
+const handleTimeChange = (selected) => {
+  setSelectedTimeArray(selected);
+  setSelectedTime(selected ? selected.value : "");
+  console.log("Selected time:", selected);
+};
   // Handle Redux state updates
   useEffect(() => {
     if (branchState.brnGetSuccess) {
@@ -512,13 +544,18 @@ const DailyAttendance = () => {
     dispatch(commonSaveData(data));
   };
 
-  const handleAddTimeChange = () => {
-    if (editPunchIn) {
-      savePunchTime(editPunchIn, selectedTime);
-    } else {
-      savePunchTime(selectedTime, "");
-    }
-  };
+const handleAddTimeChange = () => {
+  if (!selectedTime) {
+    toast.error("Please select a time");
+    return;
+  }
+  
+  if (editPunchIn) {
+    savePunchTime(editPunchIn, selectedTime);
+  } else {
+    savePunchTime(selectedTime, "");
+  }
+};
 
   const showImage = (url) => {
     if (!url) return;
