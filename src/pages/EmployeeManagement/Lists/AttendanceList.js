@@ -1,6 +1,5 @@
 import "./style.css";
 import { useEffect, useState, useCallback } from "react";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import { AgGridReact } from "ag-grid-react";
 import { Link } from "react-router-dom";
 import {
@@ -32,7 +31,20 @@ import { toast } from "react-toastify";
 import * as XLSX from "xlsx";
 
 // ============================================================
-// ATTENDANCE DOWNLOAD HEADERS (exact order from document)
+// Helper: normalize status to CSS class
+// Handles: 1, "1", "active", true  → statusGreen
+// Handles: 0, "0", "inactive", etc → statusOrange
+// ============================================================
+const getStatusClass = (status) => {
+  if (status === null || status === undefined) return "statusOrange";
+  const s = String(status).trim().toLowerCase();
+  return s === "1" || s === "active" || s === "true"
+    ? "statusGreen"
+    : "statusOrange";
+};
+
+// ============================================================
+// ATTENDANCE DOWNLOAD HEADERS
 // ============================================================
 const ATTENDANCE_HEADERS = [
   "Sl No",
@@ -51,7 +63,6 @@ const ATTENDANCE_HEADERS = [
   "29", "30", "31",
 ];
 
-// Map raw employee row → flat object matching ATTENDANCE_HEADERS
 const mapAttendanceRow = (item, index) => {
   const base = {
     "Sl No":               index + 1,
@@ -64,7 +75,6 @@ const mapAttendanceRow = (item, index) => {
     "Attendance Month":    item.attendance_month || "-",
     "Total Calendar Days": item.total_days       || "-",
   };
-  // Daily attendance: supports array, day_N keys, or direct number keys
   for (let d = 1; d <= 31; d++) {
     base[String(d)] =
       item.daily_attendance?.[d - 1] ??
@@ -75,14 +85,12 @@ const mapAttendanceRow = (item, index) => {
   return base;
 };
 
-// Excel column widths
 const ATTENDANCE_COL_WIDTHS = [
   { wch: 6 },  { wch: 14 }, { wch: 24 }, { wch: 18 }, { wch: 20 },
   { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 18 },
   ...Array(31).fill({ wch: 4 }),
 ];
 
-// CSV builder
 const buildCSV = (rows) => {
   const escape = (val) => {
     const str = String(val ?? "-");
@@ -107,12 +115,10 @@ const AttendanceList = ({
   const [usersList, setUsersList] = useState([]);
   const [filteredUsersList, setFilteredUsersList] = useState([]);
   const [filterUser, setFilterUser] = useState("");
-
   const [jobTitle, setJobTitle] = useState("");
   const [attendanceType, setAttendanceType] = useState("");
   const [branch, setBranch] = useState(0);
   const [departmentId, setDepartmentId] = useState(0);
-
   const [gridApi, setGridApi] = useState(null);
 
   const onGridReady = (params) => {
@@ -149,13 +155,11 @@ const AttendanceList = ({
         }
       }
     }
-
     if (state.commonGetError) {
       setUsersList([]);
       setFilteredUsersList([]);
       dispatch(initState());
     }
-
     if (state.commonSuccess) {
       getEmployeeList();
       dispatch(initCommonState());
@@ -214,12 +218,11 @@ const AttendanceList = ({
       headerName: "Status",
       field: "status",
       width: 120,
+      // ── FIX: use getStatusClass() helper — handles string "1", number 1, "active", etc.
       cellRenderer: (rowData) => {
         return (
           <select
-            className={
-              rowData.data.status == "1" ? "statusGreen" : "statusOrange"
-            }
+            className={getStatusClass(rowData.data.status)}
             value={rowData.data.status}
             onChange={(e) => handleActiveInactiveChange(e, rowData.data)}
             style={{ width: "90px", fontSize: "12px", padding: "4px" }}
@@ -273,14 +276,11 @@ const AttendanceList = ({
   );
 
   const searchUser = (event) => {
-    const {
-      target: { value },
-    } = event;
+    const { target: { value } } = event;
     setFilterUser(value);
     handleSearch(value, usersList);
   };
 
-  // ── CSV Download ──
   const downloadCSVFile = (data) => {
     const rows = data.map((item, idx) => mapAttendanceRow(item, idx));
     const csv = buildCSV(rows);
@@ -288,10 +288,7 @@ const AttendanceList = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute(
-      "download",
-      `Attendance_Details_${getCurrentDate()}.csv`
-    );
+    link.setAttribute("download", `Attendance_Details_${getCurrentDate()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -299,7 +296,6 @@ const AttendanceList = ({
     toast.success("CSV downloaded successfully!");
   };
 
-  // ── Excel Download ──
   const downloadExcel = (data) => {
     const rows = data.map((item, idx) => mapAttendanceRow(item, idx));
     const wsData = [
@@ -314,7 +310,6 @@ const AttendanceList = ({
     toast.success("Excel downloaded successfully!");
   };
 
-  // ── Main download handler ──
   const downloadBulkData = () => {
     if (!filteredUsersList || filteredUsersList.length === 0) {
       toast.warning("No data to export");
@@ -336,16 +331,15 @@ const AttendanceList = ({
   };
 
   return (
-    // FIX: Outer wrapper uses flex column so the footer never scrolls with the table
     <div
       style={{
         display: "flex",
         flexDirection: "column",
-        height: "calc(100vh - 180px)",  // adjust this offset to match your header/nav height
+        height: "calc(100vh - 180px)",
         overflow: "hidden",
       }}
     >
-      {/* ── Filter bar — fixed, never scrolls ── */}
+      {/* Filter bar — fixed, never scrolls */}
       <div
         className="search-box flex-space-between mt-m-40"
         style={{ flexShrink: 0 }}
@@ -427,11 +421,7 @@ const AttendanceList = ({
 
           <Form.Group>
             {(filterUser || jobTitle || departmentId != 0 || branch != 0) && (
-              <button
-                type="button"
-                className="clear"
-                onClick={clearFilter}
-              >
+              <button type="button" className="clear" onClick={clearFilter}>
                 <MdClear /> Clear
               </button>
             )}
@@ -439,23 +429,18 @@ const AttendanceList = ({
         </Form>
       </div>
 
-      {/* ── Table — takes all remaining space and scrolls internally ── */}
+      {/* Table — takes all remaining space, scrolls internally */}
       <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
         <Widgets
           body={
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                height: "100%",
-              }}
-            >
-              {/* AG Grid — fills available space, scrolls internally */}
+            <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+
+              {/* AG Grid */}
               <div
                 className="ag-theme-quartz custom-grid"
                 style={{
                   flex: 1,
-                  minHeight: 0,      // ← critical: lets flex shrink below content size
+                  minHeight: 0,
                   width: "100%",
                   overflow: "hidden",
                 }}
@@ -464,27 +449,20 @@ const AttendanceList = ({
                   <TableSkeleton />
                 ) : (
                   <AgGridReact
-                    rowData={
-                      Array.isArray(filteredUsersList) ? filteredUsersList : []
-                    }
+                    rowData={Array.isArray(filteredUsersList) ? filteredUsersList : []}
                     columnDefs={columns}
-                    // FIX: removed domLayout="autoHeight" — it disables internal scroll
                     pagination={true}
                     paginationPageSize={paginationPageSize}
                     onGridReady={onGridReady}
-                    suppressPaginationPanel={true}   // we render our own pagination below
+                    suppressPaginationPanel={true}
                   />
                 )}
               </div>
 
-              {/* ── Footer: pagination + export — fixed below table, never scrolls ── */}
+              {/* Footer: pagination + export — stays fixed below table */}
               <div
                 className="d-flex align-items-center justify-content-between custom-pagination"
-                style={{
-                  flexShrink: 0,
-                  paddingTop: "10px",
-                  paddingBottom: "6px",
-                }}
+                style={{ flexShrink: 0, paddingTop: "10px", paddingBottom: "6px" }}
               >
                 {gridApi && <CustomPagination gridApi={gridApi} />}
                 {HasPermission("Attendance Details", "export") && (
@@ -492,13 +470,12 @@ const AttendanceList = ({
                     onClick={downloadBulkData}
                     className="bulkDataDownloads universal-btn"
                   >
-                    <FiDownload
-                      style={{ fontSize: "16px", marginRight: "10px" }}
-                    />
+                    <FiDownload style={{ fontSize: "16px", marginRight: "10px" }} />
                     Export Data
                   </Button>
                 )}
               </div>
+
             </div>
           }
         />
