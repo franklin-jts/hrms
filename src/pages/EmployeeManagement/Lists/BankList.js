@@ -280,54 +280,48 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
         );
       },
     },
+    // ============================================================
+    // FIX QA #43 — Status column (separate, standalone)
+    // Previously the status <select> was jammed inside the Action
+    // column renderer alongside the edit icon, which caused it to
+    // appear as TWO status buttons (the select + its own visual
+    // artefact pushed down by `position:relative; top:9px`).
+    // Solution: move Status into its OWN dedicated column so it
+    // renders cleanly, and the Action column contains ONLY the
+    // edit icon.
+    // ============================================================
     {
       headerName: "Status",
       field: "status",
-      width: "100px",
+      width: 130,
       cellRenderer: (params) => {
-        const status = params.value;
         return (
-          <span
-            className={`badge ${status == "1" ? "bg-success" : "bg-danger"}`}
-            style={{
-              padding: "5px 10px",
-              borderRadius: "20px",
-              fontSize: "12px",
-              fontWeight: "500"
-            }}
+          <select
+            className={
+              params.data.status == "1" && params.data.status !== null
+                ? "statusGreen"
+                : "statusOrange"
+            }
+            value={params.data.status}
+            onChange={(e) => handleActiveInactiveChange(e, params.data)}
           >
-            {status == "1" ? "Active" : "Inactive"}
-          </span>
+            <option value="1">Active</option>
+            <option value="0">InActive</option>
+          </select>
         );
       },
-      cellClass: "text-center",
     },
     {
       headerName: "Action",
       pinned: "right",
-      width: "150px",
+      width: 80,
       cellRenderer: (rowData) => {
         return (
-          <div
-            style={{ position: "relative", top: "9px" }}
-            className="d-flex align-items-center justify-content-start gap-3"
-          >
-            <select
-              className={
-                rowData.data.status == "1" && rowData.data.status !== null
-                  ? "statusGreen"
-                  : "statusOrange"
-              }
-              value={rowData.data.status}
-              onChange={(e) => handleActiveInactiveChange(e, rowData.data)}
-            >
-              <option value="1">Active</option>
-              <option value="0">InActive</option>
-            </select>
+          <div className="d-flex align-items-center justify-content-center h-100">
             <Link
               to={`user-info/${rowData.data.staffId}`}
-              className="table-link d-flex align-items-center justify-content-start gap-2"
-              style={{ fontSize: "24px" }}
+              className="table-link d-flex align-items-center justify-content-center"
+              style={{ fontSize: "20px" }}
             >
               <PiPencilSimpleLineBold className="edit-icon" />
             </Link>
@@ -381,7 +375,6 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
     handleSearch(value, usersList);
   };
 
-  // ── Updated download: CSV with correct headers ──
   const downloadBulkData = () => {
     if (!filteredUsersList || filteredUsersList.length === 0) return;
 
