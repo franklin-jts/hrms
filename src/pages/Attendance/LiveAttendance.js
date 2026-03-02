@@ -267,10 +267,9 @@ const LiveAttendance = () => {
       field: "branchName",
       width: 180,
       cellStyle: { ...BASE_CELL_STYLE },
-      /* FIX: Branch was showing long comma list — truncate with ellipsis */
       cellRenderer: (rowData) => (
         <span
-          title={rowData.data.branchName || "-"}   /* tooltip on hover */
+          title={rowData.data.branchName || "-"}
           style={{
             color: "var(--text-primary)",
             fontSize: "13px",
@@ -288,7 +287,7 @@ const LiveAttendance = () => {
 
     /* ── Check In Image ── */
     {
-      headerName: "In Image",       /* FIX: was "Check In Image" — header was clipping */
+      headerName: "In Image",
       field: "clockInImage",
       width: 100,
       cellStyle: { ...BASE_CELL_STYLE, justifyContent: "center" },
@@ -346,7 +345,7 @@ const LiveAttendance = () => {
 
     /* ── Check Out Image ── */
     {
-      headerName: "Out Image",      /* FIX: shortened to prevent clipping */
+      headerName: "Out Image",
       field: "clockOutImage",
       width: 100,
       cellStyle: { ...BASE_CELL_STYLE, justifyContent: "center" },
@@ -410,15 +409,10 @@ const LiveAttendance = () => {
       width: 170,
       cellStyle: {
         ...BASE_CELL_STYLE,
-        justifyContent: "center",   /* FIX: center the badge in the cell */
+        justifyContent: "center",
       },
       headerClass: "ag-header-center",
       cellRenderer: (rowData) => (
-        /*
-         * FIX: status badge was stretching full cell width.
-         * Now it's inline-flex with auto width controlled by CSS class.
-         * The wrapper div just centers it inside the cell.
-         */
         <div style={{
           display: "flex",
           alignItems: "center",
@@ -527,13 +521,13 @@ const LiveAttendance = () => {
 
   return (
     <div className="live-attendance-container">
-      {/* Attendance Summary Cards */}
+      {/* Attendance Summary Cards - Single line */}
       <div className="attendance-summary-row">
-        <AttendanceSummary color="green-bg-1"   label="Present Employee" value={attendanceSummary.PunchIn || 0}                 total={totalStaffCount} />
-        <AttendanceSummary color="red-bg-1"     label="Absent Employee"  value={attendanceSummary.Absent || 0}                  total={totalStaffCount} />
-        <AttendanceSummary color="lavender-bg-1" label="Half Day"        value={0}                                              total={totalStaffCount} />
-        <AttendanceSummary color="blue-bg-1"    label="Late Clock In"    value={attendanceSummary["Late Checkin"] || 0}         total={totalStaffCount} />
-        <AttendanceSummary color="orange-bg-1"  label="Early Clock Out"  value={attendanceSummary["Early Checkout"] || 0}       total={totalStaffCount} />
+        <AttendanceSummary color="green-bg-1"   label="Present Employee"   value={attendanceSummary.PunchIn || 0} total={totalStaffCount} />
+        <AttendanceSummary color="red-bg-1"     label="Absent Employee"    value={attendanceSummary.Absent || 0} total={totalStaffCount} />
+        <AttendanceSummary color="lavender-bg-1" label="Half Day"          value={0} total={totalStaffCount} />
+        <AttendanceSummary color="blue-bg-1"    label="Late Clock In"      value={attendanceSummary["Late Checkin"] || 0} total={totalStaffCount} />
+        <AttendanceSummary color="orange-bg-1"  label="Early Clock Out"    value={attendanceSummary["Early Checkout"] || 0} total={totalStaffCount} />
       </div>
 
       {/* Filters */}
@@ -593,7 +587,7 @@ const LiveAttendance = () => {
             defaultColDef={{
               resizable: true,
               sortable: true,
-              filter: false,          /* FIX: filter:true was adding filter icon causing column clutter */
+              filter: false,
               cellStyle: BASE_CELL_STYLE,
               suppressMovable: false,
             }}
