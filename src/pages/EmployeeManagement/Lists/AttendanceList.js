@@ -27,7 +27,7 @@ import {
 } from "../../../services/commonServices";
 import { HasPermission } from "../../../services/hasPermission";
 import TableSkeleton from "../../../components/table/TableSkeleton.js";
-import { MdClear } from 'react-icons/md';
+import { MdClear } from "react-icons/md";
 import { toast } from "react-toastify";
 import * as XLSX from "xlsx";
 
@@ -102,7 +102,7 @@ const AttendanceList = ({
   state,
   branchList,
   designationList,
-  departmentList
+  departmentList,
 }) => {
   const [usersList, setUsersList] = useState([]);
   const [filteredUsersList, setFilteredUsersList] = useState([]);
@@ -119,8 +119,7 @@ const AttendanceList = ({
     setGridApi(params.api);
   };
 
-  const path = `${getEmployeeAttendanceListPath}${user.user_id
-    }&branchId=${branch}&departmentId=${departmentId}&jobTitle=${jobTitle}`;
+  const path = `${getEmployeeAttendanceListPath}${user.user_id}&branchId=${branch}&departmentId=${departmentId}&jobTitle=${jobTitle}`;
 
   const getEmployeeList = () => {
     setUsersList([]);
@@ -189,7 +188,7 @@ const AttendanceList = ({
       headerName: "Name",
       pinned: "left",
       width: 250,
-      cellRenderer: NameCell
+      cellRenderer: NameCell,
     },
     {
       headerName: "Job Title",
@@ -214,11 +213,13 @@ const AttendanceList = ({
     {
       headerName: "Status",
       field: "status",
-      width: 100,
+      width: 120,
       cellRenderer: (rowData) => {
         return (
           <select
-            className={rowData.data.status == "1" ? "statusGreen" : "statusOrange"}
+            className={
+              rowData.data.status == "1" ? "statusGreen" : "statusOrange"
+            }
             value={rowData.data.status}
             onChange={(e) => handleActiveInactiveChange(e, rowData.data)}
             style={{ width: "90px", fontSize: "12px", padding: "4px" }}
@@ -272,7 +273,9 @@ const AttendanceList = ({
   );
 
   const searchUser = (event) => {
-    const { target: { value } } = event;
+    const {
+      target: { value },
+    } = event;
     setFilterUser(value);
     handleSearch(value, usersList);
   };
@@ -280,12 +283,15 @@ const AttendanceList = ({
   // ── CSV Download ──
   const downloadCSVFile = (data) => {
     const rows = data.map((item, idx) => mapAttendanceRow(item, idx));
-    const csv  = buildCSV(rows);
+    const csv = buildCSV(rows);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url  = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute("download", `Attendance_Details_${getCurrentDate()}.csv`);
+    link.setAttribute(
+      "download",
+      `Attendance_Details_${getCurrentDate()}.csv`
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -295,7 +301,7 @@ const AttendanceList = ({
 
   // ── Excel Download ──
   const downloadExcel = (data) => {
-    const rows   = data.map((item, idx) => mapAttendanceRow(item, idx));
+    const rows = data.map((item, idx) => mapAttendanceRow(item, idx));
     const wsData = [
       ATTENDANCE_HEADERS,
       ...rows.map((row) => ATTENDANCE_HEADERS.map((h) => row[h] ?? "-")),
@@ -308,13 +314,12 @@ const AttendanceList = ({
     toast.success("Excel downloaded successfully!");
   };
 
-  // ── Main download handler (replaces old downloadBulkData) ──
+  // ── Main download handler ──
   const downloadBulkData = () => {
     if (!filteredUsersList || filteredUsersList.length === 0) {
       toast.warning("No data to export");
       return;
     }
-    // Default to CSV (same as original behaviour)
     downloadCSVFile(filteredUsersList);
   };
 
@@ -331,9 +336,21 @@ const AttendanceList = ({
   };
 
   return (
-    <div>
-      <div className="search-box flex-space-between mt-m-40">
-        <Form className="d-flex align-items-center justify-content-start gap-2">
+    // FIX: Outer wrapper uses flex column so the footer never scrolls with the table
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        height: "calc(100vh - 180px)",  // adjust this offset to match your header/nav height
+        overflow: "hidden",
+      }}
+    >
+      {/* ── Filter bar — fixed, never scrolls ── */}
+      <div
+        className="search-box flex-space-between mt-m-40"
+        style={{ flexShrink: 0 }}
+      >
+        <Form className="d-flex align-items-center justify-content-start gap-2 flex-wrap">
           <Form.Group>
             <Form.Control
               placeholder="Search by Employee Name & ID"
@@ -354,9 +371,11 @@ const AttendanceList = ({
               style={{ width: "200px" }}
             >
               <option value={""}>Select Job Title</option>
-              {designationList?.map((row) => {
-                return <option value={encodeURIComponent(row.label)} key={row.label}>{row.label}</option>;
-              })}
+              {designationList?.map((row) => (
+                <option value={encodeURIComponent(row.label)} key={row.label}>
+                  {row.label}
+                </option>
+              ))}
             </Form.Select>
           </Form.Group>
 
@@ -369,9 +388,11 @@ const AttendanceList = ({
               style={{ width: "200px" }}
             >
               <option value={0}>Select Branch</option>
-              {branchList?.map((row) => {
-                return <option value={row.branchId} key={row.branchId}>{row.branch_name}</option>;
-              })}
+              {branchList?.map((row) => (
+                <option value={row.branchId} key={row.branchId}>
+                  {row.branch_name}
+                </option>
+              ))}
             </Form.Select>
           </Form.Group>
 
@@ -384,9 +405,11 @@ const AttendanceList = ({
               style={{ width: "200px" }}
             >
               <option value="0">Select Department</option>
-              {departmentList?.map((row) => {
-                return <option value={row.value} key={row.value}>{row.label}</option>;
-              })}
+              {departmentList?.map((row) => (
+                <option value={row.value} key={row.value}>
+                  {row.label}
+                </option>
+              ))}
             </Form.Select>
           </Form.Group>
 
@@ -403,85 +426,117 @@ const AttendanceList = ({
           </Form.Group>
 
           <Form.Group>
-            {
-              (filterUser ||
-                jobTitle ||
-                departmentId != 0 ||
-                branch != 0) && <button type="button" className="clear" onClick={clearFilter}>
+            {(filterUser || jobTitle || departmentId != 0 || branch != 0) && (
+              <button
+                type="button"
+                className="clear"
+                onClick={clearFilter}
+              >
                 <MdClear /> Clear
               </button>
-            }
+            )}
           </Form.Group>
         </Form>
       </div>
 
-      <Widgets
-        body={
-          <>
+      {/* ── Table — takes all remaining space and scrolls internally ── */}
+      <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+        <Widgets
+          body={
             <div
-              className="ag-theme-quartz custom-grid"
-              style={{ height: "calc(100vh - 310px)", width: "100%" }}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                height: "100%",
+              }}
             >
-              {state.commonGetLoading ? (
-                <TableSkeleton />
-              ) : (
-                <AgGridReact
-                  rowData={Array.isArray(filteredUsersList) ? filteredUsersList : []}
-                  columnDefs={columns}
-                  domLayout="autoHeight"
-                  pagination={true}
-                  paginationPageSize={paginationPageSize}
-                  onGridReady={onGridReady}
-                />
-              )}
+              {/* AG Grid — fills available space, scrolls internally */}
+              <div
+                className="ag-theme-quartz custom-grid"
+                style={{
+                  flex: 1,
+                  minHeight: 0,      // ← critical: lets flex shrink below content size
+                  width: "100%",
+                  overflow: "hidden",
+                }}
+              >
+                {state.commonGetLoading ? (
+                  <TableSkeleton />
+                ) : (
+                  <AgGridReact
+                    rowData={
+                      Array.isArray(filteredUsersList) ? filteredUsersList : []
+                    }
+                    columnDefs={columns}
+                    // FIX: removed domLayout="autoHeight" — it disables internal scroll
+                    pagination={true}
+                    paginationPageSize={paginationPageSize}
+                    onGridReady={onGridReady}
+                    suppressPaginationPanel={true}   // we render our own pagination below
+                  />
+                )}
+              </div>
+
+              {/* ── Footer: pagination + export — fixed below table, never scrolls ── */}
+              <div
+                className="d-flex align-items-center justify-content-between custom-pagination"
+                style={{
+                  flexShrink: 0,
+                  paddingTop: "10px",
+                  paddingBottom: "6px",
+                }}
+              >
+                {gridApi && <CustomPagination gridApi={gridApi} />}
+                {HasPermission("Attendance Details", "export") && (
+                  <Button
+                    onClick={downloadBulkData}
+                    className="bulkDataDownloads universal-btn"
+                  >
+                    <FiDownload
+                      style={{ fontSize: "16px", marginRight: "10px" }}
+                    />
+                    Export Data
+                  </Button>
+                )}
+              </div>
             </div>
-            <div className="d-flex align-items-center justify-content-between custom-pagination">
-              {gridApi && <CustomPagination gridApi={gridApi} />}
-              {HasPermission("Attendance Details", "export") && (
-                <Button
-                  onClick={downloadBulkData}
-                  className="bulkDataDownloads universal-btn"
-                >
-                  <FiDownload style={{ fontSize: "16px", marginRight: '10px' }} />
-                  Export Data
-                </Button>
-              )}
-            </div>
-          </>
-        }
-      />
+          }
+        />
+      </div>
     </div>
   );
 };
 
 const NameCell = (props) => {
   const { data } = props;
-  return (
-    data?.staffId ?
-      <Link
-        to={`user-info/${data.staffId}`}
-        className="table-link d-flex align-items-center justify-content-start gap-2"
+  return data?.staffId ? (
+    <Link
+      to={`user-info/${data.staffId}`}
+      className="table-link d-flex align-items-center justify-content-start gap-2"
+    >
+      <div
+        style={{
+          width: "30px",
+          height: "30px",
+          border: "1px solid lightgray",
+          borderRadius: "50%",
+          overflow: "hidden",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: getInitialColor(data.name),
+          color: "white",
+          fontWeight: "bold",
+          fontSize: "12px",
+          flexShrink: 0,
+        }}
       >
-        <div
-          style={{
-            width: "30px",
-            height: "30px",
-            border: "1px solid lightgray",
-            borderRadius: "50%",
-            overflow: "hidden",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: getInitialColor(data.name),
-            color: "white",
-            fontWeight: "bold",
-            fontSize: "12px",
-          }}
-        >
-          {getInitials(data.name)}
-        </div>
-        {data.name}
-      </Link> : "-"
+        {getInitials(data.name)}
+      </div>
+      {data.name}
+    </Link>
+  ) : (
+    "-"
   );
 };
 
