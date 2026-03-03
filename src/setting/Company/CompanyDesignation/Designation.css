@@ -57,34 +57,34 @@ border: none;
 }
 
 /* ============================================================
-   2. CSS VARIABLES — LIGHT
+   2. CSS VARIABLES — LIGHT 
    ============================================================ */
 [data-theme="light"] {
-  --bg-page:            #F0F0F7;
+  --bg-page:            #F5F7FA;
   --bg-card:            #FFFFFF;
-  --bg-table-hdr:       #E8E8F5;
+  --bg-table-hdr:       #E9ECF5;
   --bg-row-odd:         #FFFFFF;
-  --bg-row-even:        #F5F5FB;
+  --bg-row-even:        #F8FAFF;
   --bg-search:          #FFFFFF;
 
   --input-bg:           #FFFFFF;
-  --input-color:        #8a8aa0;
-  --input-border:       #D1D1E0;
-  --input-placeholder:  #6B6B8A;
+  --input-color:        #1A1A2E;
+  --input-border:       #E0E0F0;
+  --input-placeholder:  #8A8AA8;
   --input-focus-border: #6C63FF;
-  --input-focus-shadow: rgba(108, 99, 255, 0.12);
+  --input-focus-shadow: rgba(108, 99, 255, 0.15);
   --input-option-bg:    #FFFFFF;
 
   --primary:            #6C63FF;
-  --primary-hover:      #5B52EE;
+  --primary-hover:      #5A52D5;
 
   --text-primary:       #1A1A2E;
   --text-muted:         #6B6B8A;
 
-  --border:             #E2E2EF;
-  --border-input:       #D1D1E0;
+  --border:             #E0E0F0;
+  --border-input:       #E0E0F0;
 
-  --shadow-dropdown:    0 8px 24px rgba(0, 0, 0, 0.12);
+  --shadow-dropdown:    0 8px 24px rgba(0, 0, 0, 0.08);
 }
 
 /* ============================================================
@@ -202,11 +202,11 @@ body {
 /* ---- LIGHT THEME AG GRID ---- */
 [data-theme="light"] .ag-theme-quartz.custom-grid {
   --ag-background-color:               #FFFFFF;
-  --ag-foreground-color:               #bebecacd;
-  --ag-header-background-color:        #E8E8F5;
+  --ag-foreground-color:               #1A1A2E;
+  --ag-header-background-color:        #E9ECF5;
   --ag-header-foreground-color:        #6B6B8A;
   --ag-odd-row-background-color:       #FFFFFF;
-  --ag-even-row-background-color:      #F5F5FB;
+  --ag-even-row-background-color:      #F8FAFF;
   --ag-row-hover-color:                rgba(108, 99, 255, 0.06);
   --ag-border-color:                   transparent;
   --ag-row-border-color:               transparent;
@@ -214,11 +214,11 @@ body {
 }
 
 [data-theme="light"] .ag-theme-quartz.custom-grid .ag-row-odd  { background: #FFFFFF !important; }
-[data-theme="light"] .ag-theme-quartz.custom-grid .ag-row-even { background: #F5F5FB !important; }
-[data-theme="light"] .ag-theme-quartz.custom-grid .ag-header-cell { background: #E8E8F5 !important; }
+[data-theme="light"] .ag-theme-quartz.custom-grid .ag-row-even { background: #F8FAFF !important; }
+[data-theme="light"] .ag-theme-quartz.custom-grid .ag-header-cell { background: #E9ECF5 !important; }
 [data-theme="light"] .ag-theme-quartz.custom-grid .ag-row        { color: #1A1A2E; }
 [data-theme="light"] .ag-theme-quartz.custom-grid .ag-paging-panel {
-  background: #E8E8F5;
+  background: #E9ECF5;
   border-top: none !important;
 }
 
@@ -262,32 +262,128 @@ body {
 }
 
 /* ============================================================
-   7. INPUTS (token-based, same pattern as Attendance.css)
+   7. SIMPLIFIED INPUT FIX - USING ONLY CSS VARIABLES
    ============================================================ */
+
+/* ============================================================
+   7. CLEAN UNIVERSAL INPUT SYSTEM (MUI + HTML)
+   Production Safe – No dynamic class usage
+   ============================================================ */
+
+/* ===== Common Input Base ===== */
+html body input,
+html body select,
+html body textarea,
 html body .form-control,
 html body .form-select,
-html body .universal-input-one,
-html body input[type="text"],
-html body select:not(.statusGreen):not(.statusOrange),
-html body textarea {
-  font-family: var(--font) !important;
-  font-size: 12px !important;
-  background-color: var(--input-bg) !important;
-  background: var(--input-bg) !important;
-  color: var(--input-color) !important;
-  -webkit-text-fill-color: var(--input-color) !important;
-  border: 1px solid var(--input-border) !important;
-  border-radius: var(--radius-default) !important;
-  box-shadow: none !important;
-  outline: none !important;
+html body .universal-input,
+html body .universal-input-search {
+  font-family: var(--font);
+  font-size: 12px;
+  background-color: var(--input-bg);
+  color: var(--input-color);
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-default);
+  padding: 8px 12px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-html body .form-control::placeholder,
-html body input::placeholder {
+/* Placeholder */
+html body input::placeholder,
+html body textarea::placeholder {
+  color: var(--input-placeholder);
+  opacity: 1;
+}
+
+/* Focus */
+html body input:focus,
+html body select:focus,
+html body textarea:focus {
+  outline: none;
+  border-color: var(--input-focus-border);
+  box-shadow: 0 0 0 3px var(--input-focus-shadow);
+}
+
+/* Select options */
+select option {
+  background-color: var(--input-option-bg);
+  color: var(--input-color);
+}
+
+/* ============================================================
+   MUI OUTLINED INPUT FIX (NO dynamic css-xxxxx classes)
+   ============================================================ */
+
+/* Root */
+.MuiOutlinedInput-root {
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+  height: 38px;
+  border-radius: var(--radius-default) !important;
+  background-color: var(--input-bg) !important;
+  color: var(--input-color) !important;
+}
+
+/* Input text */
+.MuiInputBase-input {
+  color: var(--input-color) !important;
+  -webkit-text-fill-color: var(--input-color) !important;
+  padding: 8px 12px !important;
+}
+
+/* Placeholder */
+.MuiInputBase-input::placeholder {
   color: var(--input-placeholder) !important;
   opacity: 1 !important;
 }
 
+/* Default border */
+.MuiOutlinedInput-notchedOutline {
+  border: 1px solid var(--input-border) !important;
+}
+
+/* Hover border */
+.MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
+  border-color: var(--primary) !important;
+}
+
+/* Focus border */
+.MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-color: var(--input-focus-border) !important;
+  box-shadow: 0 0 0 3px var(--input-focus-shadow);
+}
+
+/* Disabled */
+.MuiOutlinedInput-root.Mui-disabled {
+  opacity: 0.6;
+}
+
+/* ============================================================
+   MUI SELECT FIX
+   ============================================================ */
+
+.MuiSelect-select {
+  color: var(--input-color) !important;
+}
+
+.MuiPaper-root.MuiMenu-paper {
+  background-color: var(--input-option-bg) !important;
+  color: var(--input-color) !important;
+  box-shadow: var(--shadow-dropdown);
+  border-radius: var(--radius-default);
+}
+
+/* ============================================================
+   AUTOFILL FIX (Chrome Yellow Issue)
+   ============================================================ */
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--input-bg) inset !important;
+  -webkit-text-fill-color: var(--input-color) !important;
+  transition: background-color 9999s ease-in-out 0s;
+}
 /* ============================================================
    8. MUI DIALOG
    ============================================================ */
@@ -296,11 +392,6 @@ html body input::placeholder {
   border: 1px solid var(--border) !important;
   border-radius: var(--radius-card) !important;
   font-family: var(--font) !important;
-}
-
-[data-theme="light"] .MuiDialog-paper {
-  background: #FFFFFF !important;
-  border-color: #E2E2EF !important;
 }
 
 .MuiDialogTitle-root {
@@ -356,7 +447,7 @@ html body input::placeholder {
 }
 
 /* ============================================================
-   9. BOOTSTRAP MODAL (Delete confirm)
+   9. BOOTSTRAP MODAL
    ============================================================ */
 .modal-content {
   background: var(--bg-card) !important;
@@ -400,3 +491,24 @@ html body input::placeholder {
 ::-webkit-scrollbar-track   { background: var(--bg-page); }
 ::-webkit-scrollbar-thumb   { background: var(--border); border-radius: 10px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+/* ============================================================
+   12. LIGHT MODE SPECIFIC FIXES (ONLY FOR COMPONENTS THAT NEED IT)
+   ============================================================ */
+[data-theme="light"] .MuiOutlinedInput-notchedOutline {
+  border-color: #E0E0F0 !important;
+}
+
+[data-theme="light"] .pagination-container button,
+[data-theme="light"] .bottom-pagination button {
+  background-color: #FFFFFF !important;
+  color: #1A1A2E !important;
+  border: 1px solid #E0E0F0 !important;
+}
+
+[data-theme="light"] .pagination-container button.active,
+[data-theme="light"] .bottom-pagination button.active {
+  background: #6C63FF !important;
+  color: #FFFFFF !important;
+  border: none !important;
+}
