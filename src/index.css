@@ -16,6 +16,8 @@
   --brand-card-border: rgba(130, 143, 178, 0.18);
   --brand-surface-elev: rgba(255, 255, 255, 0.04);
   --brand-text: #e6eaf3;
+  --select-bg: #0c0a17;
+--select-text: #ffffff;
   --brand-muted: #9aa3b2;
   --brand-accent: #8b5cf6;
   /* violet-500 */
@@ -23,7 +25,10 @@
   /* sky-400 */
   --brand-shadow: 0 8px 30px rgba(2, 6, 23, 0.35);
   --brand-head-bg: linear-gradient(180deg, rgba(139, 92, 246, 0.08) 0%, rgba(139, 92, 246, 0) 100%);
-
+--select-bg: #0c0a17;
+--select-text: #ffffff;
+--select-bg: #ffffff;
+--select-text: #1a1a1a;
   --background: #292750;
   --body-bg-color: radial-gradient(circle, #292750 0%, #101221 100%);
   --top-menubar-bg-color: #0c0a17;
@@ -53,6 +58,7 @@
   --universal-bg-color-one: #392f70d3;
   --select-option-bg-color: #0c0a17;
   --select-option-hovr-bg-color: #201b3c;
+  
   --label-color: #C4C4C4;
   --dropdown-menu-bg-color: #292750;
   --summary-card-bg-color: #1a1a2e;
@@ -239,6 +245,7 @@
 .light {
   --background: #F5F6FA;
   --body-bg-color: #fff;
+  
   --top-menubar-bg-color: #E9E6F7;
   --primary-btn-bg-color: linear-gradient(to right, #8660F8, #c6b3fe);
   --orange-btn-bg-clr: linear-gradient(to right, #EA580C, #EA580C90);
@@ -259,7 +266,7 @@
   --font-family: "Outfit";
   --box-shadow: #c2c2c4;
   --menu-hover-bg-color: #dfdded;
-  --input-bg-color: #0000000A;
+  --input-bg-color: #ffffff0a;
   --input-text-color: #121212ee;
   --input-border-color: rgba(41, 39, 39, 0.262);
   --dialog-bg-color: radial-gradient(circle at bottom, #F0F2F8 5%, #cbcccf 100%);
@@ -1297,11 +1304,28 @@ select {
   appearance: none !important;
   -webkit-appearance: none !important;
   -moz-appearance: none !important;
-  background-color: var(--select-option-bg-color) !important;
-  color: var(--primary-text-color) !important;
+  background-color: var(--select-bg) !important;
+  color: var(--select-text) !important;
   border: 1px solid #ccc !important;
   border-radius: 6px !important;
   padding: 6px !important;
+}
+
+.light select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  background-color: #ffffff !important;
+  color: #1a1a1a !important;
+  border: 1px solid #d0d5dd !important;
+  border-radius: 6px !important;
+  padding: 6px !important;
+}
+
+.light select option,
+.light option {
+  background-color: #ffffff !important;
+  color: #1a1a1a !important;
 }
 
 /* Ye kuch browsers me kaam karega for dropdown items */
@@ -7520,4 +7544,163 @@ ul.post-list-container li>.right-span {
   left: 10px;
   top: 50%;
   transform: translate(0, -50%)
+}
+
+
+
+
+
+
+
+
+
+/* ── Light mode input fix (targeted only) ── */
+.light .universal-input,
+.light .universal-input-one,
+.light .universal-input-search,
+.light .universal-input-one-30,
+.light input.universal-input,
+.light input.universal-input-one,
+.light select.universal-input,
+.light select.universal-input-one {
+  background-color: #ffffff !important;
+  color: #1a1a1a !important;
+  border: 1px solid rgba(41, 39, 39, 0.262) !important;
+}
+
+.light .universal-input::placeholder,
+.light .universal-input-one::placeholder,
+.light .universal-input-search::placeholder {
+  color: #888888 !important;
+}
+
+select {
+  background-color: var(--select-option-bg-color) !important;  /* = #0c0a17 in dark */
+  color: var(--primary-text-color) !important;
+ 
+}
+
+
+/* ── Light mode table fix ── */
+.light .table tbody {
+  background-color: #ffffff !important;
+  color: #1a1a1a !important;
+}
+
+.light .table tbody tr td {
+  color: #1a1a1a !important;
+  border-bottom: 1px solid #e5e7eb !important;
+}
+
+.light .table tbody tr {
+  background-color: #ffffff !important;
+}
+
+.light .table tbody tr:hover {
+  background-color: #f5f6fa !important;
+}
+
+/* AG Grid table fix for light mode */
+.light .custom-grid .ag-root-wrapper,
+.light .custom-grid .ag-root,
+.light .custom-grid .ag-body-viewport,
+.light .custom-grid .ag-center-cols-clipper,
+.light .custom-grid .ag-center-cols-container,
+.light .custom-grid .ag-row,
+.light .custom-grid .ag-cell {
+  background-color: #ffffff !important;
+  color: #1a1a1a !important;
+}
+
+.light .custom-grid .ag-row {
+  border-bottom: 1px solid #e5e7eb !important;
+}
+
+.light .custom-grid .ag-row:hover {
+  background-color: #f5f6fa !important;
+}
+/* ════════════════════════════════════════
+   LIGHT MODE — COMPLETE FIX
+════════════════════════════════════════ */
+
+/* SELECT / INPUT fix */
+.light select,
+.light select.universal-input,
+.light select.universal-input-one,
+.light select.universal-input-search,
+.light input.universal-input,
+.light input.universal-input-one,
+.light input.universal-input-search,
+.light .universal-input,
+.light .universal-input-one,
+.light .universal-input-search {
+  background-color: #ffffff !important;
+  color: #1a1a1a !important;
+  border: 1px solid #d0d5dd !important;
+}
+
+.light select option,
+.light option {
+  background-color: #ffffff !important;
+  color: #1a1a1a !important;
+}
+
+/* TABLE HEADER fix */
+.light .ag-theme-quartz.custom-grid .ag-header,
+.light .ag-theme-quartz-dark.custom-grid .ag-header {
+  background-color: #e2e5ee !important;
+  border-radius: 50px !important;
+}
+
+.light .ag-theme-quartz.custom-grid .ag-header-cell,
+.light .ag-theme-quartz.custom-grid .ag-header-row,
+.light .ag-theme-quartz-dark.custom-grid .ag-header-cell,
+.light .ag-theme-quartz-dark.custom-grid .ag-header-row {
+  background-color: #e2e5ee !important;
+  color: #374151 !important;
+}
+
+.light .ag-theme-quartz.custom-grid .ag-header-cell-text,
+.light .ag-theme-quartz-dark.custom-grid .ag-header-cell-text {
+  color: #374151 !important;
+}
+
+/* TABLE ROWS fix */
+.light .custom-grid .ag-root-wrapper,
+.light .custom-grid .ag-root,
+.light .custom-grid .ag-body-viewport,
+.light .custom-grid .ag-center-cols-clipper,
+.light .custom-grid .ag-center-cols-container,
+.light .custom-grid .ag-row,
+.light .custom-grid .ag-cell {
+  background-color: #ffffff !important;
+  color: #1a1a1a !important;
+}
+
+.light .custom-grid .ag-row {
+  border-bottom: 1px solid #e5e7eb !important;
+}
+
+.light .custom-grid .ag-row:hover {
+  background-color: #f5f6fa !important;
+}
+
+/* Bootstrap TABLE fix */
+.light .table tbody {
+  background-color: #ffffff !important;
+  color: #1a1a1a !important;
+}
+
+.light .table tbody tr {
+  background-color: #ffffff !important;
+}
+
+.light .table tbody tr td {
+  color: #1a1a1a !important;
+  border-bottom: 1px solid #e5e7eb !important;
+}
+
+.light .table thead tr th {
+  background-color: #e2e5ee !important;
+  color: #374151 !important;
 }
