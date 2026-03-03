@@ -1,10 +1,10 @@
 import "./attendanceStyle.css";
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Col, Form, Row } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 import { AgGridReact } from "ag-grid-react";
 import { MdClear } from 'react-icons/md';
-import { getInitials, getInitialColor, formatHeader } from "../../services/commonServices";
+import { getInitials, getInitialColor,formatHeader } from "../../services/commonServices";
 import CustomPagination from "../../components/CustomPagination";
 import TableSkeleton from "../../components/table/TableSkeleton.js";
 import {
@@ -22,35 +22,9 @@ import {
 } from "../../redux/slices/liveAttendanceSlice";
 import { useDispatch, useSelector } from "react-redux";
 import { liveAttendancePath } from "../../services/config";
+
 import { HasPermission } from "../../services/hasPermission";
 import AttendanceSummary from "../../components/InfoCard/attendanceInfoCard";
-
-/* ─────────────────────────────────────────────
-   Base cell style — flex + vertically centered
-   ───────────────────────────────────────────── */
-const BASE_CELL_STYLE = {
-  display: "flex",
-  alignItems: "center",
-  padding: "0 12px",
-  overflow: "hidden",
-};
-
-/* ─────────────────────────────────────────────
-   Status code → CSS class mapping
-   ───────────────────────────────────────────── */
-const getStatusClass = (code) => {
-  switch (code) {
-    case "0":  return "status-not-marked";
-    case "1":  return "status-punch-in";
-    case "2":  return "status-punch-out";
-    case "3":  return "status-early-check-out";
-    case "4":  return "status-late-check-in";
-    case "5":  return "status-no-shift-ass";
-    case "6":  return "status-no-punch-in";
-    case "11": return "status-no-att-set";
-    default:   return "status-not-marked";
-  }
-};
 
 const LiveAttendance = () => {
   const navigate = useNavigate();
@@ -66,34 +40,6 @@ const LiveAttendance = () => {
 
   const [gridApi, setGridApi] = useState(null);
 
-  const [currentTheme, setCurrentTheme] = useState(
-    document.documentElement.classList.contains('light') ||
-      document.documentElement.getAttribute('data-theme') === 'light'
-      ? 'light'
-      : 'dark'
-  );
-
-  useEffect(() => {
-    const checkTheme = () => {
-      const htmlElement = document.documentElement;
-      if (
-        htmlElement.classList.contains('light') ||
-        htmlElement.getAttribute('data-theme') === 'light'
-      ) {
-        setCurrentTheme('light');
-      } else {
-        setCurrentTheme('dark');
-      }
-    };
-    checkTheme();
-    const observer = new MutationObserver(checkTheme);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class', 'data-theme'],
-    });
-    return () => observer.disconnect();
-  }, []);
-
   const onGridReady = (params) => {
     setGridApi(params.api);
   };
@@ -104,8 +50,13 @@ const LiveAttendance = () => {
     dispatch(fetchData(user.user_id));
   }, []);
 
+  // useEffect(() => {
+  //   getData();
+  // }, []);
+
   const [branch, setBranch] = useState([]);
   const [shift, setShift] = useState([]);
+
   const [attendanceSummary, setAttendanceSummary] = useState({});
   const [staffList, setStaffList] = useState([]);
   const [totalStaffCount, setTotalStaffCount] = useState("");
@@ -117,7 +68,7 @@ const LiveAttendance = () => {
   const [state, setState] = useState({
     branchId: "",
     shiftId: "",
-    departId: "",
+    departId: ""
   });
 
   useEffect(() => {
@@ -125,10 +76,12 @@ const LiveAttendance = () => {
       setBranch(branchState.brnGetData);
       dispatch(initBranchState());
     }
+
     if (departState.depGetSuccess) {
       setDepartmentList(departState.depGetData);
       dispatch(initDepartState());
     }
+
     if (shiftState.shiftGetSuccess) {
       setShift(shiftState.shiftGetData);
       dispatch(initShiftState());
@@ -147,326 +100,324 @@ const LiveAttendance = () => {
   };
 
   const handleNavigate = (data) => {
-    if (data === "No AttendanceSettings") {
+    if (data == "No AttendanceSettings") {
       navigate("/attendance-setting");
     }
   };
 
-  /* ─────────────────────────────────────────────
-     COLUMN DEFINITIONS — ALIGNMENT FIXED
-     ───────────────────────────────────────────── */
   const heading = [
-    /* ── S.No ── */
-    {
-      headerName: "S.No",
-      width: 70,
-      pinned: "left",
-      cellStyle: { ...BASE_CELL_STYLE, justifyContent: "center" },
-      headerClass: "ag-header-center",
-      cellRenderer: (params) => (
-        <span style={{
-          fontSize: "13px",
-          color: "var(--text-muted)",
-          fontFamily: "'Outfit', sans-serif",
-        }}>
-          {params.node.rowIndex + 1}
-        </span>
-      ),
-    },
-
-    /* ── Employee ID ── */
     {
       headerName: "Employee ID",
-      field: "employeeId",
-      width: 140,
+      width: "120px",
       pinned: "left",
-      cellStyle: { ...BASE_CELL_STYLE },
-      cellRenderer: (rowData) => (
-        <span style={{
-          fontSize: "13px",
-          fontWeight: "400",
-          color: "var(--text-primary)",
-          fontFamily: "'Outfit', sans-serif",
-          whiteSpace: "nowrap",
-        }}>
-          {rowData.data.employeeId}
-        </span>
-      ),
+      cellRenderer: (rowData) => {
+        return (
+          <p
+            style={{
+              fontSize: "14px",
+              color: "gray",
+              fontWeight: "bold",
+            }}
+          >
+            {rowData.data.employeeId}
+          </p>
+        );
+      },
     },
-
-    /* ── Staff Name ── */
     {
       headerName: "Staff Name",
       field: "staffName",
-      width: 220,
+      flex: 1,
       pinned: "left",
-      cellStyle: { ...BASE_CELL_STYLE },
-      cellRenderer: (rowData) => (
-        <div style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "10px",
-          width: "100%",
-          overflow: "hidden",
-        }}>
-          {/* Avatar */}
-          <div style={{
-            width: "32px",
-            height: "32px",
-            minWidth: "32px",
-            borderRadius: "50%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: getInitialColor(rowData.data.staffName),
-            color: "#FFFFFF",
-            fontWeight: "600",
-            fontSize: "12px",
-            flexShrink: 0,
-          }}>
-            {getInitials(rowData.data.staffName)}
-          </div>
-          {/* Name */}
-          <span style={{
-            fontWeight: "500",
-            fontSize: "13px",
-            color: "var(--text-primary)",
-            fontFamily: "'Outfit', sans-serif",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}>
-            {rowData.data.staffName}
-          </span>
-        </div>
-      ),
-    },
+      width: "350px",
+      cellRenderer: (rowData) => {
+        return (
+          <>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "flex-start",
+                gap: "10px",
+                cursor: "pointer",
+                height: "auto", // Adjusted from fixed height
+                overflow: "unset",
+              }}
+            >
+              <div
+                style={{
+                  width: "30px",
+                  height: "30px",
+                  border: "1px solid lightgray",
+                  borderRadius: "50%",
+                  overflow: "hidden",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: getInitialColor(rowData.data.staffName), // 🎯 Apply color
+                  color: "white", // Text contrast
+                  fontWeight: "bold",
+                  fontSize: "12px",
+                }}
+              >
+                {getInitials(rowData.data.staffName)}
 
-    /* ── Designation ── */
+                {/* <img
+                  src={Avatar}
+                  style={{ width: "40px", height: "40px", borderRadius: "50%" }}
+                /> */}
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "flex-start",
+                  gap: "10px",
+                }}
+              >
+                <h4 style={{ fontWeight: "400" }}>{rowData.data.staffName}</h4>
+              </div>
+            </div>
+          </>
+        );
+      },
+    },
     {
       headerName: "Designation",
-      field: "designation",
-      width: 170,
-      cellStyle: { ...BASE_CELL_STYLE },
-      cellRenderer: (rowData) => (
-        <span style={{
-          color: "var(--text-primary)",
-          fontSize: "13px",
-          whiteSpace: "nowrap",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-        }}>
-          {rowData.data.designation || "-"}
-        </span>
-      ),
+      width: "180px",
+      cellStyle: {
+        display: "flex",
+        alignItems: "center",
+        whiteSpace: "normal",
+        lineHeight: "1.5",
+      },
+      autoHeight: true,
+      cellRenderer: (rowData) => {
+        return (
+          <span>
+            {rowData.data.designation ? rowData.data.designation : "-"}
+          </span>
+        );
+      },
     },
-
-    /* ── Branch ── */
     {
       headerName: "Branch",
-      field: "branchName",
-      width: 180,
-      cellStyle: { ...BASE_CELL_STYLE },
-      cellRenderer: (rowData) => (
-        <span
-          title={rowData.data.branchName || "-"}
-          style={{
-            color: "var(--text-primary)",
-            fontSize: "13px",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            display: "block",
-            width: "100%",
-          }}
-        >
-          {rowData.data.branchName || "-"}
-        </span>
-      ),
+      width: "180px",
+      cellStyle: {
+        display: "flex",
+        alignItems: "center",
+        whiteSpace: "normal",
+        lineHeight: "1.5",
+      },
+      autoHeight: true,
+      cellRenderer: (rowData) => {
+        return (
+          <span>{rowData.data.branchName ? rowData.data.branchName : "-"}</span>
+        );
+      },
     },
-
-    /* ── Check In Image ── */
     {
-      headerName: "In Image",
-      field: "clockInImage",
-      width: 100,
-      cellStyle: { ...BASE_CELL_STYLE, justifyContent: "center" },
-      headerClass: "ag-header-center",
-      cellRenderer: (rowData) =>
-        rowData.data.clockInImage ? (
-          <div style={{ cursor: "pointer" }} onClick={() => showImage(rowData.data.clockInImage)}>
+      headerName: "Check In Image",
+      width: "180px",
+      cellRenderer: (rowData) => {
+        return rowData.data.clockInImage ? (
+          <div
+            style={{
+              backgroundColor: getInitialColor(rowData.data.staffName),
+            }}
+            className="table-row-image"
+            onClick={() => showImage(rowData.data.clockInImage)}
+          >
+            (
             <img
               src={rowData.data.clockInImage}
-              style={{ width: "34px", height: "34px", borderRadius: "50%", objectFit: "cover" }}
-              alt="In"
+              style={{ width: "40px", height: "40px", borderRadius: "50%" }}
             />
+            )
           </div>
         ) : (
-          <span style={{ color: "var(--text-muted)", fontSize: "13px" }}>-</span>
-        ),
+          "-"
+        );
+      },
     },
-
-    /* ── Check In Location ── */
     {
-      headerName: "In Location",
-      field: "checkInLocation",
-      width: 160,
-      cellStyle: { ...BASE_CELL_STYLE },
-      cellRenderer: (rowData) => (
-        <span
-          title={rowData.data.checkInLocation || "-"}
-          style={{
-            color: "var(--text-primary)",
-            fontSize: "13px",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            display: "block",
-            width: "100%",
-          }}
-        >
-          {rowData.data.checkInLocation || "-"}
-        </span>
-      ),
+      headerName: "Check In Location",
+      width: "180px",
+      cellStyle: {
+        display: "flex",
+        alignItems: "center",
+        whiteSpace: "normal",
+        lineHeight: "1.5",
+      },
+      autoHeight: true,
+      cellRenderer: (rowData) => {
+        return (
+          <span>
+            {rowData.data.checkInLocation ? rowData.data.checkInLocation : "-"}
+          </span>
+        );
+      },
     },
-
-    /* ── First In ── */
     {
       headerName: "First In",
-      field: "punchIn",
-      width: 110,
-      cellStyle: { ...BASE_CELL_STYLE },
-      cellRenderer: (rowData) => (
-        <span style={{ color: "var(--text-primary)", fontSize: "13px", whiteSpace: "nowrap" }}>
-          {rowData.data.punchIn || "-"}
-        </span>
-      ),
+      width: "180px",
+      cellRenderer: (rowData) => {
+        return <span>{rowData.data.punchIn ? rowData.data.punchIn : "-"}</span>;
+      },
     },
-
-    /* ── Check Out Image ── */
     {
-      headerName: "Out Image",
-      field: "clockOutImage",
-      width: 100,
-      cellStyle: { ...BASE_CELL_STYLE, justifyContent: "center" },
-      headerClass: "ag-header-center",
-      cellRenderer: (rowData) =>
-        rowData.data.clockOutImage ? (
-          <div style={{ cursor: "pointer" }} onClick={() => showImage(rowData.data.clockOutImage)}>
+      headerName: "Check Out Image",
+      field: "punchOut",
+      width: "180px",
+      cellRenderer: (rowData) => {
+        return rowData.data.clockOutImage ? (
+          <div
+            style={{
+              backgroundColor: getInitialColor(rowData.data.staffName),
+            }}
+            className="table-row-image"
+            onClick={() => showImage(rowData.data.clockOutImage)}
+          >
+            (
             <img
               src={rowData.data.clockOutImage}
-              style={{ width: "34px", height: "34px", borderRadius: "50%", objectFit: "cover" }}
-              alt="Out"
+              style={{ width: "40px", height: "40px", borderRadius: "50%" }}
             />
+            )
           </div>
         ) : (
-          <span style={{ color: "var(--text-muted)", fontSize: "13px" }}>-</span>
-        ),
+          "-"
+        );
+      },
     },
 
-    /* ── Check Out Location ── */
     {
-      headerName: "Out Location",
-      field: "checkOutLocation",
-      width: 160,
-      cellStyle: { ...BASE_CELL_STYLE },
-      cellRenderer: (rowData) => (
-        <span
-          title={rowData.data.checkOutLocation || "-"}
-          style={{
-            color: "var(--text-primary)",
-            fontSize: "13px",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            display: "block",
-            width: "100%",
-          }}
-        >
-          {rowData.data.checkOutLocation || "-"}
-        </span>
-      ),
+      headerName: "Check Out Location",
+      width: "180px",
+      cellStyle: {
+        display: "flex",
+        alignItems: "center",
+        whiteSpace: "normal",
+        lineHeight: "1.5",
+      },
+      autoHeight: true,
+      cellRenderer: (rowData) => {
+        return (
+          <span>
+            {rowData.data.checkOutLocation
+              ? rowData.data.checkOutLocation
+              : "-"}
+          </span>
+        );
+      },
     },
 
-    /* ── Last Out ── */
     {
       headerName: "Last Out",
       field: "punchOut",
-      width: 110,
-      cellStyle: { ...BASE_CELL_STYLE },
-      cellRenderer: (rowData) => (
-        <span style={{ color: "var(--text-primary)", fontSize: "13px", whiteSpace: "nowrap" }}>
-          {rowData.data.punchOut || "-"}
-        </span>
-      ),
+      width: "180px",
+      cellRenderer: (rowData) => {
+        return (
+          <span>{rowData.data.punchOut ? rowData.data.punchOut : "-"}</span>
+        );
+      },
     },
-
-    /* ── Status ── */
     {
       headerName: "Status",
       field: "status",
       pinned: "right",
-      width: 170,
-      cellStyle: {
-        ...BASE_CELL_STYLE,
-        justifyContent: "center",
+      cellRenderer: (rowData) => {
+        return (
+          <>
+            <div
+              className={
+                rowData.data.statusCode == "0"
+                  ? "status-not-marked"
+                  : rowData.data.statusCode == "1"
+                    ? "status-punch-in"
+                    : rowData.data.statusCode == "2"
+                      ? "status-punch-out"
+                      : rowData.data.statusCode == "3"
+                        ? "status-early-check-out"
+                        : rowData.data.statusCode == "4"
+                          ? "status-late-check-in"
+                          : rowData.data.statusCode == "5"
+                            ? "status-no-shift-ass"
+                            : rowData.data.statusCode == "6"
+                              ? "status-no-punch-in"
+                              : rowData.data.statusCode == "11"
+                                ? "status-no-att-set"
+                                : ""
+              }
+              style={{
+                textAlign: "center",
+                width: "160px",
+                height: "30px",
+                lineHeight: "30px",
+                borderRadius: "7px",
+                border: "none",
+                padding: "0px 10px",
+                marginTop: "6px",
+                cursor: "pointer",
+              }}
+              onClick={() => handleNavigate(rowData.data.status)}
+            >
+              {formatHeader(rowData.data.status)}
+            </div>
+          </>
+        );
       },
-      headerClass: "ag-header-center",
-      cellRenderer: (rowData) => (
-        <div style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          width: "100%",
-        }}>
-          <div
-            className={getStatusClass(rowData.data.statusCode)}
-            onClick={() => handleNavigate(rowData.data.status)}
-            style={{ cursor: "pointer" }}
-          >
-            {formatHeader(rowData.data.status)}
-          </div>
-        </div>
-      ),
     },
   ];
 
-  /* ─── data fetching ─── */
   const getLiveAttendance = useCallback((branchId, shiftId, departmentId) => {
     const data = {
       path: liveAttPath,
       data: {
         userId: user.user_id,
-        branchId,
-        shiftId,
-        departmentId,
+        branchId: branchId,
+        shiftId: shiftId,
+        departmentId: departmentId,
       },
     };
+
     dispatch(fetchLiveAttData(data));
   }, []);
 
+  // useEffect(() => {
+  //   getLiveAttendance(state.branchId, state.shiftId);
+  // }, []);
+
   useEffect(() => {
     getLiveAttendance(state.branchId, state.shiftId, state.departId);
+
     const interval = setInterval(() => {
       getLiveAttendance(state.branchId, state.shiftId, state.departId);
     }, 100000);
-    return () => clearInterval(interval);
+
+    return () => clearInterval(interval); // Clean up interval on unmount
   }, []);
 
   useEffect(() => {
     if (liveAttendanceState.liveAttGetSuccess) {
       if (searchQuery) {
-        searchEmployees(
-          searchQuery,
+        searchEmployees(searchQuery, liveAttendanceState.liveAttGetData.data.liveAttendanceData)
+      }
+      else {
+        setTotalStaffCount(
+          liveAttendanceState.liveAttGetData.data.totalStaffCount
+        );
+        setStaffList(liveAttendanceState.liveAttGetData.data.liveAttendanceData);
+        setAttendanceSummary(
+          liveAttendanceState.liveAttGetData.data.attendanceSummary
+        );
+        setFilterEmployeeList(
           liveAttendanceState.liveAttGetData.data.liveAttendanceData
         );
-      } else {
-        setTotalStaffCount(liveAttendanceState.liveAttGetData.data.totalStaffCount);
-        setStaffList(liveAttendanceState.liveAttGetData.data.liveAttendanceData);
-        setAttendanceSummary(liveAttendanceState.liveAttGetData.data.attendanceSummary);
-        setFilterEmployeeList(liveAttendanceState.liveAttGetData.data.liveAttendanceData);
+
         getData();
       }
+
       dispatch(initLiveAttState());
     }
 
@@ -483,93 +434,167 @@ const LiveAttendance = () => {
   const paginationPageSizeSelector = [10, 20, 50, 100];
 
   const handleChange = ({ target: { name, value } }) => {
-    setState((pre) => ({ ...pre, [name]: value }));
+    setState((pre) => ({
+      ...pre,
+      [name]: value,
+    }));
     getLiveAttendance(
-      name === "branchId" ? value : state.branchId,
-      name === "shiftId"  ? value : state.shiftId,
-      name === "departId" ? value : state.departId
+      name == "branchId" ? value : state.branchId,
+      name == "shiftId" ? value : state.shiftId,
+      name == "departId" ? value : state.departId
     );
   };
 
   const filterLiveAttendance = (value, dataList) => {
     setFilterByValue(value);
-    const filteredEmployees =
-      dataList?.filter(
-        (v) => v.status?.toLowerCase().trim() === value.toLowerCase().trim()
-      ) || [];
-    setFilterEmployeeList(dataList);
+
+    const filteredEmployees = dataList?.filter(
+      (v) => v.status?.toLowerCase().trim() === value.toLowerCase().trim()
+    )||[];
+    setFilterEmployeeList(dataList)
     setStaffList(filteredEmployees);
   };
 
   const searchEmployees = (val, dataList) => {
     setSearchQuery(val);
-    const filteredEmployees =
-      dataList?.filter(
-        (v) =>
-          v.staffName.toLowerCase().includes(val.toLowerCase()) ||
-          v.employeeId.toLowerCase().includes(val.toLowerCase())
-      ) || [];
+    const filteredEmployees = dataList?.filter(
+      (v) =>
+        v.staffName.toLowerCase().includes(val.toLowerCase()) ||
+        v.employeeId.toLowerCase().includes(val.toLowerCase())
+    )||[];
     setStaffList(filteredEmployees);
-    setFilterEmployeeList(dataList);
+    setFilterEmployeeList(dataList) //filterEmployeeList
   };
 
   const clearFilter = () => {
     getLiveAttendance("", "", "");
-    setSearchQuery("");
-    setState({ branchId: "", shiftId: "", departId: "" });
-  };
+    setSearchQuery("")
+    setState((pre) => ({
+      ...pre,
+      branchId: "",
+      shiftId: "",
+      departId: ""
+    }))
+
+  }
 
   return (
-    <div className="live-attendance-container">
-      {/* Attendance Summary Cards - Single line */}
-      <div className="attendance-summary-row">
-        <AttendanceSummary color="green-bg-1"   label="Present Employee"   value={attendanceSummary.PunchIn || 0} total={totalStaffCount} />
-        <AttendanceSummary color="red-bg-1"     label="Absent Employee"    value={attendanceSummary.Absent || 0} total={totalStaffCount} />
-        <AttendanceSummary color="lavender-bg-1" label="Half Day"          value={0} total={totalStaffCount} />
-        <AttendanceSummary color="blue-bg-1"    label="Late Clock In"      value={attendanceSummary["Late Checkin"] || 0} total={totalStaffCount} />
-        <AttendanceSummary color="orange-bg-1"  label="Early Clock Out"    value={attendanceSummary["Early Checkout"] || 0} total={totalStaffCount} />
+    <div>
+      <div className="d-flex align-items-center justify-content-between mt-2">
+        <AttendanceSummary
+          color="green-bg-1"
+          label="Present Employees"
+          value={attendanceSummary.PunchIn || 0}
+          total={totalStaffCount}
+        />
+
+        <AttendanceSummary
+          color="red-bg-1"
+          label="Absent Employees"
+          value={attendanceSummary.Absent || 0}
+          total={totalStaffCount}
+        />
+
+        <AttendanceSummary
+          color="lavender-bg-1"
+          label="Half Day"
+          value={0}
+          total={totalStaffCount}
+        />
+
+        <AttendanceSummary
+          color="blue-bg-1"
+          label="Late Clock In"
+          value={
+            attendanceSummary["Late Checkin"] || 0
+          }
+          total={totalStaffCount}
+        />
+
+        <AttendanceSummary
+          color="orange-bg-1"
+          label="Early Clock Out"
+          value={
+            attendanceSummary["Early Checkout"] || 0
+          }
+          total={totalStaffCount}
+        />
       </div>
 
-      {/* Filters */}
-      <Form className="filter-section">
+      <Form className="d-flex align-items-center justify-content-start gap-3 mt-2">
         <Form.Control
-          type="text"
           placeholder="Search by Employee Name & ID"
           value={searchQuery}
           onChange={(e) => searchEmployees(e.target.value, filterEmployeeList)}
-          className="universal-input"
+          className="universal-input-search"
+          style={{ width: "250px" }}
         />
-        <Form.Select name="branchId" value={state.branchId} onChange={handleChange} className="universal-input">
+
+        <Form.Select
+          name="branchId"
+          value={state.branchId}
+          onChange={handleChange}
+          className="universal-input-one"
+          style={{ width: "200px" }}
+        >
           <option value="">Select Branches</option>
-          {branch.map((row) => (
-            <option key={row.branchId} value={row.branchId}>{row.branch_name}</option>
-          ))}
+          {branch.map((row, idx) => {
+            return (
+              <option value={row.branchId} key={idx}>
+                {row.branch_name}
+              </option>
+            );
+          })}
         </Form.Select>
-        <Form.Select name="shiftId" value={state.shiftId} onChange={handleChange} className="universal-input">
+        <Form.Select
+          name="shiftId"
+          value={state.shiftId}
+          onChange={handleChange}
+          className="universal-input-one"
+          style={{ width: "200px" }}
+        >
           <option value="">Select Shifts</option>
-          {shift.map((row) => (
-            <option key={row.shiftId} value={row.shiftId}>{row.shiftName}</option>
-          ))}
+          {shift.map((row, idx) => {
+            return (
+              <option value={row.shiftId} key={idx}>
+                {row.shiftName}
+              </option>
+            );
+          })}
         </Form.Select>
-        <Form.Select name="departId" value={state.departId} onChange={handleChange} className="universal-input">
+
+        <Form.Select
+          name="departId"
+          value={state.departId}
+          onChange={handleChange}
+          className="universal-input-one"
+          style={{ width: "200px" }}
+        >
           <option value="">Select Department</option>
-          {departmentList.map((row) => (
-            <option key={row.departmentId} value={row.departmentId}>{row.department_name}</option>
-          ))}
+          {departmentList.map((row, idx) => {
+            return (
+              <option value={row.departmentId} key={idx}>
+                {row.department_name}
+              </option>
+            );
+          })}
         </Form.Select>
-        {(searchQuery || state.shiftId || state.departId || state.branchId) && (
-          <button type="button" className="clear" onClick={clearFilter}>
-            <MdClear /> Clear
-          </button>
-        )}
+
+        <Form.Group>
+          {
+            (searchQuery ||
+              state.shiftId ||
+              state.departId ||
+              state.branchId) && <button type="button" className="clear" onClick={clearFilter}>
+              <MdClear /> Clear
+            </button>
+          }
+        </Form.Group>
       </Form>
 
-      {/* AG Grid */}
       <div
-        className={`${
-          currentTheme === 'light' ? 'ag-theme-quartz' : 'ag-theme-quartz-dark'
-        } custom-grid mt-3`}
-        style={{ height: "60vh", width: "100%" }}
+        className="ag-theme-quartz custom-grid mt-3"
+        style={{ height: "calc(100vh - 360px)", width: "100%" }}
       >
         {liveAttendanceState.liveAttGetLoading ? (
           <TableSkeleton />
@@ -577,25 +602,15 @@ const LiveAttendance = () => {
           <AgGridReact
             rowData={Array.isArray(staffList) ? staffList : []}
             columnDefs={heading}
-            domLayout="normal"
-            rowHeight={52}
-            headerHeight={45}
+            omLayout="autoHeight"
+            rowHeight={"45px"}
             pagination={true}
             paginationPageSize={paginationPageSize}
             onGridReady={onGridReady}
-            suppressCellFocus={true}
-            defaultColDef={{
-              resizable: true,
-              sortable: true,
-              filter: false,
-              cellStyle: BASE_CELL_STYLE,
-              suppressMovable: false,
-            }}
           />
         )}
       </div>
-
-      <div className="custom-pagination">
+      <div className="d-flex align-items-center justify-content-between custom-pagination">
         {gridApi && <CustomPagination gridApi={gridApi} />}
       </div>
     </div>
@@ -603,3 +618,27 @@ const LiveAttendance = () => {
 };
 
 export default LiveAttendance;
+
+
+
+/*
+
+
+ if (state.commonGetData == undefined || state.commonGetData == "") {
+        setUsersList([]);
+        setFilteredUsersList([]);
+        dispatch(initState());
+      } else {
+        if (filterUser) {
+          handleSearch(filterUser, state.commonGetData);
+        } else {
+          setUsersList(state.commonGetData);
+          setFilteredUsersList(state.commonGetData);
+          dispatch(initState());
+        }
+      }
+
+
+
+
+*/ 
