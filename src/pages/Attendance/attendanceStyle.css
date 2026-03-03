@@ -57,3 +57,49 @@
   width: 100%;
 }
 }
+
+
+/* ── LiveAttendance scroll fix ── */
+.live-attendance-container,
+.live-attendance-wrapper {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
+  overflow: hidden !important;
+}
+
+/* Attendance summary cards row — fixed height, no shrink */
+.attendance-summary-row {
+  flex-shrink: 0 !important;
+}
+
+/* Filter form row — fixed height, no shrink */
+.live-attendance-container form,
+.live-attendance-wrapper form {
+  flex-shrink: 0 !important;
+}
+
+/* Grid itself — takes remaining space and scrolls */
+.live-attendance-container .ag-theme-quartz.custom-grid,
+.live-attendance-container .ag-theme-quartz-dark.custom-grid {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Pagination row — fixed at bottom, no shrink */
+.live-attendance-container .custom-pagination {
+  flex-shrink: 0 !important;
+}
+
+/* AG Grid body scroll */
+.live-attendance-container .ag-body-viewport {
+  overflow-y: auto !important;
+  overflow-x: auto !important;
+}
+
+.live-attendance-container .ag-root-wrapper {
+  overflow: hidden !important;
+  height: 100% !important;
+}
+
