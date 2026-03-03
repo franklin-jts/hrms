@@ -1,5 +1,6 @@
 import "./style.css";
 import { useEffect, useState, useCallback } from "react";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import { AgGridReact } from "ag-grid-react";
 import { Link } from "react-router-dom";
 import {
@@ -26,25 +27,12 @@ import {
 } from "../../../services/commonServices";
 import { HasPermission } from "../../../services/hasPermission";
 import TableSkeleton from "../../../components/table/TableSkeleton.js";
-import { MdClear } from "react-icons/md";
+import { MdClear } from 'react-icons/md';
 import { toast } from "react-toastify";
 import * as XLSX from "xlsx";
 
 // ============================================================
-// Helper: normalize status to CSS class
-// Handles: 1, "1", "active", true  → statusGreen
-// Handles: 0, "0", "inactive", etc → statusOrange
-// ============================================================
-const getStatusClass = (status) => {
-  if (status === null || status === undefined) return "statusOrange";
-  const s = String(status).trim().toLowerCase();
-  return s === "1" || s === "active" || s === "true"
-    ? "statusGreen"
-    : "statusOrange";
-};
-
-// ============================================================
-// ATTENDANCE DOWNLOAD HEADERS
+// ATTENDANCE DOWNLOAD HEADERS (exact order from document)
 // ============================================================
 const ATTENDANCE_HEADERS = [
   "Sl No",
@@ -63,6 +51,7 @@ const ATTENDANCE_HEADERS = [
   "29", "30", "31",
 ];
 
+// Map raw employee row → flat object matching ATTENDANCE_HEADERS
 const mapAttendanceRow = (item, index) => {
   const base = {
     "Sl No":               index + 1,
@@ -75,6 +64,7 @@ const mapAttendanceRow = (item, index) => {
     "Attendance Month":    item.attendance_month || "-",
     "Total Calendar Days": item.total_days       || "-",
   };
+  // Daily attendance: supports array, day_N keys, or direct number keys
   for (let d = 1; d <= 31; d++) {
     base[String(d)] =
       item.daily_attendance?.[d - 1] ??
@@ -85,12 +75,14 @@ const mapAttendanceRow = (item, index) => {
   return base;
 };
 
+// Excel column widths
 const ATTENDANCE_COL_WIDTHS = [
   { wch: 6 },  { wch: 14 }, { wch: 24 }, { wch: 18 }, { wch: 20 },
   { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 18 },
   ...Array(31).fill({ wch: 4 }),
 ];
 
+// CSV builder
 const buildCSV = (rows) => {
   const escape = (val) => {
     const str = String(val ?? "-");
@@ -110,22 +102,25 @@ const AttendanceList = ({
   state,
   branchList,
   designationList,
-  departmentList,
+  departmentList
 }) => {
   const [usersList, setUsersList] = useState([]);
   const [filteredUsersList, setFilteredUsersList] = useState([]);
   const [filterUser, setFilterUser] = useState("");
+
   const [jobTitle, setJobTitle] = useState("");
   const [attendanceType, setAttendanceType] = useState("");
   const [branch, setBranch] = useState(0);
   const [departmentId, setDepartmentId] = useState(0);
+
   const [gridApi, setGridApi] = useState(null);
 
   const onGridReady = (params) => {
     setGridApi(params.api);
   };
 
-  const path = `${getEmployeeAttendanceListPath}${user.user_id}&branchId=${branch}&departmentId=${departmentId}&jobTitle=${jobTitle}`;
+  const path = `${getEmployeeAttendanceListPath}${user.user_id
+    }&branchId=${branch}&departmentId=${departmentId}&jobTitle=${jobTitle}`;
 
   const getEmployeeList = () => {
     setUsersList([]);
@@ -155,11 +150,13 @@ const AttendanceList = ({
         }
       }
     }
+
     if (state.commonGetError) {
       setUsersList([]);
       setFilteredUsersList([]);
       dispatch(initState());
     }
+
     if (state.commonSuccess) {
       getEmployeeList();
       dispatch(initCommonState());
@@ -192,7 +189,7 @@ const AttendanceList = ({
       headerName: "Name",
       pinned: "left",
       width: 250,
-      cellRenderer: NameCell,
+      cellRenderer: NameCell
     },
     {
       headerName: "Job Title",
@@ -217,12 +214,11 @@ const AttendanceList = ({
     {
       headerName: "Status",
       field: "status",
-      width: 120,
-      // ── FIX: use getStatusClass() helper — handles string "1", number 1, "active", etc.
+      width: 100,
       cellRenderer: (rowData) => {
         return (
           <select
-            className={getStatusClass(rowData.data.status)}
+            className={rowData.data.status == "1" ? "statusGreen" : "statusOrange"}
             value={rowData.data.status}
             onChange={(e) => handleActiveInactiveChange(e, rowData.data)}
             style={{ width: "90px", fontSize: "12px", padding: "4px" }}
@@ -281,11 +277,12 @@ const AttendanceList = ({
     handleSearch(value, usersList);
   };
 
+  // ── CSV Download ──
   const downloadCSVFile = (data) => {
     const rows = data.map((item, idx) => mapAttendanceRow(item, idx));
-    const csv = buildCSV(rows);
+    const csv  = buildCSV(rows);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
+    const url  = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
     link.setAttribute("download", `Attendance_Details_${getCurrentDate()}.csv`);
@@ -296,8 +293,9 @@ const AttendanceList = ({
     toast.success("CSV downloaded successfully!");
   };
 
+  // ── Excel Download ──
   const downloadExcel = (data) => {
-    const rows = data.map((item, idx) => mapAttendanceRow(item, idx));
+    const rows   = data.map((item, idx) => mapAttendanceRow(item, idx));
     const wsData = [
       ATTENDANCE_HEADERS,
       ...rows.map((row) => ATTENDANCE_HEADERS.map((h) => row[h] ?? "-")),
@@ -310,11 +308,13 @@ const AttendanceList = ({
     toast.success("Excel downloaded successfully!");
   };
 
+  // ── Main download handler (replaces old downloadBulkData) ──
   const downloadBulkData = () => {
     if (!filteredUsersList || filteredUsersList.length === 0) {
       toast.warning("No data to export");
       return;
     }
+    // Default to CSV (same as original behaviour)
     downloadCSVFile(filteredUsersList);
   };
 
@@ -331,20 +331,9 @@ const AttendanceList = ({
   };
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        height: "calc(100vh - 180px)",
-        overflow: "hidden",
-      }}
-    >
-      {/* Filter bar — fixed, never scrolls */}
-      <div
-        className="search-box flex-space-between mt-m-40"
-        style={{ flexShrink: 0 }}
-      >
-        <Form className="d-flex align-items-center justify-content-start gap-2 flex-wrap">
+    <div>
+      <div className="search-box flex-space-between mt-m-40">
+        <Form className="d-flex align-items-center justify-content-start gap-2">
           <Form.Group>
             <Form.Control
               placeholder="Search by Employee Name & ID"
@@ -365,11 +354,9 @@ const AttendanceList = ({
               style={{ width: "200px" }}
             >
               <option value={""}>Select Job Title</option>
-              {designationList?.map((row) => (
-                <option value={encodeURIComponent(row.label)} key={row.label}>
-                  {row.label}
-                </option>
-              ))}
+              {designationList?.map((row) => {
+                return <option value={encodeURIComponent(row.label)} key={row.label}>{row.label}</option>;
+              })}
             </Form.Select>
           </Form.Group>
 
@@ -382,11 +369,9 @@ const AttendanceList = ({
               style={{ width: "200px" }}
             >
               <option value={0}>Select Branch</option>
-              {branchList?.map((row) => (
-                <option value={row.branchId} key={row.branchId}>
-                  {row.branch_name}
-                </option>
-              ))}
+              {branchList?.map((row) => {
+                return <option value={row.branchId} key={row.branchId}>{row.branch_name}</option>;
+              })}
             </Form.Select>
           </Form.Group>
 
@@ -399,11 +384,9 @@ const AttendanceList = ({
               style={{ width: "200px" }}
             >
               <option value="0">Select Department</option>
-              {departmentList?.map((row) => (
-                <option value={row.value} key={row.value}>
-                  {row.label}
-                </option>
-              ))}
+              {departmentList?.map((row) => {
+                return <option value={row.value} key={row.value}>{row.label}</option>;
+              })}
             </Form.Select>
           </Form.Group>
 
@@ -420,100 +403,85 @@ const AttendanceList = ({
           </Form.Group>
 
           <Form.Group>
-            {(filterUser || jobTitle || departmentId != 0 || branch != 0) && (
-              <button type="button" className="clear" onClick={clearFilter}>
+            {
+              (filterUser ||
+                jobTitle ||
+                departmentId != 0 ||
+                branch != 0) && <button type="button" className="clear" onClick={clearFilter}>
                 <MdClear /> Clear
               </button>
-            )}
+            }
           </Form.Group>
         </Form>
       </div>
 
-      {/* Table — takes all remaining space, scrolls internally */}
-      <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-        <Widgets
-          body={
-            <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
-
-              {/* AG Grid */}
-              <div
-                className="ag-theme-quartz custom-grid"
-                style={{
-                  flex: 1,
-                  minHeight: 0,
-                  width: "100%",
-                  overflow: "hidden",
-                }}
-              >
-                {state.commonGetLoading ? (
-                  <TableSkeleton />
-                ) : (
-                  <AgGridReact
-                    rowData={Array.isArray(filteredUsersList) ? filteredUsersList : []}
-                    columnDefs={columns}
-                    pagination={true}
-                    paginationPageSize={paginationPageSize}
-                    onGridReady={onGridReady}
-                    suppressPaginationPanel={true}
-                  />
-                )}
-              </div>
-
-              {/* Footer: pagination + export — stays fixed below table */}
-              <div
-                className="d-flex align-items-center justify-content-between custom-pagination"
-                style={{ flexShrink: 0, paddingTop: "10px", paddingBottom: "6px" }}
-              >
-                {gridApi && <CustomPagination gridApi={gridApi} />}
-                {HasPermission("Attendance Details", "export") && (
-                  <Button
-                    onClick={downloadBulkData}
-                    className="bulkDataDownloads universal-btn"
-                  >
-                    <FiDownload style={{ fontSize: "16px", marginRight: "10px" }} />
-                    Export Data
-                  </Button>
-                )}
-              </div>
-
+      <Widgets
+        body={
+          <>
+            <div
+              className="ag-theme-quartz custom-grid"
+              style={{ height: "calc(100vh - 310px)", width: "100%" }}
+            >
+              {state.commonGetLoading ? (
+                <TableSkeleton />
+              ) : (
+                <AgGridReact
+                  rowData={Array.isArray(filteredUsersList) ? filteredUsersList : []}
+                  columnDefs={columns}
+                  domLayout="normal"
+                  pagination={true}
+                  paginationPageSize={paginationPageSize}
+                  onGridReady={onGridReady}
+                />
+              )}
             </div>
-          }
-        />
-      </div>
+            <div className="d-flex align-items-center justify-content-between custom-pagination">
+              {gridApi && <CustomPagination gridApi={gridApi} />}
+              {HasPermission("Attendance Details", "export") && (
+                <Button
+                  onClick={downloadBulkData}
+                  className="bulkDataDownloads universal-btn"
+                >
+                  <FiDownload style={{ fontSize: "16px", marginRight: '10px' }} />
+                  Export Data
+                </Button>
+              )}
+            </div>
+          </>
+        }
+      />
     </div>
   );
 };
 
 const NameCell = (props) => {
   const { data } = props;
-  return data?.staffId ? (
-    <Link
-      to={`user-info/${data.staffId}`}
-      className="table-link d-flex align-items-center justify-content-start gap-2"
-    >
-      <div
-        style={{
-          width: "30px",
-          height: "30px",
-          border: "1px solid lightgray",
-          borderRadius: "50%",
-          overflow: "hidden",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: getInitialColor(data.name),
-          color: "white",
-          fontWeight: "bold",
-          fontSize: "12px",
-          flexShrink: 0,
-        }}
+  return (
+    data?.staffId ?
+      <Link
+        to={`user-info/${data.staffId}`}
+        className="table-link d-flex align-items-center justify-content-start gap-2"
       >
-        {getInitials(data.name)}
-      </div>
-      {data.name}
-    </Link>
-  ) : (
-    "-"
+        <div
+          style={{
+            width: "30px",
+            height: "30px",
+            border: "1px solid lightgray",
+            borderRadius: "50%",
+            overflow: "hidden",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: getInitialColor(data.name),
+            color: "white",
+            fontWeight: "bold",
+            fontSize: "12px",
+          }}
+        >
+          {getInitials(data.name)}
+        </div>
+        {data.name}
+      </Link> : "-"
   );
 };
 
