@@ -479,7 +479,7 @@ const LiveAttendance = () => {
   }
 
   return (
-    <div>
+    <div className="live-attendance-container">
       <div className="d-flex align-items-center justify-content-between mt-2">
         <AttendanceSummary
           color="green-bg-1"
@@ -592,10 +592,10 @@ const LiveAttendance = () => {
         </Form.Group>
       </Form>
 
-      <div
-        className="ag-theme-quartz custom-grid mt-3"
-        style={{ height: "calc(100vh - 360px)", width: "100%" }}
-      >
+    <div
+  className="ag-theme-quartz custom-grid mt-3"
+  style={{ height: "calc(100vh - 320px)", width: "100%", minHeight: "300px" }}
+>
         {liveAttendanceState.liveAttGetLoading ? (
           <TableSkeleton />
         ) : (
