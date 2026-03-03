@@ -357,66 +357,66 @@ const DailyAttendance = () => {
     dispatch(fetchShiftData(user.user_id));
   }, [dispatch, user?.user_id]);
 
-useEffect(() => {
-  // Generate time slots in HH:MM format (without seconds)
-  const generateTimeSlotsList = () => {
-    const slots = [];
-    for (let hour = 0; hour < 24; hour++) {
-      for (let minute = 0; minute < 60; minute += 30) {
-        // Format as HH:MM (without seconds)
-        const timeString = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
-        slots.push(timeString);
-      }
-    }
-    return slots;
-  };
-
-  // Try to get slots from service
-  let slots = [];
-  try {
-    slots = generateTimeSlots();
-    console.log("Original time slots:", slots);
-    
-    // Clean the slots to remove seconds if present
-    if (slots && slots.length > 0) {
-      slots = slots.map(time => {
-        // If time includes seconds, remove them (keep only HH:MM)
-        if (time && time.includes(':')) {
-          const parts = time.split(':');
-          // Return only HH:MM (first two parts)
-          if (parts.length >= 2) {
-            return `${parts[0]}:${parts[1]}`;
-          }
+  useEffect(() => {
+    // Generate time slots in HH:MM format (without seconds)
+    const generateTimeSlotsList = () => {
+      const slots = [];
+      for (let hour = 0; hour < 24; hour++) {
+        for (let minute = 0; minute < 60; minute += 30) {
+          // Format as HH:MM (without seconds)
+          const timeString = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+          slots.push(timeString);
         }
-        return time;
-      });
-    } else {
-      // If no slots from service, use fallback
+      }
+      return slots;
+    };
+
+    // Try to get slots from service
+    let slots = [];
+    try {
+      slots = generateTimeSlots();
+      console.log("Original time slots:", slots);
+
+      // Clean the slots to remove seconds if present
+      if (slots && slots.length > 0) {
+        slots = slots.map(time => {
+          // If time includes seconds, remove them (keep only HH:MM)
+          if (time && time.includes(':')) {
+            const parts = time.split(':');
+            // Return only HH:MM (first two parts)
+            if (parts.length >= 2) {
+              return `${parts[0]}:${parts[1]}`;
+            }
+          }
+          return time;
+        });
+      } else {
+        // If no slots from service, use fallback
+        slots = generateTimeSlotsList();
+      }
+    } catch (error) {
+      console.log("Error generating time slots:", error);
       slots = generateTimeSlotsList();
     }
-  } catch (error) {
-    console.log("Error generating time slots:", error);
-    slots = generateTimeSlotsList();
-  }
 
-  // Remove any invalid entries and duplicates
-  const validSlots = slots.filter(time => time && time.includes(':'));
-  const uniqueSlots = [...new Set(validSlots)].sort();
-  
-  const list = uniqueSlots.map((row) => ({ 
-    label: row, 
-    value: row 
-  }));
-  
-  setTimeList(list);
-  console.log("Final time slots:", list);
-}, []);
+    // Remove any invalid entries and duplicates
+    const validSlots = slots.filter(time => time && time.includes(':'));
+    const uniqueSlots = [...new Set(validSlots)].sort();
 
-const handleTimeChange = (selected) => {
-  setSelectedTimeArray(selected);
-  setSelectedTime(selected ? selected.value : "");
-  console.log("Selected time:", selected);
-};
+    const list = uniqueSlots.map((row) => ({
+      label: row,
+      value: row
+    }));
+
+    setTimeList(list);
+    console.log("Final time slots:", list);
+  }, []);
+
+  const handleTimeChange = (selected) => {
+    setSelectedTimeArray(selected);
+    setSelectedTime(selected ? selected.value : "");
+    console.log("Selected time:", selected);
+  };
   // Handle Redux state updates
   useEffect(() => {
     if (branchState.brnGetSuccess) {
@@ -544,18 +544,18 @@ const handleTimeChange = (selected) => {
     dispatch(commonSaveData(data));
   };
 
-const handleAddTimeChange = () => {
-  if (!selectedTime) {
-    toast.error("Please select a time");
-    return;
-  }
-  
-  if (editPunchIn) {
-    savePunchTime(editPunchIn, selectedTime);
-  } else {
-    savePunchTime(selectedTime, "");
-  }
-};
+  const handleAddTimeChange = () => {
+    if (!selectedTime) {
+      toast.error("Please select a time");
+      return;
+    }
+
+    if (editPunchIn) {
+      savePunchTime(editPunchIn, selectedTime);
+    } else {
+      savePunchTime(selectedTime, "");
+    }
+  };
 
   const showImage = (url) => {
     if (!url) return;
@@ -1280,7 +1280,7 @@ const handleAddTimeChange = () => {
 
         <div
           className="ag-theme-quartz custom-grid mt-2"
-          style={{ height: "calc(100vh - 320px)", width: "100%", overflow: "hidden" }}
+          style={{ height: "calc(100vh - 320px)", width: "100%", overflow: "hidden", maxWidth: "100%" }}
           onClick={handleShowHide}
         >
           {dailyAttendanceState.dailyAttGetLoading ? (
@@ -1455,22 +1455,22 @@ const handleAddTimeChange = () => {
             }}
           >
             <Form.Group style={{ width: "100%" }}>
-           <Select
-  closeMenuOnSelect={true}
-  components={animatedComponents}
-  value={selectedTimeArray}
-  placeholder="Select time"
-  options={timeList}
-  onChange={handleTimeChange}
-  styles={customStyles}
-  menuPlacement="auto"
-  menuPortalTarget={document.body}
-  maxMenuHeight={250}
-  isClearable={false}
-  backspaceRemovesValue={false}
-  className="time-select-dropdown"
-  classNamePrefix="react-select"
-/>
+              <Select
+                closeMenuOnSelect={true}
+                components={animatedComponents}
+                value={selectedTimeArray}
+                placeholder="Select time"
+                options={timeList}
+                onChange={handleTimeChange}
+                styles={customStyles}
+                menuPlacement="auto"
+                menuPortalTarget={document.body}
+                maxMenuHeight={250}
+                isClearable={false}
+                backspaceRemovesValue={false}
+                className="time-select-dropdown"
+                classNamePrefix="react-select"
+              />
             </Form.Group>
           </DialogContent>
 
@@ -1533,6 +1533,8 @@ const handleAddTimeChange = () => {
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
+          visibility: showAttendanceType ? "visible" : "hidden",
+          pointerEvents: showAttendanceType ? "auto" : "none",
         }}
       >
         {/* Header */}
