@@ -525,6 +525,8 @@ background-color: #0d0c2c !important;
   border-bottom: 1px solid var(--widget-border-color);
 }
 
-
-
-
+/* Payroll tabs — font size fix */
+.payroll-tab {
+  font-size: 13px !important;
+  font-family: 'Outfit', sans-serif !important;
+}
