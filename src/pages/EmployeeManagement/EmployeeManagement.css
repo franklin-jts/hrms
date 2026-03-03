@@ -211,3 +211,12 @@ a {
 .pointer {
   cursor: pointer;
 }
+
+
+
+
+/* ── Employee Management Tabs — font size fix ── */
+.EmpTab p {
+  font-size: 13px !important;
+  font-family: 'Outfit', sans-serif !important;
+}
