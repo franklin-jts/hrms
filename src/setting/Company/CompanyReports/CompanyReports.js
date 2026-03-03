@@ -98,6 +98,9 @@ const CompanyReports = () => {
       position: "relative",
       top: "6px",
       borderBottom: `2px solid ${cssVars.borderColor}`,
+         fontSize: "13px",           // ← add this
+    fontFamily: "'Outfit'",
+
       color: cssVars.textColor,
     }),
     [cssVars]
@@ -110,6 +113,8 @@ const CompanyReports = () => {
     () => ({
       color: themeStore.theme == "light" ? "#484747b2" : "#fff",
       position: "relative",
+             fontSize: "13px",           // ← add this
+    fontFamily: "'Outfit'",
       top: "6px",
     }),
     [cssVars]
