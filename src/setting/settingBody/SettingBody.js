@@ -292,7 +292,7 @@ const AttendanceSettings = () => {
           )}
 
           {/* ── NEW: Overtime Settings ── */}
-          <SettingCards
+          {/* <SettingCards
             icon={<MdAccessTime style={{ width: "22px", height: "22px" }} />}
             title={"Overtime Settings"}
             subtitle={"Configure overtime calculation and approval"}
@@ -301,7 +301,7 @@ const AttendanceSettings = () => {
                 <ArrowForwardIcon className="btn-arrow" />
               </Link>
             }
-          />
+          /> */}
         </>
       }
     />
