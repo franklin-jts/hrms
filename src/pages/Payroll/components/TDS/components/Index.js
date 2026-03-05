@@ -160,7 +160,7 @@ const TDSModuleLayout = () => {
             <div style={{ display: "flex", alignItems: "center", gap: "12px", flexShrink: 0 }}>
               <IoSettings style={{ 
                 fontSize: "26px", 
-                color: theme === "light" ? "#6d28d9" : "#f5f5f5ff" 
+                color: theme === "light" ? "#383739" : "#f5f5f5ff" 
               }} />
               <span style={{ fontSize: "20px", fontWeight: "bold", whiteSpace: "nowrap" }}>
                 TDS Module
