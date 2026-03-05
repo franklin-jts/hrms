@@ -59,47 +59,343 @@
 }
 
 
-/* ── LiveAttendance scroll fix ── */
-.live-attendance-container,
-.live-attendance-wrapper {
+
+/* ─── Paste these rules into your attendanceStyle.css ─────────────────────── */
+
+/* AG Grid dark mode overrides */
+[data-theme="dark"] .ag-theme-quartz {
+  --ag-background-color: #19152C;
+  --ag-foreground-color: #E3E2EB;
+  --ag-header-background-color: #19152C;
+  --ag-header-foreground-color: #E3E2EB;
+  --ag-odd-row-background-color: #1E1A30;
+  --ag-row-hover-color: #2D2845;
+  --ag-border-color: #2D2A45;
+  --ag-cell-horizontal-border: solid #2D2A45;
+  --ag-secondary-border-color: #2D2A45;
+  --ag-row-border-color: #2D2A45;
+  --ag-selected-row-background-color: #2D2845;
+  --ag-range-selection-border-color: #9070F9;
+  --ag-input-focus-border-color: #9070F9;
+  --ag-checkbox-checked-color: #9070F9;
+  --ag-pagination-background-color: #19152C;
+  --ag-control-panel-background-color: #19152C;
+  --ag-side-bar-panel-width: 200px;
+  --ag-font-size: 13px;
+}
+
+[data-theme="dark"] .ag-theme-quartz .ag-header-cell-label {
+  color: #E3E2EB !important;
+}
+
+[data-theme="dark"] .ag-theme-quartz .ag-paging-panel {
+  background-color: #19152C !important;
+  color: #E3E2EB !important;
+  border-top: 1px solid #2D2A45 !important;
+}
+
+[data-theme="dark"] .ag-theme-quartz .ag-paging-button {
+  color: #E3E2EB !important;
+}
+
+[data-theme="dark"] .ag-theme-quartz .ag-paging-page-summary-panel {
+  color: #9998A2 !important;
+}
+
+[data-theme="dark"] .ag-theme-quartz .ag-icon {
+  color: #9998A2 !important;
+}
+
+[data-theme="dark"] .ag-theme-quartz .ag-overlay-no-rows-wrapper {
+  background-color: #19152C !important;
+  color: #9998A2 !important;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ============================================================
+   SeekNow HRMS — Attendance Styles
+   All status badge styling is handled via inline JSX styles.
+   This file only handles layout helpers and AG Grid overrides.
+   ============================================================ */
+
+/* ── RESET legacy status button classes ──────────────────────────────────────
+   These were causing the large red rectangle override.
+   Status badges are now 100% inline-styled in JSX.           */
+.status-not-marked,
+.status-punch-in,
+.status-punch-out,
+.status-early-check-out,
+.status-late-check-in,
+.status-no-shift-ass,
+.status-no-punch-in,
+.status-no-att-set,
+.status-absent {
+  all: unset !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* ── Force full opacity on AG Grid cell content ──────────────────────────────
+   AG Grid sometimes dims cell renderers — override that.     */
+.ag-theme-quartz.custom-grid .ag-cell,
+.ag-theme-quartz.custom-grid .ag-cell-value,
+.ag-theme-quartz.custom-grid .ag-group-value {
+  opacity: 1 !important;
+  overflow: visible;
+}
+
+/* Ensure cell renderer wrappers don't clip status badge */
+.ag-theme-quartz.custom-grid .ag-cell-wrapper,
+.ag-theme-quartz.custom-grid .ag-cell-value {
+  overflow: visible !important;
+}
+
+/* ── AG Grid header text ─────────────────────────────────────────────────── */
+.ag-theme-quartz.custom-grid .ag-header-cell-text {
+  font-family: 'Outfit', sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* ── Pagination panel ────────────────────────────────────────────────────── */
+.ag-theme-quartz.custom-grid .ag-paging-panel {
+  font-family: 'Outfit', sans-serif !important;
+  font-size: 12px !important;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   REACT-CALENDAR — Full dark + light theme override
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* Base calendar reset */
+.react-calendar {
+  width: 100% !important;
+  border: none !important;
+  border-radius: 8px !important;
+  font-family: 'Outfit', sans-serif !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  background: transparent !important;
+}
+
+/* Navigation bar (< March 2026 >) */
+.react-calendar__navigation {
   display: flex !important;
-  flex-direction: column !important;
-  height: 100% !important;
-  overflow: hidden !important;
+  align-items: center !important;
+  margin-bottom: 10px !important;
+  height: 40px !important;
 }
 
-/* Attendance summary cards row — fixed height, no shrink */
-.attendance-summary-row {
-  flex-shrink: 0 !important;
+.react-calendar__navigation button {
+  font-family: 'Outfit', sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  border: none !important;
+  border-radius: 6px !important;
+  cursor: pointer !important;
+  padding: 6px 8px !important;
+  min-width: 32px !important;
+  transition: background 0.15s !important;
 }
 
-/* Filter form row — fixed height, no shrink */
-.live-attendance-container form,
-.live-attendance-wrapper form {
-  flex-shrink: 0 !important;
+.react-calendar__navigation button:disabled {
+  opacity: 0.4 !important;
+  cursor: not-allowed !important;
 }
 
-/* Grid itself — takes remaining space and scrolls */
-.live-attendance-container .ag-theme-quartz.custom-grid,
-.live-attendance-container .ag-theme-quartz-dark.custom-grid {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  overflow: hidden !important;
+/* Weekday header row (SUN MON TUE ...) */
+.react-calendar__month-view__weekdays {
+  text-align: center !important;
+  margin-bottom: 4px !important;
 }
 
-/* Pagination row — fixed at bottom, no shrink */
-.live-attendance-container .custom-pagination {
-  flex-shrink: 0 !important;
+.react-calendar__month-view__weekdays__weekday {
+  padding: 6px 0 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.5px !important;
 }
 
-/* AG Grid body scroll */
-.live-attendance-container .ag-body-viewport {
-  overflow-y: auto !important;
-  overflow-x: auto !important;
+.react-calendar__month-view__weekdays__weekday abbr {
+  text-decoration: none !important;
+  cursor: default !important;
 }
 
-.live-attendance-container .ag-root-wrapper {
-  overflow: hidden !important;
-  height: 100% !important;
+/* All day tiles */
+.react-calendar__tile {
+  font-family: 'Outfit', sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  border: none !important;
+  border-radius: 8px !important;
+  padding: 8px 4px !important;
+  cursor: pointer !important;
+  text-align: center !important;
+  aspect-ratio: 1 / 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: background 0.15s !important;
 }
 
+.react-calendar__tile abbr {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+/* Active (selected) tile */
+.react-calendar__tile--active,
+.react-calendar__tile--active:enabled:hover,
+.react-calendar__tile--active:enabled:focus {
+  background: linear-gradient(135deg, #8660F8, #6C63FF) !important;
+  color: #FFFFFF !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+}
+
+/* Today tile */
+.react-calendar__tile--now {
+  font-weight: 700 !important;
+}
+
+/* ── DARK THEME ─────────────────────────────────────────────────────────── */
+[data-theme="dark"] .react-calendar {
+  background: transparent !important;
+}
+
+[data-theme="dark"] .react-calendar__navigation button {
+  background: transparent !important;
+  color: #E3E2EB !important;
+}
+
+[data-theme="dark"] .react-calendar__navigation button:hover:not(:disabled) {
+  background: rgba(134, 96, 248, 0.15) !important;
+  color: #8660F8 !important;
+}
+
+[data-theme="dark"] .react-calendar__navigation__label {
+  color: #E3E2EB !important;
+  font-weight: 600 !important;
+}
+
+[data-theme="dark"] .react-calendar__month-view__weekdays__weekday {
+  color: #9998A2 !important;
+}
+
+/* Current month days */
+[data-theme="dark"] .react-calendar__month-view__days__day {
+  color: #E3E2EB !important;
+  background: transparent !important;
+}
+
+/* Neighboring month days (greyed out) */
+[data-theme="dark"] .react-calendar__month-view__days__day--neighboringMonth {
+  color: #4A4860 !important;
+}
+
+[data-theme="dark"] .react-calendar__tile:enabled:hover,
+[data-theme="dark"] .react-calendar__tile:enabled:focus {
+  background: rgba(134, 96, 248, 0.15) !important;
+  color: #8660F8 !important;
+}
+
+[data-theme="dark"] .react-calendar__tile--now:not(.react-calendar__tile--active) {
+  background: rgba(134, 96, 248, 0.12) !important;
+  color: #8660F8 !important;
+}
+
+/* ── LIGHT THEME ────────────────────────────────────────────────────────── */
+[data-theme="light"] .react-calendar {
+  background: transparent !important;
+}
+
+[data-theme="light"] .react-calendar__navigation button {
+  background: transparent !important;
+  color: #1A1A2E !important;
+}
+
+[data-theme="light"] .react-calendar__navigation button:hover:not(:disabled) {
+  background: rgba(108, 99, 255, 0.08) !important;
+  color: #6C63FF !important;
+}
+
+[data-theme="light"] .react-calendar__navigation__label {
+  color: #1A1A2E !important;
+  font-weight: 600 !important;
+}
+
+[data-theme="light"] .react-calendar__month-view__weekdays__weekday {
+  color: #6B6B8A !important;
+}
+
+[data-theme="light"] .react-calendar__month-view__days__day {
+  color: #1A1A2E !important;
+  background: transparent !important;
+}
+
+[data-theme="light"] .react-calendar__month-view__days__day--neighboringMonth {
+  color: #C0C0D8 !important;
+}
+
+[data-theme="light"] .react-calendar__tile:enabled:hover,
+[data-theme="light"] .react-calendar__tile:enabled:focus {
+  background: rgba(108, 99, 255, 0.08) !important;
+  color: #6C63FF !important;
+}
+
+[data-theme="light"] .react-calendar__tile--now:not(.react-calendar__tile--active) {
+  background: rgba(108, 99, 255, 0.1) !important;
+  color: #6C63FF !important;
+}
+
+/* ── Light theme: force white cards & inputs ─────────────────────────────── */
+[data-theme="light"] .live-att-summary-card {
+  background: #FFFFFF !important;
+  border-color: #E0E0F0 !important;
+}
+
+/* Override any global input dark background in light theme */
+[data-theme="light"] input.live-att-input,
+[data-theme="light"] select.live-att-input {
+  background-color: #FFFFFF !important;
+  color: #1A1A2E !important;
+  border-color: #D0D0E8 !important;
+  -webkit-text-fill-color: #1A1A2E !important;
+}
+
+/* Autofill override for light theme */
+[data-theme="light"] input.live-att-input:-webkit-autofill,
+[data-theme="light"] input.live-att-input:-webkit-autofill:hover,
+[data-theme="light"] input.live-att-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+  -webkit-text-fill-color: #1A1A2E !important;
+}
+
+/* Dark theme inputs */
+[data-theme="dark"] input.live-att-input,
+[data-theme="dark"] select.live-att-input {
+  background-color: #1A1730 !important;
+  color: #E3E2EB !important;
+  border-color: #3D3A58 !important;
+  -webkit-text-fill-color: #E3E2EB !important;
+}
