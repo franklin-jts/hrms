@@ -44,8 +44,8 @@ const ATTENDANCE_HEADERS = [
   "Payroll Cycle",
   "Attendance Month",
   "Total Calendar Days",
-  "1",  "2",  "3",  "4",  "5",  "6",  "7",
-  "8",  "9",  "10", "11", "12", "13", "14",
+  "1", "2", "3", "4", "5", "6", "7",
+  "8", "9", "10", "11", "12", "13", "14",
   "15", "16", "17", "18", "19", "20", "21",
   "22", "23", "24", "25", "26", "27", "28",
   "29", "30", "31",
@@ -54,22 +54,22 @@ const ATTENDANCE_HEADERS = [
 // Map raw employee row → flat object matching ATTENDANCE_HEADERS
 const mapAttendanceRow = (item, index) => {
   const base = {
-    "Sl No":               index + 1,
-    "Employee ID":         item.employeeId       || item.employee_id  || "-",
-    "Employee Name":       item.name             || item.full_name    || "-",
-    "Department":          item.departmentName   || item.department   || "-",
-    "Designation":         item.job_title        || item.designation  || "-",
-    "Branch":              item.branchName       || item.branch       || "-",
-    "Payroll Cycle":       item.payroll_cycle    || "-",
-    "Attendance Month":    item.attendance_month || "-",
-    "Total Calendar Days": item.total_days       || "-",
+    "Sl No": index + 1,
+    "Employee ID": item.employeeId || item.employee_id || "-",
+    "Employee Name": item.name || item.full_name || "-",
+    "Department": item.departmentName || item.department || "-",
+    "Designation": item.job_title || item.designation || "-",
+    "Branch": item.branchName || item.branch || "-",
+    "Payroll Cycle": item.payroll_cycle || "-",
+    "Attendance Month": item.attendance_month || "-",
+    "Total Calendar Days": item.total_days || "-",
   };
   // Daily attendance: supports array, day_N keys, or direct number keys
   for (let d = 1; d <= 31; d++) {
     base[String(d)] =
       item.daily_attendance?.[d - 1] ??
-      item[`day_${d}`]               ??
-      item[`${d}`]                   ??
+      item[`day_${d}`] ??
+      item[`${d}`] ??
       "-";
   }
   return base;
@@ -77,7 +77,7 @@ const mapAttendanceRow = (item, index) => {
 
 // Excel column widths
 const ATTENDANCE_COL_WIDTHS = [
-  { wch: 6 },  { wch: 14 }, { wch: 24 }, { wch: 18 }, { wch: 20 },
+  { wch: 6 }, { wch: 14 }, { wch: 24 }, { wch: 18 }, { wch: 20 },
   { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 18 },
   ...Array(31).fill({ wch: 4 }),
 ];
@@ -280,9 +280,9 @@ const AttendanceList = ({
   // ── CSV Download ──
   const downloadCSVFile = (data) => {
     const rows = data.map((item, idx) => mapAttendanceRow(item, idx));
-    const csv  = buildCSV(rows);
+    const csv = buildCSV(rows);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url  = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
     link.setAttribute("download", `Attendance_Details_${getCurrentDate()}.csv`);
@@ -295,7 +295,7 @@ const AttendanceList = ({
 
   // ── Excel Download ──
   const downloadExcel = (data) => {
-    const rows   = data.map((item, idx) => mapAttendanceRow(item, idx));
+    const rows = data.map((item, idx) => mapAttendanceRow(item, idx));
     const wsData = [
       ATTENDANCE_HEADERS,
       ...rows.map((row) => ATTENDANCE_HEADERS.map((h) => row[h] ?? "-")),
@@ -428,7 +428,7 @@ const AttendanceList = ({
                 <AgGridReact
                   rowData={Array.isArray(filteredUsersList) ? filteredUsersList : []}
                   columnDefs={columns}
-                  domLayout="normal"
+                  domLayout="auto-height"
                   pagination={true}
                   paginationPageSize={paginationPageSize}
                   onGridReady={onGridReady}
