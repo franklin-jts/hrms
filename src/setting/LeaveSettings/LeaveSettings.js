@@ -780,73 +780,230 @@ const handleUpdate = () => {
 
   // Component for input with +- buttons
   // Replace the existing InputWithButtons component with this enhanced version
-  const InputWithButtons = ({
-    value,
-    onChange,
-    name,
-    placeholder = "",
-    min = 0,
-    onIncrease,
-    onDecrease,
-    showUnitDropdown = false,
-    unit = "days",
-    onUnitChange
-  }) => {
-    return (
-      <div style={{
-        display: "flex",
-        alignItems: "center",
-        background: inputBackground,
-        borderRadius: "8px",
-        border: `1px solid ${borderColor}`,
-        overflow: "hidden",
-        transition: "all 0.2s ease",
-        minWidth: showUnitDropdown ? "240px" : "180px"
-      }}
+// Component for input with +- buttons - Enhanced version
+// Component for input with +- buttons - Fixed cursor visibility
+const InputWithButtons = ({
+  value,
+  onChange,
+  name,
+  placeholder = "0",
+  min = 0,
+  max = 999,
+  onIncrease,
+  onDecrease,
+  showUnitDropdown = false,
+  unit = "days",
+  onUnitChange,
+  maxLength = 3
+}) => {
+  // Local state to manage input value during typing
+  const [inputValue, setInputValue] = useState(value);
+  const [isFocused, setIsFocused] = useState(false);
+
+  // Update local state when prop value changes
+  useEffect(() => {
+    setInputValue(value);
+  }, [value]);
+
+  // Handle input change
+  const handleInputChange = (e) => {
+    let newValue = e.target.value;
+    
+    // Allow empty string during typing
+    if (newValue === '') {
+      setInputValue('');
+      return;
+    }
+    
+    // Allow only digits
+    if (!/^\d*$/.test(newValue)) {
+      return;
+    }
+    
+    // Limit to maxLength digits
+    if (newValue.length > maxLength) {
+      newValue = newValue.slice(0, maxLength);
+    }
+    
+    setInputValue(newValue);
+  };
+
+  // Handle blur - validate and update parent
+  const handleBlur = (e) => {
+    setIsFocused(false);
+    
+    let finalValue = inputValue;
+    
+    // If empty, set to min value
+    if (finalValue === '') {
+      finalValue = min.toString();
+    }
+    
+    // Ensure numeric value
+    let numValue = parseInt(finalValue) || 0;
+    
+    // Apply min/max constraints
+    if (numValue < min) {
+      numValue = min;
+    } else if (numValue > max) {
+      numValue = max;
+    }
+    
+    finalValue = numValue.toString();
+    setInputValue(finalValue);
+    
+    // Update parent
+    const syntheticEvent = {
+      target: {
+        name: name,
+        value: finalValue
+      }
+    };
+    onChange(syntheticEvent);
+    
+    e.target.style.borderColor = borderColor;
+  };
+
+  // Handle focus
+  const handleFocus = (e) => {
+    setIsFocused(true);
+    e.target.style.borderColor = accentColor;
+    // Don't select all immediately to allow cursor positioning
+  };
+
+  // Handle key press
+  const handleKeyDown = (e) => {
+    // Allow: backspace, delete, tab, escape, enter, arrows, numbers
+    if (
+      e.key === 'Backspace' || 
+      e.key === 'Delete' || 
+      e.key === 'Tab' || 
+      e.key === 'Escape' || 
+      e.key === 'Enter' ||
+      e.key === 'ArrowLeft' || 
+      e.key === 'ArrowRight' ||
+      e.key === 'Home' ||
+      e.key === 'End' ||
+      (e.key >= '0' && e.key <= '9')
+    ) {
+      // Let it happen
+      return;
+    }
+    e.preventDefault();
+  };
+
+  // Handle increase button
+  const handleIncreaseClick = () => {
+    const currentValue = parseInt(inputValue || '0');
+    const newValue = Math.min(currentValue + 1, max).toString();
+    setInputValue(newValue);
+    
+    const syntheticEvent = {
+      target: {
+        name: name,
+        value: newValue
+      }
+    };
+    onChange(syntheticEvent);
+    if (onIncrease) onIncrease();
+  };
+
+  // Handle decrease button
+  const handleDecreaseClick = () => {
+    const currentValue = parseInt(inputValue || '0');
+    if (currentValue > min) {
+      const newValue = (currentValue - 1).toString();
+      setInputValue(newValue);
+      
+      const syntheticEvent = {
+        target: {
+          name: name,
+          value: newValue
+        }
+      };
+      onChange(syntheticEvent);
+      if (onDecrease) onDecrease();
+    }
+  };
+
+  return (
+    <div style={{
+      display: "flex",
+      alignItems: "center",
+      background: inputBackground,
+      borderRadius: "8px",
+      border: `1px solid ${isFocused ? accentColor : borderColor}`,
+      overflow: "hidden",
+      transition: "all 0.2s ease",
+      minWidth: showUnitDropdown ? "240px" : "180px",
+      position: "relative",
+      boxShadow: isFocused ? `0 0 0 2px ${accentColor}20` : 'none'
+    }}
+    onMouseEnter={(e) => {
+      if (!isFocused) {
+        e.currentTarget.style.borderColor = accentColor;
+      }
+    }}
+    onMouseLeave={(e) => {
+      if (!isFocused) {
+        e.currentTarget.style.borderColor = borderColor;
+      }
+    }}>
+      <button
+        type="button"
+        onClick={handleDecreaseClick}
+        style={{
+          width: "36px",
+          height: "40px",
+          border: "none",
+          background: "transparent",
+          color: textColor,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          cursor: "pointer",
+          fontSize: "20px",
+          fontWeight: "bold",
+          transition: "all 0.2s ease",
+          borderRight: `1px solid ${isFocused ? accentColor : borderColor}`,
+          flexShrink: 0,
+          opacity: parseInt(inputValue || '0') <= min ? 0.5 : 1,
+          pointerEvents: parseInt(inputValue || '0') <= min ? 'none' : 'auto'
+        }}
         onMouseEnter={(e) => {
-          e.currentTarget.style.borderColor = accentColor;
+          e.currentTarget.style.background = isDark ? "#2a2342" : "#f0f4f8";
+          e.currentTarget.style.color = accentColor;
         }}
         onMouseLeave={(e) => {
-          e.currentTarget.style.borderColor = borderColor;
-        }}>
-        <button
-          onClick={onDecrease}
-          style={{
-            width: "36px",
-            height: "36px",
-            border: "none",
-            background: "transparent",
-            color: textColor,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            cursor: "pointer",
-            fontSize: "20px",
-            fontWeight: "bold",
-            transition: "all 0.2s ease",
-            borderRight: `1px solid ${borderColor}`
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = isDark ? "#2a2342" : "#f0f4f8";
-            e.currentTarget.style.color = accentColor;
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = "transparent";
-            e.currentTarget.style.color = textColor;
-          }}
-        >
-          <span style={{ marginTop: "-2px" }}>-</span>
-        </button>
+          e.currentTarget.style.background = "transparent";
+          e.currentTarget.style.color = textColor;
+        }}
+      >
+        <span style={{ marginTop: "-2px" }}>-</span>
+      </button>
 
+      <div style={{ 
+        position: 'relative',
+        flex: 1,
+        height: '40px',
+        display: 'flex',
+        alignItems: 'center'
+      }}>
         <input
-          type="number"
-          min={min}
+          type="text"
+          inputMode="numeric"
           name={name}
-          value={value}
-          onChange={onChange}
+          value={inputValue}
+          onChange={handleInputChange}
+          onKeyDown={handleKeyDown}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
+          placeholder={placeholder}
+          maxLength={maxLength}
           style={{
-            width: "50px",
-            padding: "6px 10px",
+            width: '100%',
+            height: '100%',
+            padding: "0 8px",
             textAlign: "center",
             background: "transparent",
             color: textColor,
@@ -854,85 +1011,104 @@ const handleUpdate = () => {
             fontSize: "0.95rem",
             fontWeight: 600,
             outline: "none",
-            flex: 1
-          }}
-          onFocus={(e) => {
-            e.target.parentElement.style.borderColor = accentColor;
-          }}
-          onBlur={(e) => {
-            e.target.parentElement.style.borderColor = borderColor;
+            caretColor: accentColor,
+            lineHeight: 'normal',
+            WebkitAppearance: 'none',
+            MozAppearance: 'textfield'
           }}
         />
-
-        <button
-          onClick={onIncrease}
-          style={{
-            width: "36px",
-            height: "36px",
-            border: "none",
-            background: "transparent",
-            color: textColor,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            cursor: "pointer",
-            fontSize: "20px",
-            fontWeight: "bold",
-            transition: "all 0.2s ease",
-            borderLeft: `1px solid ${borderColor}`
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = isDark ? "#2a2342" : "#f0f4f8";
-            e.currentTarget.style.color = accentColor;
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = "transparent";
-            e.currentTarget.style.color = textColor;
-          }}
-        >
-          <span style={{ marginTop: "-2px" }}>+</span>
-        </button>
-
-        {showUnitDropdown ? (
-          <Form.Select
-            value={unit}
-            onChange={onUnitChange}
-            style={{
-              width: "120px",
-              padding: "8px 12px",
-              background: "transparent",
-              color: textColor,
-              border: "none",
-              borderLeft: `1px solid ${borderColor}`,
-              fontSize: "0.85rem",
-              fontWeight: 500,
-              cursor: "pointer",
-              outline: "none"
-            }}
-          >
-            <option value="days">Days</option>
-            <option value="percentage">Percentage</option>
-          </Form.Select>
-        ) : (
-          <span style={{
-            color: mutedTextColor,
-            fontSize: "0.85rem",
-            padding: "0 10px",
-            display: "flex",
-            alignItems: "center",
-            height: "36px",
-            fontWeight: 500,
-            borderLeft: `1px solid ${borderColor}`,
-            minWidth: "45px"
-          }}>
-            days
-          </span>
+        {/* Cursor indicator for debugging */}
+        {isFocused && (
+          <div style={{
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            height: '2px',
+            background: accentColor,
+            opacity: 0.5
+          }} />
         )}
       </div>
-    );
-  };
+
+      <button
+        type="button"
+        onClick={handleIncreaseClick}
+        style={{
+          width: "36px",
+          height: "40px",
+          border: "none",
+          background: "transparent",
+          color: textColor,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          cursor: "pointer",
+          fontSize: "20px",
+          fontWeight: "bold",
+          transition: "all 0.2s ease",
+          borderLeft: `1px solid ${isFocused ? accentColor : borderColor}`,
+          flexShrink: 0,
+          opacity: parseInt(inputValue || '0') >= max ? 0.5 : 1,
+          pointerEvents: parseInt(inputValue || '0') >= max ? 'none' : 'auto'
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.background = isDark ? "#2a2342" : "#f0f4f8";
+          e.currentTarget.style.color = accentColor;
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.background = "transparent";
+          e.currentTarget.style.color = textColor;
+        }}
+      >
+        <span style={{ marginTop: "-2px" }}>+</span>
+      </button>
+
+      {showUnitDropdown ? (
+        <Form.Select
+          value={unit}
+          onChange={onUnitChange}
+          style={{
+            width: "120px",
+            height: "40px",
+            padding: "0 8px",
+            background: "transparent",
+            color: textColor,
+            border: "none",
+            borderLeft: `1px solid ${isFocused ? accentColor : borderColor}`,
+            fontSize: "0.85rem",
+            fontWeight: 500,
+            cursor: "pointer",
+            outline: "none",
+            flexShrink: 0
+          }}
+        >
+          <option value="days">Days</option>
+          <option value="percentage">Percentage</option>
+        </Form.Select>
+      ) : (
+        <span style={{
+          color: mutedTextColor,
+          fontSize: "0.85rem",
+          padding: "0 10px",
+          display: "flex",
+          alignItems: "center",
+          height: "40px",
+          fontWeight: 500,
+          borderLeft: `1px solid ${isFocused ? accentColor : borderColor}`,
+          minWidth: "45px",
+          flexShrink: 0
+        }}>
+          days
+        </span>
+      )}
+    </div>
+  );
+};
 
   // Component for combined rules input with dropdown
+// Component for combined rules input with dropdown - Enhanced version
+// Component for combined rules input with dropdown - Fixed cursor
 const CombinedInputWithDropdown = ({ 
   value, 
   unit,
@@ -941,8 +1117,95 @@ const CombinedInputWithDropdown = ({
   onIncrease,
   onDecrease,
   label,
-  hasError = false
+  hasError = false,
+  maxLength = 3
 }) => {
+  const [inputValue, setInputValue] = useState(value);
+  const [isFocused, setIsFocused] = useState(false);
+
+  useEffect(() => {
+    setInputValue(value);
+  }, [value]);
+
+  const handleInputChange = (e) => {
+    let newValue = e.target.value;
+    
+    if (newValue === '') {
+      setInputValue('');
+      return;
+    }
+    
+    if (!/^\d*$/.test(newValue)) {
+      return;
+    }
+    
+    if (newValue.length > maxLength) {
+      newValue = newValue.slice(0, maxLength);
+    }
+    
+    setInputValue(newValue);
+  };
+
+  const handleBlur = () => {
+    setIsFocused(false);
+    
+    let finalValue = inputValue;
+    if (finalValue === '') {
+      finalValue = '0';
+    }
+    
+    let numValue = parseInt(finalValue) || 0;
+    if (numValue > 999) {
+      numValue = 999;
+    }
+    
+    finalValue = numValue.toString();
+    setInputValue(finalValue);
+    onValueChange(finalValue);
+  };
+
+  const handleFocus = () => {
+    setIsFocused(true);
+  };
+
+  const handleKeyDown = (e) => {
+    if (
+      e.key === 'Backspace' || 
+      e.key === 'Delete' || 
+      e.key === 'Tab' || 
+      e.key === 'Escape' || 
+      e.key === 'Enter' ||
+      e.key === 'ArrowLeft' || 
+      e.key === 'ArrowRight' ||
+      e.key === 'Home' ||
+      e.key === 'End' ||
+      (e.key >= '0' && e.key <= '9')
+    ) {
+      return;
+    }
+    e.preventDefault();
+  };
+
+  const handleIncreaseClick = () => {
+    const currentValue = parseInt(inputValue || '0');
+    if (currentValue < 999) {
+      const newValue = (currentValue + 1).toString();
+      setInputValue(newValue);
+      onValueChange(newValue);
+      if (onIncrease) onIncrease();
+    }
+  };
+
+  const handleDecreaseClick = () => {
+    const currentValue = parseInt(inputValue || '0');
+    if (currentValue > 0) {
+      const newValue = (currentValue - 1).toString();
+      setInputValue(newValue);
+      onValueChange(newValue);
+      if (onDecrease) onDecrease();
+    }
+  };
+
   return (
     <div style={{ flex: 1, maxWidth: "280px" }}>
       <label style={{ 
@@ -959,23 +1222,28 @@ const CombinedInputWithDropdown = ({
         alignItems: "center",
         background: inputBackground,
         borderRadius: "8px",
-        border: `1px solid ${hasError ? "#ef4444" : borderColor}`,
+        border: `1px solid ${hasError ? "#ef4444" : isFocused ? accentColor : borderColor}`,
         overflow: "hidden",
         transition: "all 0.2s ease",
-        width: "fit-content"
+        width: "fit-content",
+        boxShadow: isFocused ? `0 0 0 2px ${accentColor}20` : 'none'
       }}
       onMouseEnter={(e) => {
-        if (!hasError) e.currentTarget.style.borderColor = accentColor;
+        if (!hasError && !isFocused) {
+          e.currentTarget.style.borderColor = accentColor;
+        }
       }}
       onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = hasError ? "#ef4444" : borderColor;
+        if (!hasError && !isFocused) {
+          e.currentTarget.style.borderColor = borderColor;
+        }
       }}>
         <button
           type="button"
-          onClick={onDecrease}
+          onClick={handleDecreaseClick}
           style={{
             width: "32px",
-            height: "36px",
+            height: "40px",
             border: "none",
             background: "transparent",
             color: textColor,
@@ -986,8 +1254,10 @@ const CombinedInputWithDropdown = ({
             fontSize: "20px",
             fontWeight: "bold",
             transition: "all 0.2s ease",
-            borderRight: `1px solid ${borderColor}`,
-            flexShrink: 0
+            borderRight: `1px solid ${hasError ? "#ef4444" : isFocused ? accentColor : borderColor}`,
+            flexShrink: 0,
+            opacity: parseInt(inputValue || '0') <= 0 ? 0.5 : 1,
+            pointerEvents: parseInt(inputValue || '0') <= 0 ? 'none' : 'auto'
           }}
           onMouseEnter={(e) => {
             e.currentTarget.style.background = isDark ? "#2a2342" : "#f0f4f8";
@@ -1001,31 +1271,58 @@ const CombinedInputWithDropdown = ({
           <span style={{ marginTop: "-2px" }}>-</span>
         </button>
         
-        <input
-          type="number"
-          min="0"
-          value={value}
-          onChange={(e) => onValueChange(e.target.value)}
-          style={{
-            width: "50px",
-            padding: "6px 8px",
-            textAlign: "center",
-            background: "transparent",
-            color: textColor,
-            border: "none",
-            fontSize: "0.95rem",
-            fontWeight: 600,
-            outline: "none",
-            flexShrink: 0
-          }}
-        />
+        <div style={{ 
+          position: 'relative',
+          width: '50px',
+          height: '40px',
+          display: 'flex',
+          alignItems: 'center'
+        }}>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={inputValue}
+            onChange={handleInputChange}
+            onKeyDown={handleKeyDown}
+            onFocus={handleFocus}
+            onBlur={handleBlur}
+            maxLength={maxLength}
+            style={{
+              width: '100%',
+              height: '100%',
+              padding: "0 4px",
+              textAlign: "center",
+              background: "transparent",
+              color: textColor,
+              border: "none",
+              fontSize: "0.95rem",
+              fontWeight: 600,
+              outline: "none",
+              caretColor: accentColor,
+              lineHeight: 'normal',
+              WebkitAppearance: 'none',
+              MozAppearance: 'textfield'
+            }}
+          />
+          {isFocused && (
+            <div style={{
+              position: 'absolute',
+              bottom: 0,
+              left: 0,
+              right: 0,
+              height: '2px',
+              background: accentColor,
+              opacity: 0.5
+            }} />
+          )}
+        </div>
         
         <button
           type="button"
-          onClick={onIncrease}
+          onClick={handleIncreaseClick}
           style={{
             width: "32px",
-            height: "36px",
+            height: "40px",
             border: "none",
             background: "transparent",
             color: textColor,
@@ -1036,8 +1333,10 @@ const CombinedInputWithDropdown = ({
             fontSize: "20px",
             fontWeight: "bold",
             transition: "all 0.2s ease",
-            borderLeft: `1px solid ${borderColor}`,
-            flexShrink: 0
+            borderLeft: `1px solid ${hasError ? "#ef4444" : isFocused ? accentColor : borderColor}`,
+            flexShrink: 0,
+            opacity: parseInt(inputValue || '0') >= 999 ? 0.5 : 1,
+            pointerEvents: parseInt(inputValue || '0') >= 999 ? 'none' : 'auto'
           }}
           onMouseEnter={(e) => {
             e.currentTarget.style.background = isDark ? "#2a2342" : "#f0f4f8";
@@ -1056,11 +1355,12 @@ const CombinedInputWithDropdown = ({
           onChange={(e) => onUnitChange(e.target.value)}
           style={{
             width: "110px",
-            padding: "8px 10px",
+            height: "40px",
+            padding: "0 8px",
             background: "transparent",
             color: textColor,
             border: "none",
-            borderLeft: `1px solid ${borderColor}`,
+            borderLeft: `1px solid ${hasError ? "#ef4444" : isFocused ? accentColor : borderColor}`,
             fontSize: "0.85rem",
             fontWeight: 500,
             cursor: "pointer",
