@@ -1,60 +1,171 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 
+// ── Inline NumberInputField (matches the dark − 60 + min style) ──────────────
+const NumberInputField = ({ value, onChange, label, min = 0, max = 999, step = 1, disabled = false, colors }) => {
+  const [hoverMinus, setHoverMinus] = useState(false);
+  const [hoverPlus,  setHoverPlus]  = useState(false);
+
+  const clamp = (v) => Math.min(max, Math.max(min, v));
+
+  const decrement = () => { if (!disabled) onChange(clamp(Number(value || 0) - step)); };
+  const increment = () => { if (!disabled) onChange(clamp(Number(value || 0) + step)); };
+
+  const handleInput = (e) => {
+    if (disabled) return;
+    const parsed = parseInt(e.target.value, 10);
+    onChange(!isNaN(parsed) ? clamp(parsed) : min);
+  };
+
+  const canDec = !disabled && Number(value || 0) > min;
+  const canInc = !disabled && Number(value || 0) < max;
+
+  const wrapStyle = {
+    display: "inline-flex",
+    alignItems: "center",
+    backgroundColor: colors.inputBg,
+    border: `1px solid ${colors.inputBorder}`,
+    borderRadius: "8px",
+    overflow: "hidden",
+    height: "42px",
+    userSelect: "none",
+    opacity: disabled ? 0.45 : 1,
+    flexShrink: 0,
+  };
+
+  const btnStyle = (hovered, canAct) => ({
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "38px",
+    height: "42px",
+    background: hovered && canAct ? (colors.rowBg) : "transparent",
+    border: "none",
+    color: hovered && canAct ? colors.text : colors.subtext,
+    fontSize: "18px",
+    fontWeight: "300",
+    cursor: canAct ? "pointer" : "not-allowed",
+    outline: "none",
+    padding: 0,
+    transition: "background 0.15s, color 0.15s",
+    flexShrink: 0,
+  });
+
+  const divider = {
+    width: "1px",
+    height: "22px",
+    backgroundColor: colors.inputBorder,
+    flexShrink: 0,
+  };
+
+  return (
+    <div style={wrapStyle}>
+      {/* − */}
+      <button
+        type="button"
+        style={btnStyle(hoverMinus, canDec)}
+        onClick={decrement}
+        disabled={!canDec}
+        onMouseEnter={() => setHoverMinus(true)}
+        onMouseLeave={() => setHoverMinus(false)}
+      >
+        −
+      </button>
+
+      <div style={divider} />
+
+      {/* Number */}
+      <input
+        type="number"
+        value={value === "" ? "" : value}
+        min={min}
+        max={max}
+        step={step}
+        disabled={disabled}
+        onChange={handleInput}
+        style={{
+          width: "46px",
+          height: "42px",
+          background: "transparent",
+          border: "none",
+          outline: "none",
+          color: colors.text,
+          fontSize: "14px",
+          fontWeight: "600",
+          textAlign: "center",
+          padding: 0,
+          fontFamily: "inherit",
+          MozAppearance: "textfield",
+          WebkitAppearance: "none",
+        }}
+      />
+
+      <div style={divider} />
+
+      {/* + */}
+      <button
+        type="button"
+        style={btnStyle(hoverPlus, canInc)}
+        onClick={increment}
+        disabled={!canInc}
+        onMouseEnter={() => setHoverPlus(true)}
+        onMouseLeave={() => setHoverPlus(false)}
+      >
+        +
+      </button>
+
+      {/* Label */}
+      {label && (
+        <span style={{
+          paddingLeft: "6px",
+          paddingRight: "12px",
+          color: colors.subtext,
+          fontSize: "13px",
+          fontWeight: "500",
+          whiteSpace: "nowrap",
+        }}>
+          {label}
+        </span>
+      )}
+    </div>
+  );
+};
+
+// ── Main Component ────────────────────────────────────────────────────────────
 const WorkingHoursRules = ({ theme = "dark", shiftType = "fixed" }) => {
   const [isExpanded, setIsExpanded] = useState(true);
   const isDark = theme === "dark";
 
   const [rules, setRules] = useState({
-    mandatoryHours: "",
-    mandatoryMinutes: "",
+    mandatoryHours: 8,
+    mandatoryMinutes: 0,
     presentCriteria: "gross",
     halfDayEnabled: true,
-    halfDayLessThan: "",
-    halfDayBetweenFrom: "",
-    halfDayBetweenTo: "",
-    fullDayMinHours: "",
+    halfDayLessThan: 4,
+    halfDayBetweenFrom: 4,
+    halfDayBetweenTo: 6,
+    fullDayMinHours: 8,
     absentWorkedLessThan: true,
-    absentLessThan: "",
+    absentLessThan: 2,
     absentNoClockIn: true,
     absentClockInNoOut: true,
-    absentClockInNoOutHours: "",
+    absentClockInNoOutHours: 2,
   });
 
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setRules((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
-  };
+  const set = (key, val) => setRules((prev) => ({ ...prev, [key]: val }));
 
   const colors = {
-    pageBg: isDark ? "#0e0e1c" : "#f4f0f8",
-    cardBg: isDark ? "#13132b" : "#ffffff",
-    sectionBg: isDark ? "#1a1a35" : "#f0ecf8",
-    rowBg: isDark ? "#1c1c34" : "#f5f2fc",
-    rowActive: isDark ? "rgba(108, 92, 231, 0.18)" : "rgba(108, 92, 231, 0.08)",
+    cardBg:          isDark ? "#13132b" : "#ffffff",
+    sectionBg:       isDark ? "#1a1a35" : "#f0ecf8",
+    rowBg:           isDark ? "#1c1c34" : "#f5f2fc",
+    rowActive:       isDark ? "rgba(108,92,231,0.18)" : "rgba(108,92,231,0.08)",
     rowActiveBorder: "#6c5ce7",
-    border: isDark ? "rgba(108, 92, 231, 0.18)" : "rgba(108, 92, 231, 0.18)",
-    text: isDark ? "#e8e4ff" : "#1a0f2e",
-    subtext: isDark ? "rgba(200, 190, 255, 0.55)" : "rgba(74, 42, 130, 0.6)",
-    accent: "#6c5ce7",
-    accentLight: isDark ? "rgba(108, 92, 231, 0.25)" : "rgba(108, 92, 231, 0.12)",
-    inputBg: isDark ? "#111128" : "#ffffff",
-    inputBorder: isDark ? "rgba(108, 92, 231, 0.25)" : "rgba(108, 92, 231, 0.2)",
-    logicBg: isDark ? "rgba(108, 92, 231, 0.15)" : "rgba(108, 92, 231, 0.08)",
-    logicBorder: isDark ? "rgba(108, 92, 231, 0.4)" : "rgba(108, 92, 231, 0.3)",
-  };
-
-  const inputStyle = {
-    backgroundColor: colors.inputBg,
-    color: colors.text,
-    border: `1px solid ${colors.inputBorder}`,
-    borderRadius: "8px",
-    padding: "10px 14px",
-    fontSize: "13px",
-    outline: "none",
-    width: "100%",
-    height: "42px",
-    boxSizing: "border-box",
-    fontFamily: "inherit",
+    border:          isDark ? "rgba(108,92,231,0.18)" : "rgba(108,92,231,0.18)",
+    text:            isDark ? "#e8e4ff" : "#1a0f2e",
+    subtext:         isDark ? "rgba(200,190,255,0.55)" : "rgba(74,42,130,0.6)",
+    accent:          "#6c5ce7",
+    accentLight:     isDark ? "rgba(108,92,231,0.25)" : "rgba(108,92,231,0.12)",
+    inputBg:         isDark ? "#111128" : "#ffffff",
+    inputBorder:     isDark ? "rgba(108,92,231,0.25)" : "rgba(108,92,231,0.2)",
   };
 
   const sectionLabelStyle = {
@@ -66,24 +177,18 @@ const WorkingHoursRules = ({ theme = "dark", shiftType = "fixed" }) => {
     letterSpacing: "0.01em",
   };
 
-  // Custom Radio Button Row
-  const RadioRow = ({ id, label, name, value, checked, onChange }) => (
+  // ── Sub-components ──────────────────────────────────────────────────────────
+  const RadioRow = ({ value, label, checked, onChange }) => (
     <div
       onClick={() => onChange(value)}
       style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "12px",
-        padding: "13px 16px",
-        borderRadius: "8px",
+        display: "flex", alignItems: "center", gap: "12px",
+        padding: "13px 16px", borderRadius: "8px",
         border: `1px solid ${checked ? colors.rowActiveBorder : colors.border}`,
         backgroundColor: checked ? colors.rowActive : colors.rowBg,
-        cursor: "pointer",
-        marginBottom: "8px",
-        transition: "all 0.2s",
+        cursor: "pointer", marginBottom: "8px", transition: "all 0.2s",
       }}
     >
-      {/* Radio circle */}
       <div style={{
         width: "18px", height: "18px", borderRadius: "50%",
         border: `2px solid ${checked ? colors.accent : colors.inputBorder}`,
@@ -97,7 +202,6 @@ const WorkingHoursRules = ({ theme = "dark", shiftType = "fixed" }) => {
     </div>
   );
 
-  // Custom Checkbox
   const Checkbox = ({ checked, onChange }) => (
     <div
       onClick={onChange}
@@ -117,7 +221,6 @@ const WorkingHoursRules = ({ theme = "dark", shiftType = "fixed" }) => {
     </div>
   );
 
-  // Toggle Switch
   const Toggle = ({ checked, onChange }) => (
     <div
       onClick={onChange}
@@ -132,10 +235,54 @@ const WorkingHoursRules = ({ theme = "dark", shiftType = "fixed" }) => {
         position: "absolute", top: "3px",
         left: checked ? "23px" : "3px",
         width: "18px", height: "18px", borderRadius: "50%",
-        backgroundColor: "#fff",
-        transition: "left 0.2s",
+        backgroundColor: "#fff", transition: "left 0.2s",
         boxShadow: "0 1px 4px rgba(0,0,0,0.3)",
       }} />
+    </div>
+  );
+
+  // Reusable box for criteria rows
+  const CriteriaBox = ({ label, children }) => (
+    <div style={{
+      borderRadius: "8px",
+      border: `1px solid ${colors.border}`,
+      backgroundColor: colors.rowBg,
+      padding: "16px",
+      marginBottom: "8px",
+    }}>
+      <div style={{ color: colors.subtext, fontSize: "12px", marginBottom: "10px" }}>{label}</div>
+      {children}
+    </div>
+  );
+
+  // Reusable absent checkbox row with optional hours input
+  const AbsentRow = ({ label, checkedKey, hoursKey, maxHours = 23 }) => (
+    <div
+      style={{
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+        padding: "12px 16px", borderRadius: "8px",
+        border: `1px solid ${rules[checkedKey] ? colors.rowActiveBorder : colors.border}`,
+        backgroundColor: rules[checkedKey] ? colors.rowActive : colors.rowBg,
+        marginBottom: "8px", cursor: "pointer", transition: "all 0.2s",
+      }}
+      onClick={() => set(checkedKey, !rules[checkedKey])}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+        <Checkbox checked={rules[checkedKey]} onChange={() => set(checkedKey, !rules[checkedKey])} />
+        <span style={{ color: colors.text, fontSize: "13px" }}>{label}</span>
+      </div>
+      {hoursKey && rules[checkedKey] && (
+        <div onClick={(e) => e.stopPropagation()}>
+          <NumberInputField
+            value={rules[hoursKey]}
+            onChange={(v) => set(hoursKey, v)}
+            label="hrs"
+            min={0}
+            max={maxHours}
+            colors={colors}
+          />
+        </div>
+      )}
     </div>
   );
 
@@ -147,16 +294,14 @@ const WorkingHoursRules = ({ theme = "dark", shiftType = "fixed" }) => {
       border: `1px solid ${colors.border}`,
       fontFamily: "'Segoe UI', system-ui, sans-serif",
     }}>
-      {/* Header */}
+      {/* ── Header ── */}
       <div
         onClick={() => setIsExpanded(!isExpanded)}
         style={{
           padding: "18px 24px",
           backgroundColor: colors.sectionBg,
           cursor: "pointer",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
+          display: "flex", alignItems: "center", justifyContent: "space-between",
           borderBottom: isExpanded ? `1px solid ${colors.border}` : "none",
         }}
       >
@@ -164,8 +309,7 @@ const WorkingHoursRules = ({ theme = "dark", shiftType = "fixed" }) => {
           <div style={{
             width: "36px", height: "36px", borderRadius: "10px",
             backgroundColor: colors.accent,
-            display: "flex", alignItems: "center", justifyContent: "center",
-            fontSize: "18px",
+            display: "flex", alignItems: "center", justifyContent: "center", fontSize: "18px",
           }}>
             🗂️
           </div>
@@ -200,244 +344,122 @@ const WorkingHoursRules = ({ theme = "dark", shiftType = "fixed" }) => {
         </div>
       </div>
 
+      {/* ── Body ── */}
       {isExpanded && (
         <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "28px" }}>
 
-          {/* Mandatory Working Hours */}
+          {/* 1. Mandatory Working Hours */}
           <div>
             <span style={sectionLabelStyle}>Mandatory Working Hours</span>
-            <div style={{ display: "flex", gap: "12px" }}>
-              <input
-                type="number"
-                name="mandatoryHours"
+            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
+              <NumberInputField
                 value={rules.mandatoryHours}
-                onChange={handleChange}
-                placeholder="Hours"
-                style={{ ...inputStyle }}
+                onChange={(v) => set("mandatoryHours", v)}
+                label="hrs"
+                min={0} max={23}
+                colors={colors}
               />
-              <input
-                type="number"
-                name="mandatoryMinutes"
+              <NumberInputField
                 value={rules.mandatoryMinutes}
-                onChange={handleChange}
-                placeholder="Minutes"
-                style={{ ...inputStyle }}
+                onChange={(v) => set("mandatoryMinutes", v)}
+                label="min"
+                min={0} max={59}
+                colors={colors}
               />
             </div>
-            <div style={{ color: colors.subtext, fontSize: "12px", marginTop: "6px" }}>
+            <div style={{ color: colors.subtext, fontSize: "12px", marginTop: "8px" }}>
               Minimum hours required to mark Present
             </div>
           </div>
 
-          {/* Present Criteria */}
+          {/* 2. Present Criteria */}
           <div>
             <span style={sectionLabelStyle}>Present Criteria</span>
             {[
-              { value: "gross", label: "Based on Gross Hours" },
+              { value: "gross",     label: "Based on Gross Hours"     },
               { value: "mandatory", label: "Based on Mandatory Hours" },
-              { value: "range", label: "Based on Clock In & Clock Out timing range" },
             ].map((opt) => (
               <RadioRow
                 key={opt.value}
                 value={opt.value}
                 label={opt.label}
                 checked={rules.presentCriteria === opt.value}
-                onChange={(val) => setRules((prev) => ({ ...prev, presentCriteria: val }))}
+                onChange={(val) => set("presentCriteria", val)}
               />
             ))}
           </div>
 
-          {/* Half Day Criteria */}
+          {/* 3. Half Day Criteria */}
           <div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
               <span style={{ ...sectionLabelStyle, marginBottom: 0 }}>Half Day Criteria</span>
               <Toggle
                 checked={rules.halfDayEnabled}
-                onChange={() => setRules((prev) => ({ ...prev, halfDayEnabled: !prev.halfDayEnabled }))}
+                onChange={() => set("halfDayEnabled", !rules.halfDayEnabled)}
               />
             </div>
 
             {/* If worked less than */}
-            <div style={{
-              borderRadius: "8px",
-              border: `1px solid ${colors.border}`,
-              backgroundColor: colors.rowBg,
-              padding: "16px",
-              marginBottom: "8px",
-            }}>
-              <div style={{ color: colors.subtext, fontSize: "12px", marginBottom: "8px" }}>If worked less than</div>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                <input
-                  type="number"
-                  name="halfDayLessThan"
+            <CriteriaBox label="If worked less than">
+              <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                <NumberInputField
                   value={rules.halfDayLessThan}
-                  onChange={handleChange}
-                  placeholder="Hours"
-                  style={{ ...inputStyle, flex: 1 }}
+                  onChange={(v) => set("halfDayLessThan", v)}
+                  label="hrs"
+                  min={0} max={23}
+                  colors={colors}
                 />
-                <span style={{ color: colors.subtext, fontSize: "13px", whiteSpace: "nowrap" }}>hours → Mark Half Day</span>
+                <span style={{ color: colors.subtext, fontSize: "13px", whiteSpace: "nowrap" }}>→ Mark Half Day</span>
               </div>
-            </div>
+            </CriteriaBox>
 
             {/* If worked between */}
-            <div style={{
-              borderRadius: "8px",
-              border: `1px solid ${colors.border}`,
-              backgroundColor: colors.rowBg,
-              padding: "16px",
-              marginBottom: "8px",
-            }}>
-              <div style={{ color: colors.subtext, fontSize: "12px", marginBottom: "8px" }}>If worked between</div>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                <input
-                  type="number"
-                  name="halfDayBetweenFrom"
+            <CriteriaBox label="If worked between">
+              <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                <NumberInputField
                   value={rules.halfDayBetweenFrom}
-                  onChange={handleChange}
-                  placeholder="From"
-                  style={{ ...inputStyle, flex: 1 }}
+                  onChange={(v) => set("halfDayBetweenFrom", v)}
+                  label="hrs"
+                  min={0} max={23}
+                  colors={colors}
                 />
                 <span style={{ color: colors.subtext, fontSize: "13px" }}>and</span>
-                <input
-                  type="number"
-                  name="halfDayBetweenTo"
+                <NumberInputField
                   value={rules.halfDayBetweenTo}
-                  onChange={handleChange}
-                  placeholder="To"
-                  style={{ ...inputStyle, flex: 1 }}
+                  onChange={(v) => set("halfDayBetweenTo", v)}
+                  label="hrs"
+                  min={0} max={23}
+                  colors={colors}
                 />
                 <span style={{ color: colors.subtext, fontSize: "13px", whiteSpace: "nowrap" }}>→ Half Day</span>
               </div>
-            </div>
+            </CriteriaBox>
 
-            {/* Minimum hours for Full Day */}
-            <div style={{
-              borderRadius: "8px",
-              border: `1px solid ${colors.border}`,
-              backgroundColor: colors.rowBg,
-              padding: "16px",
-            }}>
-              <div style={{ color: colors.subtext, fontSize: "12px", marginBottom: "8px" }}>Minimum hours for Full Day</div>
-              <input
-                type="number"
-                name="fullDayMinHours"
-                value={rules.fullDayMinHours}
-                onChange={handleChange}
-                placeholder="Hours"
-                style={{ ...inputStyle }}
-              />
-            </div>
+            {/* Full Day Min Hours */}
+            <CriteriaBox label="Full Day Minimum Hours">
+              <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                <NumberInputField
+                  value={rules.fullDayMinHours}
+                  onChange={(v) => set("fullDayMinHours", v)}
+                  label="hrs"
+                  min={0} max={23}
+                  colors={colors}
+                />
+                <span style={{ color: colors.subtext, fontSize: "13px", whiteSpace: "nowrap" }}>→ Mark Full Day</span>
+              </div>
+            </CriteriaBox>
           </div>
 
-          {/* Absent Criteria */}
+          {/* 4. Absent Criteria */}
           <div>
             <span style={sectionLabelStyle}>Absent Criteria</span>
 
-            {/* If worked less than */}
-            <div style={{
-              borderRadius: "8px",
-              border: `1px solid ${rules.absentWorkedLessThan ? colors.rowActiveBorder : colors.border}`,
-              backgroundColor: rules.absentWorkedLessThan ? colors.rowActive : colors.rowBg,
-              padding: "14px 16px",
-              marginBottom: "8px",
-            }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: rules.absentWorkedLessThan ? "10px" : 0 }}>
-                <Checkbox
-                  checked={rules.absentWorkedLessThan}
-                  onChange={() => setRules((prev) => ({ ...prev, absentWorkedLessThan: !prev.absentWorkedLessThan }))}
-                />
-                <span style={{ color: colors.text, fontSize: "13px", fontWeight: "500" }}>If worked less than</span>
-              </div>
-              {rules.absentWorkedLessThan && (
-                <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "8px" }}>
-                  <input
-                    type="number"
-                    name="absentLessThan"
-                    value={rules.absentLessThan}
-                    onChange={handleChange}
-                    placeholder="Hours"
-                    style={{ ...inputStyle, flex: 1 }}
-                  />
-                  <span style={{ color: colors.subtext, fontSize: "13px", whiteSpace: "nowrap" }}>hours → Mark Absent</span>
-                </div>
-              )}
-            </div>
-
-            {/* If no clock in */}
-            <div style={{
-              borderRadius: "8px",
-              border: `1px solid ${rules.absentNoClockIn ? colors.rowActiveBorder : colors.border}`,
-              backgroundColor: rules.absentNoClockIn ? colors.rowActive : colors.rowBg,
-              padding: "14px 16px",
-              marginBottom: "8px",
-              display: "flex",
-              alignItems: "center",
-              gap: "10px",
-              cursor: "pointer",
-            }}
-              onClick={() => setRules((prev) => ({ ...prev, absentNoClockIn: !prev.absentNoClockIn }))}
-            >
-              <Checkbox
-                checked={rules.absentNoClockIn}
-                onChange={() => setRules((prev) => ({ ...prev, absentNoClockIn: !prev.absentNoClockIn }))}
-              />
-              <span style={{ color: colors.text, fontSize: "13px", fontWeight: "500" }}>If no clock in → Mark Absent</span>
-            </div>
-
-            {/* If only clock in without clock out */}
-            <div style={{
-              borderRadius: "8px",
-              border: `1px solid ${rules.absentClockInNoOut ? colors.rowActiveBorder : colors.border}`,
-              backgroundColor: rules.absentClockInNoOut ? colors.rowActive : colors.rowBg,
-              padding: "14px 16px",
-            }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: rules.absentClockInNoOut ? "10px" : 0 }}>
-                <Checkbox
-                  checked={rules.absentClockInNoOut}
-                  onChange={() => setRules((prev) => ({ ...prev, absentClockInNoOut: !prev.absentClockInNoOut }))}
-                />
-                <span style={{ color: colors.text, fontSize: "13px", fontWeight: "500" }}>If only clock in without clock out after</span>
-              </div>
-              {rules.absentClockInNoOut && (
-                <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "8px" }}>
-                  <input
-                    type="number"
-                    name="absentClockInNoOutHours"
-                    value={rules.absentClockInNoOutHours}
-                    onChange={handleChange}
-                    placeholder="Hours"
-                    style={{ ...inputStyle, flex: 1 }}
-                  />
-                  <span style={{ color: colors.subtext, fontSize: "13px", whiteSpace: "nowrap" }}>hours → Mark Absent</span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Logic Preview */}
-          <div style={{
-            padding: "16px 20px",
-            backgroundColor: colors.logicBg,
-            borderRadius: "8px",
-            border: `1px solid ${colors.logicBorder}`,
-            display: "flex",
-            alignItems: "flex-start",
-            gap: "12px",
-          }}>
-            <div style={{
-              width: "28px", height: "28px", borderRadius: "50%",
-              backgroundColor: colors.accent,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              flexShrink: 0, fontSize: "14px",
-            }}>
-              ℹ️
-            </div>
-            <div>
-              <div style={{ color: colors.text, fontSize: "13px", fontWeight: "600", marginBottom: "3px" }}>Logic Preview</div>
-              <div style={{ color: colors.subtext, fontSize: "12px" }}>
-                System will mark employee status automatically based on above rules
-              </div>
-            </div>
+            <AbsentRow
+              label="Mark Absent if worked less than"
+              checkedKey="absentWorkedLessThan"
+              hoursKey="absentLessThan"
+            />
+           
           </div>
 
         </div>
