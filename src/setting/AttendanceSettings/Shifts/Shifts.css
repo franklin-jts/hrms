@@ -182,7 +182,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-family: 'Courier New', monospace;
+  font-family: 'outfit', monospace;
   font-size: 14px;
   color: #fff;
   height: 40px;
@@ -199,7 +199,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-family: 'Courier New', monospace;
+  font-family: 'outfit', monospace;
   font-size: 14px;
   color: #fff;
   height: 40px;
@@ -250,7 +250,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Courier New', monospace;
+  font-family: 'outfit', monospace;
   font-size: 14px;
   color: #fff;
   height: 40px;
