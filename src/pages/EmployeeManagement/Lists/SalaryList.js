@@ -4,6 +4,7 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import { AgGridReact } from "ag-grid-react";
 import { Link } from "react-router-dom";
 import debounce from "lodash/debounce";
+import { jsPDF } from "jspdf";
 import { Col, Row, Form } from "react-bootstrap";
 import Widgets from "../../../components/Widgets";
 import {
@@ -624,54 +625,290 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
       cellClass: "custom-wrap-cell",
       width: "150px",
     },
-    {
-      headerName: "Action",
-      pinned: "right",
-      width: "150px",
-      cellRenderer: (rowData) => {
-        return (
-          <div
-            style={{ position: "relative", top: "9px" }}
-            className="d-flex align-items-center justify-content-start gap-3"
-          >
-            <select
-              className={
-                rowData.data.status == "1" ? "statusGreen" : "statusOrange"
-              }
-              value={rowData.data.status}
-              onChange={(e) => handleActiveInactiveChange(e, rowData.data)}
-            >
-              <option
-                value="1"
-                selected={
-                  rowData.data.status != undefined &&
-                  rowData.data.status != null &&
-                  rowData.data.status == "1" &&
-                  "selected"
-                }
-                className="option"
-              >
-                Active
-              </option>
-              <option
-                value="0"
-                selected={rowData.data.status != "1"}
-                className="option"
-              >
-                InActive
-              </option>
-            </select>
-            <Link
-              to={`user-info/${rowData.data.staffId}`}
-              className="table-link d-flex align-items-center justify-content-start gap-2"
-              style={{ fontSize: "24px" }}
-            >
-              <PiPencilSimpleLineBold className="edit-icon" />
-            </Link>
-          </div>
-        );
-      },
-    },
+   {
+  headerName: "Action",
+  pinned: "right",
+  width: "200px",
+  cellRenderer: (rowData) => {
+    const handleDownloadPayslip = () => {
+      const emp = rowData.data;
+      const sb = emp.salaryBreakup || {};
+
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const pageW = 210;
+      const margin = 14;
+      const colW = pageW - margin * 2;
+
+      // ── Title ──
+      doc.setFontSize(14);
+      doc.setFont("helvetica", "bold");
+      doc.text("SALARY SLIP", pageW / 2, 18, { align: "center" });
+
+      // ── Helper: draw bordered table row ──
+      const drawRow = (y, cells) => {
+        // cells: [{label, value, x, w}]
+        cells.forEach(({ label, value, x, w }) => {
+          doc.rect(x, y, w, 8);
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(8);
+          doc.text(label, x + 2, y + 5.5);
+          doc.setFont("helvetica", "normal");
+          doc.text(String(value ?? "-"), x + 2 + doc.getTextWidth(label) + 2, y + 5.5);
+        });
+        return y + 8;
+      };
+
+      // ── Employee Details Box ──
+      let y = 24;
+      const half = colW / 2;
+      doc.setFontSize(9);
+      doc.setFont("helvetica", "bold");
+      doc.rect(margin, y, colW, 8);
+      doc.text("Employee Details", margin + 2, y + 5.5);
+      y += 8;
+
+      const empRows = [
+        [{ label: "Emp ID", value: emp.employee_id }, { label: "Employee Name", value: emp.full_name }],
+        [{ label: "PF No", value: sb.pfNo || "-" }, { label: "ESI No", value: sb.esiNo || "-" }],
+        [{ label: "Net Pay Days", value: sb.netPayDays || "-" }, { label: "Present Days", value: sb.presentDays || "-" }],
+        [{ label: "DOJ", value: emp.date_of_joining || "-" }, { label: "Designation", value: emp.job_title || "-" }],
+        [{ label: "Department", value: emp.departmentName || emp.department || "-" }, { label: "Branch", value: emp.branchNames || emp.branchName || "-" }],
+        [{ label: "Bank A/c", value: emp.bankAccount || "-" }, { label: "IFSC", value: emp.ifscCode || "-" }],
+        [{ label: "PAN", value: emp.pan || "-" }, { label: "Mode of Pay", value: emp.modeOfPay || "Bank Transfer" }],
+        [{ label: "UAN", value: emp.uan || "-" }, { label: "LOP", value: sb.lopDays || "0" }],
+      ];
+
+      empRows.forEach(([left, right]) => {
+        y = drawRow(y, [
+          { ...left, x: margin, w: half },
+          { ...right, x: margin + half, w: half },
+        ]);
+      });
+
+      // ── Earnings & Deductions ──
+      y += 4;
+      const earningsX = margin;
+      const earningsW = colW / 2;
+      const dedX = margin + earningsW;
+      const dedW = colW / 2;
+
+      // Header row
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8);
+      ["Earnings", "YTD", "Amount"].forEach((h, i) => {
+        const xPos = earningsX + i * (earningsW / 3);
+        doc.rect(xPos, y, earningsW / 3, 8);
+        doc.text(h, xPos + 2, y + 5.5);
+      });
+      ["Deductions", "YTD", "Amount"].forEach((h, i) => {
+        const xPos = dedX + i * (dedW / 3);
+        doc.rect(xPos, y, dedW / 3, 8);
+        doc.text(h, xPos + 2, y + 5.5);
+      });
+      y += 8;
+
+      // DA from allowanceList
+      const da = sb.allowanceList?.find((a) => a.name === "Dearness Allowance");
+      const daAmt = da?.monthlyAmount ? parseFloat(da.monthlyAmount).toFixed(2) : "0.00";
+      const specialAllowance = sb.allowanceList?.reduce((t, item) => {
+        if (item.name !== "Other Allowance" && item.name !== "Dearness Allowance")
+          return t + parseFloat(item.monthlyAmount || 0);
+        return t;
+      }, 0).toFixed(2) || "0.00";
+
+      const earningsData = [
+        ["Basic", "-", sb.basicPay ? parseFloat(sb.basicPay).toFixed(2) : "0.00"],
+        ["Dearness Allowance", "-", daAmt],
+        ["HRA", "-", sb.hraPay ? parseFloat(sb.hraPay).toFixed(2) : "0.00"],
+        ["Special Allowance", "-", specialAllowance],
+        ["Other Allowance", "-", sb.otherAllowances ? parseFloat(sb.otherAllowances).toFixed(2) : "0.00"],
+        ["Employer PF", "-", sb.employerPf ? parseFloat(sb.employerPf).toFixed(2) : "0.00"],
+        ["Employer ESI", "-", sb.employerEsi ? parseFloat(sb.employerEsi).toFixed(2) : "0.00"],
+        ["Employer LWF", "-", sb.employerLwfAmount ? parseFloat(sb.employerLwfAmount).toFixed(2) : "0.00"],
+      ];
+
+      const deductionsData = [
+        ["Employee PF", "-", sb.employeePf ? parseFloat(sb.employeePf).toFixed(2) : "0.00"],
+        ["Employee ESI", "-", sb.employeeEsi ? parseFloat(sb.employeeEsi).toFixed(2) : "0.00"],
+        ["Employee LWF", "-", sb.lwfAmount ? parseFloat(sb.lwfAmount).toFixed(2) : "0.00"],
+        ["Professional Tax", "-", sb.professionalTax ? parseFloat(sb.professionalTax).toFixed(2) : "0.00"],
+        ["TDS Deduction", "-", sb.tdsAmount ? parseFloat(sb.tdsAmount).toFixed(2) : "0.00"],
+        ["EDLI & Admin", "-", sb.employerEdli ? (parseFloat(sb.employerEdli) + parseFloat(sb.adminCharges || 0)).toFixed(2) : "0.00"],
+        ["", "", ""],
+        ["", "", ""],
+      ];
+
+      const maxRows = Math.max(earningsData.length, deductionsData.length);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+
+      for (let i = 0; i < maxRows; i++) {
+        const [eLabel = "", eYtd = "", eAmt = ""] = earningsData[i] || [];
+        const [dLabel = "", dYtd = "", dAmt = ""] = deductionsData[i] || [];
+        const cellH = 7;
+        const eW3 = earningsW / 3;
+        const dW3 = dedW / 3;
+
+        // Earnings cells
+        [eLabel, eYtd, eAmt].forEach((txt, j) => {
+          doc.rect(earningsX + j * eW3, y, eW3, cellH);
+          if (txt) doc.text(String(txt), earningsX + j * eW3 + 2, y + 4.8);
+        });
+        // Deductions cells
+        [dLabel, dYtd, dAmt].forEach((txt, j) => {
+          doc.rect(dedX + j * dW3, y, dW3, cellH);
+          if (txt) doc.text(String(txt), dedX + j * dW3 + 2, y + 4.8);
+        });
+        y += cellH;
+      }
+
+      // Summary row
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8);
+      const summaryH = 7;
+      ["Summary", "", ""].forEach((txt, j) => {
+        doc.setFillColor(220, 220, 220);
+        doc.rect(earningsX + j * (earningsW / 3), y, earningsW / 3, summaryH, "FD");
+        if (txt) doc.text(txt, earningsX + j * (earningsW / 3) + 2, y + 4.8);
+      });
+      ["Deductions", "", ""].forEach((txt, j) => {
+        doc.setFillColor(220, 220, 220);
+        doc.rect(dedX + j * (dedW / 3), y, dedW / 3, summaryH, "FD");
+        if (txt) doc.text(txt, dedX + j * (dedW / 3) + 2, y + 4.8);
+      });
+      y += summaryH;
+      doc.setFillColor(255, 255, 255);
+
+      const summaryEarnings = [
+        ["Total Earnings", "", sb.grossSalary ? parseFloat(sb.grossSalary).toFixed(2) : "0.00"],
+        ["Total Deductions", "", sb.totalEmployeeContributions ? parseFloat(sb.totalEmployeeContributions).toFixed(2) : "0.00"],
+        ["Net Pay", "", sb.netSalary ? parseFloat(sb.netSalary).toFixed(2) : "0.00"],
+      ];
+      const summaryDeductions = [
+        ["Reduc5liary", "", ""],
+        ["Total Deductions", "", sb.totalEmployeeContributions ? parseFloat(sb.totalEmployeeContributions).toFixed(2) : "0.00"],
+        ["", "", ""],
+      ];
+
+      doc.setFont("helvetica", "normal");
+      summaryEarnings.forEach(([lbl, ytd, amt], i) => {
+        const eW3 = earningsW / 3;
+        const dW3 = dedW / 3;
+        [lbl, ytd, amt].forEach((txt, j) => {
+          doc.rect(earningsX + j * eW3, y, eW3, summaryH);
+          if (txt) doc.text(String(txt), earningsX + j * eW3 + 2, y + 4.8);
+        });
+        const [dl, dy, da2] = summaryDeductions[i] || [];
+        [dl, dy, da2].forEach((txt, j) => {
+          doc.rect(dedX + j * dW3, y, dW3, summaryH);
+          if (txt) doc.text(String(txt), dedX + j * dW3 + 2, y + 4.8);
+        });
+        y += summaryH;
+      });
+
+      // In Words
+      y += 4;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.text(`In Words : ${sb.netSalaryInWords || ""}`, margin, y + 5);
+      y += 10;
+
+      // ── New Tax Regime & TDS Details ──
+      const taxW = colW / 2;
+      const tdsX = margin + taxW;
+      const tdsW = colW / 2;
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8);
+      doc.rect(margin, y, taxW, 8);
+      doc.text("New Tax Regime Opted", margin + 2, y + 5.5);
+      doc.rect(tdsX, y, tdsW / 4, 8);
+      doc.text("TDS Details", tdsX + 2, y + 5.5);
+      ["Description", "Gross", "Exempt", "Taxable"].forEach((h, i) => {
+        doc.rect(tdsX + i * (tdsW / 4), y + 8, tdsW / 4, 7);
+        doc.text(h, tdsX + i * (tdsW / 4) + 2, y + 13.5);
+      });
+      y += 15;
+
+      const tdsRows = 5;
+      doc.setFont("helvetica", "normal");
+      for (let i = 0; i < tdsRows; i++) {
+        doc.rect(margin, y, taxW / 2, 7);
+        doc.rect(margin + taxW / 2, y, taxW / 2, 7);
+        for (let j = 0; j < 4; j++) {
+          doc.rect(tdsX + j * (tdsW / 4), y, tdsW / 4, 7);
+        }
+        y += 7;
+      }
+
+      // Total summary at bottom of tax table
+      const totLabels = ["Total Earnings", "Total Deductions", "Net Pay"];
+      totLabels.forEach((lbl) => {
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8);
+        doc.rect(margin, y, taxW / 2, 7);
+        doc.text(lbl, margin + 2, y + 4.8);
+        doc.rect(margin + taxW / 2, y, taxW / 2, 7);
+        const val =
+          lbl === "Total Earnings" ? (sb.grossSalary ? parseFloat(sb.grossSalary).toFixed(2) : "")
+          : lbl === "Total Deductions" ? (sb.totalEmployeeContributions ? parseFloat(sb.totalEmployeeContributions).toFixed(2) : "")
+          : (sb.netSalary ? parseFloat(sb.netSalary).toFixed(2) : "");
+        doc.setFont("helvetica", "normal");
+        doc.text(val, margin + taxW / 2 + 2, y + 4.8);
+        // TDS cols
+        for (let j = 0; j < 4; j++) doc.rect(tdsX + j * (tdsW / 4), y, tdsW / 4, 7);
+        y += 7;
+      });
+
+      // Month grid
+      y += 2;
+      const months = ["TАРР", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC", "JAN", "FEB", "MAR"];
+      const mW = tdsW / 6;
+      for (let row = 0; row < 2; row++) {
+        for (let col = 0; col < 6; col++) {
+          const idx = row * 6 + col;
+          doc.rect(tdsX + col * mW, y, mW, 7);
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(7);
+          doc.text(months[idx], tdsX + col * mW + mW / 2, y + 4.8, { align: "center" });
+        }
+        y += 7;
+      }
+
+      doc.save(`Payslip_${emp.employee_id || "employee"}_${emp.full_name?.replace(/\s+/g, "_") || ""}.pdf`);
+    };
+
+    return (
+      <div
+        style={{ position: "relative", top: "9px" }}
+        className="d-flex align-items-center justify-content-start gap-3"
+      >
+        <select
+          className={rowData.data.status == "1" ? "statusGreen" : "statusOrange"}
+          value={rowData.data.status}
+          onChange={(e) => handleActiveInactiveChange(e, rowData.data)}
+        >
+          <option value="1" selected={rowData.data.status != undefined && rowData.data.status != null && rowData.data.status == "1" && "selected"} className="option">Active</option>
+          <option value="0" selected={rowData.data.status != "1"} className="option">InActive</option>
+        </select>
+        <Link
+          to={`user-info/${rowData.data.staffId}`}
+          className="table-link d-flex align-items-center justify-content-start gap-2"
+          style={{ fontSize: "24px" }}
+        >
+          <PiPencilSimpleLineBold className="edit-icon" />
+        </Link>
+        <span
+          title="Download Payslip"
+          style={{ fontSize: "20px", cursor: "pointer", color: "#1976d2" }}
+          onClick={handleDownloadPayslip}
+        >
+          <FiDownload />
+        </span>
+      </div>
+    );
+  },
+},
   ];
 
   const handleSearch = useCallback(
