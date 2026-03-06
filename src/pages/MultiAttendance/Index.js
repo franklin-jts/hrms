@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import OvertimeSettings from "../Attendance/OvertimeSettings";
+// import OvertimeSettings from "../Attendance/OvertimeSettings";
 import { Link, useNavigate } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import Modal from "react-bootstrap/Modal";
@@ -1057,7 +1057,7 @@ const CreateAttendance = ({ isCreate, setIsCreate }) => {
                 <Tab label="Regularization" value="2" />
                 <Tab label="Permission Settings" value="3" />
                 <Tab label="Approval Chain" value="4" />
-                <Tab label="Overtime Settings" value="5" />
+              
               </TabList>
             </Box>
 
@@ -1119,7 +1119,7 @@ const CreateAttendance = ({ isCreate, setIsCreate }) => {
               </Box>
             </TabPanel>
 
-            <TabPanel value="5" sx={{ padding: 0 }}>
+            {/* <TabPanel value="5" sx={{ padding: 0 }}>
               <Box sx={{ width: "100%", margin: "0" }}>
                 <OvertimeSettings />
                 <Row>
@@ -1143,7 +1143,7 @@ const CreateAttendance = ({ isCreate, setIsCreate }) => {
                   </Col>
                 </Row>
               </Box>
-            </TabPanel>
+            </TabPanel> */}
           </TabContext>
         </Box>
       </DialogContent>
@@ -4300,11 +4300,10 @@ const UpdateSettings = ({ isUpdate, setIsUpdate, updateId, updateData }) => {
                     },
                   }}
                 >
-                  <Tab label="General Setting" value="1" />
-                  <Tab label="Regularization" value="2" />
-                  <Tab label="Permission Settings" value="3" />
-                  <Tab label="Approval Chain" value="4" />
-                  <Tab label="Overtime Settings" value="5" />
+               <Tab label="General Setting" value="1" />
+                <Tab label="Regularization" value="2" />
+                <Tab label="Permission Settings" value="3" />
+                <Tab label="Approval Chain" value="4" />
                 </TabList>
               </Box>
 
@@ -4376,31 +4375,7 @@ const UpdateSettings = ({ isUpdate, setIsUpdate, updateId, updateData }) => {
                   />
                 </Box>
               </TabPanel>
-              <TabPanel value="5" sx={{ padding: 0 }}>
-                <Box sx={{ width: "100%", margin: "0" }}>
-                  <OvertimeSettings />
-                  <Row>
-                    <Col sm="12" style={{ padding: "0", display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "20px" }}>
-                      <CustomButton
-                        type={"button"}
-                        class_name="p_btn universal-input-one"
-                        text={"Back"}
-                        url_or_onclick={() => setUpdateValue("4")}
-                        icon={null}
-                        width="150px"
-                      />
-                      <CustomButton
-                        type={"button"}
-                        class_name="p_btn universal-btn"
-                        text={"Submit"}
-                        url_or_onclick={beforeSubmitSettingData}
-                        icon={null}
-                        width="150px"
-                      />
-                    </Col>
-                  </Row>
-                </Box>
-              </TabPanel>
+             
             </TabContext>
           </Box>
         </DialogContent>
