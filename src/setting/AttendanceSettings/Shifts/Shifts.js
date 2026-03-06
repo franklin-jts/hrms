@@ -1455,22 +1455,17 @@ const Shifts = () => {
     }));
   };
 
-  const handlePreType = (val) => {
-    setPreAttType(val);
-    if (isAlert) {
-      setConfirm(true);
-      if (val === "1") {
-        setShiftData({ ...shiftData, shiftType: "2" });
-        setShiftType("2");
-      } else {
-        setShiftData({ ...shiftData, shiftType: "1" });
-        setShiftType("1");
-      }
-    } else {
-      setShiftData({ ...shiftData, shiftType: val });
-      setShiftType(val);
-    }
-  };
+ const handlePreType = (val) => {
+  setPreAttType(val);
+  if (isAlert) {
+    setConfirm(true);
+    setShiftData({ ...shiftData, shiftType: val }); // ✅ Use val directly
+    setShiftType(val);                               // ✅ Use val directly
+  } else {
+    setShiftData({ ...shiftData, shiftType: val });
+    setShiftType(val);
+  }
+};
 
   const handleFlexChangeYesNo = () => {
     handleShiftType(2);
