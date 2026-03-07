@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-// icons
 import {
   GoogleMap,
   useJsApiLoader,
@@ -14,36 +13,29 @@ import { useSelector } from "react-redux";
 
 const API_KEY = process.env.REACT_APP_GOOGLE_API_KEY;
 
+/* ── Never pass NaN to Google Maps ─────────────────────────────── */
+const DEFAULT_CENTER = { lat: 12.985908334627606, lng: 77.58141163898391 };
+
+const safeFloat = (v) => {
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+const isValidLatLng = (c) =>
+  c != null &&
+  typeof c.lat === "number" && Number.isFinite(c.lat) &&
+  typeof c.lng === "number" && Number.isFinite(c.lng);
+
 const darkModeStyle = [
-  { elementType: "geometry", stylers: [{ color: "#010113" }] },
-  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#757575" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#212121" }] },
-  {
-    featureType: "administrative",
-    elementType: "geometry",
-    stylers: [{ color: "#757575" }],
-  },
-  {
-    featureType: "poi",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#757575" }],
-  },
-  {
-    featureType: "road",
-    elementType: "geometry",
-    stylers: [{ color: "#383838" }],
-  },
-  {
-    featureType: "water",
-    elementType: "geometry",
-    stylers: [{ color: "#000000" }],
-  },
-  {
-    featureType: "water",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#3d3d3d" }],
-  },
+  { elementType: "geometry",            stylers: [{ color: "#010113" }] },
+  { elementType: "labels.icon",         stylers: [{ visibility: "off" }] },
+  { elementType: "labels.text.fill",    stylers: [{ color: "#757575" }] },
+  { elementType: "labels.text.stroke",  stylers: [{ color: "#212121" }] },
+  { featureType: "administrative", elementType: "geometry",         stylers: [{ color: "#757575" }] },
+  { featureType: "poi",            elementType: "labels.text.fill", stylers: [{ color: "#757575" }] },
+  { featureType: "road",           elementType: "geometry",         stylers: [{ color: "#383838" }] },
+  { featureType: "water",          elementType: "geometry",         stylers: [{ color: "#000000" }] },
+  { featureType: "water",          elementType: "labels.text.fill", stylers: [{ color: "#3d3d3d" }] },
 ];
 
 const Map = ({
@@ -57,138 +49,117 @@ const Map = ({
   width = "100%",
   height = "100%",
 }) => {
+  const themeStore = useSelector((state) => state.theme);
   const iconSVG = renderToStaticMarkup(<ImOffice size={24} color="#FF5722" />);
-  const [branchAddresses, setBranchAddresses] = useState("");
-  const [branchAddress, setBranchAddress] = useState("");
-  const [mapLoaded, setMapLoaded] = useState(false);
 
-  const containerStyle = {
-    width: width,
-    height: height,
-  };
+  const [branchAddresses, setBranchAddresses] = useState("");
+  const [branchAddress,   setBranchAddress]   = useState("");
+  const [mapLoaded,       setMapLoaded]       = useState(false);
+  const [map,             setMap]             = React.useState(null);
+
+  const containerStyle = { width, height };
 
   const { isLoaded } = useJsApiLoader({
     id: "google-map-script",
     googleMapsApiKey: API_KEY,
   });
 
-  const [map, setMap] = React.useState(null);
+  const onLoad    = React.useCallback((m) => { setMap(m); setMapLoaded(true);  }, []);
+  const onUnmount = React.useCallback(() =>  { setMap(null); setMapLoaded(false); }, []);
 
-  const onLoad = React.useCallback(function callback(map) {
-    setMap(map);
-    setMapLoaded(true);
-  }, []);
+  /* ── derive safe coords once — used everywhere below ── */
+  const markerLat = safeFloat(lat);
+  const markerLng = safeFloat(lng);
+  /* markerPos is null when coords are missing/invalid — gates ALL child renders */
+  const markerPos = (markerLat !== null && markerLng !== null)
+    ? { lat: markerLat, lng: markerLng }
+    : null;
 
-  const onUnmount = React.useCallback(function callback(map) {
-    setMap(null);
-    setMapLoaded(false);
-  }, []);
+  /* Map center: validated prop → marker coords → Bangalore fallback */
+  const mapCenter = isValidLatLng(center)
+    ? center
+    : (markerPos ?? DEFAULT_CENTER);
+
+  /* Safe radius — Circle crashes on null/0/NaN */
+  const safeRadius = (() => {
+    const r = parseInt(radius, 10);
+    return Number.isFinite(r) && r > 0 ? r : 1000;
+  })();
+
+  const getBranchAddress = async (pos) => {
+    setBranchAddress(name);
+    setBranchAddresses(await getAddressByLatLng(pos));
+  };
+  const resetBranchAddress = () => setBranchAddress("");
 
   const mapOptions = {
     streetViewControl: false,
     mapTypeControl: false,
     minZoom: 5,
     zoomControl: true,
-    zoomControlOptions: {
-      position: 6, // google.maps.ControlPosition.LEFT_BOTTOM
-    },
+    zoomControlOptions:       { position: 6 },
     fullscreenControl: true,
-    fullscreenControlOptions: {
-      position: 1, // google.maps.ControlPosition.LEFT_TOP
-    },
+    fullscreenControlOptions: { position: 1 },
+    disableDefaultUI: true,
   };
-  const getBranchAddress = async (marker) => {
-    setBranchAddress(name);
-    const address = await getAddressByLatLng(marker);
-    setBranchAddresses(address);
-  };
-  const resetBranchAddress = () => {
-    setBranchAddress("");
-  };
-
-  const themeStore = useSelector((state) => state.theme)
 
   return isLoaded ? (
     <GoogleMap
       mapContainerStyle={containerStyle}
-      center={{ lat: parseFloat(lat), lng: parseFloat(lng) }}
+      center={mapCenter}          /* always a valid {lat,lng} — never NaN */
       zoom={zoom}
       onLoad={onLoad}
       onUnmount={onUnmount}
-      options={{ styles: themeStore.theme == "dark" ? darkModeStyle : null, disableDefaultUI: true, mapOptions }}
+      options={{
+        styles: themeStore.theme === "dark" ? darkModeStyle : null,
+        ...mapOptions,
+      }}
     >
-      <>
-        {mapLoaded && (
-          <Circle
-            center={{ lat: parseFloat(lat), lng: parseFloat(lng) }}
-            radius={parseInt(radius)}
-            options={{
-              strokeColor: "#4B0082",
-              strokeOpacity: 0.8,
-              strokeWeight: 2,
-              fillColor: "#E6E6FA",
-              fillOpacity: 0.35,
-            }}
-          />
-        )}
+      {/* Circle — only when map is ready AND coords are valid */}
+      {mapLoaded && markerPos && (
+        <Circle
+          center={markerPos}
+          radius={safeRadius}
+          options={{
+            strokeColor:   "#4B0082",
+            strokeOpacity: 0.8,
+            strokeWeight:  2,
+            fillColor:     "#E6E6FA",
+            fillOpacity:   0.35,
+          }}
+        />
+      )}
 
-        {isMapOnly ? (
+      {/* Marker — only when coords are valid */}
+      {markerPos && (
+        isMapOnly ? (
           <Marker
-            position={{ lat: parseFloat(lat), lng: parseFloat(lng) }}
-            onMouseOver={() =>
-              getBranchAddress({ lat: parseFloat(lat), lng: parseFloat(lng) })
-            }
+            position={markerPos}
+            onMouseOver={() => getBranchAddress(markerPos)}
             onMouseOut={resetBranchAddress}
           />
         ) : (
           <Marker
-            position={{ lat: parseFloat(lat), lng: parseFloat(lng) }}
-            icon={{
-              url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
-                iconSVG
-              )}`,
-            }}
-            onMouseOver={() =>
-              getBranchAddress({ lat: parseFloat(lat), lng: parseFloat(lng) })
-            }
+            position={markerPos}
+            icon={{ url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(iconSVG)}` }}
+            onMouseOver={() => getBranchAddress(markerPos)}
             onMouseOut={resetBranchAddress}
           />
-        )}
+        )
+      )}
 
-        {branchAddress && (
-          <InfoWindow
-            position={{ lat: parseFloat(lat), lng: parseFloat(lng) }}
-            options={{ pixelOffset: new window.google.maps.Size(0, -25) }}
-          >
-            <div
-              style={{
-                padding: "10px",
-                paddingTop: "0px",
-                maxWidth: "auto",
-                borderRadius: "10px",
-                backgroundColor: "#ffffff",
-                boxShadow: "0 4px 8px rgba(0, 0, 0, 0.2)",
-              }}
-            >
-              <h4
-                style={{ fontSize: "16px", color: "#333", textAlign: "center" }}
-              >
-                {branchAddress}
-              </h4>
-              <p
-                style={{
-                  margin: "0",
-                  fontSize: "14px",
-                  color: "#555",
-                  textAlign: "center",
-                }}
-              >
-                {branchAddresses}
-              </p>
-            </div>
-          </InfoWindow>
-        )}
-      </>
+      {/* InfoWindow — only when address is set AND coords are valid */}
+      {branchAddress && markerPos && (
+        <InfoWindow
+          position={markerPos}
+          options={{ pixelOffset: new window.google.maps.Size(0, -25) }}
+        >
+          <div style={{ padding: "10px 10px 0", borderRadius: "10px", backgroundColor: "#fff", boxShadow: "0 4px 8px rgba(0,0,0,0.2)" }}>
+            <h4 style={{ fontSize: "16px", color: "#333", textAlign: "center" }}>{branchAddress}</h4>
+            <p  style={{ margin: 0,  fontSize: "14px", color: "#555", textAlign: "center" }}>{branchAddresses}</p>
+          </div>
+        </InfoWindow>
+      )}
     </GoogleMap>
   ) : (
     <></>
