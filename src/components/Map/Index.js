@@ -1,3 +1,4 @@
+import './mapNaNPatch'; 
 import {
   GoogleMap,
   LoadScript,
