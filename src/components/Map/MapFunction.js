@@ -1,38 +1,59 @@
 const API_KEY = process.env.REACT_APP_GOOGLE_API_KEY;
 
+/* ── coordinate guard ───────────────────────────────────────────
+   NEVER call the Geocoding API with NaN/null coords.
+   Both functions return "" silently if coords are invalid.
+─────────────────────────────────────────────────────────────── */
+const isValidCoord = (v) => typeof v === "number" && Number.isFinite(v);
+
+const isValidMarker = (marker) =>
+  marker != null &&
+  isValidCoord(marker.lat) &&
+  isValidCoord(marker.lng);
+
 const getAddressByLatLng = async (marker) => {
-    try {
-      const response = await fetch(
-        `https://maps.googleapis.com/maps/api/geocode/json?latlng=${marker.lat},${marker.lng}&key=${API_KEY}`
-      );
-      const data = await response.json();
-      if (data.status === "OK" && data.results[0]) {
-        console.log("data.results[0] --- ", data.results[0])
-        return data.results[0].formatted_address;
-      }
-    } catch (error) {
-      console.error("Error fetching address:", error);
-    }
+  /* Block the API call entirely if coords are bad */
+  if (!isValidMarker(marker)) {
+    console.warn("[MapFunction] getAddressByLatLng — invalid coords:", marker);
     return "";
-  };
+  }
 
-  const getFullAddressByLatLng = async (marker) => {
-    try {
-      const response = await fetch(
-        `https://maps.googleapis.com/maps/api/geocode/json?latlng=${marker.lat},${marker.lng}&key=${API_KEY}`
-      );
-      const data = await response.json();
-      if (data.status === "OK" && data.results[0]) {
-        return data.results[0];
-      }
-    } catch (error) {
-      console.error("Error fetching address:", error);
+  try {
+    const response = await fetch(
+      `https://maps.googleapis.com/maps/api/geocode/json?latlng=${marker.lat},${marker.lng}&key=${API_KEY}`
+    );
+    const data = await response.json();
+    if (data.status === "OK" && data.results[0]) {
+      return data.results[0].formatted_address;
     }
+  } catch (error) {
+    console.error("Error fetching address:", error);
+  }
+  return "";
+};
+
+const getFullAddressByLatLng = async (marker) => {
+  /* Block the API call entirely if coords are bad */
+  if (!isValidMarker(marker)) {
+    console.warn("[MapFunction] getFullAddressByLatLng — invalid coords:", marker);
     return "";
-  };
+  }
 
-  export { getAddressByLatLng, getFullAddressByLatLng }
+  try {
+    const response = await fetch(
+      `https://maps.googleapis.com/maps/api/geocode/json?latlng=${marker.lat},${marker.lng}&key=${API_KEY}`
+    );
+    const data = await response.json();
+    if (data.status === "OK" && data.results[0]) {
+      return data.results[0];
+    }
+  } catch (error) {
+    console.error("Error fetching full address:", error);
+  }
+  return "";
+};
 
+export { getAddressByLatLng, getFullAddressByLatLng };
   // const center = {
   //   lat: 21.348480687703674,
   //   lng: 81.70718910059041,
