@@ -8,7 +8,7 @@ export const featureFlags = {
 //  Onboarding
 // Commo
 export const updateEnableFacePath = "admin/updateEnableFace";
-
+export const getModuleLeaveList = "admin/getModuleLeaveList/";
 export const getCompanyProfileListPath = "admin/getCompanyProfileList?userId=";
 export const loginPath = "userLogin";
 export const checkUserRecordsPath = "admin/checkUserRecords?userId=";
