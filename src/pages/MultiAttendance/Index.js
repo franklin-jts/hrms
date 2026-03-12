@@ -118,7 +118,7 @@ const MultiAttendance = () => {
     branchId: "",
     departmentId: "",
   });
-
+const theme = localStorage.getItem("theme");
   const [moduleList, setModuleList] = useState([]);
   const [employeeList, setEmployeeList] = useState([]);
   const [filterEmployeeList, setFilterEmployeeList] = useState([]);
@@ -497,44 +497,69 @@ const MultiAttendance = () => {
 
             )
           }
-          body={
-            <>
-              <div
-                className="ag-theme-quartz custom-grid mt-2"
-                style={{
-                  height: "calc(100vh - 180px)",
-                  padding: "0 20px",
-                  '--ag-cell-horizontal-padding': '8px',
-                  '--ag-header-cell-horizontal-padding': '8px',
-                  '--ag-row-height': '48px',
-                  '--ag-header-height': '48px',
-                }}
-              >
-                <AgGridReact
-                  rowData={Array.isArray(moduleList) ? moduleList : []}
-                  columnDefs={columnDefs}
-                  pagination
-                  paginationPageSize={10}
-                  onGridReady={onGridReady}
-                  rowHeight={48}
-                  headerHeight={48}
-                  suppressCellFocus={true}
-                  defaultColDef={{
-                    resizable: true,
-                    sortable: false,
-                    filter: false,
-                    suppressMenu: true,
-                  }}
-                  onFirstDataRendered={(params) => {
-                    params.api.sizeColumnsToFit();
-                  }}
-                />
-              </div>
-              <div className="d-flex align-items-center justify-content-between custom-pagination px-4">
-                {gridApi && <CustomPagination gridApi={gridApi} />}
-              </div>
-            </>
-          }
+         // Replace this section in MultiAttendance component:
+
+body={
+  <>
+    <div
+      style={{
+        height: "calc(100vh - 220px)",  // leave room for pagination
+        display: "flex",
+        flexDirection: "column",
+        padding: "0 20px",
+      }}
+    >
+      {/* AG Grid fills remaining space */}
+      <div
+        className="ag-theme-quartz custom-grid mt-2"
+        style={{
+          flex: 1,
+          overflow: "hidden",
+          '--ag-cell-horizontal-padding': '8px',
+          '--ag-header-cell-horizontal-padding': '8px',
+          '--ag-row-height': '48px',
+          '--ag-header-height': '48px',
+        }}
+      >
+        <AgGridReact
+          rowData={Array.isArray(moduleList) ? moduleList : []}
+          columnDefs={columnDefs}
+          pagination={false}        // ← DISABLE built-in pagination
+          onGridReady={onGridReady}
+          rowHeight={48}
+          headerHeight={48}
+          suppressCellFocus={true}
+          defaultColDef={{
+            resizable: true,
+            sortable: false,
+            filter: false,
+            suppressMenu: true,
+          }}
+          onFirstDataRendered={(params) => {
+            params.api.sizeColumnsToFit();
+          }}
+        />
+      </div>
+    </div>
+
+    {/* Pagination OUTSIDE scroll — pinned to bottom */}
+    <div
+  style={{
+    position: "sticky",
+    bottom: 0,
+    background: theme === "light" ? "#ffffff" : "#1a1726",  // ← theme-aware
+    borderTop: theme === "light" ? "1px solid #e0e0e0" : "1px solid #2d2845",
+    padding: "8px 20px",
+    zIndex: 10,
+    display: "flex",
+    alignItems: "center",
+  }}
+>
+     {gridApi && <CustomPagination gridApi={gridApi} />}
+
+    </div>
+  </>
+}
         />
 
         {/* Button + Table */}
