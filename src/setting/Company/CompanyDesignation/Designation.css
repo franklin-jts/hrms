@@ -514,3 +514,163 @@ input:-webkit-autofill:focus {
 }
 
 
+
+
+
+/* ============================================================
+   USERINFO PAGE — TARGETED FIXES
+   ============================================================ */
+
+/* Fix: Bootstrap Form.Label inside MUI Dialog */
+.MuiDialogContent-root .form-label,
+.MuiDialogContent-root label,
+.MuiDialogContent-root .color-white {
+  color: var(--text-primary) !important;
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+/* Fix: Bootstrap Form.Control / Form.Select inside MUI Dialog */
+.MuiDialogContent-root .form-control,
+.MuiDialogContent-root .form-select,
+.MuiDialogContent-root input,
+.MuiDialogContent-root select,
+.MuiDialogContent-root textarea {
+  background-color: var(--input-bg) !important;
+  color: var(--input-color) !important;
+  border: 1px solid var(--input-border) !important;
+  border-radius: var(--radius-default) !important;
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+}
+
+.MuiDialogContent-root .form-control:focus,
+.MuiDialogContent-root .form-select:focus,
+.MuiDialogContent-root input:focus,
+.MuiDialogContent-root select:focus,
+.MuiDialogContent-root textarea:focus {
+  border-color: var(--input-focus-border) !important;
+  box-shadow: 0 0 0 3px var(--input-focus-shadow) !important;
+  outline: none !important;
+}
+
+/* Fix: Bootstrap invalid feedback color */
+.MuiDialogContent-root .invalid-feedback {
+  color: var(--color-danger) !important;
+  font-size: 11px !important;
+  font-family: var(--font) !important;
+}
+
+/* Fix: Bootstrap Form.Select arrow color in dark mode */
+.MuiDialogContent-root .form-select {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%239998A2' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e") !important;
+}
+
+/* Fix: universal-input-one (missing from global CSS) */
+.universal-input-one {
+  display: block;
+  width: 100%;
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+  background-color: var(--input-bg) !important;
+  color: var(--input-placeholder) !important;
+  border: 1px dashed var(--input-border) !important;
+  border-radius: var(--radius-default) !important;
+  padding: 8px 12px !important;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+.universal-input-one:hover {
+  border-color: var(--primary) !important;
+  color: var(--input-color) !important;
+}
+
+/* Fix: Widgets body labels (flex-space-between rows) */
+.flex-space-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+}
+.flex-space-between:last-child {
+  border-bottom: none;
+}
+.flex-space-between label {
+  color: var(--text-muted) !important;
+  font-size: 12px !important;
+  font-family: var(--font) !important;
+  min-width: 160px;
+}
+.flex-space-between span {
+  color: var(--text-primary) !important;
+  font-size: 12px !important;
+  font-family: var(--font) !important;
+  text-align: right;
+}
+
+/* Fix: active/inactive select dropdown in profile sidebar */
+.active-inactive,
+.inactive-active {
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  border: none !important;
+  border-radius: 20px !important;
+  padding: 4px 10px !important;
+  cursor: pointer;
+}
+.active-inactive {
+  background: rgba(34, 197, 94, 0.15) !important;
+  color: var(--color-success) !important;
+}
+.inactive-active {
+  background: rgba(239, 68, 68, 0.15) !important;
+  color: var(--color-danger) !important;
+}
+
+/* Fix: MUI Switch track/thumb to match theme */
+.MuiSwitch-track {
+  background-color: var(--border) !important;
+}
+.MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track {
+  background-color: var(--primary) !important;
+  opacity: 1 !important;
+}
+.MuiSwitch-thumb {
+  background-color: var(--text-primary) !important;
+}
+
+/* Fix: Bootstrap Row/Col inside Dialog don't inherit bg */
+.MuiDialogContent-root .row {
+  --bs-gutter-x: 1rem;
+}
+
+/* Fix: is-invalid border color for universal-input */
+.universal-input.is-invalid,
+input.is-invalid,
+select.is-invalid,
+textarea.is-invalid {
+  border-color: var(--color-danger) !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15) !important;
+}
+
+/* Fix: Light mode — form elements inside dialog */
+[data-theme="light"] .MuiDialogContent-root .form-control,
+[data-theme="light"] .MuiDialogContent-root .form-select,
+[data-theme="light"] .MuiDialogContent-root input,
+[data-theme="light"] .MuiDialogContent-root select,
+[data-theme="light"] .MuiDialogContent-root textarea {
+  background-color: #FFFFFF !important;
+  color: #1A1A2E !important;
+  border-color: #E0E0F0 !important;
+}
+
+[data-theme="light"] .flex-space-between label {
+  color: #6B6B8A !important;
+}
+[data-theme="light"] .flex-space-between span {
+  color: #1A1A2E !important;
+}
