@@ -60,7 +60,7 @@ const safeFetch = async (url) => {
   }
 };
 
-// ─── Theme tokens — pure function, no side effects ──────────────────────────
+// ─── Theme tokens ─────────────────────────────────────────────────────────────
 const buildTheme = (isDark) => ({
   bgPage:      isDark ? "#0D0B19" : "#F5F7FA",
   bgCard:      isDark ? "#19152C" : "#FFFFFF",
@@ -111,8 +111,7 @@ const buildTheme = (isDark) => ({
   shimmerColor: isDark ? "rgba(255,255,255,0.04)" : "rgba(108,99,255,0.03)",
 });
 
-// ─── STATIC styles injected ONCE — no theme-dependent values here ────────────
-// Theme-sensitive styles go on elements as inline styles (stable refs via useMemo)
+// ─── Static styles (injected once) ───────────────────────────────────────────
 const STATIC_STYLES = `
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
 
@@ -212,12 +211,25 @@ const STATIC_STYLES = `
 .lm-scroll::-webkit-scrollbar{ width:4px; }
 .lm-scroll::-webkit-scrollbar-track{ background:transparent; }
 
-.lm-modal .modal-content { border-radius:12px !important; font-family:'Outfit',sans-serif !important; }
-.lm-modal .modal-header { padding:14px 20px !important; }
-.lm-modal .modal-body   { padding:18px 20px !important; }
-.lm-modal .modal-footer { padding:12px 20px !important; }
+.lm-modal { --bs-modal-margin:0 !important; }
+.lm-modal .modal-dialog { margin:auto !important; max-width:480px !important; }
+.lm-modal .modal-content {
+  border-radius:12px !important;
+  font-family:'Outfit',sans-serif !important;
+  overflow:hidden !important;
+}
+.lm-modal .modal-header { padding:14px 18px !important; }
+.lm-modal .modal-body   { padding:16px 18px !important; }
+.lm-modal .modal-footer { padding:12px 18px !important; }
 .lm-modal .modal-title  { font-family:'Outfit',sans-serif !important; font-size:14px !important; font-weight:600 !important; }
 .lm-modal-dark .btn-close { filter:invert(1) brightness(2) !important; }
+.modal-backdrop { z-index:9998 !important; }
+
+
+/* Add to STATIC_STYLES string */
+.MuiDialog-root { position: fixed !important; z-index: 1300 !important; }
+.MuiBackdrop-root { position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; }
+.SettingBody { position: relative !important; z-index: 1 !important; }
 
 .lm-dialog .form-control {
   font-family:'Outfit',sans-serif !important;
@@ -228,7 +240,6 @@ const STATIC_STYLES = `
 }
 `;
 
-// ─── Inject static styles ONCE on module load ────────────────────────────────
 if (typeof document !== "undefined" && !document.getElementById("lm-static-styles")) {
   const el = document.createElement("style");
   el.id = "lm-static-styles";
@@ -236,11 +247,9 @@ if (typeof document !== "undefined" && !document.getElementById("lm-static-style
   document.head.appendChild(el);
 }
 
-// ─── Inject/update theme-sensitive styles via a single stable <style> tag ───
-// This runs only when isDark changes, NOT on every keystroke
+// ─── Theme style injection (runs only on isDark change) ───────────────────────
 const useThemeStyles = (isDark) => {
   const styleRef = useRef(null);
-
   useEffect(() => {
     const t = buildTheme(isDark);
     const css = `
@@ -262,7 +271,6 @@ const useThemeStyles = (isDark) => {
       .lm-dialog .form-control::placeholder { color:${t.textPlaceholder} !important; opacity:1 !important; }
       .lm-dialog .form-control:focus { outline:none !important; border-color:${t.borderFocus} !important; box-shadow:0 0 0 3px ${t.focusShadow} !important; background-color:${t.bgInput} !important; }
     `;
-
     if (!styleRef.current) {
       const el = document.createElement("style");
       el.id = "lm-theme-styles";
@@ -270,10 +278,10 @@ const useThemeStyles = (isDark) => {
       styleRef.current = el;
     }
     styleRef.current.textContent = css;
-  }, [isDark]); // ← only runs when theme toggles, never on keystroke
+  }, [isDark]);
 };
 
-// ─── Month helper ────────────────────────────────────────────────────────────
+// ─── Month helper ─────────────────────────────────────────────────────────────
 const MONTHS = ["January","February","March","April","May","June",
   "July","August","September","October","November","December"];
 const getFullMonthName = (m) => {
@@ -281,7 +289,7 @@ const getFullMonthName = (m) => {
   return (!m || isNaN(n) || n < 1 || n > 12) ? "" : MONTHS[n - 1];
 };
 
-// ════════════════════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════════════════════════
 const LeaveModule = () => {
   const navigate = useNavigate();
   const toast    = useToast();
@@ -295,38 +303,35 @@ const LeaveModule = () => {
 
   const isDark = themeStore?.theme === "dark" || !themeStore?.theme;
 
-  // ── Inject theme CSS (only re-runs when isDark changes) ──────────────────
   useThemeStyles(isDark);
-
-  // ── Stable theme token object (only recomputes when isDark changes) ───────
   const t = useMemo(() => buildTheme(isDark), [isDark]);
 
-  // ── State ─────────────────────────────────────────────────────────────────
-  const [isSave, setIsSave]                     = useState(false);
-  const [moduleList, setModuleList]             = useState([]);
-  const [branchList, setBranchList]             = useState([]);
-  const [departmentList, setDepartmentList]     = useState([]);
-  const [show, setShow]                         = useState(false);
-  const [deleteId, setDeleteId]                 = useState(null);
-  const [show1, setShow1]                       = useState(false);
-  const [show2, setShow2]                       = useState(false);
-  const [moduleName, setModuleName]             = useState("");
-  const [employeeList, setEmployeeList]         = useState([]);
+  // ── State ──────────────────────────────────────────────────────────────────
+  const [isSave, setIsSave]                         = useState(false);
+  const [moduleList, setModuleList]                 = useState([]);
+  const [branchList, setBranchList]                 = useState([]);
+  const [departmentList, setDepartmentList]         = useState([]);
+  const [show, setShow]                             = useState(false);
+  const [deleteId, setDeleteId]                     = useState(null);
+  const [show1, setShow1]                           = useState(false);
+  const [show2, setShow2]                           = useState(false);
+  const [moduleName, setModuleName]                 = useState("");
+  const [employeeList, setEmployeeList]             = useState([]);
   const [filterEmployeeList, setFilterEmployeeList] = useState([]);
-  const [leave_id, set_leave_id]               = useState("");
-  const [selectedUsers, setSelectedUsers]       = useState([]);
-  const [selectedUsersList, setSelectedUsersList] = useState([]);
-  const [searchQuery, setSearchQuery]           = useState("");
-  const [outletName, setOutletName]             = useState("");
-  const [isLoadingStats, setIsLoadingStats]     = useState(false);
-  const [statsError, setStatsError]             = useState(false);
-  const [moduleStats, setModuleStats]           = useState({});
-  const [filterState, setFilterState]           = useState({ branchId: "", departmentId: "" });
+  const [leave_id, set_leave_id]                   = useState("");
+  const [selectedUsers, setSelectedUsers]           = useState([]);
+  const [selectedUsersList, setSelectedUsersList]   = useState([]);
+  const [searchQuery, setSearchQuery]               = useState("");
+  const [outletName, setOutletName]                 = useState("");
+  const [isLoadingStats, setIsLoadingStats]         = useState(false);
+  const [statsError, setStatsError]                 = useState(false);
+  const [moduleStats, setModuleStats]               = useState({});
+  const [filterState, setFilterState]               = useState({ branchId: "", departmentId: "" });
 
   const isSelectAll =
     selectedUsers?.length === employeeList?.length && employeeList?.length > 0;
 
-  // ── Stable button / dialog styles (only recompute on theme change) ─────────
+  // ── Stable styles ──────────────────────────────────────────────────────────
   const btnCancel = useMemo(() => ({
     fontFamily: "'Outfit',sans-serif", fontSize: "12px", fontWeight: 600,
     borderRadius: "8px", cursor: "pointer", padding: "8px 20px",
@@ -356,8 +361,7 @@ const LeaveModule = () => {
     boxShadow: t.dialogShadow,
   }), [t]);
 
-  // ── Handlers ─────────────────────────────────────────────────────────────
-  const handleModalOpen  = useCallback(() => setShow(true),  []);
+  // ── Handlers ───────────────────────────────────────────────────────────────
   const handleModalClose = useCallback(() => { setShow(false); setSearchQuery(""); }, []);
   const handleDelete     = useCallback((id) => { setDeleteId(id); setShow(true); }, []);
 
@@ -371,6 +375,7 @@ const LeaveModule = () => {
 
   const handleModalClose1 = useCallback(() => { setShow1(false); setModuleName(""); }, []);
   const handleShow1       = useCallback(() => setShow1(true), []);
+
   const handleModalClose2 = useCallback(() => {
     setShow2(false);
     setSelectedUsers([]);
@@ -437,7 +442,7 @@ const LeaveModule = () => {
   const handleInputChange = useCallback(({ target: { name, value } }) =>
     setFilterState((p) => ({ ...p, [name]: value })), []);
 
-  // ── Effects ───────────────────────────────────────────────────────────────
+  // ── Effects ────────────────────────────────────────────────────────────────
   useEffect(() => { getLeaveModuleList(); }, [getLeaveModuleList]);
 
   useEffect(() => {
@@ -458,20 +463,32 @@ const LeaveModule = () => {
     if (branchStore.brnGetSuccess)     { setBranchList(branchStore.brnGetData);         dispatch(initBranchState()); }
   }, [commonStore, departmentStore, branchStore, dispatch, getLeaveModuleList, isSave, navigate, toast, handleModalClose1, handleModalClose2]);
 
+  // ── FIXED: Single useEffect for module list + stats (no duplicate) ─────────
   useEffect(() => {
     if (!commonStore.commonGetFourthSuccess) return;
     const list = commonStore.commonGetFourthData || [];
     setModuleList(list);
-    const init = {};
-    list.forEach((m) => { init[m.moduleId] = { loading: true, assignedEmployees: 0, leaveTypes: [] }; });
-    setModuleStats(init);
     dispatch(initCommonState());
 
+    // No modules — clear state immediately, no loading needed
+    if (list.length === 0) {
+      setModuleStats({});
+      setIsLoadingStats(false);
+      return;
+    }
+
+    // Mark all as loading
+    const init = {};
+    list.forEach((m) => {
+      init[m.moduleId] = { loading: true, assignedEmployees: 0, leaveTypes: [] };
+    });
+    setModuleStats(init);
+    setIsLoadingStats(true);
+    setStatsError(false);
+
     (async () => {
-      setIsLoadingStats(true);
-      setStatsError(false);
       try {
-        const results = await Promise.all(
+        const results = await Promise.allSettled(
           list.map(async (mod) => {
             try {
               const [staffData, leaveData] = await Promise.all([
@@ -479,24 +496,54 @@ const LeaveModule = () => {
                 safeFetch(getLeaveTypeListPath(user.user_id, mod.moduleId)),
               ]);
               const assigned = Array.isArray(staffData)
-                ? staffData.filter((v) => v.leaveAssignedStatus === "1").length : 0;
+                ? staffData.filter((v) => v.leaveAssignedStatus === "1").length
+                : 0;
               return {
                 moduleId: mod.moduleId,
-                data: { loading: false, assignedEmployees: assigned, leaveTypes: Array.isArray(leaveData) ? leaveData : [] },
+                data: {
+                  loading: false,
+                  assignedEmployees: assigned,
+                  leaveTypes: Array.isArray(leaveData) ? leaveData : [],
+                },
               };
             } catch {
-              return { moduleId: mod.moduleId, data: { loading: false, assignedEmployees: 0, leaveTypes: [] } };
+              return {
+                moduleId: mod.moduleId,
+                data: { loading: false, assignedEmployees: 0, leaveTypes: [] },
+              };
             }
           })
         );
-        const next = {};
-        list.forEach((m) => { next[m.moduleId] = init[m.moduleId]; });
-        results.forEach((r) => { if (r) next[r.moduleId] = r.data; });
-        setModuleStats(next);
-      } catch { setStatsError(true); }
-      finally   { setIsLoadingStats(false); }
+
+        setModuleStats((prev) => {
+          const next = { ...prev };
+          results.forEach((result) => {
+            const r = result.status === "fulfilled" ? result.value : null;
+            if (r) next[r.moduleId] = r.data;
+          });
+          // Safety net: force any still-loading cards to render
+          list.forEach((m) => {
+            if (next[m.moduleId]?.loading) {
+              next[m.moduleId] = { loading: false, assignedEmployees: 0, leaveTypes: [] };
+            }
+          });
+          return next;
+        });
+      } catch {
+        setStatsError(true);
+        // Still render cards even on complete failure
+        setModuleStats((prev) => {
+          const next = { ...prev };
+          list.forEach((m) => {
+            next[m.moduleId] = { loading: false, assignedEmployees: 0, leaveTypes: [] };
+          });
+          return next;
+        });
+      } finally {
+        setIsLoadingStats(false);
+      }
     })();
-  }, [commonStore.commonGetFourthSuccess]);
+  }, [commonStore.commonGetFourthSuccess, commonStore.commonGetFourthData, user.user_id, dispatch]);
 
   useEffect(() => {
     if (leave_id) {
@@ -531,8 +578,7 @@ const LeaveModule = () => {
     }
   }, [searchQuery, filterEmployeeList]);
 
-  // ── Sub-components (memoized — will NOT re-render on moduleName change) ───
-
+  // ── Sub-components ─────────────────────────────────────────────────────────
   const SkeletonCard = useMemo(() => () => (
     <div className="lm-card" style={{ minHeight: "290px" }}>
       <div style={{ height: "3px", background: t.gradient }} />
@@ -551,11 +597,13 @@ const LeaveModule = () => {
     </div>
   ), [t.gradient]);
 
-  // ModuleCard — fully memoized, does NOT depend on moduleName at all
+  // FIXED: ModuleCard — uses stats.loading only (not isLoadingStats) to avoid stuck skeletons
   const ModuleCard = useMemo(() => React.memo(({ module }) => {
-    const stats     = moduleStats[module.moduleId] || { loading: true, assignedEmployees: 0, leaveTypes: [] };
-    const Skel      = SkeletonCard;
-    if (stats.loading && isLoadingStats) return <Skel />;
+    const stats = moduleStats[module.moduleId] || { loading: true, assignedEmployees: 0, leaveTypes: [] };
+    const Skel  = SkeletonCard;
+
+    // Show skeleton only if THIS card is still loading — not tied to global isLoadingStats
+    if (stats.loading) return <Skel />;
 
     const fromMonth = getFullMonthName(module.periodFrom || module.period_from);
     const toMonth   = getFullMonthName(module.periodTo   || module.period_to);
@@ -762,7 +810,7 @@ const LeaveModule = () => {
         </div>
       </div>
     );
-  }), [t, moduleStats, isLoadingStats, SkeletonCard, handleShow2, handleAssignId, handleDelete]);
+  }), [t, moduleStats, SkeletonCard, handleShow2, handleAssignId, handleDelete]);
 
   const AddCard = useMemo(() => () => (
     <div className="lm-add-card" onClick={handleShow1}>
@@ -783,9 +831,11 @@ const LeaveModule = () => {
     </div>
   ), [t, handleShow1]);
 
-  // ── Render ────────────────────────────────────────────────────────────────
+  // ── Render ─────────────────────────────────────────────────────────────────
+  // FIXED: Replaced `position:fixed` outer div with React Fragment <>
+  // The fixed div was creating a black full-screen overlay behind Bootstrap modals
   return (
-    <div style={{ position: "fixed", width: "100%", height: "100%", backgroundColor: "transparent" }}>
+    <>
       <ToastContainer position="top-right" autoClose={2000} />
 
       <AssignEmployee
@@ -810,69 +860,77 @@ const LeaveModule = () => {
       />
 
       {/* ══ Create Module Dialog ══ */}
-      <Dialog
-        fullWidth maxWidth="sm"
-        open={show1}
-        onClose={handleModalClose1}
-        className="lm-dialog"
-        PaperProps={{ style: dlgPaper }}
-      >
-        <DialogTitle style={{
-          backgroundColor: t.bgCard,
-          borderBottom: `1px solid ${t.border}`,
-          padding: "16px 20px",
-          color: t.textPrimary,
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <div style={{
-              width: "34px", height: "34px", borderRadius: "9px",
-              background: t.gradient, flexShrink: 0,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              boxShadow: t.primaryShadow,
-            }}>
-              <AddIcon style={{ color: "#fff", fontSize: "18px" }} />
-            </div>
-            <div>
-              <p style={{ margin: 0, fontFamily: "'Outfit',sans-serif", fontSize: "14px", fontWeight: 600, color: t.textPrimary }}>
-                Create Leave Module
-              </p>
-              <p style={{ margin: "2px 0 0", fontFamily: "'Outfit',sans-serif", fontSize: "11px", color: t.textMuted }}>
-                Set up a new leave management module
-              </p>
-            </div>
-          </div>
-        </DialogTitle>
+   {/* ══ Delete Confirm Dialog (MUI — fixes black space) ══ */}
+<Dialog
+  open={show}
+  onClose={handleModalClose}
+  maxWidth="xs"
+  fullWidth
+  PaperProps={{ style: dlgPaper }}
+>
+  <DialogTitle style={{
+    backgroundColor: t.bgCard,
+    borderBottom: `1px solid ${t.border}`,
+    padding: "14px 18px",
+    display: "flex",
+    alignItems: "center",
+    gap: "10px",
+  }}>
+    <div style={{
+      width: "30px", height: "30px", borderRadius: "7px",
+      background: t.dangerBg, border: `1px solid ${t.dangerBrd}`,
+      display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+    }}>
+      <RiDeleteBinLine style={{ color: t.danger, fontSize: "15px" }} />
+    </div>
+    <span style={{
+      fontFamily: "'Outfit',sans-serif", fontSize: "14px",
+      fontWeight: 600, color: t.textPrimary, flex: 1,
+    }}>
+      Delete Leave Module
+    </span>
+    <button
+      onClick={handleModalClose}
+      style={{
+        background: "transparent", border: "none", cursor: "pointer",
+        color: t.textMuted, fontSize: "18px", lineHeight: 1,
+        padding: "2px 6px", borderRadius: "6px",
+      }}
+    >
+      ✕
+    </button>
+  </DialogTitle>
 
-        <Form onSubmit={createHolidayModule}>
-          <DialogContent style={{ backgroundColor: t.bgCard, padding: "20px" }}>
-            <label style={{
-              fontFamily: "'Outfit',sans-serif", fontSize: "12px", fontWeight: 500,
-              color: t.textMuted, marginBottom: "6px", display: "block",
-            }}>
-              Module Name <span style={{ color: t.danger }}>*</span>
-            </label>
-            {/* Controlled input — state change here does NOT affect card rendering */}
-            <Form.Control
-              placeholder="e.g., Annual Leave, Sick Leave, etc."
-              value={moduleName}
-              name="moduleName"
-              onChange={(e) => setModuleName(e.target.value)}
-              required
-              autoComplete="off"
-            />
-          </DialogContent>
+  <DialogContent style={{ backgroundColor: t.bgCard, padding: "16px 18px" }}>
+    <p style={{
+      fontFamily: "'Outfit',sans-serif", fontSize: "12px",
+      lineHeight: 1.7, color: t.textPrimary, margin: "0 0 12px",
+    }}>
+      Are you sure you want to delete this leave module? This action will
+      permanently remove all associated data and cannot be undone.
+    </p>
+    <div style={{
+      padding: "10px 12px", borderRadius: "7px",
+      background: t.dangerBg, border: `1px solid ${t.dangerBrd}`,
+      display: "flex", alignItems: "center", gap: "10px",
+    }}>
+      <span style={{ fontSize: "14px", flexShrink: 0 }}>⚠️</span>
+      <span style={{ fontFamily: "'Outfit',sans-serif", fontSize: "12px", color: t.textMuted }}>
+        This will affect all employees assigned to this module.
+      </span>
+    </div>
+  </DialogContent>
 
-          <DialogActions style={{
-            backgroundColor: t.bgCard,
-            borderTop: `1px solid ${t.border}`,
-            padding: "14px 20px",
-            gap: "10px", justifyContent: "flex-end",
-          }}>
-            <button type="button" style={btnCancel} onClick={handleModalClose1}>Cancel</button>
-            <button type="submit"  style={btnPrimary}>Create Module</button>
-          </DialogActions>
-        </Form>
-      </Dialog>
+  <DialogActions style={{
+    backgroundColor: t.bgCard,
+    borderTop: `1px solid ${t.border}`,
+    padding: "12px 18px",
+    justifyContent: "flex-end", gap: "10px",
+  }}>
+    <button style={btnCancel} onClick={handleModalClose}>Cancel</button>
+    <button style={btnDanger} onClick={handleDeleteSubmit}>Delete Module</button>
+  </DialogActions>
+</Dialog>
 
       {/* ══ Delete Confirm Modal ══ */}
       <Modal
@@ -882,7 +940,10 @@ const LeaveModule = () => {
         centered
         dialogClassName={`lm-modal ${isDark ? "lm-modal-dark" : ""}`}
       >
-        <Modal.Header closeButton>
+        <Modal.Header
+          closeButton
+          style={{ backgroundColor: t.bgCard, borderBottom: `1px solid ${t.border}`, padding: "14px 18px" }}
+        >
           <Modal.Title>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <div style={{
@@ -892,13 +953,20 @@ const LeaveModule = () => {
               }}>
                 <RiDeleteBinLine style={{ color: t.danger, fontSize: "15px" }} />
               </div>
-              Delete Leave Module
+              <span style={{ fontFamily: "'Outfit',sans-serif", fontSize: "14px", fontWeight: 600, color: t.textPrimary }}>
+                Delete Leave Module
+              </span>
             </div>
           </Modal.Title>
         </Modal.Header>
-        <Modal.Body>
-          <p style={{ fontFamily: "'Outfit',sans-serif", fontSize: "12px", lineHeight: 1.7, color: t.textPrimary, margin: "0 0 12px" }}>
-            Are you sure you want to delete this leave module? This action will permanently remove all associated data and cannot be undone.
+
+        <Modal.Body style={{ backgroundColor: t.bgCard, padding: "16px 18px" }}>
+          <p style={{
+            fontFamily: "'Outfit',sans-serif", fontSize: "12px",
+            lineHeight: 1.7, color: t.textPrimary, margin: "0 0 12px",
+          }}>
+            Are you sure you want to delete this leave module? This action will permanently
+            remove all associated data and cannot be undone.
           </p>
           <div style={{
             padding: "10px 12px", borderRadius: "7px",
@@ -911,7 +979,11 @@ const LeaveModule = () => {
             </span>
           </div>
         </Modal.Body>
-        <Modal.Footer style={{ justifyContent: "flex-end", gap: "10px" }}>
+
+        <Modal.Footer style={{
+          backgroundColor: t.bgCard, borderTop: `1px solid ${t.border}`,
+          padding: "12px 18px", justifyContent: "flex-end", gap: "10px",
+        }}>
           <button style={btnCancel} onClick={handleModalClose}>Cancel</button>
           <button style={btnDanger} onClick={handleDeleteSubmit}>Delete Module</button>
         </Modal.Footer>
@@ -988,7 +1060,7 @@ const LeaveModule = () => {
           />
         </div>
       </div>
-    </div>
+    </>
   );
 };
 
