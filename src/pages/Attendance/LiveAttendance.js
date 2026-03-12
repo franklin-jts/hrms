@@ -22,20 +22,21 @@ import { liveAttendancePath } from "../../services/config";
 import AttendanceSummary from "../../components/InfoCard/attendanceInfoCard";
 
 // Status code → CSS class mapping
-const STATUS_CLASS_MAP = {
-  "0":  "status-not-marked",
-  "1":  "status-punch-in",
-  "2":  "status-punch-out",
-  "3":  "status-early-check-out",
-  "4":  "status-late-check-in",
-  "5":  "status-no-shift-ass",
-  "6":  "status-no-punch-in",
-  "11": "status-no-att-set",
+const STATUS_STYLE_MAP = {
+  "0":  { bg: "#6B7280", color: "#FFFFFF" },
+  "1":  { bg: "#16A34A", color: "#FFFFFF" },
+  "2":  { bg: "#2563EB", color: "#FFFFFF" },
+  "3":  { bg: "#D97706", color: "#FFFFFF" },
+  "4":  { bg: "#DC2626", color: "#FFFFFF" },
+  "5":  { bg: "#7C3AED", color: "#FFFFFF" },
+  "6":  { bg: "#DC2626", color: "#FFFFFF" },
+  "7":  { bg: "#D97706", color: "#FFFFFF" },
+  "8":  { bg: "#0891B2", color: "#FFFFFF" },
+  "9":  { bg: "#16A34A", color: "#FFFFFF" },
+  "10": { bg: "#D97706", color: "#FFFFFF" },
+  "11": { bg: "#6B7280", color: "#FFFFFF" },
 };
 
-// ── Column Definitions (outside component — no stale closure risk) ────────────
-// Uses CSS classes .cell-text-primary / .cell-text-muted (defined in attendanceStyle.css)
-// so text color responds to [data-theme="dark"] without any inline color or re-render.
 const buildColumnDefs = (handleNavigate, showImage) => [
   {
     headerName:  "Employee ID",
@@ -186,19 +187,47 @@ const buildColumnDefs = (handleNavigate, showImage) => [
   {
     headerName:  "Status",
     field:       "status",
-    width:       160,
+    width:       150,
     pinned:      "right",
     headerClass: "ag-header-custom",
     cellRenderer: ({ data }) => {
-      const className = STATUS_CLASS_MAP[data.statusCode] || "";
+      let styleConfig = STATUS_STYLE_MAP[String(data.statusCode)] || null;
+
+      if (!styleConfig) {
+        const statusLower = (data.status || "").toLowerCase();
+        if      (statusLower.includes("punch in")   || statusLower.includes("present"))  styleConfig = STATUS_STYLE_MAP["1"];
+        else if (statusLower.includes("punch out"))                                       styleConfig = STATUS_STYLE_MAP["2"];
+        else if (statusLower.includes("early"))                                           styleConfig = STATUS_STYLE_MAP["3"];
+        else if (statusLower.includes("late"))                                            styleConfig = STATUS_STYLE_MAP["4"];
+        else if (statusLower.includes("absent")     || statusLower.includes("no punch")) styleConfig = STATUS_STYLE_MAP["6"];
+        else if (statusLower.includes("no shift"))                                        styleConfig = STATUS_STYLE_MAP["5"];
+        else if (statusLower.includes("week off")   || statusLower.includes("weekoff"))  styleConfig = STATUS_STYLE_MAP["7"];
+        else if (statusLower.includes("holiday"))                                         styleConfig = STATUS_STYLE_MAP["8"];
+        else if (statusLower.includes("half day")   || statusLower.includes("halfday"))  styleConfig = STATUS_STYLE_MAP["10"];
+        else if (statusLower.includes("no att"))                                          styleConfig = STATUS_STYLE_MAP["11"];
+        else                                                                              styleConfig = STATUS_STYLE_MAP["0"];
+      }
+
       return (
         <div
-          className={className}
           style={{
-            textAlign: "center", height: "28px", lineHeight: "28px",
-            borderRadius: "6px", padding: "0 10px", fontSize: "11px",
-            fontWeight: "600", cursor: "pointer", display: "inline-block",
-            minWidth: "110px", whiteSpace: "nowrap",
+            display:         "inline-flex",
+            alignItems:      "center",
+            justifyContent:  "center",
+            height:          "30px",
+            borderRadius:    "6px",
+            padding:         "0 14px",
+            fontSize:        "12px",
+            fontWeight:      "600",
+            cursor:          "pointer",
+            minWidth:        "90px",
+            maxWidth:        "130px",
+            whiteSpace:      "nowrap",
+            backgroundColor: styleConfig.bg,
+            color:           styleConfig.color,
+            border:          "none",
+            letterSpacing:   "0.3px",
+            boxShadow:       `0 2px 6px ${styleConfig.bg}55`,
           }}
           onClick={() => handleNavigate(data.status)}
         >
@@ -210,7 +239,6 @@ const buildColumnDefs = (handleNavigate, showImage) => [
   },
 ];
 
-// ── Theme color helper (used only for the export dropdown UI) ─────────────────
 const getThemeColors = () => {
   const isDark = document.documentElement.getAttribute("data-theme") === "dark";
   return {
@@ -251,14 +279,12 @@ const LiveAttendance = () => {
 
   const [state, setState] = useState({ branchId: "", shiftId: "", departId: "" });
 
-  // Watch theme changes → update dropdown colors only
   useEffect(() => {
     const observer = new MutationObserver(() => setThemeColors(getThemeColors()));
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     return () => observer.disconnect();
   }, []);
 
-  // Close export dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target))
@@ -295,13 +321,11 @@ const LiveAttendance = () => {
     if (data === "No AttendanceSettings") navigate("/attendance-setting");
   }, [navigate]);
 
-  // Column defs are stable — only rebuilt if handleNavigate / showImage change (they won't)
   const columnDefs = useMemo(
     () => buildColumnDefs(handleNavigate, showImage),
     [handleNavigate, showImage]
   );
 
-  // ── Live Attendance Fetch ──────────────────────────────────────────────────
   const getLiveAttendance = useCallback((branchId, shiftId, departmentId) => {
     dispatch(fetchLiveAttData({
       path: liveAttPath,
@@ -366,7 +390,6 @@ const LiveAttendance = () => {
     setState({ branchId: "", shiftId: "", departId: "" });
   };
 
-  // ── Export Helpers ─────────────────────────────────────────────────────────
   const exportColumns = ["employeeId","staffName","designation","branchName","checkInLocation","punchIn","checkOutLocation","punchOut","status"];
   const exportHeaders = ["Employee ID","Staff Name","Designation","Branch","Check In Location","First In","Check Out Location","Last Out","Status"];
 
@@ -432,7 +455,6 @@ const LiveAttendance = () => {
     setTimeout(() => { printWindow.print(); printWindow.close(); }, 500);
   };
 
-  // Dropdown item style — reads live themeColors state
   const dropdownItemStyle = {
     display: "flex", alignItems: "center", gap: "10px",
     width: "100%", padding: "11px 16px", border: "none",
@@ -443,10 +465,26 @@ const LiveAttendance = () => {
 
   // ── RENDER ─────────────────────────────────────────────────────────────────
   return (
-    <div className="live-attendance-container" style={{ maxWidth: "100%", overflow: "hidden" }}>
+    /*
+     * KEY FIX: The outer wrapper uses a flex-column layout that fills the
+     * available viewport height. The grid gets `flex: 1` so it grows to fill
+     * the remaining space between the filters and the pagination bar.
+     * The pagination bar is a STICKY footer — it never scrolls away even when
+     * the grid is scrolled horizontally or the page content is tall.
+     */
+    <div
+      className="live-attendance-container"
+      style={{
+        display:       "flex",
+        flexDirection: "column",
+        height:        "calc(100vh - 80px)", /* adjust 80px to match your top nav height */
+        overflow:      "hidden",
+        maxWidth:      "100%",
+      }}
+    >
 
-      {/* Summary Cards */}
-      <div className="d-flex align-items-center justify-content-between mt-2">
+      {/* ── Summary Cards ── */}
+      <div className="d-flex align-items-center justify-content-between mt-2" style={{ flexShrink: 0 }}>
         <AttendanceSummary color="green-bg-1"    label="Present Employees" value={attendanceSummary.PunchIn || 0}            total={totalStaffCount} />
         <AttendanceSummary color="red-bg-1"      label="Absent Employees"  value={attendanceSummary.Absent || 0}             total={totalStaffCount} />
         <AttendanceSummary color="lavender-bg-1" label="Half Day"          value={0}                                         total={totalStaffCount} />
@@ -454,8 +492,8 @@ const LiveAttendance = () => {
         <AttendanceSummary color="orange-bg-1"   label="Early Clock Out"   value={attendanceSummary["Early Checkout"] || 0} total={totalStaffCount} />
       </div>
 
-      {/* Filter Row */}
-      <div className="d-flex align-items-center justify-content-between mt-2 flex-wrap gap-2">
+      {/* ── Filter Row ── */}
+      <div className="d-flex align-items-center justify-content-between mt-2 flex-wrap gap-2" style={{ flexShrink: 0 }}>
         <Form className="d-flex align-items-center justify-content-start gap-3 flex-wrap">
           <Form.Control
             placeholder="Search by Employee Name & ID"
@@ -484,10 +522,16 @@ const LiveAttendance = () => {
         </Form>
       </div>
 
-      {/* AG Grid */}
+      {/* ── AG Grid — grows to fill remaining space ── */}
       <div
         className="ag-theme-quartz custom-grid mt-3"
-        style={{ height: "calc(100vh - 320px)", width: "100%", maxWidth: "100%", overflow: "hidden", boxSizing: "border-box" }}
+        style={{
+          flex:       "1 1 0",   /* takes all remaining vertical space */
+          minHeight:  0,          /* required: lets flex shrink below content size */
+          width:      "100%",
+          overflow:   "hidden",
+          boxSizing:  "border-box",
+        }}
       >
         {liveAttendanceState.liveAttGetLoading ? (
           <TableSkeleton />
@@ -520,8 +564,19 @@ const LiveAttendance = () => {
         )}
       </div>
 
-      {/* Pagination + Download Report */}
-      <div className="d-flex align-items-center justify-content-between custom-pagination">
+      {/* ── Pagination + Download Report — always pinned to bottom ── */}
+      <div
+        className="d-flex align-items-center justify-content-between custom-pagination"
+        style={{
+          flexShrink:    0,        /* never shrink — always visible */
+          paddingTop:    "8px",
+          paddingBottom: "8px",
+          background:    "var(--bg-page, inherit)",  /* matches page background so it looks clean */
+          borderTop:     "1px solid var(--border, #e5e7eb)",
+          position:      "relative", /* keeps dropdown z-index stacking correct */
+          zIndex:        10,
+        }}
+      >
         {gridApi && <CustomPagination gridApi={gridApi} />}
 
         <div ref={dropdownRef} style={{ position: "relative" }}>
@@ -544,12 +599,16 @@ const LiveAttendance = () => {
           {showExportMenu && (
             <div
               style={{
-                position: "absolute", bottom: "110%", right: 0,
+                position: "absolute",
+                bottom:   "110%",   /* opens upward — above the pagination bar */
+                right:    0,
                 backgroundColor: themeColors.bgDropdown,
-                borderRadius: "10px",
-                boxShadow: themeColors.isDark ? "0 4px 20px rgba(0,0,0,0.5)" : "0 4px 20px rgba(0,0,0,0.15)",
-                border: `1px solid ${themeColors.borderDefault}`,
-                overflow: "hidden", minWidth: "185px", zIndex: 1000,
+                borderRadius:    "10px",
+                boxShadow:       themeColors.isDark ? "0 4px 20px rgba(0,0,0,0.5)" : "0 4px 20px rgba(0,0,0,0.15)",
+                border:          `1px solid ${themeColors.borderDefault}`,
+                overflow:        "hidden",
+                minWidth:        "185px",
+                zIndex:          1000,
               }}
             >
               <button type="button" onClick={exportExcel} style={dropdownItemStyle}
