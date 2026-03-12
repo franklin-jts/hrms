@@ -10,7 +10,6 @@ import { AgGridReact } from "ag-grid-react";
 
 import CSV_FILE from "../../../assets/files/csv_file.csv";
 
-import Papa from "papaparse";
 import {
   commonGetData,
   commonGetDataOne,
@@ -466,15 +465,14 @@ const CompanyReports = () => {
 };
 
 const ReportsTable = ({ reportList }) => {
-  const downloadCSVFile = async (fileUrl) => {
-    Papa.parse(fileUrl, {
-      download: true,
-      delimiter: ",",
-      complete: (result) => {
-        console.log(result);
-      },
-    });
-  };
+ const downloadCSVFile = (fileUrl) => {
+  const link = document.createElement("a");
+  link.href = fileUrl;
+  link.download = "report.csv";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+};
 
   const [gridApi, setGridApi] = useState(null);
 
