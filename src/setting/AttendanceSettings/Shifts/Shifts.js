@@ -1310,7 +1310,7 @@ const columns = useMemo(
       </Modal>
 
       <ToastContainer position="top-right" autoClose={2000} className="toast-custom" />
-
+      
       <div className="SettingBody-card mt-1" style={{ width: "100%", padding: "0 60px" }}>
         <div className="Branches-body" style={{ borderRadius: "7px", backgroundColor: "transparent" }}>
           <Widgets
