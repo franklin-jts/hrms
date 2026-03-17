@@ -275,12 +275,21 @@ export const commonGetDataThird = createAsyncThunk(
 export const commonGetDataFourth = createAsyncThunk(
   "commonGetDataFourth",
   async (path) => {
+    // Debug: Log the full URL being called
+    console.log("commonGetDataFourth - Full URL:", `${baseUrl}${path}`);
+    console.log("commonGetDataFourth - Base URL:", baseUrl);
+    console.log("commonGetDataFourth - Path:", path);
+    console.log("commonGetDataFourth - Config:", config);
+    
     return await axios
       .get(`${baseUrl}${path}`, config)
       .then((response) => {
+        console.log("commonGetDataFourth - Response:", response);
         return response;
       })
       .catch((error) => {
+        console.error("commonGetDataFourth - Error:", error);
+        console.error("commonGetDataFourth - Error Response:", error.response);
         if (!navigator.onLine) {
           let data = {
             response: {
@@ -301,7 +310,6 @@ export const commonGetDataFourth = createAsyncThunk(
       });
   }
 );
-
 export const commonNotification = createAsyncThunk(
   "commonNotification",
   async (path) => {
