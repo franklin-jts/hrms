@@ -1,142 +1,185 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap');
+
 /* ============================================================
    OvertimeSettings.css — SeekNow HRMS
-   Matches existing dark/light theme tokens
+   Full light + dark theme support via CSS variables
    ============================================================ */
 
-/* ── Card shell ─────────────────────────────────────────────── */
-.ot-card {
-  background: var(--bg-card, #19152c);
-  border: 1px solid var(--border, #2d2a45);
-  border-radius: var(--radius-card, 12px);
-  padding: 0;
-  overflow: hidden;
-  width: 100%;
-  font-family: var(--font, 'Outfit', sans-serif);
-  transition: background 0.2s, border-color 0.2s;
+/* ── CSS Variable Definitions ───────────────────────────────── */
+:root,
+html.dark,
+[data-theme="dark"] {
+  --ot-bg-page:          #13111a;
+  --ot-bg-card:          #1c1826;
+  --ot-bg-card-alt:      #201d2b;
+  --ot-bg-input:         #13111a;
+  --ot-bg-modal:         #1c1826;
+  --ot-bg-assign-modal:  #1a1726;
+  --ot-bg-header:        #1c1826;
+  --ot-bg-row-hover:     rgba(134, 96, 248, 0.07);
+  --ot-bg-radio:         #1c1826;
+  --ot-bg-radio-checked: rgba(134, 96, 248, 0.14);
+  --ot-bg-emp-row:       transparent;
+  --ot-bg-emp-checked:   rgba(134, 96, 248, 0.09);
+  --ot-bg-emp-hover:     rgba(134, 96, 248, 0.06);
+  --ot-bg-select-all:    transparent;
+  --ot-bg-scrolltrack:   #13111a;
+  --ot-bg-scrollthumb:   #2D2845;
+  --ot-bg-preview:       #1a1726;
+  --ot-bg-pagination:    #1c1826;
+
+  --ot-border:           rgba(255, 255, 255, 0.08);
+  --ot-border-radio:     rgba(255, 255, 255, 0.08);
+  --ot-border-radio-checked: #8660F8;
+  --ot-border-input:     rgba(255, 255, 255, 0.12);
+  --ot-border-input-focus: #8660F8;
+  --ot-border-table:     rgba(255, 255, 255, 0.06);
+  --ot-border-section:   rgba(255, 255, 255, 0.08);
+  --ot-border-select-all: rgba(255, 255, 255, 0.06);
+  --ot-border-emp:       rgba(255, 255, 255, 0.05);
+  --ot-border-page-btn:  rgba(255, 255, 255, 0.1);
+
+  --ot-text-primary:     #ffffff;
+  --ot-text-secondary:   #e3e2eb;
+  --ot-text-muted:       #888888;
+  --ot-text-label:       #cccccc;
+  --ot-text-radio:       #888888;
+  --ot-text-radio-checked: #ffffff;
+  --ot-text-subtitle:    #666666;
+  --ot-text-emp-id:      #666666;
+  --ot-text-page-btn:    #888888;
+
+  --ot-th-bg:            #1c1826;
+  --ot-th-text:          #888888;
+
+  --ot-primary:          #8660F8;
+  --ot-primary-hover:    #7550E8;
+  --ot-primary-light:    rgba(134, 96, 248, 0.14);
+  --ot-primary-shadow:   rgba(134, 96, 248, 0.35);
+  --ot-primary-shadow-btn: rgba(134, 96, 248, 0.4);
+
+  --ot-danger:           #EF4444;
+  --ot-danger-light:     rgba(239, 68, 68, 0.1);
+  --ot-danger-hover:     rgba(239, 68, 68, 0.22);
+
+  --ot-avatar-border:    #1c1826;
+  --ot-avatar-more-bg:   #2D2845;
+  --ot-avatar-more-text: #8660F8;
+
+  --ot-radio-dot-outer-border: rgba(255, 255, 255, 0.2);
+  --ot-cb-border:        rgba(255, 255, 255, 0.2);
+
+  --ot-close-btn-bg:     rgba(255, 255, 255, 0.1);
+  --ot-close-btn-text:   #aaaaaa;
+
+  --ot-filter-select-bg: #13111a;
+  --ot-filter-select-border: rgba(255, 255, 255, 0.1);
+
+  --ot-page-btn-active-shadow: rgba(134, 96, 248, 0.45);
+  --ot-select-bg:        #13111a;
+  --ot-select-border:    rgba(255, 255, 255, 0.12);
+
+  --ot-hint-color:       #888888;
+  --ot-name-input-border: rgba(255, 255, 255, 0.1);
+  --ot-name-input-bg:    #13111a;
+
+  --ot-mini-input-bg:    #13111a;
+  --ot-mini-input-border: rgba(255, 255, 255, 0.12);
+  --ot-currency-color:   #888888;
+  --ot-mini-label-color: #888888;
 }
 
-/* Overtimesettings.css */
-.ot-radio-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 0;
-  cursor: pointer;
-  border-bottom: 1px solid #333;
+/* ── Light Mode Variables ───────────────────────────────────── */
+html.light,
+[data-theme="light"],
+body.light,
+.light-mode {
+  --ot-bg-page:          #f0f0f9;
+  --ot-bg-card:          #ffffff;
+  --ot-bg-card-alt:      #f7f7fd;
+  --ot-bg-input:         #ffffff;
+  --ot-bg-modal:         #ffffff;
+  --ot-bg-assign-modal:  #ffffff;
+  --ot-bg-header:        #ffffff;
+  --ot-bg-row-hover:     rgba(124, 111, 255, 0.06);
+  --ot-bg-radio:         #f7f7fd;
+  --ot-bg-radio-checked: rgba(124, 111, 255, 0.1);
+  --ot-bg-emp-row:       transparent;
+  --ot-bg-emp-checked:   rgba(124, 111, 255, 0.08);
+  --ot-bg-emp-hover:     rgba(124, 111, 255, 0.05);
+  --ot-bg-select-all:    transparent;
+  --ot-bg-scrolltrack:   #f0f0f9;
+  --ot-bg-scrollthumb:   #d0cee8;
+  --ot-bg-preview:       #ffffff;
+  --ot-bg-pagination:    #ffffff;
+
+  --ot-border:           #e2e2ef;
+  --ot-border-radio:     #e2e2ef;
+  --ot-border-radio-checked: #7c6fff;
+  --ot-border-input:     #d0cee8;
+  --ot-border-input-focus: #7c6fff;
+  --ot-border-table:     #eeeef8;
+  --ot-border-section:   #e2e2ef;
+  --ot-border-select-all: #eeeef8;
+  --ot-border-emp:       #eeeef8;
+  --ot-border-page-btn:  #d0cee8;
+
+  --ot-text-primary:     #111827;
+  --ot-text-secondary:   #1f2937;
+  --ot-text-muted:       #6b7280;
+  --ot-text-label:       #374151;
+  --ot-text-radio:       #6b7280;
+  --ot-text-radio-checked: #111827;
+  --ot-text-subtitle:    #9ca3af;
+  --ot-text-emp-id:      #9ca3af;
+  --ot-text-page-btn:    #6b7280;
+
+  --ot-th-bg:            #f7f7fd;
+  --ot-th-text:          #6b7280;
+
+  --ot-primary:          #7c6fff;
+  --ot-primary-hover:    #6a5eee;
+  --ot-primary-light:    rgba(124, 111, 255, 0.1);
+  --ot-primary-shadow:   rgba(124, 111, 255, 0.25);
+  --ot-primary-shadow-btn: rgba(124, 111, 255, 0.3);
+
+  --ot-danger:           #EF4444;
+  --ot-danger-light:     rgba(239, 68, 68, 0.08);
+  --ot-danger-hover:     rgba(239, 68, 68, 0.15);
+
+  --ot-avatar-border:    #ffffff;
+  --ot-avatar-more-bg:   #ede9ff;
+  --ot-avatar-more-text: #7c6fff;
+
+  --ot-radio-dot-outer-border: #d0cee8;
+  --ot-cb-border:        #d0cee8;
+
+  --ot-close-btn-bg:     rgba(0, 0, 0, 0.06);
+  --ot-close-btn-text:   #6b7280;
+
+  --ot-filter-select-bg: #ffffff;
+  --ot-filter-select-border: #d0cee8;
+
+  --ot-page-btn-active-shadow: rgba(124, 111, 255, 0.3);
+  --ot-select-bg:        #ffffff;
+  --ot-select-border:    #d0cee8;
+
+  --ot-hint-color:       #6b7280;
+  --ot-name-input-border: #d0cee8;
+  --ot-name-input-bg:    #ffffff;
+
+  --ot-mini-input-bg:    #ffffff;
+  --ot-mini-input-border: #d0cee8;
+  --ot-currency-color:   #6b7280;
+  --ot-mini-label-color: #6b7280;
 }
 
-.ot-radio-row:last-child {
-  border-bottom: none;
-}
-
-.ot-radio-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.ot-radio-circle {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 2px solid #555;
-  position: relative;
-  transition: all 0.2s;
-}
-
-.ot-radio-circle--active {
-  border-color: #8660F8;
-}
-
-.ot-radio-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #8660F8;
-  position: absolute;
-  top: 2px;
-  left: 2px;
-}
-
-.ot-radio-label {
-  color: #fff;
-  font-size: 14px;
-}
-
-.ot-radio-subtitle {
-  display: block;
-  font-size: 12px;
-  color: #999;
-}
-
-.ot-enable-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 15px;
-  background: #1a1a1a;
-  border-radius: 8px;
-  margin-bottom: 20px;
-}
-
-.ot-enable-label {
-  color: #fff;
-  font-weight: 500;
-}
-
-.ot-section-title {
-  color: #fff;
-  font-size: 16px;
-  font-weight: 600;
-  margin-bottom: 15px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #333;
-}
-
-.ot-inline-input {
-  background: #2a2a2a;
-  border: 1px solid #444;
-  color: #fff;
-  padding: 6px 10px;
-  border-radius: 4px;
-  font-size: 13px;
-  width: 80px;
-}
-
-.ot-inline-input:focus {
-  outline: none;
-  border-color: #8660F8;
-}
-
-.ot-unit {
-  color: #999;
-  font-size: 13px;
-  margin-left: 5px;
-}
-
-.ot-currency {
-  color: #fff;
-  margin-right: 5px;
-}
-
-.ot-clear-x {
-  background: none;
-  border: none;
-  color: #999;
-  font-size: 18px;
-  cursor: pointer;
-  padding: 0 5px;
-}
-
-.ot-clear-x:hover {
-  color: #fff;
-}
-
-.ot-card--collapsed {
-  cursor: pointer;
-}
-.ot-card--collapsed:hover {
-  border-color: var(--primary, #8660f8);
+/* ── Base Layout ────────────────────────────────────────────── */
+.ot-wrap {
+  background: var(--ot-bg-page);
+  min-height: 100vh;
+  font-family: 'Outfit', sans-serif;
+  transition: background 0.2s;
 }
 
 /* ── Header ─────────────────────────────────────────────────── */
@@ -144,8 +187,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 20px;
-  border-bottom: 1px solid var(--border, #2d2a45);
+  padding: 18px 28px;
+  background: var(--ot-bg-page);
+  border-bottom: 1px solid var(--ot-border);
+  transition: background 0.2s, border-color 0.2s;
 }
 
 .ot-header-left {
@@ -154,371 +199,1078 @@
   gap: 14px;
 }
 
-.ot-icon-wrap {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--primary-light, rgba(134, 96, 248, 0.15));
+.ot-back-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  background: var(--ot-primary);
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
-  color: var(--primary, #8660f8);
+  border: none;
   flex-shrink: 0;
+  box-shadow: 0 4px 12px var(--ot-primary-shadow);
+  transition: opacity 0.18s, transform 0.18s;
+}
+
+.ot-back-btn:hover {
+  opacity: 0.85;
+  transform: scale(1.05);
+}
+
+.ot-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .ot-title {
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 700;
-  color: var(--text-primary, #e3e2eb);
   margin: 0;
+  color: var(--ot-text-primary);
+  font-family: 'Outfit', sans-serif;
+  transition: color 0.2s;
 }
 
 .ot-subtitle {
   font-size: 12px;
-  color: var(--text-muted, #9998a2);
-  margin: 2px 0 0;
+  color: var(--ot-text-muted);
+  margin: 0;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 400;
+  transition: color 0.2s;
 }
 
-.ot-collapse-btn {
-  background: transparent;
+/* ── Create Button ──────────────────────────────────────────── */
+.ot-create-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 20px;
+  border-radius: 8px;
   border: none;
-  color: var(--text-muted, #9998a2);
-  font-size: 20px;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  padding: 4px;
-  border-radius: 6px;
-  transition: color 0.2s, background 0.2s;
-}
-.ot-collapse-btn:hover {
-  color: var(--primary, #8660f8);
-  background: var(--primary-light, rgba(134, 96, 248, 0.1));
+  background: var(--ot-primary);
+  color: #fff;
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 4px 16px var(--ot-primary-shadow);
+  transition: background 0.2s;
 }
 
-/* ── Enable row ─────────────────────────────────────────────── */
-.ot-enable-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 16px 20px;
-  padding: 14px 18px;
-  background: var(--primary-light, rgba(134, 96, 248, 0.12));
-  border: 1px solid rgba(134, 96, 248, 0.3);
-  border-radius: var(--radius-default, 8px);
+.ot-create-btn:hover {
+  background: var(--ot-primary-hover);
 }
 
-.ot-enable-left {
+/* ── Table Section ──────────────────────────────────────────── */
+.ot-table-wrap {
+  padding: 24px 28px;
+}
+
+.ot-table-card {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--ot-border);
+  background: var(--ot-bg-card);
+  transition: background 0.2s, border-color 0.2s;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+
+.ot-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ot-table thead tr {
+  background: var(--ot-th-bg) !important;
+}
+
+.ot-th {
+  padding: 13px 20px;
+  color: var(--ot-th-text);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: 'Outfit', sans-serif;
+  text-align: left;
+  border-bottom: 1px solid var(--ot-border);
+  background: var(--ot-th-bg);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.ot-tr-odd {
+  background: var(--ot-bg-card);
+  transition: background 0.15s;
+}
+
+.ot-tr-even {
+  background: var(--ot-bg-card-alt);
+  transition: background 0.15s;
+}
+
+.ot-tr-odd:hover,
+.ot-tr-even:hover {
+  background: var(--ot-bg-row-hover) !important;
+}
+
+.ot-td {
+  padding: 15px 20px;
+  color: var(--ot-text-primary);
+  font-size: 13px;
+  font-family: 'Outfit', sans-serif;
+  border-bottom: 1px solid var(--ot-border-table);
+  vertical-align: top;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.ot-td-muted {
+  color: var(--ot-text-muted);
+  font-weight: 600;
+}
+
+.ot-td-name {
+  font-weight: 600;
+  color: var(--ot-text-primary);
+}
+
+/* ── Action Buttons ─────────────────────────────────────────── */
+.ot-action-cell {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
 }
 
-.ot-enable-label {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary, #e3e2eb);
+.ot-btn-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: none;
+  background: var(--ot-primary-light);
+  transition: all 0.18s;
+  padding: 0;
+  color: var(--ot-primary);
 }
 
-/* ── Body ───────────────────────────────────────────────────── */
-.ot-body {
-  padding: 0 20px 20px;
+.ot-btn-delete {
+  background: var(--ot-danger-light);
+  color: var(--ot-danger);
+}
+
+.ot-btn-icon:hover {
+  background: rgba(124, 111, 255, 0.2);
+  transform: scale(1.1);
+}
+
+.ot-btn-delete:hover {
+  background: var(--ot-danger-hover);
+  transform: scale(1.1);
+}
+
+/* ── Empty State ────────────────────────────────────────────── */
+.ot-empty {
+  text-align: center;
+  padding: 52px 20px;
+  color: var(--ot-text-muted);
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+}
+
+/* ── Pagination ─────────────────────────────────────────────── */
+.ot-pagination {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 20px;
+  background: var(--ot-bg-pagination);
+  border-top: 1px solid var(--ot-border);
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.ot-page-arrow-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: transparent;
+  color: var(--ot-text-page-btn);
+  border: 1px solid var(--ot-border-page-btn);
+  transition: all 0.18s;
+  user-select: none;
+  padding: 0;
+}
+
+.ot-page-arrow-btn:hover:not(:disabled) {
+  border-color: var(--ot-primary);
+  color: var(--ot-primary);
+}
+
+.ot-page-arrow-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.ot-page-num {
+  min-width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ot-text-page-btn);
+  border: none;
+  background: transparent;
+  font-family: 'Outfit', sans-serif;
+  transition: all 0.18s;
+  padding: 0 6px;
+  user-select: none;
+}
+
+.ot-page-num.active {
+  background: var(--ot-primary);
+  color: #fff;
+  box-shadow: 0 2px 12px var(--ot-page-btn-active-shadow);
+}
+
+.ot-page-num:hover:not(.active) {
+  color: var(--ot-primary);
+  background: var(--ot-primary-light);
+}
+
+.ot-pagination-dots {
+  color: var(--ot-text-muted);
+  padding: 0 2px;
+  font-size: 13px;
+}
+
+/* ── Rows Per Page Select ────────────────────────────────────── */
+.ot-rows-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-left: 2px;
+}
+
+.ot-rows-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--ot-select-bg);
+  border: 1px solid var(--ot-select-border);
+  color: var(--ot-text-primary);
+  border-radius: 7px;
+  padding: 5px 28px 5px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  outline: none;
+  font-family: 'Outfit', sans-serif;
+  cursor: pointer;
+  transition: border-color 0.18s, background 0.2s, color 0.2s;
+  min-width: 70px;
+}
+
+.ot-rows-select:focus {
+  border-color: var(--ot-primary);
+}
+
+.ot-select-chevron {
+  position: absolute;
+  right: 7px;
+  pointer-events: none;
+  color: var(--ot-text-muted);
+  display: flex;
+}
+
+/* ── Avatar Strip ───────────────────────────────────────────── */
+.ot-avatar-strip {
+  display: flex;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.ot-avatar-item {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 700;
+  color: #fff;
+  font-family: 'Outfit', sans-serif;
+  border: 2px solid var(--ot-avatar-border);
+  position: relative;
+  transition: border-color 0.2s;
+}
+
+.ot-avatar-more {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ot-avatar-more-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--ot-avatar-more-text);
+  font-family: 'Outfit', sans-serif;
+  border: 2px solid var(--ot-avatar-border);
+  margin-left: -6px;
+  position: relative;
+  transition: background 0.2s, color 0.2s;
+}
+
+.ot-avatar-count {
+  font-size: 11px;
+  color: var(--ot-text-muted);
+  margin-left: 8px;
+  font-family: 'Outfit', sans-serif;
+}
+
+/* ── Modal Overlay ──────────────────────────────────────────── */
+.ot-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  backdrop-filter: blur(4px);
+}
+
+.ot-modal {
+  background: var(--ot-bg-modal);
+  border: 1px solid var(--ot-border);
+  border-radius: 12px;
+  width: 100%;
+  max-width: 840px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.2);
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.ot-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--ot-border);
+  background: var(--ot-bg-header);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border-radius: 12px 12px 0 0;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.ot-modal-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--ot-text-primary);
+  font-family: 'Outfit', sans-serif;
+}
+
+.ot-modal-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ot-close-btn-bg);
+  color: var(--ot-close-btn-text);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.18s, color 0.18s;
+}
+
+.ot-modal-close:hover {
+  background: var(--ot-danger);
+  color: #fff;
+}
+
+.ot-modal-body {
+  padding: 22px;
+}
+
+/* ── Settings Form ──────────────────────────────────────────── */
+.ot-settings-form {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-/* ── 2-col grid ─────────────────────────────────────────────── */
-.ot-grid {
+.ot-form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  gap: 20px;
 }
 
-@media (max-width: 768px) {
-  .ot-grid {
+@media (max-width: 600px) {
+  .ot-form-grid {
     grid-template-columns: 1fr;
   }
 }
 
-/* ── Section ────────────────────────────────────────────────── */
-.ot-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 .ot-section-title {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-muted, #9998a2);
-  margin: 0 0 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
-  letter-spacing: 0.4px;
+  margin: 0 0 10px;
+  color: var(--ot-text-muted);
+  font-family: 'Outfit', sans-serif;
 }
 
-.ot-options {
+.ot-radio-stack {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-/* ── Radio row ──────────────────────────────────────────────── */
+/* ── Radio Row ──────────────────────────────────────────────── */
 .ot-radio-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 14px;
-  border-radius: var(--radius-default, 8px);
-  border: 1px solid var(--border, #2d2a45);
-  background: var(--bg-row-even, #131022);
+  padding: 10px 13px;
+  border-radius: 8px;
   cursor: pointer;
-  transition: border-color 0.18s, background 0.18s;
-  gap: 10px;
+  transition: background 0.18s, border-color 0.18s;
+  border: 1.5px solid var(--ot-border-radio);
+  background: var(--ot-bg-radio);
   min-height: 48px;
+  gap: 10px;
 }
 
 .ot-radio-row:hover {
-  border-color: var(--primary, #8660f8);
-  background: var(--bg-row-odd, #100d1b);
+  border-color: var(--ot-primary);
 }
 
-.ot-radio-row--active {
-  border-color: var(--primary, #8660f8);
-  background: var(--primary-light, rgba(134, 96, 248, 0.1));
+.ot-radio-row.checked {
+  background: var(--ot-bg-radio-checked);
+  border-color: var(--ot-border-radio-checked);
 }
 
 .ot-radio-left {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex: 1;
-  min-width: 0;
 }
 
-.ot-radio-text {
+.ot-radio-dot-outer {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 2px solid var(--ot-radio-dot-outer-border);
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.18s;
+  background: transparent;
+}
+
+.ot-radio-dot-outer.checked {
+  border-color: var(--ot-primary);
+  background: var(--ot-primary);
+}
+
+.ot-radio-dot-inner {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
 }
 
 .ot-radio-label {
   font-size: 13px;
   font-weight: 500;
-  color: var(--text-primary, #e3e2eb);
-  white-space: nowrap;
+  color: var(--ot-text-radio);
+  font-family: 'Outfit', sans-serif;
+  transition: color 0.2s;
 }
 
-.ot-radio-subtitle {
+.ot-radio-label.checked {
+  color: var(--ot-text-radio-checked);
+}
+
+.ot-radio-sub {
   font-size: 11px;
-  color: var(--text-muted, #9998a2);
+  color: var(--ot-text-muted);
+  margin-top: 2px;
+  font-family: 'Outfit', sans-serif;
 }
 
-/* ── Radio circle ───────────────────────────────────────────── */
-.ot-radio-circle {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 2px solid var(--border-input, #3d3a58);
+/* ── Mini Input ─────────────────────────────────────────────── */
+.ot-mini-input-wrap {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: border-color 0.18s;
+  gap: 5px;
 }
 
-.ot-radio-circle--active {
-  border-color: var(--primary, #8660f8);
+.ot-mini-input {
+  background: var(--ot-mini-input-bg);
+  border: 1px solid var(--ot-mini-input-border);
+  color: var(--ot-text-primary);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  outline: none;
+  width: 84px;
+  font-family: 'Outfit', sans-serif;
+  transition: border-color 0.18s, background 0.2s, color 0.2s;
 }
 
-.ot-radio-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--primary, #8660f8);
+.ot-mini-input:focus {
+  border-color: var(--ot-primary);
 }
 
-/* ── Inline input area ──────────────────────────────────────── */
-.ot-radio-extra {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
+.ot-mini-input.error {
+  border-color: var(--ot-danger);
 }
 
-.ot-inline-input-wrap {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.ot-mini-input::placeholder {
+  color: var(--ot-text-muted);
 }
 
-.ot-inline-input {
-  background: var(--bg-search, #161421) !important;
-  border: 1px solid var(--border-input, #3d3a58) !important;
-  border-radius: 6px !important;
-  color: var(--text-primary, #e3e2eb) !important;
-  font-family: var(--font, 'Outfit', sans-serif) !important;
-  font-size: 12px !important;
-  height: 30px !important;
-  width: 80px !important;
-  padding: 0 8px !important;
-  outline: none !important;
-  box-shadow: none !important;
-  transition: border-color 0.18s !important;
-}
-
-.ot-inline-input--wide {
-  width: 100px !important;
-}
-
-.ot-inline-input:focus {
-  border-color: var(--primary, #8660f8) !important;
-}
-
-.ot-inline-input::placeholder {
-  color: var(--text-muted, #9998a2) !important;
-}
-
-.ot-unit {
-  font-size: 11px;
-  color: var(--text-muted, #9998a2);
-  white-space: nowrap;
+.ot-mini-input-label {
+  color: var(--ot-mini-label-color);
+  font-size: 12px;
 }
 
 .ot-currency {
-  font-size: 14px;
-  color: var(--text-muted, #9998a2);
+  color: var(--ot-currency-color);
+  font-size: 13px;
+  margin-right: 2px;
 }
 
-.ot-clear-x {
-  background: transparent;
-  border: none;
-  color: var(--text-muted, #9998a2);
-  font-size: 16px;
-  cursor: pointer;
-  padding: 0 2px;
-  line-height: 1;
-  transition: color 0.15s;
-}
-.ot-clear-x:hover {
-  color: var(--color-danger, #ef4444);
+/* ── Error Text ─────────────────────────────────────────────── */
+.ot-error-text {
+  color: var(--ot-danger);
+  font-size: 11px;
+  margin-top: 2px;
+  font-family: 'Outfit', sans-serif;
 }
 
-/* ── Footer ─────────────────────────────────────────────────── */
-.ot-footer {
+/* ── Form Footer ────────────────────────────────────────────── */
+.ot-form-footer {
   display: flex;
-  align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border, #2d2a45);
+  padding-top: 16px;
+  border-top: 1px solid var(--ot-border-section);
+  margin-top: 4px;
 }
 
 .ot-btn-cancel {
-  height: 36px;
-  padding: 0 20px;
-  border-radius: var(--radius-default, 8px);
-  border: 1px solid var(--border-input, #3d3a58);
+  padding: 9px 22px;
+  border-radius: 8px;
+  border: 1px solid var(--ot-border-input);
   background: transparent;
-  color: var(--text-muted, #9998a2);
-  font-family: var(--font, 'Outfit', sans-serif);
-  font-size: 13px;
-  font-weight: 500;
+  color: var(--ot-text-muted);
   cursor: pointer;
-  transition: border-color 0.18s, color 0.18s;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: 'Outfit', sans-serif;
+  transition: all 0.18s;
 }
+
 .ot-btn-cancel:hover {
-  border-color: var(--color-danger, #ef4444);
-  color: var(--color-danger, #ef4444);
+  border-color: var(--ot-primary);
+  color: var(--ot-primary);
 }
 
 .ot-btn-save {
-  height: 36px;
-  padding: 0 24px;
-  border-radius: var(--radius-default, 8px);
+  padding: 9px 22px;
+  border-radius: 8px;
   border: none;
-  background: var(--primary, #8660f8);
-  color: #ffffff;
-  font-family: var(--font, 'Outfit', sans-serif);
+  background: var(--ot-primary);
+  color: #fff;
+  cursor: pointer;
   font-size: 13px;
   font-weight: 600;
-  cursor: pointer;
-  transition: background 0.18s, transform 0.15s;
+  font-family: 'Outfit', sans-serif;
+  box-shadow: 0 4px 14px var(--ot-primary-shadow);
+  transition: background 0.18s;
 }
+
 .ot-btn-save:hover {
-  background: var(--primary-hover, #7550e8);
-  transform: translateY(-1px);
-}
-.ot-btn-save:active {
-  transform: translateY(0);
+  background: var(--ot-primary-hover);
 }
 
-/* ── Light mode overrides ───────────────────────────────────── */
-html.light .ot-radio-row,
-[data-theme="light"] .ot-radio-row {
-  background: #f6f6fb;
-  border-color: var(--border, #e3e3ee);
+/* ── Create Step 1 ──────────────────────────────────────────── */
+.ot-create-step1 {
+  max-width: 440px;
 }
 
-html.light .ot-radio-row:hover,
-[data-theme="light"] .ot-radio-row:hover {
-  background: #eff0fb;
-  border-color: var(--primary, #7c6fff);
+.ot-hint {
+  color: var(--ot-hint-color);
+  font-size: 13px;
+  margin-bottom: 18px;
+  font-family: 'Outfit', sans-serif;
 }
 
-html.light .ot-radio-row--active,
-[data-theme="light"] .ot-radio-row--active {
-  background: var(--primary-light, rgba(124, 111, 255, 0.1));
-  border-color: var(--primary, #7c6fff);
+.ot-name-input {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1.5px solid var(--ot-name-input-border);
+  background: var(--ot-name-input-bg);
+  color: var(--ot-text-primary);
+  font-size: 14px;
+  outline: none;
+  box-sizing: border-box;
+  font-family: 'Outfit', sans-serif;
+  transition: border-color 0.18s, background 0.2s, color 0.2s;
 }
 
-html.light .ot-inline-input,
-[data-theme="light"] .ot-inline-input {
-  background: #ffffff !important;
-  border-color: #d8d8e6 !important;
-  color: #111827 !important;
+.ot-name-input:focus {
+  border-color: var(--ot-primary);
 }
 
-html.light .ot-enable-row,
-[data-theme="light"] .ot-enable-row {
-  background: rgba(124, 111, 255, 0.08);
-  border-color: rgba(124, 111, 255, 0.25);
+.ot-name-input.error {
+  border-color: var(--ot-danger);
 }
 
+.ot-name-input::placeholder {
+  color: var(--ot-text-muted);
+}
 
+.ot-error-msg {
+  color: var(--ot-danger);
+  font-size: 12px;
+  margin-top: 5px;
+  font-family: 'Outfit', sans-serif;
+}
 
+/* ── Edit Name Wrap ─────────────────────────────────────────── */
+.ot-edit-name-wrap {
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--ot-border);
+}
 
-/* ── Back Button — add this to your Overtimesettings.css ── */
-
-.ot-back-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: none;
-  background: var(--primary, #8660F8);
-  color: #ffffff;
-  font-size: 18px;
+/* ── Assign Modal ───────────────────────────────────────────── */
+.ae-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.50);
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  padding: 20px;
+  backdrop-filter: blur(5px);
+}
+
+.ae-modal {
+  background: var(--ot-bg-assign-modal);
+  border: 1px solid var(--ot-border);
+  border-radius: 14px;
+  width: 100%;
+  max-width: 900px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 30px 100px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.ae-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--ot-border);
+  background: var(--ot-bg-assign-modal);
   flex-shrink: 0;
-  transition: background 0.2s, transform 0.15s;
-  box-shadow: 0 2px 8px rgba(134, 96, 248, 0.4);
+  transition: background 0.2s, border-color 0.2s;
 }
 
-.ot-back-btn:hover {
-  background: var(--primary-hover, #7550E8);
-  transform: scale(1.08);
+.ae-header-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
-.ot-back-btn:active {
-  transform: scale(0.95);
-}
-
-/* Fix collapse icon (was using btn class before) */
-.ot-collapse-icon {
-  font-size: 20px;
-  color: var(--text-muted, #9998a2);
+.ae-close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
   cursor: pointer;
+  background: var(--ot-close-btn-bg);
+  color: var(--ot-close-btn-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 700;
+  transition: background 0.18s, color 0.18s;
+  font-family: 'Outfit', sans-serif;
+}
+
+.ae-close-btn:hover {
+  background: var(--ot-danger);
+  color: #fff;
+}
+
+.ae-header-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ot-text-primary);
+  font-family: 'Outfit', sans-serif;
+  margin: 0;
+}
+
+.ae-save-btn {
+  padding: 10px 26px;
+  border-radius: 8px;
+  border: none;
+  background: var(--ot-primary);
+  color: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: 'Outfit', sans-serif;
+  box-shadow: 0 4px 16px var(--ot-primary-shadow-btn);
+  transition: background 0.18s;
+}
+
+.ae-save-btn:hover {
+  background: var(--ot-primary-hover);
+}
+
+.ae-save-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.ae-body {
+  padding: 20px 22px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.ae-module-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ot-text-muted);
+  margin: 0 0 12px;
+  font-family: 'Outfit', sans-serif;
+}
+
+.ae-module-name span {
+  color: var(--ot-text-primary);
+  font-weight: 600;
+}
+
+/* ── Preview Strip ──────────────────────────────────────────── */
+.ae-preview-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  margin-bottom: 16px;
+  min-height: 44px;
+  gap: 0;
+}
+
+.ae-preview-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  font-family: 'Outfit', sans-serif;
+  border: 2.5px solid var(--ot-bg-assign-modal);
+  margin-left: -8px;
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.15s;
+  flex-shrink: 0;
+}
+
+.ae-preview-avatar:first-child {
+  margin-left: 0;
+}
+
+.ae-preview-avatar:hover {
+  transform: scale(1.12);
+  z-index: 99 !important;
+}
+
+.ae-preview-x {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ot-danger);
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--ot-bg-assign-modal);
+  line-height: 1;
+}
+
+.ae-preview-avatar:hover .ae-preview-x {
+  display: flex;
+}
+
+/* ── Filters ────────────────────────────────────────────────── */
+.ae-filters {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.ae-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ae-search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--ot-text-muted);
+  pointer-events: none;
+  display: flex;
+}
+
+.ae-search-input {
+  width: 100%;
+  padding: 10px 14px 10px 36px;
+  background: var(--ot-bg-input);
+  border: 1px solid var(--ot-border-input);
+  color: var(--ot-text-primary);
+  border-radius: 9px;
+  font-size: 13px;
+  outline: none;
+  font-family: 'Outfit', sans-serif;
+  transition: border-color 0.18s, background 0.2s, color 0.2s;
+  box-sizing: border-box;
+}
+
+.ae-search-input::placeholder {
+  color: var(--ot-text-muted);
+}
+
+.ae-search-input:focus {
+  border-color: var(--ot-primary);
+}
+
+.ae-filter-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--ot-filter-select-bg);
+  border: 1px solid var(--ot-filter-select-border);
+  color: var(--ot-text-muted);
+  border-radius: 9px;
+  padding: 10px 36px 10px 14px;
+  font-size: 13px;
+  outline: none;
+  font-family: 'Outfit', sans-serif;
+  cursor: pointer;
+  transition: border-color 0.18s, background 0.2s, color 0.2s;
+  min-width: 150px;
+}
+
+.ae-filter-select:focus {
+  border-color: var(--ot-primary);
+  color: var(--ot-text-primary);
+}
+
+.ae-filter-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ae-filter-chevron {
+  position: absolute;
+  right: 10px;
+  pointer-events: none;
+  color: var(--ot-text-muted);
+  display: flex;
+}
+
+/* ── Select All Row ─────────────────────────────────────────── */
+.ae-select-all-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0 14px;
+  border-bottom: 1px solid var(--ot-border-select-all);
+  margin-bottom: 4px;
+  cursor: pointer;
+}
+
+.ae-cb {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  flex-shrink: 0;
+  border: 2px solid var(--ot-cb-border);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.18s;
+}
+
+.ae-cb.checked {
+  border-color: var(--ot-primary);
+  background: var(--ot-primary);
+}
+
+.ae-checkmark {
+  color: #fff;
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.ae-cb-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ot-text-label);
+  font-family: 'Outfit', sans-serif;
+}
+
+/* ── Employee Row ───────────────────────────────────────────── */
+.ae-emp-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--ot-border-emp);
+  cursor: pointer;
+  transition: background 0.15s;
+  border-radius: 8px;
+  background: var(--ot-bg-emp-row);
+}
+
+.ae-emp-row:hover {
+  background: var(--ot-bg-emp-hover);
+}
+
+.ae-emp-row.checked {
+  background: var(--ot-bg-emp-checked);
+}
+
+.ae-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  font-family: 'Outfit', sans-serif;
+}
+
+.ae-emp-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ae-emp-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ot-text-primary);
+  font-family: 'Outfit', sans-serif;
+}
+
+.ae-emp-id {
+  font-size: 12px;
+  color: var(--ot-text-emp-id);
+  margin-top: 2px;
+  font-family: 'Outfit', sans-serif;
+}
+
+.ae-checkbox {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  border: 2px solid var(--ot-cb-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.18s;
+  background: transparent;
+}
+
+.ae-checkbox.checked {
+  border-color: var(--ot-primary);
+  background: var(--ot-primary);
+}
+
+/* ── Loading & Empty ────────────────────────────────────────── */
+.ae-loading,
+.ae-empty {
+  text-align: center;
+  padding: 40px 0;
+  color: var(--ot-text-muted);
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+}
+
+/* ── Scrollbar ──────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--ot-bg-scrolltrack);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--ot-bg-scrollthumb);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ot-primary);
+}
+
+/* ── Toast Override ─────────────────────────────────────────── */
+.toast-custom {
+  font-family: 'Outfit', sans-serif;
 }
