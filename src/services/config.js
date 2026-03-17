@@ -1,9 +1,21 @@
 //toast flas globally
 export const featureFlags = {
   useNewToastSystem: false, // Start with OLD system, migrate to NEW
-
 };
+// Overtime Settings APIs
+export const createOvertimePath = "admin/createOvertime";
+export const getOvertimeListPath = (userId) => `admin/getOvertimeList?userId=${userId}`;
+export const updateOvertimePath = "admin/updateOvertime";
+export const deleteOvertimePath = "admin/deleteOvertime";
+export const assignEmployeeOvertimePath = "admin/assignEmployeeOvertime";
 
+// FIXED: This should point to getOvertimeStaffList, not getStaffList
+export const getOvertimeStaffListPath = (userId, overtimeId) => 
+  `admin/getOvertimeStaffList?userId=${userId}&overtimeId=${overtimeId}`;
+
+// If you need a separate endpoint for getting all staff (without overtime filter)
+export const getAllStaffListPath = (userId) => 
+  `admin/getStaffList?userId=${userId}`;
 
 //  Onboarding
 // Commo
