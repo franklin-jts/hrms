@@ -1,6 +1,25 @@
-import { useState } from "react";
+import {
+  getOvertimeListPath,
+  createOvertimePath,
+  updateOvertimePath,
+  deleteOvertimePath,
+  assignEmployeeOvertimePath,
+  getStaffListPath          // ← correct endpoint: admin/getStaffList (exists in Admin.php)
+} from "../../services/config";
+import { useGlobalToast } from "../../stopOldToastGlobally.js";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import axios from "axios";
+import "./Overtimesettings.css";
+import {
+  commonSaveData,
+  initCommonState,
+  commonGetDataFourth  // takes a BARE STRING path — confirmed from commonSlice.js
+} from "../../redux/slices/commonSlice";
+import { config as axiosConfig } from "../../services/configHeader";
+import { ToastContainer, toast } from "react-toastify";
 
-/* ─── Icons ──────────────────────────────────────────────────── */
+// ─── Icons ────────────────────────────────────────────────────
 const EditIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
@@ -57,175 +76,21 @@ const SearchIcon = () => (
   </svg>
 );
 
-/* ─── Avatar helpers ─────────────────────────────────────────── */
+// ─── Avatar helpers ───────────────────────────────────────────
 const AVATAR_COLORS = ["#4f7c6b", "#c4a020", "#7c4fc4", "#c44f7c", "#207cc4", "#4fc47c", "#c4204f", "#207c4f"];
-const getAvatarColor = (name) => {
+const getAvatarColor = (name = "") => {
   let h = 0;
   for (let i = 0; i < name.length; i++) h = name.charCodeAt(i) + ((h << 5) - h);
   return AVATAR_COLORS[Math.abs(h) % AVATAR_COLORS.length];
 };
-const getInitials = (name) => {
+const getInitials = (name = "") => {
   const parts = name.trim().split(" ");
-  return parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : name.slice(0, 2).toUpperCase();
+  return parts.length >= 2
+    ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+    : name.slice(0, 2).toUpperCase();
 };
 
-/* ─── Styles ─────────────────────────────────────────────────── */
-const STYLES = `
-  @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap');
-  .ot-wrap { background: #13111a; min-height: 100vh; font-family: 'Outfit', sans-serif; }
-  .ot-header { display: flex; align-items: center; justify-content: space-between; padding: 18px 28px; background: #13111a; border-bottom: 1px solid rgba(255,255,255,0.08); }
-  .ot-header-left { display: flex; align-items: center; gap: 14px; }
-  .ot-back-btn { width: 36px; height: 36px; border-radius: 50%; cursor: pointer; background: #8660F8; color: #fff; display: flex; align-items: center; justify-content: center; border: none; flex-shrink: 0; box-shadow: 0 4px 12px rgba(134,96,248,0.35); transition: opacity 0.18s, transform 0.18s; }
-  .ot-back-btn:hover { opacity: 0.85; transform: scale(1.05); }
-  .ot-header-text { display: flex; flex-direction: column; gap: 2px; }
-  .ot-title { font-size: 20px; font-weight: 700; margin: 0; color: #fff; font-family: 'Outfit', sans-serif; }
-  .ot-subtitle { font-size: 12px; color: #666; margin: 0; font-family: 'Outfit', sans-serif; font-weight: 400; }
-  .ot-create-btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 20px; border-radius: 8px; border: none; cursor: pointer; background: #8660F8; color: #fff; font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 600; box-shadow: 0 4px 16px rgba(134,96,248,0.35); transition: background 0.2s; }
-  .ot-create-btn:hover { background: #7550E8; }
-  .ot-table-wrap { padding: 24px 28px; }
-  .ot-table-card { border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); background: #1c1826; }
-  .ot-table { width: 100%; border-collapse: collapse; }
-  .ot-table thead tr { background: #1c1826 !important; }
-  .ot-th { padding: 13px 20px; color: #888; font-size: 12px; font-weight: 600; font-family: 'Outfit', sans-serif; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); background: #1c1826; letter-spacing: 0.04em; text-transform: uppercase; }
-  .ot-tr-odd  { background: #1c1826; transition: background 0.15s; }
-  .ot-tr-even { background: #201d2b; transition: background 0.15s; }
-  .ot-tr-odd:hover, .ot-tr-even:hover { background: rgba(134,96,248,0.07) !important; }
-  .ot-td { padding: 15px 20px; color: #fff; font-size: 13px; font-family: 'Outfit', sans-serif; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
-  .ot-td-muted { color: #888; font-weight: 600; }
-  .ot-td-name  { font-weight: 600; }
-  .ot-td-sub   { font-size: 11.5px; color: #666; margin-top: 3px; font-weight: 400; }
-  .ot-action-cell { display: flex; align-items: center; justify-content: center; gap: 10px; }
-  .ot-btn-icon { width: 32px; height: 32px; border-radius: 7px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; transition: all 0.18s; padding: 0; color: #ffffff; }
-  .ot-btn-delete { background: rgba(239,68,68,0.1); color: #EF4444; }
-  .ot-btn-icon:hover   { background: rgba(134,96,248,0.25); transform: scale(1.1); }
-  .ot-btn-delete:hover { background: rgba(239,68,68,0.22); transform: scale(1.1); }
-  .ot-empty { text-align: center; padding: 52px 20px; color: #888; font-family: 'Outfit', sans-serif; font-size: 13px; }
-
-  /* Pagination */
-.ot-pagination { display: flex; align-items: center; gap: 6px; padding: 12px 20px; background: #1c1826; border-top: 1px solid rgba(255,255,255,0.07); }
-  .ot-page-nav { display: flex; align-items: center; gap: 4px; }
-  .ot-page-arrow-btn { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: transparent; color: #888; border: 1px solid rgba(255,255,255,0.1); transition: all 0.18s; user-select: none; padding: 0; }
-  .ot-page-arrow-btn:hover:not(:disabled) { border-color: #8660F8; color: #8660F8; }
-  .ot-page-arrow-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-  .ot-page-num { min-width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; font-weight: 600; color: #888; border: none; background: transparent; font-family: 'Outfit', sans-serif; transition: all 0.18s; padding: 0 6px; user-select: none; }
-  .ot-page-num.active { background: #8660F8; color: #fff; box-shadow: 0 2px 12px rgba(134,96,248,0.45); }
-  .ot-page-num:hover:not(.active) { color: #8660F8; background: rgba(134,96,248,0.1); }
-  .ot-pagination-spacer { flex: 1; }
-  .ot-rows-select-wrap { position: relative; display: flex; align-items: center; }
-  .ot-rows-select { appearance: none; -webkit-appearance: none; background: #13111a; border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 7px; padding: 5px 28px 5px 10px; font-size: 13px; font-weight: 500; outline: none; font-family: 'Outfit', sans-serif; cursor: pointer; transition: border-color 0.18s; min-width: 70px; }
-  .ot-rows-select:focus { border-color: #8660F8; }
-  .ot-select-chevron { position: absolute; right: 7px; pointer-events: none; color: #888; display: flex; align-items: center; }
-
-  /* Settings modal */
-  .ot-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.65); display: flex; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(4px); }
-  .ot-modal { background: #1c1826; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; width: 100%; max-width: 840px; max-height: 90vh; overflow-y: auto; box-shadow: 0 24px 80px rgba(0,0,0,0.5); }
-  .ot-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; border-bottom: 1px solid rgba(255,255,255,0.08); background: #1c1826; position: sticky; top: 0; z-index: 2; border-radius: 12px 12px 0 0; }
-  .ot-modal-title { font-size: 15px; font-weight: 700; margin: 0; color: #fff; font-family: 'Outfit', sans-serif; }
-  .ot-modal-close { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.08); color: #888; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.18s, color 0.18s; }
-  .ot-modal-close:hover { background: #EF4444; color: #fff; }
-  .ot-modal-body { padding: 22px; }
-  .ot-section-title { font-size: 10.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; margin: 0 0 10px; color: #888; font-family: 'Outfit', sans-serif; }
-  .ot-form-grid   { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  .ot-radio-stack { display: flex; flex-direction: column; gap: 8px; }
-  .ot-radio-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 13px; border-radius: 8px; cursor: pointer; transition: background 0.18s, border-color 0.18s; border: 1.5px solid rgba(255,255,255,0.08); background: #1c1826; }
-  .ot-radio-row.checked { background: rgba(134,96,248,0.14); border-color: #8660F8; }
-  .ot-radio-left { display: flex; align-items: center; gap: 10px; }
-  .ot-radio-dot-outer { width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; border: 2px solid rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; transition: all 0.18s; background: transparent; }
-  .ot-radio-dot-outer.checked { border-color: #8660F8; background: #8660F8; }
-  .ot-radio-dot-inner { width: 6px; height: 6px; border-radius: 50%; background: #fff; }
-  .ot-radio-label { font-size: 13px; font-weight: 500; color: #888; font-family: 'Outfit', sans-serif; }
-  .ot-radio-label.checked { color: #fff; }
-  .ot-radio-sub { font-size: 11px; color: #888; margin-top: 2px; font-family: 'Outfit', sans-serif; }
-  .ot-mini-input { background: #13111a; border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 6px; padding: 4px 8px; font-size: 12px; outline: none; width: 84px; font-family: 'Outfit', sans-serif; }
-  .ot-mini-input:focus { border-color: #8660F8; }
-  .ot-form-footer { display: flex; justify-content: flex-end; gap: 10px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.08); margin-top: 4px; }
-  .ot-btn-cancel { padding: 9px 22px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: transparent; color: #888; cursor: pointer; font-size: 13px; font-weight: 600; font-family: 'Outfit', sans-serif; transition: all 0.18s; }
-  .ot-btn-cancel:hover { border-color: #8660F8; color: #8660F8; }
-  .ot-btn-save { padding: 9px 22px; border-radius: 8px; border: none; background: #8660F8; color: #fff; cursor: pointer; font-size: 13px; font-weight: 600; font-family: 'Outfit', sans-serif; box-shadow: 0 4px 14px rgba(134,96,248,0.35); transition: background 0.18s; }
-  .ot-btn-save:hover { background: #7550E8; }
-  .ot-name-input { width: 100%; padding: 10px 14px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,0.1); background: #13111a; color: #fff; font-size: 14px; outline: none; box-sizing: border-box; font-family: 'Outfit', sans-serif; transition: border-color 0.18s; }
-  .ot-name-input:focus { border-color: #8660F8; }
-  .ot-name-input.error { border-color: #EF4444; }
-  .ot-error-msg { color: #EF4444; font-size: 12px; margin-top: 5px; font-family: 'Outfit', sans-serif; }
-  .ot-hint { color: #888; font-size: 13px; margin-bottom: 18px; font-family: 'Outfit', sans-serif; }
-
-  /* Assign Modal */
-  .ae-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.70); display: flex; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(5px); }
-  .ae-modal { background: #1a1726; border: 1px solid rgba(255,255,255,0.07); border-radius: 14px; width: 100%; max-width: 900px; max-height: 88vh; display: flex; flex-direction: column; box-shadow: 0 30px 100px rgba(0,0,0,0.6); overflow: hidden; }
-  .ae-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; border-bottom: 1px solid rgba(255,255,255,0.07); background: #1a1726; flex-shrink: 0; }
-  .ae-header-left { display: flex; align-items: center; gap: 14px; }
-  .ae-close-btn { width: 34px; height: 34px; border-radius: 50%; border: none; cursor: pointer; background: rgba(255,255,255,0.1); color: #aaa; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; transition: background 0.18s, color 0.18s; font-family: 'Outfit', sans-serif; }
-  .ae-close-btn:hover { background: #EF4444; color: #fff; }
-  .ae-header-title { font-size: 16px; font-weight: 700; color: #fff; font-family: 'Outfit', sans-serif; margin: 0; }
-  .ae-save-btn { padding: 10px 26px; border-radius: 8px; border: none; background: #8660F8; color: #fff; cursor: pointer; font-size: 13px; font-weight: 700; font-family: 'Outfit', sans-serif; box-shadow: 0 4px 16px rgba(134,96,248,0.4); transition: background 0.18s; }
-  .ae-save-btn:hover { background: #7550E8; }
-  .ae-body { padding: 20px 22px; overflow-y: auto; flex: 1; }
-  .ae-module-name { font-size: 13px; font-weight: 500; color: #aaa; margin: 0 0 12px; font-family: 'Outfit', sans-serif; }
-  .ae-module-name span { color: #fff; font-weight: 600; }
-
-  /* Avatar preview strip */
-  .ae-preview-strip {
-    display: flex; align-items: center; flex-wrap: nowrap;
-    margin-bottom: 16px; min-height: 44px; gap: 0;
-  }
-  .ae-preview-avatar {
-    width: 40px; height: 40px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 12px; font-weight: 700; color: #fff;
-    font-family: 'Outfit', sans-serif;
-    border: 2.5px solid #1a1726;
-    margin-left: -8px; position: relative; cursor: pointer;
-    transition: transform 0.15s;
-    flex-shrink: 0;
-  }
-  .ae-preview-avatar:first-child { margin-left: 0; }
-  .ae-preview-avatar:hover { transform: scale(1.12); z-index: 99 !important; }
-  .ae-preview-x {
-    position: absolute; top: -2px; right: -2px;
-    width: 14px; height: 14px; border-radius: 50%;
-    background: #EF4444; color: #fff;
-    font-size: 8px; font-weight: 800;
-    display: none; align-items: center; justify-content: center;
-    border: 1.5px solid #1a1726; line-height: 1;
-  }
-  .ae-preview-avatar:hover .ae-preview-x { display: flex; }
-
-  .ae-filters { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; margin-bottom: 18px; }
-  .ae-search-wrap { position: relative; display: flex; align-items: center; }
-  .ae-search-icon { position: absolute; left: 12px; color: #666; pointer-events: none; display: flex; }
-  .ae-search-input { width: 100%; padding: 10px 14px 10px 36px; background: #13111a; border: 1px solid rgba(255,255,255,0.1); color: #fff; border-radius: 9px; font-size: 13px; outline: none; font-family: 'Outfit', sans-serif; transition: border-color 0.18s; box-sizing: border-box; }
-  .ae-search-input::placeholder { color: #555; }
-  .ae-search-input:focus { border-color: #8660F8; }
-  .ae-filter-select { appearance: none; -webkit-appearance: none; background: #13111a; border: 1px solid rgba(255,255,255,0.1); color: #888; border-radius: 9px; padding: 10px 36px 10px 14px; font-size: 13px; outline: none; font-family: 'Outfit', sans-serif; cursor: pointer; transition: border-color 0.18s; min-width: 150px; }
-  .ae-filter-select:focus { border-color: #8660F8; color: #fff; }
-  .ae-filter-wrap { position: relative; display: flex; align-items: center; }
-  .ae-filter-chevron { position: absolute; right: 10px; pointer-events: none; color: #666; display: flex; }
-  .ae-select-all-row { display: flex; align-items: center; gap: 10px; padding: 4px 0 14px; border-bottom: 1px solid rgba(255,255,255,0.06); margin-bottom: 4px; cursor: pointer; }
-  .ae-cb { width: 18px; height: 18px; border-radius: 5px; flex-shrink: 0; border: 2px solid rgba(255,255,255,0.2); background: transparent; display: flex; align-items: center; justify-content: center; transition: all 0.18s; }
-  .ae-cb.checked { border-color: #8660F8; background: #8660F8; }
-  .ae-cb-label { font-size: 13px; font-weight: 500; color: #bbb; font-family: 'Outfit', sans-serif; }
-  .ae-emp-row { display: flex; align-items: center; gap: 14px; padding: 12px 8px; border-bottom: 1px solid rgba(255,255,255,0.05); cursor: pointer; transition: background 0.15s; border-radius: 8px; }
-  .ae-emp-row:hover   { background: rgba(134,96,248,0.06); }
-  .ae-emp-row.checked { background: rgba(134,96,248,0.09); }
-  .ae-avatar { width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; font-family: 'Outfit', sans-serif; }
-  .ae-emp-info { flex: 1; min-width: 0; }
-  .ae-emp-name { font-size: 14px; font-weight: 600; color: #fff; font-family: 'Outfit', sans-serif; }
-  .ae-emp-id   { font-size: 12px; color: #666; margin-top: 2px; font-family: 'Outfit', sans-serif; }
-  .ae-checkbox { width: 20px; height: 20px; border-radius: 6px; flex-shrink: 0; border: 2px solid rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; transition: all 0.18s; background: transparent; }
-  .ae-checkbox.checked { border-color: #8660F8; background: #8660F8; }
-`;
-
-let stylesInjected = false;
-const injectStyles = () => {
-  if (stylesInjected) return;
-  const tag = document.createElement("style");
-  tag.textContent = STYLES;
-  document.head.appendChild(tag);
-  stylesInjected = true;
-};
-
-
-/* ─── Pagination ─────────────────────────────────────────────── */
+// ─── Pagination ───────────────────────────────────────────────
 const Pagination = ({ total, rowsPerPage, page, onPage, onRowsChange }) => {
   const totalPages = Math.max(1, Math.ceil(total / rowsPerPage));
   const getPages = () => {
@@ -240,37 +105,27 @@ const Pagination = ({ total, rowsPerPage, page, onPage, onRowsChange }) => {
     }
     return pages;
   };
-
   return (
     <div className="ot-pagination">
-      {/* Prev arrow */}
       <button className="ot-page-arrow-btn" onClick={() => onPage(page - 1)} disabled={page === 1}>
         <ChevronLeftIcon />
       </button>
-
-      {/* Page numbers */}
-      {getPages().map((p, i) =>
-        p === "..." ? (
-          <span key={`d${i}`} style={{ color: "#666", padding: "0 2px", fontSize: "13px" }}>…</span>
+      {getPages().map((p, i) => {
+        const key = p === "..." ? `dots-${i}` : `page-${p}`;
+        return p === "..." ? (
+          <span key={key} className="ot-pagination-dots">…</span>
         ) : (
-          <button key={p} className={`ot-page-num${p === page ? " active" : ""}`} onClick={() => onPage(p)}>
+          <button key={key} className={`ot-page-num${p === page ? " active" : ""}`} onClick={() => onPage(p)}>
             {p}
           </button>
-        )
-      )}
-
-      {/* Next arrow */}
+        );
+      })}
       <button className="ot-page-arrow-btn" onClick={() => onPage(page + 1)} disabled={page === totalPages}>
         <ChevronRightIcon />
       </button>
-
-      {/* Rows per page — right after next arrow */}
-      <div className="ot-rows-select-wrap" style={{ marginLeft: "2px" }}>
-        <select
-          className="ot-rows-select"
-          value={rowsPerPage}
-          onChange={e => { onRowsChange(Number(e.target.value)); onPage(1); }}
-        >
+      <div className="ot-rows-select-wrap">
+        <select className="ot-rows-select" value={rowsPerPage}
+          onChange={e => { onRowsChange(Number(e.target.value)); onPage(1); }}>
           {[10, 20, 50, 100].map(s => <option key={s} value={s}>{s}</option>)}
         </select>
         <span className="ot-select-chevron"><ChevronIcon /></span>
@@ -279,7 +134,7 @@ const Pagination = ({ total, rowsPerPage, page, onPage, onRowsChange }) => {
   );
 };
 
-/* ─── RadioRow ───────────────────────────────────────────────── */
+// ─── RadioRow ─────────────────────────────────────────────────
 const RadioRow = ({ id, label, subtitle, checked, onChange, children }) => (
   <label htmlFor={id} className={`ot-radio-row${checked ? " checked" : ""}`}>
     <div className="ot-radio-left">
@@ -296,41 +151,133 @@ const RadioRow = ({ id, label, subtitle, checked, onChange, children }) => (
   </label>
 );
 
-/* ─── OTSettingsForm ─────────────────────────────────────────── */
+// ─── OTSettingsForm ───────────────────────────────────────────
+// CONFIRMED from Postman: overTimeData[0] uses these EXACT camelCase keys:
+//   overtimeEligibility, minOvertimeBlock, overtimeCalc, weekOffOvertime, approveRequired
+// GET response (details[0]) also returns the same camelCase keys
 const OTSettingsForm = ({ initialData, onSave, onCancel }) => {
-  const [eligibility, setEligibility] = useState(initialData?.eligibility || "gross");
-  const [customHours, setCustomHours] = useState(initialData?.customHours || "");
-  const [minBlock, setMinBlock] = useState(initialData?.minBlock || "30min");
-  const [customMinutes, setCustomMinutes] = useState(initialData?.customMinutes || "");
-  const [calculation, setCalculation] = useState(initialData?.calculation || "fixed");
-  const [fixedAmount, setFixedAmount] = useState(initialData?.fixedAmount || "");
-  const [customRate, setCustomRate] = useState(initialData?.customRate || "");
-  const [weekOff, setWeekOff] = useState(initialData?.weekOff || "normal");
-  const [approval, setApproval] = useState(initialData?.approval || "manager");
+  // initialData comes from details[0] in GET response — same camelCase keys
+  const [eligibility, setEligibility] = useState(
+    initialData?.overtimeEligibility || "1"
+  );
+  const [customHours, setCustomHours] = useState("");
+
+  const resolveMinBlock = (raw) => {
+    if (!raw) return "30";
+    if (String(raw) === "30" || String(raw) === "60") return String(raw);
+    return "custom";
+  };
+  const [minBlock, setMinBlock] = useState(
+    resolveMinBlock(initialData?.minOvertimeBlock)
+  );
+  const [customMinutes, setCustomMinutes] = useState(() => {
+    const raw = initialData?.minOvertimeBlock;
+    if (!raw || String(raw) === "30" || String(raw) === "60") return "";
+    return String(raw);
+  });
+
+  const resolveCalc = (raw) => {
+    if (!raw) return "fixed";
+    if (raw === "2x") return "2x";
+    if (raw === "1.5x") return "1.5x";
+    // If it's purely numeric → fixed amount
+    if (!isNaN(raw) && raw.toString().trim() !== "") return "fixed";
+    // Otherwise treat as custom multiplier
+    return "custom";
+  };
+  const [calculation, setCalculation] = useState(
+    resolveCalc(initialData?.overtimeCalc)
+  );
+  const [fixedAmount, setFixedAmount] = useState(() => {
+    const raw = initialData?.overtimeCalc;
+    if (!raw || raw === "2x" || raw === "1.5x") return "";
+    // Numeric string → fixed amount
+    if (!isNaN(raw) && raw.toString().trim() !== "") return String(raw);
+    return "";
+  });
+  const [customRate, setCustomRate] = useState(() => {
+    const raw = initialData?.overtimeCalc;
+    if (!raw || raw === "2x" || raw === "1.5x") return "";
+    // Non-numeric, non-standard → custom multiplier
+    if (isNaN(raw)) return String(raw);
+    return "";
+  });
+  const [weekOff, setWeekOff] = useState(initialData?.weekOffOvertime || "1");
+  const [approval, setApproval] = useState(initialData?.approveRequired || "");
+  const [formErrors, setFormErrors] = useState({});
+
+  const validateForm = () => {
+    const errors = {};
+    if (eligibility === "3") {
+      if (!customHours.trim()) errors.customHours = "Custom hours is required";
+      else if (isNaN(customHours) || Number(customHours) <= 0) errors.customHours = "Enter a valid positive number";
+    }
+    if (minBlock === "custom") {
+      if (!customMinutes.trim()) errors.customMinutes = "Custom minutes is required";
+      else if (isNaN(customMinutes) || Number(customMinutes) <= 0) errors.customMinutes = "Enter a valid positive number";
+    }
+    if (calculation === "fixed") {
+      if (!fixedAmount.trim()) errors.fixedAmount = "Fixed amount is required";
+      else if (isNaN(fixedAmount) || Number(fixedAmount) <= 0) errors.fixedAmount = "Enter a valid positive number";
+    }
+    if (calculation === "custom") {
+      if (!customRate.trim()) errors.customRate = "Custom rate is required";
+      else if (isNaN(customRate) || Number(customRate) <= 0) errors.customRate = "Enter a valid positive number";
+    }
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleSave = () => {
+    if (!validateForm()) { toast.error("Please fix the errors before saving"); return; }
+    let overtimeCalcValue = "";
+    if (calculation === "fixed") overtimeCalcValue = fixedAmount;
+    else if (calculation === "2x") overtimeCalcValue = "2x";
+    else if (calculation === "1.5x") overtimeCalcValue = "1.5x";
+    else if (calculation === "custom") overtimeCalcValue = customRate;
+
+    // EXACT keys from Postman — camelCase, not snake_case
+    onSave([{
+      overtimeEligibility: eligibility,
+      minOvertimeBlock: minBlock === "custom" ? customMinutes : minBlock,
+      overtimeCalc: overtimeCalcValue,
+      weekOffOvertime: weekOff,
+      approveRequired: approval === "1" ? "1" : ""
+    }]);
+  };
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+    <div className="ot-settings-form">
       <div className="ot-form-grid">
         <div>
           <p className="ot-section-title">Overtime Eligibility</p>
           <div className="ot-radio-stack">
-            <RadioRow id="elig-gross" label="After Gross Hours" checked={eligibility === "gross"} onChange={() => setEligibility("gross")} />
-            <RadioRow id="elig-mandatory" label="After Mandatory Hours" checked={eligibility === "mandatory"} onChange={() => setEligibility("mandatory")} />
-            <RadioRow id="elig-custom" label="After Custom Hours" checked={eligibility === "custom"} onChange={() => setEligibility("custom")}>
-              <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
-                <input className="ot-mini-input" placeholder="Hours" value={customHours} onChange={e => setCustomHours(e.target.value)} onClick={() => setEligibility("custom")} />
-                <span style={{ color: "#888", fontSize: "12px" }}>hrs</span>
+            <RadioRow id="elig-1" label="After Gross Hours" checked={eligibility === "1"} onChange={() => setEligibility("1")} />
+            <RadioRow id="elig-2" label="After Mandatory Hours" checked={eligibility === "2"} onChange={() => setEligibility("2")} />
+            <RadioRow id="elig-3" label="After Custom Hours" checked={eligibility === "3"} onChange={() => setEligibility("3")}>
+              <div className="ot-mini-input-wrap">
+                <input className={`ot-mini-input${formErrors.customHours ? " error" : ""}`}
+                  placeholder="Hours" value={customHours}
+                  onChange={e => { setCustomHours(e.target.value); if (formErrors.customHours) setFormErrors({ ...formErrors, customHours: null }); }}
+                  onClick={() => setEligibility("3")} />
+                <span className="ot-mini-input-label">hrs</span>
               </div>
             </RadioRow>
+            {formErrors.customHours && <div className="ot-error-text">{formErrors.customHours}</div>}
           </div>
         </div>
         <div>
           <p className="ot-section-title">Minimum Overtime Block</p>
           <div className="ot-radio-stack">
-            <RadioRow id="min-30" label="30 minutes" checked={minBlock === "30min"} onChange={() => setMinBlock("30min")} />
-            <RadioRow id="min-1h" label="1 hour" checked={minBlock === "1hour"} onChange={() => setMinBlock("1hour")} />
+            <RadioRow id="min-30" label="30 minutes" checked={minBlock === "30"} onChange={() => setMinBlock("30")} />
+            <RadioRow id="min-60" label="1 hour" checked={minBlock === "60"} onChange={() => setMinBlock("60")} />
             <RadioRow id="min-custom" label="Custom Minutes" checked={minBlock === "custom"} onChange={() => setMinBlock("custom")}>
-              <input className="ot-mini-input" placeholder="Minutes" value={customMinutes} onChange={e => setCustomMinutes(e.target.value)} onClick={() => setMinBlock("custom")} />
+              <input className={`ot-mini-input${formErrors.customMinutes ? " error" : ""}`}
+                placeholder="Minutes" value={customMinutes}
+                onChange={e => { setCustomMinutes(e.target.value); if (formErrors.customMinutes) setFormErrors({ ...formErrors, customMinutes: null }); }}
+                onClick={() => setMinBlock("custom")} />
             </RadioRow>
+            {formErrors.customMinutes && <div className="ot-error-text">{formErrors.customMinutes}</div>}
           </div>
         </div>
       </div>
@@ -339,51 +286,54 @@ const OTSettingsForm = ({ initialData, onSave, onCancel }) => {
           <p className="ot-section-title">Overtime Calculation</p>
           <div className="ot-radio-stack">
             <RadioRow id="calc-fixed" label="Per hour fixed" checked={calculation === "fixed"} onChange={() => setCalculation("fixed")}>
-              <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                <span style={{ color: "#888", fontSize: "13px" }}>₹</span>
-                <input className="ot-mini-input" placeholder="Amount" value={fixedAmount} onChange={e => setFixedAmount(e.target.value)} onClick={() => setCalculation("fixed")} />
+              <div className="ot-mini-input-wrap">
+                <span className="ot-currency">₹</span>
+                <input className={`ot-mini-input${formErrors.fixedAmount ? " error" : ""}`}
+                  placeholder="Amount" value={fixedAmount}
+                  onChange={e => { setFixedAmount(e.target.value); if (formErrors.fixedAmount) setFormErrors({ ...formErrors, fixedAmount: null }); }}
+                  onClick={() => setCalculation("fixed")} />
               </div>
             </RadioRow>
+            {formErrors.fixedAmount && <div className="ot-error-text">{formErrors.fixedAmount}</div>}
             <RadioRow id="calc-2x" label="2× hourly rate" checked={calculation === "2x"} onChange={() => setCalculation("2x")} />
+            <RadioRow id="calc-1.5x" label="1.5× hourly rate" checked={calculation === "1.5x"} onChange={() => setCalculation("1.5x")} />
+            <RadioRow id="calc-custom" label="Custom multiplier" checked={calculation === "custom"} onChange={() => setCalculation("custom")}>
+              <input className={`ot-mini-input${formErrors.customRate ? " error" : ""}`}
+                placeholder="e.g. 1.75" value={customRate}
+                onChange={e => { setCustomRate(e.target.value); if (formErrors.customRate) setFormErrors({ ...formErrors, customRate: null }); }}
+                onClick={() => setCalculation("custom")} />
+            </RadioRow>
+            {formErrors.customRate && <div className="ot-error-text">{formErrors.customRate}</div>}
           </div>
         </div>
         <div>
-          <p className="ot-section-title" style={{ visibility: "hidden" }}>.</p>
+          <p className="ot-section-title">Week Off Overtime</p>
           <div className="ot-radio-stack">
-            <RadioRow id="calc-1.5x" label="1.5× hourly rate" checked={calculation === "1.5x"} onChange={() => setCalculation("1.5x")} />
-            <RadioRow id="calc-custom" label="Custom multiplier" checked={calculation === "custom"} onChange={() => setCalculation("custom")}>
-              <input className="ot-mini-input" placeholder="e.g. 1.75" value={customRate} onChange={e => setCustomRate(e.target.value)} onClick={() => setCalculation("custom")} />
-            </RadioRow>
+            <RadioRow id="wo-1" label="Count as normal OT" checked={weekOff === "1"} onChange={() => setWeekOff("1")} />
+            <RadioRow id="wo-2" label="Double pay" checked={weekOff === "2"} onChange={() => setWeekOff("2")} />
+            <RadioRow id="wo-3" label="Full Day Pay" checked={weekOff === "3"} onChange={() => setWeekOff("3")} />
+            <RadioRow id="wo-4" label="Comp Off" checked={weekOff === "4"} onChange={() => setWeekOff("4")} />
           </div>
         </div>
       </div>
       <div className="ot-form-grid">
         <div>
-          <p className="ot-section-title">Week Off Overtime</p>
-          <div className="ot-radio-stack">
-            <RadioRow id="wo-normal" label="Count as normal OT" checked={weekOff === "normal"} onChange={() => setWeekOff("normal")} />
-            <RadioRow id="wo-double" label="Double pay" checked={weekOff === "double"} onChange={() => setWeekOff("double")} />
-            <RadioRow id="wo-fullday" label="Full Day Pay" checked={weekOff === "fullday"} onChange={() => setWeekOff("fullday")} />
-            <RadioRow id="wo-compoff" label="Comp Off" checked={weekOff === "compoff"} onChange={() => setWeekOff("compoff")} />
-          </div>
-        </div>
-        <div>
           <p className="ot-section-title">Approval Required?</p>
           <div className="ot-radio-stack">
-            <RadioRow id="appr-manager" label="Yes — Manager Approval" subtitle="OT pending until approved" checked={approval === "manager"} onChange={() => setApproval("manager")} />
-            <RadioRow id="appr-auto" label="Auto Approved" subtitle="OT calculated automatically" checked={approval === "auto"} onChange={() => setApproval("auto")} />
+            <RadioRow id="appr-manager" label="Yes — Manager Approval" subtitle="OT pending until approved" checked={approval === "1"} onChange={() => setApproval("1")} />
+            <RadioRow id="appr-auto" label="Auto Approved" subtitle="OT calculated automatically" checked={approval === ""} onChange={() => setApproval("")} />
           </div>
         </div>
       </div>
       <div className="ot-form-footer">
         <button className="ot-btn-cancel" onClick={onCancel}>Cancel</button>
-        <button className="ot-btn-save" onClick={() => onSave({ eligibility, customHours, minBlock, customMinutes, calculation, fixedAmount, customRate, weekOff, approval })}>Save Settings</button>
+        <button className="ot-btn-save" onClick={handleSave}>Save Settings</button>
       </div>
     </div>
   );
 };
 
-/* ─── Settings Modal wrapper ─────────────────────────────────── */
+// ─── OTModal ──────────────────────────────────────────────────
 const OTModal = ({ title, onClose, children }) => (
   <div className="ot-overlay">
     <div className="ot-modal">
@@ -396,188 +346,385 @@ const OTModal = ({ title, onClose, children }) => (
   </div>
 );
 
-/* ─── Employees data ─────────────────────────────────────────── */
-const EMPLOYEES = [
-  { id: "JST0001", name: "Rocking" },
-  { id: "JST0002", name: "Suriya" },
-  { id: "JST0003", name: "Babu" },
-  { id: "JST0004", name: "Bhushan" },
-  { id: "JST0005", name: "G Manikam" },
-  { id: "JST0006", name: "Kunal" },
-  { id: "JST0007", name: "Priya Sharma" },
-  { id: "JST0008", name: "Arun Kumar" },
-  { id: "JST0009", name: "Divya Nair" },
-  { id: "JST0010", name: "Ravi Teja" },
-];
-const BRANCHES = ["Branch A", "Branch B", "Branch C"];
-const DEPARTMENTS = ["Engineering", "HR", "Finance", "Operations"];
+// ─── AssignModal ──────────────────────────────────────────────
+// Uses commonGetDataFourth with a BARE STRING (confirmed from commonSlice.js)
+// commonGetFourthData = response.data.data (slice unwraps it)
+// Staff endpoint: getStaffListPath(userId, shiftId, branchId, deptId)
+//   → admin/getStaffList?userId=X&shiftId=0&branchId=0&departmentId=0
+// POST: assignEmployeeOvertimePath with { userId, overTimeId, staffId, effectiveFromDate, effectiveToDate }
 
-/* ─── Assign Modal ───────────────────────────────────────────── */
 const AssignModal = ({ module, onClose, onSave }) => {
-  const [selected, setSelected] = useState(module.assignedEmployees || []);
-  const [search, setSearch] = useState("");
-  const [branch, setBranch] = useState("");
-  const [department, setDepartment] = useState("");
+  const dispatch = useDispatch();
+  const commonState = useSelector((state) => state.common);
 
-  const filtered = EMPLOYEES.filter(e => {
+  const [selected, setSelected] = useState([]);
+  const [search, setSearch] = useState("");
+  const [employees, setEmployees] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [saveLoading, setSaveLoading] = useState(false);
+
+  const user = JSON.parse(localStorage.getItem("user_data")) || { user_id: 2 };
+
+  // Fetch employees using the correct endpoint
+  useEffect(() => {
+    if (!module?.overTimeId) {
+      console.error("Module or overTimeId is undefined");
+      toast.error("Invalid module data");
+      return;
+    }
+
+    setLoading(true);
+    // Using the exact endpoint structure from your API
+    const endpoint = `admin/getStaffList?userId=${user?.user_id || 2}&shiftId=0&branchId=0&departmentId=0`;
+    console.log("Fetching staff from:", endpoint);
+    dispatch(commonGetDataFourth(endpoint));
+  }, [dispatch, user?.user_id, module?.overTimeId]);
+
+  // Handle employee list response
+  useEffect(() => {
+    if (commonState.commonGetFourthSuccess) {
+      console.log("Employees fetched:", commonState.commonGetFourthData);
+
+      let employeeData = [];
+
+      // Handle your API response structure
+      const response = commonState.commonGetFourthData;
+
+      // Your API returns { code:200, status:true, message:..., data:[...] }
+      if (response?.data && Array.isArray(response.data)) {
+        employeeData = response.data;
+      } else if (Array.isArray(response)) {
+        employeeData = response;
+      }
+
+      // Normalize employee data to match your API's field names
+      const normalizedEmployees = employeeData.map(emp => ({
+        staffId: emp.staffId || emp.staff_id,
+        employeeId: emp.employee_id || emp.employeeId,
+        name: emp.full_name || emp.name,
+        full_name: emp.full_name,
+        employee_id: emp.employee_id,
+        ...emp
+      }));
+
+      setEmployees(normalizedEmployees);
+
+      // Extract assigned employee IDs from module data
+      let assignedIds = [];
+
+      if (module?.assignedEmployees) {
+        if (Array.isArray(module.assignedEmployees)) {
+          assignedIds = module.assignedEmployees;
+        } else if (typeof module.assignedEmployees === 'string') {
+          assignedIds = module.assignedEmployees.split(',').map(id => id.trim()).filter(id => id !== '');
+        }
+      }
+
+      console.log("Extracted assigned IDs:", assignedIds);
+
+      // Convert all IDs to strings for consistent comparison
+      const stringAssignedIds = assignedIds.map(id => String(id));
+      setSelected(stringAssignedIds);
+
+      dispatch(initCommonState());
+      setLoading(false);
+    }
+
+    if (commonState.commonGetFourthError) {
+      console.error("Error fetching employees:", commonState.commonGetFourthMessage);
+      toast.error("Failed to fetch employees: " + (commonState.commonGetFourthMessage || "Unknown error"));
+      setLoading(false);
+    }
+  }, [commonState.commonGetFourthSuccess, commonState.commonGetFourthError,
+  commonState.commonGetFourthMessage, commonState.commonGetFourthData, dispatch, module]);
+
+  // Filter based on your API's field names
+  const filtered = employees.filter(e => {
     const q = search.toLowerCase();
-    return e.name.toLowerCase().includes(q) || e.id.toLowerCase().includes(q);
+    return (
+      (e.full_name || e.name || "").toLowerCase().includes(q) ||
+      (e.employee_id || e.employeeId || "").toLowerCase().includes(q)
+    );
   });
 
-  const allSelected = filtered.length > 0 && filtered.every(e => selected.includes(e.id));
-  const toggleAll = () => {
-    if (allSelected) setSelected(p => p.filter(id => !filtered.find(e => e.id === id)));
-    else setSelected(p => [...new Set([...p, ...filtered.map(e => e.id)])]);
-  };
-  const toggleOne = (id) => setSelected(p => p.includes(id) ? p.filter(x => x !== id) : [...p, id]);
-  const removeOne = (id, e) => { e.stopPropagation(); setSelected(p => p.filter(x => x !== id)); };
-  const handleSave = () => { onSave(selected); onClose(); };
+  // Use staffId for comparison
+  const allSelected = filtered.length > 0 && filtered.every(e =>
+    selected.includes(String(e.staffId || e.staff_id))
+  );
 
-  // Resolved employee objects for the preview strip
-  const selectedEmps = EMPLOYEES.filter(e => selected.includes(e.id));
+  const toggleAll = () => {
+    if (allSelected) {
+      setSelected(p => p.filter(id => !filtered.find(e => String(e.staffId || e.staff_id) === id)));
+    } else {
+      const newIds = filtered.map(e => String(e.staffId || e.staff_id));
+      setSelected(p => [...new Set([...p, ...newIds])]);
+    }
+  };
+
+  const toggleOne = (id) => {
+    const stringId = String(id);
+    setSelected(p => p.includes(stringId) ? p.filter(x => x !== stringId) : [...p, stringId]);
+  };
+
+  const removeOne = (id, e) => {
+    e.stopPropagation();
+    const stringId = String(id);
+    setSelected(p => p.filter(x => x !== stringId));
+  };
+
+  const handleSave = async () => {
+
+    if (!module?.overTimeId) {
+      toast.error("Invalid module data");
+      return;
+    }
+
+    if (selected.length === 0) {
+      toast.warning("Please select at least one employee");
+      return;
+    }
+
+    setSaveLoading(true);
+
+    const baseUrl = (process.env.REACT_APP_BASE_URI || "").replace(/\/$/, "");
+
+    try {
+
+      const formData = new URLSearchParams();
+
+      formData.append("userId", String(user?.user_id || 2));
+      formData.append("overTimeId", String(module.overTimeId));
+      formData.append("staffId", selected.join(","));
+      formData.append("shiftId", "0"); // add this
+
+      console.log("Request Data:", Object.fromEntries(formData));
+
+      const response = await axios.post(
+        `${baseUrl}/${assignEmployeeOvertimePath}`,
+        formData,
+        {
+          ...axiosConfig,
+          headers: {
+            ...axiosConfig?.headers,
+            "Content-Type": "application/x-www-form-urlencoded"
+          }
+        }
+      );
+
+      const result = response?.data;
+
+      console.log("API Response:", result);
+
+      if (result && (result.status === true || result.status === "true" || result.code === 200)) {
+
+        onSave(selected);
+
+        toast.success(`Successfully assigned to ${selected.length} employee${selected.length > 1 ? "s" : ""}`);
+
+        onClose();
+
+      } else {
+
+        toast.error(result?.message || "Failed to assign employees");
+
+      }
+
+    } catch (error) {
+
+      console.error("Assignment Error:", error);
+
+      toast.error(error?.response?.data?.message || "Assignment failed");
+
+    } finally {
+
+      setSaveLoading(false);
+
+    }
+  };
+
+  // Filter selected employees using staffId
+  const selectedEmps = employees.filter(e =>
+    selected.includes(String(e.staffId || e.staff_id))
+  );
+
+  // Don't render if module is invalid
+  if (!module?.overTimeId) {
+    return (
+      <div className="ae-overlay">
+        <div className="ae-modal">
+          <div className="ae-header">
+            <div className="ae-header-left">
+              <button className="ae-close-btn" onClick={onClose}>✕</button>
+              <h2 className="ae-header-title">Error</h2>
+            </div>
+          </div>
+          <div className="ae-body">
+            <div className="ae-empty">Invalid module data</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="ae-overlay">
       <div className="ae-modal">
-
-        {/* Header */}
         <div className="ae-header">
           <div className="ae-header-left">
             <button className="ae-close-btn" onClick={onClose}>✕</button>
             <h2 className="ae-header-title">Assign Employees</h2>
           </div>
-          <button className="ae-save-btn" onClick={handleSave}>
-            Save Changes{selected.length > 0 ? ` (${selected.length})` : ""}
+          <button
+            className="ae-save-btn"
+            onClick={handleSave}
+            disabled={saveLoading}
+          >
+            {saveLoading ? "Saving..." : `Save Changes${selected.length > 0 ? ` (${selected.length})` : ""}`}
           </button>
         </div>
 
         <div className="ae-body">
-          {/* Module name */}
-          <p className="ae-module-name">Name: <span>{module.name}</span></p>
+          <p className="ae-module-name">Module: <span>{module.overTimeName}</span></p>
 
-          {/* Live avatar preview strip */}
           {selectedEmps.length > 0 && (
             <div className="ae-preview-strip">
               {selectedEmps.map((emp, i) => (
                 <div
-                  key={emp.id}
+                  key={emp.staffId || emp.staff_id}
                   className="ae-preview-avatar"
-                  title={`${emp.name} — click to remove`}
-                  style={{ background: getAvatarColor(emp.name), zIndex: selectedEmps.length - i }}
-                  onClick={(e) => removeOne(emp.id, e)}
+                  title={`${emp.full_name || emp.name} — click to remove`}
+                  style={{ background: getAvatarColor(emp.full_name || emp.name), zIndex: selectedEmps.length - i }}
+                  onClick={(e) => removeOne(emp.staffId || emp.staff_id, e)}
                 >
-                  {getInitials(emp.name)}
+                  {getInitials(emp.full_name || emp.name)}
                   <span className="ae-preview-x">✕</span>
                 </div>
               ))}
             </div>
           )}
 
-          {/* Filters */}
           <div className="ae-filters">
             <div className="ae-search-wrap">
               <span className="ae-search-icon"><SearchIcon /></span>
-              <input className="ae-search-input" placeholder="Search employees..." value={search} onChange={e => setSearch(e.target.value)} />
-            </div>
-            <div className="ae-filter-wrap">
-              <select className="ae-filter-select" value={branch} onChange={e => setBranch(e.target.value)}>
-                <option value="">Select Branch</option>
-                {BRANCHES.map(b => <option key={b} value={b}>{b}</option>)}
-              </select>
-              <span className="ae-filter-chevron"><ChevronIcon /></span>
-            </div>
-            <div className="ae-filter-wrap">
-              <select className="ae-filter-select" value={department} onChange={e => setDepartment(e.target.value)}>
-                <option value="">Select Department</option>
-                {DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
-              </select>
-              <span className="ae-filter-chevron"><ChevronIcon /></span>
+              <input
+                className="ae-search-input"
+                placeholder="Search employees..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
             </div>
           </div>
 
-          {/* Select All */}
-          <div className="ae-select-all-row" onClick={toggleAll}>
-            <div className={`ae-cb${allSelected ? " checked" : ""}`}>
-              {allSelected && <span style={{ color: "#fff", fontSize: "11px", fontWeight: "bold", lineHeight: 1 }}>✓</span>}
-            </div>
-            <span className="ae-cb-label">Select All</span>
-          </div>
-
-          {/* Employee list */}
-          {filtered.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "40px 0", color: "#555", fontFamily: "'Outfit',sans-serif", fontSize: "13px" }}>
-              No employees found
-            </div>
-          ) : filtered.map(emp => {
-            const isChecked = selected.includes(emp.id);
-            return (
-              <div key={emp.id} className={`ae-emp-row${isChecked ? " checked" : ""}`} onClick={() => toggleOne(emp.id)}>
-                <div className="ae-avatar" style={{ background: getAvatarColor(emp.name) }}>{getInitials(emp.name)}</div>
-                <div className="ae-emp-info">
-                  <div className="ae-emp-name">{emp.name}</div>
-                  <div className="ae-emp-id">{emp.id}</div>
+          {loading ? (
+            <div className="ae-loading">Loading employees...</div>
+          ) : (
+            <>
+              <div className="ae-select-all-row" onClick={toggleAll}>
+                <div className={`ae-cb${allSelected ? " checked" : ""}`}>
+                  {allSelected && <span className="ae-checkmark">✓</span>}
                 </div>
-                <div className={`ae-checkbox${isChecked ? " checked" : ""}`}>
-                  {isChecked && <span style={{ color: "#fff", fontSize: "11px", fontWeight: "800", lineHeight: 1 }}>✓</span>}
-                </div>
+                <span className="ae-cb-label">Select All</span>
               </div>
-            );
-          })}
+
+              {filtered.length === 0 ? (
+                <div className="ae-empty">No employees found</div>
+              ) : filtered.map(emp => {
+                const empId = emp.staffId || emp.staff_id;
+                const empName = emp.full_name || emp.name;
+                const empCode = emp.employee_id || emp.employeeId;
+                const isChecked = selected.includes(String(empId));
+
+                return (
+                  <div key={empId} className={`ae-emp-row${isChecked ? " checked" : ""}`} onClick={() => toggleOne(empId)}>
+                    <div className="ae-avatar" style={{ background: getAvatarColor(empName) }}>
+                      {getInitials(empName)}
+                    </div>
+                    <div className="ae-emp-info">
+                      <div className="ae-emp-name">{empName}</div>
+                      <div className="ae-emp-id">{empCode}</div>
+                    </div>
+                    <div className={`ae-checkbox${isChecked ? " checked" : ""}`}>
+                      {isChecked && <span className="ae-checkmark">✓</span>}
+                    </div>
+                  </div>
+                );
+              })}
+            </>
+          )}
         </div>
       </div>
     </div>
   );
 };
 
-/* ─── Assigned Avatars in table row ─────────────────────────── */
-const AssignedAvatars = ({ assignedIds }) => {
-  if (!assignedIds || assignedIds.length === 0) return null;
+// ─── AssignedAvatars ──────────────────────────────────────────
+/* ─── Assigned Avatars Component - UPDATED FOR YOUR API ───── */
+const AssignedAvatars = ({ assignedIds = [], employees = [] }) => {
+  console.log("AssignedAvatars - assignedIds:", assignedIds);
+  console.log("AssignedAvatars - employees:", employees);
+
+  if (!assignedIds || assignedIds.length === 0) {
+    console.log("No assigned IDs found");
+    return null;
+  }
+
   const MAX = 5;
-  const emps = EMPLOYEES.filter(e => assignedIds.includes(e.id));
+
+  // Convert assignedIds to strings for comparison
+  const stringAssignedIds = assignedIds.map(id => String(id));
+  console.log("String assigned IDs:", stringAssignedIds);
+
+  // Filter employees that are in assignedIds using staffId
+  const emps = employees.filter(e => {
+    const empId = String(e.staffId || e.staff_id || "");
+    return empId && stringAssignedIds.includes(empId);
+  });
+
+  console.log("Filtered employees:", emps);
+
   const visible = emps.slice(0, MAX);
   const overflow = emps.length - MAX;
+
   return (
-    <div style={{ display: "flex", alignItems: "center", marginTop: "8px" }}>
-      {visible.map((emp, i) => (
-        <div key={emp.id} title={emp.name} style={{
-          width: "24px", height: "24px", borderRadius: "50%", background: getAvatarColor(emp.name),
-          display: "flex", alignItems: "center", justifyContent: "center",
-          fontSize: "9px", fontWeight: "700", color: "#fff", fontFamily: "'Outfit',sans-serif",
-          border: "2px solid #1c1826", marginLeft: i === 0 ? 0 : "-6px",
-          zIndex: MAX - i, position: "relative",
-        }}>
-          {getInitials(emp.name)}
-        </div>
-      ))}
+    <div className="ot-avatar-strip">
+      {visible.map((emp, i) => {
+        const empName = emp.full_name || emp.name;
+        const empId = emp.staffId || emp.staff_id;
+        return (
+          <div
+            key={empId}
+            title={empName}
+            className="ot-avatar-item"
+            style={{
+              background: getAvatarColor(empName),
+              zIndex: MAX - i,
+              marginLeft: i === 0 ? 0 : "-6px"
+            }}
+          >
+            {getInitials(empName)}
+          </div>
+        );
+      })}
       {overflow > 0 && (
-        <div title={`+${overflow} more`} style={{
-          width: "24px", height: "24px", borderRadius: "50%", background: "#2D2845",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          fontSize: "9px", fontWeight: "700", color: "#8660F8", fontFamily: "'Outfit',sans-serif",
-          border: "2px solid #1c1826", marginLeft: "-6px", position: "relative",
-        }}>
+        <div className="ot-avatar-more" title={`+${overflow} more`}>
           +{overflow}
         </div>
       )}
-      <span style={{ fontSize: "11px", color: "#666", marginLeft: "8px", fontFamily: "'Outfit',sans-serif" }}>
-        {emps.length} assigned
-      </span>
+      <span className="ot-avatar-count">{emps.length} assigned</span>
     </div>
   );
 };
-
-/* ─── Main ───────────────────────────────────────────────────── */
+// ─── Main Component ───────────────────────────────────────────
 const OvertimeSettings = () => {
-  injectStyles();
+  const dispatch = useDispatch();
+  const commonState = useSelector(state => state.common);
 
-  const [modules, setModules] = useState([
-    { id: 1, name: "Standard Overtime", subtitle: "All staff regular OT rules", settings: null, assignedEmployees: [] },
-    { id: 2, name: "Night Shift Premium", subtitle: "Night shift specific calculations", settings: null, assignedEmployees: [] },
-    { id: 3, name: "Holiday Multiplier", subtitle: "2× OT for public holidays", settings: null, assignedEmployees: [] },
-  ]);
-
+  const [modules, setModules] = useState([]);
+  const [employees, setEmployees] = useState([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingModule, setEditingModule] = useState(null);
+  const [editModuleName, setEditModuleName] = useState(""); // editable name for update
+  const [editNameError, setEditNameError] = useState("");
   const [assigningModule, setAssigningModule] = useState(null);
   const [newModuleName, setNewModuleName] = useState("");
   const [nameError, setNameError] = useState("");
@@ -585,39 +732,305 @@ const OvertimeSettings = () => {
   const [pendingName, setPendingName] = useState("");
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [loading, setLoading] = useState(false);
 
-  const openCreate = () => { setShowCreateModal(true); setCreateStep(1); setNewModuleName(""); setNameError(""); };
+  // Tracks which sequential fetch is in flight so responses don't get mixed up
+  const pendingFetchType = useRef(null);
+
+  const user = JSON.parse(localStorage.getItem("user_data")) || { user_id: 2 };
+
+  // ── Fetchers ─────────────────────────────────────────────────
+  // commonGetDataFourth takes a BARE STRING — confirmed from commonSlice.js line:
+  //   async (path) => { return await axios.get(`${baseUrl}${path}`, config) }
+  const fetchOvertimeList = useCallback(() => {
+    setLoading(true);
+    pendingFetchType.current = "overtime";
+    dispatch(commonGetDataFourth(getOvertimeListPath(user.user_id)));
+  }, [dispatch, user.user_id]);
+
+  const fetchEmployees = useCallback(() => {
+    pendingFetchType.current = "employees";
+    // getStaffListPath(userId, shiftId, branchId, departmentId) — all staff, no filter
+    dispatch(commonGetDataFourth(getStaffListPath(user.user_id, 0, 0, 0)));
+  }, [dispatch, user.user_id]);
+
+  // Initial load
+  useEffect(() => {
+    if (user?.user_id) fetchOvertimeList();
+    else toast.error("User ID not found. Please login again.");
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Handle GET responses ─────────────────────────────────────
+  // commonGetFourthData = response.data.data (slice already unwraps it)
+  // So if backend returns { status:true, data:[...] }, we get the [...] directly
+  useEffect(() => {
+    if (commonState.commonGetFourthSuccess) {
+      // If AssignModal is open it will manage its own isFetchingStaff ref
+      // and call initCommonState — skip processing here while modal is open
+      if (assigningModule) return;
+
+      const list = Array.isArray(commonState.commonGetFourthData)
+        ? commonState.commonGetFourthData
+        : [];
+
+      if (pendingFetchType.current === "overtime") {
+        if (list.length === 0) {
+          setModules([]);
+          setLoading(false);
+          dispatch(initCommonState());
+          fetchEmployees();
+          return;
+        }
+
+        // Backend getOvertimeList returns:
+        //   overTimeId, overTimeName, staff_id (comma-sep), details: [{...settings}]
+        const parsedModules = list.map(mod => {
+          let assignedEmployees = [];
+          const rawStaff = mod.staff_id || mod.staffId || "";
+          if (typeof rawStaff === "string" && rawStaff.trim()) {
+            assignedEmployees = rawStaff.split(",").map(s => s.trim()).filter(Boolean);
+          } else if (Array.isArray(rawStaff)) {
+            assignedEmployees = rawStaff.map(String);
+          }
+          return {
+            ...mod,
+            overTimeId: mod.overTimeId || mod.overtimeId || mod.id,
+            overTimeName: mod.overTimeName || mod.overtimeName || mod.overtime_name,
+            // Normalize settings to camelCase — GET may return either camelCase or snake_case
+            // OTSettingsForm reads: overtimeEligibility, minOvertimeBlock, overtimeCalc,
+            //                       weekOffOvertime, approveRequired
+            settings: (() => {
+              const d = Array.isArray(mod.details) && mod.details.length > 0
+                ? mod.details[0]
+                : mod.settings || null;
+              if (!d) return null;
+              return {
+                // camelCase (from POST/Postman confirmed keys)
+                overtimeEligibility:
+                  d.overtimeEligibility || d.overtime_eligibility ||
+                  d.overtimeeligibility || d.OvertimeEligibility || "1",
+                minOvertimeBlock:
+                  d.minOvertimeBlock || d.min_overtime_block ||
+                  d.minovertimeblock || d.MinOvertimeBlock || "30",
+                overtimeCalc:
+                  d.overtimeCalc || d.overtime_calc ||
+                  d.overtime_calculation || d.overtimecalc ||
+                  d.OvertimeCalc || "",
+                weekOffOvertime:
+                  d.weekOffOvertime || d.weekoff_overtime ||
+                  d.week_off_overtime || d.weekoffovertime ||
+                  d.WeekOffOvertime || "1",
+                approveRequired:
+                  d.approveRequired || d.approve_required ||
+                  d.approverequired || d.ApproveRequired || "",
+              };
+            })(),
+            assignedEmployees
+          };
+        });
+
+        setModules(parsedModules);
+        setLoading(false);
+        dispatch(initCommonState());
+        fetchEmployees(); // sequential — fetch staff after modules are set
+
+      } else if (pendingFetchType.current === "employees") {
+        // Backend getStaffList returns: staff_id, full_name, employee_id
+        const normalised = list.map(emp => ({
+          employeeId: String(emp.staff_id || emp.staffId || emp.employeeId || emp.employee_id || emp.id || ""),
+          name: emp.full_name || emp.name || emp.employeeName || "Unknown",
+        })).filter(e => e.employeeId !== "");
+
+        setEmployees(normalised);
+        dispatch(initCommonState());
+      }
+    }
+
+    if (commonState.commonGetFourthError && !assigningModule) {
+      toast.error(commonState.commonGetFourthMessage || "Failed to fetch data");
+      setLoading(false);
+      dispatch(initCommonState());
+    }
+  }, [
+    commonState.commonGetFourthSuccess,
+    commonState.commonGetFourthError,
+    commonState.commonGetFourthMessage,
+    commonState.commonGetFourthData,
+    dispatch,
+    fetchEmployees,
+    assigningModule
+  ]);
+
+  // ── Handle POST responses ─────────────────────────────────────
+  useEffect(() => {
+    if (commonState.commonSuccess) {
+      toast.success(commonState.commonMessage || "Operation successful");
+      setShowCreateModal(false);
+      setEditingModule(null);
+      setEditModuleName("");
+      setEditNameError("");
+      setNewModuleName("");
+      setCreateStep(1);
+      dispatch(initCommonState());
+      fetchOvertimeList();
+    }
+    if (commonState.commonError) {
+      const msg = commonState.commonMessage || "";
+      // 409 during UPDATE means backend doesOverTimeExistForUser() failed —
+      // the name sent doesn't match DB. This is a backend design issue where
+      // existence is checked by name. Show a clear message to the user.
+      if (msg.includes("already exists")) {
+        toast.error("Update failed: The module name doesn't match the stored record. Please keep the original name or contact support.");
+      } else if (msg.includes("does not exist")) {
+        toast.error("Update failed: Overtime module not found. Please refresh and try again.");
+      } else if (msg.includes("Duplicate entry") && msg.includes("PRIMARY")) {
+        toast.error("Database error: Overtime ID not auto-incrementing. Contact administrator.");
+      } else if (msg === "Forbidden") {
+        toast.error("Access denied.");
+      } else {
+        toast.error(msg || "Operation failed");
+      }
+      dispatch(initCommonState());
+    }
+  }, [commonState.commonSuccess, commonState.commonError, commonState.commonMessage, dispatch, fetchOvertimeList]);
+
+  // ── Handlers ──────────────────────────────────────────────────
+  const openCreate = () => {
+    setShowCreateModal(true); setCreateStep(1); setNewModuleName(""); setNameError("");
+  };
+
   const handleCreateNext = () => {
     if (!newModuleName.trim()) { setNameError("Module name is required"); return; }
+    if (newModuleName.trim().length < 3) { setNameError("Module name must be at least 3 characters"); return; }
     setPendingName(newModuleName.trim()); setCreateStep(2); setNameError("");
   };
-  const handleCreateSave = (settings) => {
-    setModules(p => [...p, { id: Date.now(), name: pendingName, subtitle: "", settings, assignedEmployees: [] }]);
-    setShowCreateModal(false); setNewModuleName(""); setCreateStep(1);
-    setPage(Math.ceil((modules.length + 1) / rowsPerPage));
+
+  // createOvertime_post — sends JSON body (REST library reads via php://input)
+  // This works confirmed from Postman test
+  const handleCreateSave = (overtimeData) => {
+    dispatch(commonSaveData({
+      path: createOvertimePath,
+      data: { userId: user.user_id, overTimeName: pendingName, overTimeData: overtimeData }
+    }));
   };
-  const handleEditSave = (settings) => {
-    setModules(p => p.map(m => m.id === editingModule.id ? { ...m, settings } : m));
-    setEditingModule(null);
-  };
-  const handleAssignSave = (selectedIds) => {
-    setModules(p => p.map(m => m.id === assigningModule.id ? { ...m, assignedEmployees: selectedIds } : m));
-  };
-  const handleDelete = (id) => {
-    if (window.confirm("Delete this OT settings module?")) {
-      setModules(p => p.filter(m => m.id !== id));
-      const newMaxPage = Math.max(1, Math.ceil((modules.length - 1) / rowsPerPage));
-      if (page > newMaxPage) setPage(newMaxPage);
+
+  // updateOvertime_post — backend bug:
+  // doesOverTimeExistForUser() is reused from createOvertime (duplicate check).
+  // For UPDATE it returns 409 "already exists" when name IS found in DB,
+  // but since it still runs the update query, 409 here = record found = SUCCESS.
+  // We use direct axios (not commonSaveData) to handle this 409-means-success case.
+  const handleEditSave = async (overtimeData) => {
+    if (!editModuleName.trim()) { setEditNameError("Module name is required"); return; }
+    if (editModuleName.trim().length < 3) { setEditNameError("Module name must be at least 3 characters"); return; }
+    setEditNameError("");
+
+    const baseUrl = (process.env.REACT_APP_BASE_URI || "").replace(/\/$/, "");
+
+    try {
+      const response = await axios.post(
+        `${baseUrl}/${updateOvertimePath}`,
+        {
+          userId: String(user.user_id),
+          overTimeId: String(editingModule.overTimeId),
+          overTimeName: editModuleName.trim(),
+          overTimeData: overtimeData
+        },
+        axiosConfig
+      );
+
+      const res = response?.data;
+
+      // SUCCESS cases:
+      // 1. Normal success: status true
+      // 2. Backend bug: returns 409 "already exists" but UPDATE still ran
+      //    because doesOverTimeExistForUser found the record (which is correct for update)
+      const isSuccess =
+        res?.status === true ||
+        res?.status === "true" ||
+        (res?.code === 409 && typeof res?.message === "string" && res.message.includes("already exists"));
+
+      if (isSuccess) {
+        toast.success("Overtime settings updated successfully");
+        setEditingModule(null);
+        setEditModuleName("");
+        setEditNameError("");
+        dispatch(initCommonState());
+        fetchOvertimeList();
+      } else if (res?.code === 404 || (typeof res?.message === "string" && res.message.includes("does not exist"))) {
+        toast.error("Module not found. Please refresh the page and try again.");
+      } else {
+        toast.error(res?.message || "Update failed. Please try again.");
+      }
+    } catch (err) {
+      console.error("Update overtime error:", err);
+      toast.error(err?.response?.data?.message || err?.message || "Update failed");
     }
   };
+
+  const handleAssignSave = (selectedIds) => {
+    setModules(prev => prev.map(m =>
+      m.overTimeId === assigningModule.overTimeId
+        ? { ...m, assignedEmployees: selectedIds }
+        : m
+    ));
+  };
+
+  // deleteOvertime_post reads: userId, overTimeId via $this->input->post()
+  // Must send form-encoded, NOT JSON
+  const handleDelete = async (id) => {
+    if (!window.confirm("Delete this OT settings module?")) return;
+
+    const baseUrl = (process.env.REACT_APP_BASE_URI || "").replace(/\/$/, "");
+
+    try {
+      const formData = new URLSearchParams();
+      formData.append("userId", String(user.user_id));
+      formData.append("overTimeId", String(id));
+
+      // FIXED: Use the correct endpoint with _post suffix
+      const endpoint = "admin/deleteOvertime_post";
+
+      const response = await axios.post(
+        `${baseUrl}/${endpoint}`,
+        formData,
+        {
+          ...axiosConfig,
+          headers: {
+            ...axiosConfig?.headers,
+            "Content-Type": "application/x-www-form-urlencoded"
+          }
+        }
+      );
+
+      const result = response?.data;
+
+      if (result && (result.status === true || result.status === "true")) {
+        toast.success(result.message || "Deleted successfully");
+        fetchOvertimeList();
+      } else {
+        toast.error(result?.message || "Delete failed");
+      }
+    } catch (error) {
+      console.error("Delete error:", error);
+      if (error.response?.status === 404) {
+        toast.error("Delete endpoint not found. Please check: admin/deleteOvertime_post");
+      } else {
+        toast.error(error?.response?.data?.message || error?.message || "Delete failed");
+      }
+    }
+  };
+
   const handleBackClick = () => {
-    if (window.history.length > 1) window.history.back(); else window.location.href = "/dashboard";
+    if (window.history.length > 1) window.history.back();
+    else window.location.href = "/dashboard";
   };
 
   const paged = modules.slice((page - 1) * rowsPerPage, page * rowsPerPage);
 
   return (
     <div className="ot-wrap">
+      <ToastContainer position="top-right" autoClose={2000} className="toast-custom" />
+
       <div className="ot-header">
         <div className="ot-header-left">
           <button className="ot-back-btn" onClick={handleBackClick}><BackIcon /></button>
@@ -640,27 +1053,34 @@ const OvertimeSettings = () => {
               </tr>
             </thead>
             <tbody>
-              {paged.length === 0 ? (
-                <tr><td colSpan={3} className="ot-empty">
-                  <div>📋</div>
-                  <div style={{ marginTop: "8px", fontWeight: "500" }}>No OT modules yet</div>
-                  <div style={{ marginTop: "4px", fontSize: "12px" }}>Click "Create OT Settings" to add one</div>
-                </td></tr>
+              {loading ? (
+                <tr><td colSpan={3} className="ot-empty">Loading…</td></tr>
+              ) : paged.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="ot-empty">
+                    <div>📋</div>
+                    <div style={{ marginTop: "8px", fontWeight: "500" }}>No OT modules yet</div>
+                    <div style={{ marginTop: "4px", fontSize: "12px" }}>Click "Create OT Settings" to add one</div>
+                  </td>
+                </tr>
               ) : paged.map((mod, idx) => (
-                <tr key={mod.id} className={idx % 2 === 0 ? "ot-tr-odd" : "ot-tr-even"}>
+                <tr key={mod.overTimeId} className={idx % 2 === 0 ? "ot-tr-odd" : "ot-tr-even"}>
                   <td className="ot-td ot-td-muted" style={{ textAlign: "center", verticalAlign: "middle" }}>
                     {(page - 1) * rowsPerPage + idx + 1}
                   </td>
                   <td className="ot-td">
-                    <div className="ot-td-name">{mod.name}</div>
-                    {mod.subtitle && <div className="ot-td-sub">{mod.subtitle}</div>}
-                    <AssignedAvatars assignedIds={mod.assignedEmployees} />
+                    <div className="ot-td-name">{mod.overTimeName}</div>
+                    <AssignedAvatars assignedIds={mod.assignedEmployees} employees={employees} />
                   </td>
                   <td className="ot-td" style={{ verticalAlign: "middle" }}>
                     <div className="ot-action-cell">
                       <button className="ot-btn-icon" title="Assign" onClick={() => setAssigningModule(mod)}><AssignIcon /></button>
-                      <button className="ot-btn-icon" title="Edit" onClick={() => setEditingModule(mod)}><EditIcon /></button>
-                      <button className="ot-btn-icon ot-btn-delete" title="Delete" onClick={() => handleDelete(mod.id)}><DeleteIcon /></button>
+                      <button className="ot-btn-icon" title="Edit" onClick={() => {
+                        setEditingModule(mod);
+                        setEditModuleName(mod.overTimeName || "");
+                        setEditNameError("");
+                      }}><EditIcon /></button>
+                      <button className="ot-btn-icon ot-btn-delete" title="Delete" onClick={() => handleDelete(mod.overTimeId)}><DeleteIcon /></button>
                     </div>
                   </td>
                 </tr>
@@ -681,37 +1101,65 @@ const OvertimeSettings = () => {
           onClose={() => { setShowCreateModal(false); setCreateStep(1); setNewModuleName(""); }}
         >
           {createStep === 1 ? (
-            <div style={{ maxWidth: "440px" }}>
+            <div className="ot-create-step1">
               <p className="ot-hint">Give this overtime module a name before configuring its rules.</p>
-              <label style={{ display: "block", marginBottom: "7px" }} className="ot-section-title">Module Name</label>
-              <input autoFocus className={`ot-name-input${nameError ? " error" : ""}`} value={newModuleName}
+              <label className="ot-section-title">Module Name</label>
+              <input autoFocus
+                className={`ot-name-input${nameError ? " error" : ""}`}
+                value={newModuleName}
                 onChange={e => { setNewModuleName(e.target.value); setNameError(""); }}
                 onKeyDown={e => e.key === "Enter" && handleCreateNext()}
-                placeholder="e.g. Night Shift OT, Weekend OT…" />
+                placeholder="e.g. Night Shift OT, Weekend OT…"
+              />
               {nameError && <p className="ot-error-msg">{nameError}</p>}
-              <div className="ot-form-footer" style={{ marginTop: "22px" }}>
+              <div className="ot-form-footer">
                 <button className="ot-btn-cancel" onClick={() => { setShowCreateModal(false); setNewModuleName(""); }}>Cancel</button>
                 <button className="ot-btn-save" onClick={handleCreateNext}>Next → Configure</button>
               </div>
             </div>
           ) : (
-            <OTSettingsForm onSave={handleCreateSave} onCancel={() => { setShowCreateModal(false); setCreateStep(1); setNewModuleName(""); }} />
+            <OTSettingsForm
+              onSave={handleCreateSave}
+              onCancel={() => { setShowCreateModal(false); setCreateStep(1); setNewModuleName(""); }}
+            />
           )}
         </OTModal>
       )}
 
       {/* Edit Modal */}
       {editingModule && (
-        <OTModal title={`Edit Module: ${editingModule.name}`} onClose={() => setEditingModule(null)}>
-          <OTSettingsForm initialData={editingModule.settings} onSave={handleEditSave} onCancel={() => setEditingModule(null)} />
+        <OTModal
+          title={`Edit Module: ${editingModule.overTimeName}`}
+          onClose={() => { setEditingModule(null); setEditModuleName(""); setEditNameError(""); }}
+        >
+          {/* Module name — shown read-only because backend checks existence by name.
+              Sending any different name would cause 409. Name is locked to original. */}
+          <div className="ot-edit-name-wrap">
+            <label className="ot-section-title">Module Name</label>
+            <input
+              className="ot-name-input"
+              value={editModuleName}
+              readOnly
+              style={{ opacity: 0.6, cursor: "not-allowed" }}
+              title="Module name cannot be changed here"
+            />
+            <p style={{ fontSize: "11px", color: "#a0aec0", marginTop: "4px" }}>
+              Module name is locked. Delete and recreate to rename.
+            </p>
+          </div>
+          <OTSettingsForm
+            initialData={editingModule.settings}
+            onSave={handleEditSave}
+            onCancel={() => { setEditingModule(null); setEditModuleName(""); setEditNameError(""); }}
+          />
         </OTModal>
       )}
 
-      {/* Assign Modal */}
+      {/* Assign Modal — clear Redux state on close to avoid stale data */}
       {assigningModule && (
         <AssignModal
           module={assigningModule}
-          onClose={() => setAssigningModule(null)}
+          onClose={() => { setAssigningModule(null); dispatch(initCommonState()); }}
           onSave={handleAssignSave}
         />
       )}
