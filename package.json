@@ -12,6 +12,7 @@
     "@mui/icons-material": "^6.0.2",
     "@mui/lab": "^5.0.0-alpha.170",
     "@mui/material": "^6.0.2",
+    "@mui/system": "^7.3.9",
     "@mui/x-charts": "^7.17.0",
     "@mui/x-data-grid": "^7.6.2",
     "@mui/x-date-pickers": "^7.6.2",
@@ -73,8 +74,8 @@
   },
   "scripts": {
     "build-clean": "node build-clean.js",
-    "start": "react-scripts --max_old_space_size=4096 start",
-    "build": "react-scripts --max_old_space_size=4096 build",
+    "start": "react-scripts --max_old_space_size=12288 start",
+    "build": "react-scripts --max_old_space_size=12288 build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"
   },
