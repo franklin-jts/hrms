@@ -29,18 +29,40 @@ const NumberInputField = ({
   const decrement = () => { if (!disabled) onChange(clamp(numVal - step)); };
   const increment = () => { if (!disabled) onChange(clamp(numVal + step)); };
 
+  // ── FIXED: strictly parse integers only, block decimals ──────────────────
   const handleInput = (e) => {
     if (disabled) return;
     const raw = e.target.value;
+    // Empty → allow empty state
     if (raw === "") { onChange(""); return; }
-    const parsed = parseInt(raw, 10);
+    // Strip any non-digit characters (handles paste of "1.5" → "15")
+    const stripped = raw.replace(/[^0-9]/g, "");
+    if (stripped === "") { onChange(""); return; }
+    const parsed = parseInt(stripped, 10);
     if (!isNaN(parsed)) onChange(clamp(parsed));
+  };
+
+  // ── FIXED: block ".", "e", "E", "+", "-" keys at the keyboard level ──────
+  const handleKeyDown = (e) => {
+    if (
+      e.key === "."  ||   // decimal point
+      e.key === ","  ||   // some locales use comma as decimal
+      e.key === "e"  ||   // scientific notation (e.g. 1e5)
+      e.key === "E"  ||
+      e.key === "+"  ||
+      e.key === "-"       // negative numbers not needed (min=0)
+    ) {
+      e.preventDefault();
+    }
   };
 
   const canDec = !disabled && numVal > min;
   const canInc = !disabled && numVal < max;
 
-  const isInvalid = required && submitted && (value === "" || value === null || value === undefined || value === 0 || value === "0");
+  const isInvalid = required && submitted && (
+    value === "" || value === null || value === undefined ||
+    value === 0  || value === "0"
+  );
 
   const btnStyle = (hovered, canAct) => ({
     display: "flex", alignItems: "center", justifyContent: "center",
@@ -77,9 +99,14 @@ const NumberInputField = ({
           type="number"
           value={value === 0 || value === "" || value === null || value === undefined ? "" : value}
           placeholder="0"
-          min={min} max={max} step={step}
+          min={min}
+          max={max}
+          step={step}
           disabled={disabled}
           onChange={handleInput}
+          onKeyDown={handleKeyDown}         // ← blocks . e E + -
+          inputMode="numeric"               // ← shows numeric keyboard on mobile (no decimal)
+          pattern="[0-9]*"                  // ← HTML5 validation hint: integers only
           className="num-input"
           ref={() => injectPlaceholderStyle()}
           style={{
@@ -300,8 +327,7 @@ const PolicySection = ({ prefix, title, icon, rules, set, cycleLabel, colors, su
           }}
         >
           <option value="INR">₹ INR</option>
-          <option value="USD">$ USD</option>
-          <option value="EUR">€ EUR</option>
+        
         </select>
       </div>
       {amountInvalid && (
