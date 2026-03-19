@@ -66,9 +66,20 @@ const animatedComponents = makeAnimated();
 // Reads data-theme attribute live — works for both light and dark
 // ============================================
 const getThemeColors = () => {
-  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  // Read from localStorage — most reliable source
+  const theme = localStorage.getItem("theme") || 
+                localStorage.getItem("appTheme") || 
+                localStorage.getItem("color-theme") ||
+                localStorage.getItem("seeknow-theme") ||
+                localStorage.getItem("mode");
+                
+  const isDark = theme === "dark" ||
+    document.documentElement.classList.contains("dark") ||
+    document.body.classList.contains("dark") ||
+    document.documentElement.getAttribute("data-theme") === "dark" ||
+    document.body.getAttribute("data-theme") === "dark";
+
   return {
-    // Backgrounds
     bgPage:        isDark ? "#121425" : "#F5F7FA",
     bgCard:        isDark ? "#19152C" : "#FFFFFF",
     bgSearch:      isDark ? "#161421" : "#FFFFFF",
@@ -76,18 +87,12 @@ const getThemeColors = () => {
     bgRowOdd:      isDark ? "#100D1B" : "#FFFFFF",
     bgRowEven:     isDark ? "#131022" : "#F8FAFF",
     bgNav:         isDark ? "#0C0A18" : "#F0F0FF",
-
-    // Text
     textPrimary:   isDark ? "#E3E2EB" : "#1A1A2E",
     textMuted:     isDark ? "#9998A2" : "#6B6B8A",
     textWhite:     "#FFFFFF",
-
-    // Primary
     primary:       isDark ? "#9070F9" : "#6C63FF",
     primaryBtn:    isDark ? "#8862F5" : "#6C63FF",
     primaryHover:  isDark ? "#7550E8" : "#5A52D5",
-
-    // Status / Semantic — same in both themes
     badgeActive:   "#37AC7E",
     badgeInactive: "#D09E1B",
     success:       "#22C55E",
@@ -100,8 +105,6 @@ const getThemeColors = () => {
     donutGreen:    "#3EAC86",
     donutPurple:   "#A78DED",
     donutYellow:   "#D7B23C",
-
-    // Borders
     borderDefault: isDark ? "#2D2A45" : "#E0E0F0",
     borderInput:   isDark ? "#3D3A58" : "#E0E0F0",
   };
@@ -111,65 +114,65 @@ const getThemeColors = () => {
 // STYLE CONSTANTS (non-color)
 // ============================================
 const TYPOGRAPHY = {
-  nav:        '13px',
-  tab:        '12px',
-  h1:         '18px',
-  h2:         '14px',
-  h3:         '12px',
-  tableHeader:'12px',
-  tableCell:  '13px',
+  nav: '13px',
+  tab: '12px',
+  h1: '18px',
+  h2: '14px',
+  h3: '12px',
+  tableHeader: '12px',
+  tableCell: '13px',
   employeeId: '12px',
-  kpiNumber:  '28px',
-  kpiDenom:   '18px',
-  kpiLabel:   '12px',
-  badge:      '11px',
-  button:     '13px',
-  input:      '12px',
-  placeholder:'12px',
-  caption:    '10px',
-  chartAxis:  '10px',
-  chartLegend:'10px',
-  donutPercent:'11px',
+  kpiNumber: '28px',
+  kpiDenom: '18px',
+  kpiLabel: '12px',
+  badge: '11px',
+  button: '13px',
+  input: '12px',
+  placeholder: '12px',
+  caption: '10px',
+  chartAxis: '10px',
+  chartLegend: '10px',
+  donutPercent: '11px',
 };
 
 const SPACING = {
-  xs:   '4px',
-  sm:   '8px',
-  md:   '12px',
-  lg:   '16px',
-  xl:   '20px',
-  xxl:  '24px',
+  xs: '4px',
+  sm: '8px',
+  md: '12px',
+  lg: '16px',
+  xl: '20px',
+  xxl: '24px',
   xxxl: '32px',
 };
 
 const RADIUS = {
-  sm:     '4px',
-  default:'8px',
-  card:   '12px',
-  pill:   '20px',
+  sm: '4px',
+  default: '8px',
+  card: '12px',
+  pill: '20px',
   avatar: '50%',
 };
 
 const HEIGHTS = {
-  nav:      '48px',
-  subtab:   '44px',
+  nav: '48px',
+  subtab: '44px',
   tableHdr: '44px',
   tableRow: '52px',
-  input:    '38px',
-  badge:    '22px',
+  input: '38px',
+  badge: '22px',
 };
 
 // Status badge map — semantic colors, identical in both themes
 const STATUS_COLOR_MAP = {
-  "1":  { bg: '#37AC7E', text: '#fff' },
-  "9":  { bg: '#37AC7E', text: '#fff' },
-  "2":  { bg: '#EF4444', text: '#fff' },
-  "3":  { bg: '#F59E0B', text: '#fff' },
-  "4":  { bg: '#D09E1B', text: '#fff' },
-  "5":  { bg: '#42AC8A', text: '#fff' },
-  "6":  { bg: '#A78DED', text: '#fff' },
-  "7":  { bg: '#D09E1B', text: '#fff' },
-  "8":  { bg: '#F59E0B', text: '#fff' },
+  "1": { bg: '#37AC7E', text: '#fff' },
+  "9": { bg: '#37AC7E', text: '#fff' },
+  "2": { bg: '#EF4444', text: '#fff' },
+  "3": { bg: '#F59E0B', text: '#fff' },
+  "4": { bg: '#D09E1B', text: '#fff' },
+  "5": { bg: '#42AC8A', text: '#fff' },
+  "6": { bg: '#A78DED', text: '#fff' },
+  "7": { bg: '#D09E1B', text: '#fff' },
+  "8": { bg: '#F59E0B', text: '#fff' },
   "10": { bg: '#F2C659', text: '#fff' },
 };
 
@@ -205,7 +208,7 @@ const getCustomSelectStyles = () => {
     }),
     menu: (provided) => ({
       ...provided,
-      backgroundColor: C.bgCard,
+      // backgroundColor: C.bgCard,
       border: `1px solid ${C.borderDefault}`,
       borderRadius: RADIUS.default,
       maxHeight: "250px",
@@ -222,9 +225,9 @@ const getCustomSelectStyles = () => {
       '&::-webkit-scrollbar-track': { background: C.bgNav },
       '&::-webkit-scrollbar-thumb': { background: C.borderInput, borderRadius: "3px" },
     }),
-    singleValue:  (provided) => ({ ...provided, color: C.textPrimary, fontSize: TYPOGRAPHY.input }),
-    placeholder:  (provided) => ({ ...provided, color: C.textMuted,   fontSize: TYPOGRAPHY.placeholder }),
-    input:        (provided) => ({ ...provided, color: C.textPrimary, fontSize: TYPOGRAPHY.input }),
+    singleValue: (provided) => ({ ...provided, color: C.textPrimary, fontSize: TYPOGRAPHY.input }),
+    placeholder: (provided) => ({ ...provided, color: C.textMuted, fontSize: TYPOGRAPHY.placeholder }),
+    input: (provided) => ({ ...provided, color: C.textPrimary, fontSize: TYPOGRAPHY.input }),
     dropdownIndicator: (provided) => ({
       ...provided, color: C.textMuted, padding: "0 8px",
       '&:hover': { color: C.textPrimary },
@@ -502,57 +505,67 @@ const buildColumnDefs = (handleShowAttendance, showImage) => [
 // MAIN COMPONENT
 // ============================================
 const DailyAttendance = () => {
-  const navigate  = useNavigate();
-  const dispatch  = useDispatch();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
   const user = JSON.parse(localStorage.getItem("user_data")) || null;
 
-  const branchState          = useSelector((state) => state.branch);
-  const departmentState      = useSelector((state) => state.department);
-  const shiftState           = useSelector((state) => state.shift);
+  const branchState = useSelector((state) => state.branch);
+  const departmentState = useSelector((state) => state.department);
+  const shiftState = useSelector((state) => state.shift);
   const dailyAttendanceState = useSelector((state) => state.dailyAttendance);
-  const commonStore          = useSelector((state) => state.common);
+  const commonStore = useSelector((state) => state.common);
 
-  const [currentDate,        setCurrentDate]        = useState(getCurrentDate());
-  const [branchId,           setBranchId]           = useState("");
-  const [shiftId,            setShiftId]            = useState("");
-  const [departId,           setDepartId]           = useState("");
-  const [totalStaffCount,    setTotalStaffCount]     = useState("");
-  const [dailySummary,       setDailySummary]        = useState({});
-  const [dailyAttendance,    setDailyAttendance]     = useState([]);
-  const [filteredAttendance, setFilteredAttendance]  = useState([]);
-  const [searchQuery,        setSearchQuery]         = useState("");
-  const [branchList,         setBranchList]          = useState([]);
-  const [departmentList,     setDepartmentList]      = useState([]);
-  const [shiftList,          setShiftList]           = useState([]);
-  const [isShow,             setIsShow]              = useState(false);
-  const [isOpen,             setIsOpen]              = useState(false);
-  const [open,               setOpen]                = useState(false);
-  const [showAttendanceType, setShowAttendanceType]  = useState(false);
-  const [filterByValue,      setFilterByValue]       = useState("");
-  const [editAttValue,       setEditAttValue]        = useState("");
-  const [editLeaveValue,     setEditLeaveValue]      = useState("");
-  const [editPunchIn,        setEditPunchIn]         = useState("");
-  const [editPunchOut,       setEditPunchOut]        = useState("");
-  const [attendanceType,     setAttendanceType]      = useState({});
-  const [selectedTime,       setSelectedTime]        = useState("");
-  const [selectedTimeArray,  setSelectedTimeArray]   = useState([]);
-  const [timeList,           setTimeList]            = useState([]);
-  const [value,              setValue]               = useState(new Date());
-  const [selectedDate,       setSelectedDate]        = useState(new Date());
-  const [gridApi,            setGridApi]             = useState(null);
+  const [currentDate, setCurrentDate] = useState(getCurrentDate());
+  const [branchId, setBranchId] = useState("");
+  const [shiftId, setShiftId] = useState("");
+  const [departId, setDepartId] = useState("");
+  const [totalStaffCount, setTotalStaffCount] = useState("");
+  const [dailySummary, setDailySummary] = useState({});
+  const [dailyAttendance, setDailyAttendance] = useState([]);
+  const [filteredAttendance, setFilteredAttendance] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [branchList, setBranchList] = useState([]);
+  const [departmentList, setDepartmentList] = useState([]);
+  const [shiftList, setShiftList] = useState([]);
+  const [isShow, setIsShow] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [showAttendanceType, setShowAttendanceType] = useState(false);
+  const [filterByValue, setFilterByValue] = useState("");
+  const [editAttValue, setEditAttValue] = useState("");
+  const [editLeaveValue, setEditLeaveValue] = useState("");
+  const [editPunchIn, setEditPunchIn] = useState("");
+  const [editPunchOut, setEditPunchOut] = useState("");
+  const [attendanceType, setAttendanceType] = useState({});
+  const [selectedTime, setSelectedTime] = useState("");
+  const [selectedTimeArray, setSelectedTimeArray] = useState([]);
+  const [timeList, setTimeList] = useState([]);
+  const [value, setValue] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [gridApi, setGridApi] = useState(null);
 
   // Live theme colors — for dialogs, drawer, and non-grid UI only
   const [themeColors, setThemeColors] = useState(getThemeColors());
 
   // Watch theme changes → update UI colors for dialogs/drawer
-  useEffect(() => {
-    const observer = new MutationObserver(() => setThemeColors(getThemeColors()));
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
-    return () => observer.disconnect();
-  }, []);
+ // Watch theme changes → watches class AND data-theme on BOTH html AND body
+useEffect(() => {
+  const refresh = () => setThemeColors(getThemeColors());
+  
+  // Watch DOM changes
+  const observer = new MutationObserver(refresh);
+  const opts = { attributes: true, attributeFilter: ["class", "data-theme"] };
+  observer.observe(document.documentElement, opts);
+  observer.observe(document.body, opts);
+
+  // Watch localStorage changes (when theme toggle saves to localStorage)
+  window.addEventListener("storage", refresh);
+  
+  return () => {
+    observer.disconnect();
+    window.removeEventListener("storage", refresh);
+  };
+}, []);
 
   const onGridReady = (params) => setGridApi(params.api);
   const maxMonth = new Date();
@@ -568,10 +581,10 @@ const DailyAttendance = () => {
       fetchDailyAttData({
         path: dailyAttendancePath,
         data: {
-          userId:       user.user_id,
+          userId: user.user_id,
           selectedDate: date,
-          branchId:     bId || "",
-          shiftId:      sId || "",
+          branchId: bId || "",
+          shiftId: sId || "",
           departmentId: dId || "",
         },
       })
@@ -594,7 +607,7 @@ const DailyAttendance = () => {
   }, [branchId, shiftId, departId, currentDate, getAttendance, user?.user_id]);
 
   const handleAttChange = ({ target: { value, name } }) => {
-    if      (name === "shiftId")  setShiftId(value);
+    if (name === "shiftId") setShiftId(value);
     else if (name === "branchId") setBranchId(value);
     else if (name === "departId") setDepartId(value);
   };
@@ -638,7 +651,7 @@ const DailyAttendance = () => {
       slots = generateTimeSlotsList();
     }
 
-    const validSlots  = slots.filter(time => time && time.includes(':'));
+    const validSlots = slots.filter(time => time && time.includes(':'));
     const uniqueSlots = [...new Set(validSlots)].sort();
     setTimeList(uniqueSlots.map(row => ({ label: row, value: row })));
   }, []);
@@ -735,7 +748,7 @@ const DailyAttendance = () => {
   };
 
   const handleShowAttendance = useCallback((data) => {
-    setEditPunchIn(data.data.checkInTime   || "");
+    setEditPunchIn(data.data.checkInTime || "");
     setEditPunchOut(data.data.checkOutTime || "");
     setAttendanceType(data.data);
     setEditAttValue(data.data.statusCode || "");
@@ -753,12 +766,12 @@ const DailyAttendance = () => {
     dispatch(commonSaveData({
       path: editAttendancePath,
       data: {
-        userId:         user.user_id,
-        selectedDate:   attendanceType.date,
-        staffId:        attendanceType.staffId,
+        userId: user.user_id,
+        selectedDate: attendanceType.date,
+        staffId: attendanceType.staffId,
         attendanceType: editAttValue || "1",
-        punchOut:       t2 || "",
-        punchIn:        t1 || "",
+        punchOut: t2 || "",
+        punchIn: t1 || "",
       },
     }));
   };
@@ -798,17 +811,17 @@ const DailyAttendance = () => {
     }
   };
 
-  const paginationPageSize         = 10;
+  const paginationPageSize = 10;
   const paginationPageSizeSelector = [10, 20, 50, 100];
 
   // ── Date / Filter Helpers ────────────────────────────────────────────────────
   const handleDateChange = (val) => {
     setIsOpen(false);
     if (val) {
-      const d     = new Date(val);
-      const year  = d.getFullYear();
+      const d = new Date(val);
+      const year = d.getFullYear();
       const month = String(d.getMonth() + 1).padStart(2, '0');
-      const day   = String(d.getDate()).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
       setCurrentDate(`${year}-${month}-${day}`);
     } else {
       toast.error("Invalid date selected");
@@ -852,9 +865,9 @@ const DailyAttendance = () => {
     dispatch(commonSaveData({
       path: editAttendancePath,
       data: {
-        userId:         user.user_id,
-        selectedDate:   attendanceType.date,
-        staffId:        attendanceType.staffId,
+        userId: user.user_id,
+        selectedDate: attendanceType.date,
+        staffId: attendanceType.staffId,
         attendanceType: editAttValue,
       },
     }));
@@ -866,9 +879,9 @@ const DailyAttendance = () => {
     dispatch(commonSaveData({
       path: editAttendancePath,
       data: {
-        userId:         user.user_id,
-        selectedDate:   attendanceType.date,
-        staffId:        attendanceType.staffId,
+        userId: user.user_id,
+        selectedDate: attendanceType.date,
+        staffId: attendanceType.staffId,
         attendanceType: type,
       },
     }));
@@ -879,7 +892,7 @@ const DailyAttendance = () => {
     const listToSearch = dataList || dailyAttendance;
     const filteredEmployees = listToSearch?.filter(
       (v) =>
-        (v.staffName  && v.staffName.toLowerCase().includes(val.toLowerCase())) ||
+        (v.staffName && v.staffName.toLowerCase().includes(val.toLowerCase())) ||
         (v.employeeId && v.employeeId.toLowerCase().includes(val.toLowerCase()))
     ) || [];
     setFilteredAttendance(filteredEmployees);
@@ -921,6 +934,35 @@ const DailyAttendance = () => {
   // ── RENDER ───────────────────────────────────────────────────────────────────
   return (
     <>
+
+
+      <style>{`
+      .attendance-calendar-wrapper .react-calendar {
+        background-color: ${C.bgCard} !important;
+        border-color: ${C.borderDefault} !important;
+      }
+      .attendance-calendar-wrapper .react-calendar__navigation button {
+        color: ${C.textPrimary} !important;
+        background: transparent !important;
+      }
+      .attendance-calendar-wrapper .react-calendar__navigation__label {
+        color: ${C.textPrimary} !important;
+      }
+      .attendance-calendar-wrapper .react-calendar__month-view__weekdays__weekday {
+        color: ${C.textMuted} !important;
+      }
+      .attendance-calendar-wrapper .react-calendar__month-view__days__day {
+        color: ${C.textPrimary} !important;
+        background: transparent !important;
+      }
+      .attendance-calendar-wrapper .react-calendar__month-view__days__day--neighboringMonth {
+        color: ${C.textMuted} !important;
+        opacity: 0.4 !important;
+      }
+      .attendance-calendar-wrapper .react-calendar__tile:enabled:hover {
+        background: rgba(134, 96, 248, 0.15) !important;
+      }
+    `}</style>
       <div className="mt-0">
         <ToastContainer
           position="top-right"
@@ -1104,6 +1146,46 @@ const DailyAttendance = () => {
             },
           }}
         >
+
+          <style>{`
+    .attendance-calendar-wrapper .react-calendar,
+    .attendance-calendar-wrapper .react-calendar * {
+      background-color: transparent !important;
+      background: transparent !important;
+    }
+    .attendance-calendar-wrapper .react-calendar {
+      border: none !important;
+    }
+    .attendance-calendar-wrapper .react-calendar__navigation button {
+      color: ${C.textPrimary} !important;
+    }
+    .attendance-calendar-wrapper .react-calendar__navigation__label {
+      color: ${C.textPrimary} !important;
+    }
+    .attendance-calendar-wrapper .react-calendar__month-view__weekdays__weekday {
+      color: ${C.textMuted} !important;
+    }
+    .attendance-calendar-wrapper .react-calendar__month-view__days__day {
+      color: ${C.textPrimary} !important;
+    }
+    .attendance-calendar-wrapper .react-calendar__month-view__days__day--neighboringMonth {
+      color: ${C.textMuted} !important;
+      opacity: 0.35 !important;
+    }
+    .attendance-calendar-wrapper .react-calendar__tile--active,
+    .attendance-calendar-wrapper .react-calendar__tile--active:enabled:hover {
+      background: linear-gradient(135deg, #8660F8, #6C63FF) !important;
+      color: #fff !important;
+    }
+    .attendance-calendar-wrapper .react-calendar__tile--now:not(.react-calendar__tile--active) {
+      background: rgba(134,96,248,0.12) !important;
+      color: ${C.primary} !important;
+    }
+    .attendance-calendar-wrapper .react-calendar__tile:enabled:hover {
+      background: rgba(134,96,248,0.12) !important;
+      color: ${C.primary} !important;
+    }
+  `}</style>
           <DialogTitle
             id="alert-dialog-title"
             style={{
@@ -1123,14 +1205,14 @@ const DailyAttendance = () => {
                 gap: SPACING.sm,
               }}>
                 {[
-                  { key: 'leave',                    label: 'Leave',            count: dailySummary?.leave ?? 0 },
-                  { key: 'lateCheckIn',              label: 'Late Check In',    count: dailySummary?.lateCheckIn ?? 0 },
-                  { key: 'earlyCheckOut',            label: 'Early Check Out',  count: dailySummary?.earlyCheckOut ?? 0 },
-                  { key: 'overtime',                 label: 'Overtime',         count: dailySummary?.overtime ?? 0 },
-                  { key: 'weekOff',                  label: 'WeekOff',          count: dailySummary?.weekOff ?? 0 },
-                  { key: 'holiday',                  label: 'Holiday',          count: dailySummary?.holiday ?? 0 },
-                  { key: 'Auto Clocked Out',         label: 'Auto Clocked Out', count: dailySummary?.["Auto Clocked Out"] ?? 0 },
-                  { key: 'lateCheckInEarlyCheckOut', label: 'Late In Early Out',count: dailySummary?.lateCheckInEarlyCheckOut ?? 0 },
+                  { key: 'leave', label: 'Leave', count: dailySummary?.leave ?? 0 },
+                  { key: 'lateCheckIn', label: 'Late Check In', count: dailySummary?.lateCheckIn ?? 0 },
+                  { key: 'earlyCheckOut', label: 'Early Check Out', count: dailySummary?.earlyCheckOut ?? 0 },
+                  { key: 'overtime', label: 'Overtime', count: dailySummary?.overtime ?? 0 },
+                  { key: 'weekOff', label: 'WeekOff', count: dailySummary?.weekOff ?? 0 },
+                  { key: 'holiday', label: 'Holiday', count: dailySummary?.holiday ?? 0 },
+                  { key: 'Auto Clocked Out', label: 'Auto Clocked Out', count: dailySummary?.["Auto Clocked Out"] ?? 0 },
+                  { key: 'lateCheckInEarlyCheckOut', label: 'Late In Early Out', count: dailySummary?.lateCheckInEarlyCheckOut ?? 0 },
                 ].map((item) => (
                   <span
                     key={item.key}
@@ -1275,7 +1357,7 @@ const DailyAttendance = () => {
       </div>
 
       {/* Edit Attendance Side Drawer */}
-   <div
+      <div
         className={showAttendanceType ? "date-hamberger active" : "date-hamberger"}
         style={{
           position: "fixed",
@@ -1295,7 +1377,7 @@ const DailyAttendance = () => {
           pointerEvents: showAttendanceType ? "auto" : "none",
         }}
       >
-        {/* Drawer Header */}
+        {/* Drawer Header */}~
         <div style={{
           display: "flex", alignItems: "center", justifyContent: "space-between",
           padding: "20px",
