@@ -4,7 +4,7 @@ import {
   updateOvertimePath,
   deleteOvertimePath,
   assignEmployeeOvertimePath,
-  getStaffListPath          // ← correct endpoint: admin/getStaffList (exists in Admin.php)
+  getStaffListPath
 } from "../../services/config";
 import { useGlobalToast } from "../../stopOldToastGlobally.js";
 import { useState, useEffect, useCallback, useRef } from "react";
@@ -14,7 +14,7 @@ import "./Overtimesettings.css";
 import {
   commonSaveData,
   initCommonState,
-  commonGetDataFourth  // takes a BARE STRING path — confirmed from commonSlice.js
+  commonGetDataFourth
 } from "../../redux/slices/commonSlice";
 import { config as axiosConfig } from "../../services/configHeader";
 import { ToastContainer, toast } from "react-toastify";
@@ -152,179 +152,538 @@ const RadioRow = ({ id, label, subtitle, checked, onChange, children }) => (
 );
 
 // ─── OTSettingsForm ───────────────────────────────────────────
-// CONFIRMED from Postman: overTimeData[0] uses these EXACT camelCase keys:
-//   overtimeEligibility, minOvertimeBlock, overtimeCalc, weekOffOvertime, approveRequired
-// GET response (details[0]) also returns the same camelCase keys
 const OTSettingsForm = ({ initialData, onSave, onCancel }) => {
-  // initialData comes from details[0] in GET response — same camelCase keys
-  const [eligibility, setEligibility] = useState(
-    initialData?.overtimeEligibility || "1"
-  );
-  const [customHours, setCustomHours] = useState("");
+  // Log the initialData to see what we're receiving
+  console.log("OTSettingsForm initialData:", initialData);
 
-  const resolveMinBlock = (raw) => {
-    if (!raw) return "30";
-    if (String(raw) === "30" || String(raw) === "60") return String(raw);
-    return "custom";
+  // Helper function to determine if eligibility is custom (not "1" or "2")
+  const isCustomEligibility = (val) => {
+    return val && val !== "1" && val !== "2";
   };
-  const [minBlock, setMinBlock] = useState(
-    resolveMinBlock(initialData?.minOvertimeBlock)
-  );
+
+  // Overtime Eligibility
+  const [eligibility, setEligibility] = useState(() => {
+    const val = initialData?.overtimeEligibility;
+    if (!val && val !== "") return ""; // No default selection
+    if (val === "1" || val === "2") return val;
+    if (isCustomEligibility(val)) return "3"; // Custom
+    return "";
+  });
+  
+  const [customHours, setCustomHours] = useState(() => {
+    const val = initialData?.overtimeEligibility;
+    if (isCustomEligibility(val)) {
+      return val.toString();
+    }
+    return "";
+  });
+
+  // Handle number-only input for custom hours
+  const handleCustomHoursChange = (e) => {
+    const value = e.target.value;
+    // Only allow numbers
+    if (value === "" || /^\d+$/.test(value)) {
+      setCustomHours(value);
+      if (formErrors.customHours) setFormErrors({ ...formErrors, customHours: null });
+    }
+  };
+
+  // Minimum Overtime Block
+  const isCustomMinBlock = (raw) => {
+    return raw && raw !== "30" && raw !== "60";
+  };
+  
+  const [minBlock, setMinBlock] = useState(() => {
+    const raw = initialData?.minOvertimeBlock;
+    if (!raw && raw !== "") return ""; // No default
+    if (raw === "30" || raw === "60") return raw;
+    if (isCustomMinBlock(raw)) return "custom";
+    return "";
+  });
+  
   const [customMinutes, setCustomMinutes] = useState(() => {
     const raw = initialData?.minOvertimeBlock;
-    if (!raw || String(raw) === "30" || String(raw) === "60") return "";
-    return String(raw);
+    if (isCustomMinBlock(raw)) {
+      return String(raw);
+    }
+    return "";
   });
 
-  const resolveCalc = (raw) => {
-    if (!raw) return "fixed";
+  // Handle number-only input for custom minutes
+  const handleCustomMinutesChange = (e) => {
+    const value = e.target.value;
+    // Only allow numbers
+    if (value === "" || /^\d+$/.test(value)) {
+      setCustomMinutes(value);
+      if (formErrors.customMinutes) setFormErrors({ ...formErrors, customMinutes: null });
+    }
+  };
+
+  // Overtime Calculation
+  const [calculation, setCalculation] = useState(() => {
+    const raw = initialData?.overtimeCalc;
+    console.log("Initial calculation value:", raw);
+    
+    if (!raw && raw !== "") return ""; // No default
+    
+    // Check if it's a multiplier (2x or 1.5x)
     if (raw === "2x") return "2x";
     if (raw === "1.5x") return "1.5x";
-    // If it's purely numeric → fixed amount
-    if (!isNaN(raw) && raw.toString().trim() !== "") return "fixed";
-    // Otherwise treat as custom multiplier
-    return "custom";
-  };
-  const [calculation, setCalculation] = useState(
-    resolveCalc(initialData?.overtimeCalc)
-  );
+    
+    // Check if it's a number (fixed amount)
+    if (!isNaN(raw) && raw.toString().trim() !== "") {
+      return "fixed";
+    }
+    
+    // If it's anything else, it's custom
+    if (raw && raw !== "") {
+      return "custom";
+    }
+    
+    return "";
+  });
+  
   const [fixedAmount, setFixedAmount] = useState(() => {
     const raw = initialData?.overtimeCalc;
-    if (!raw || raw === "2x" || raw === "1.5x") return "";
-    // Numeric string → fixed amount
-    if (!isNaN(raw) && raw.toString().trim() !== "") return String(raw);
+    console.log("Initial fixedAmount value:", raw);
+    
+    // Check if it's a number (fixed amount)
+    if (raw && !isNaN(raw) && raw.toString().trim() !== "") {
+      return String(raw);
+    }
     return "";
   });
+
+  // Handle number-only input for fixed amount (allowing decimals)
+  const handleFixedAmountChange = (e) => {
+    const value = e.target.value;
+    // Only allow numbers with optional decimal
+    if (value === "" || /^\d*\.?\d*$/.test(value)) {
+      setFixedAmount(value);
+      if (formErrors.fixedAmount) setFormErrors({ ...formErrors, fixedAmount: null });
+    }
+  };
+  
   const [customRate, setCustomRate] = useState(() => {
     const raw = initialData?.overtimeCalc;
-    if (!raw || raw === "2x" || raw === "1.5x") return "";
-    // Non-numeric, non-standard → custom multiplier
-    if (isNaN(raw)) return String(raw);
+    console.log("Initial customRate value:", raw);
+    
+    // Check if it's custom (not 2x, not 1.5x, and not a number)
+    if (raw && raw !== "2x" && raw !== "1.5x" && isNaN(raw)) {
+      return String(raw);
+    }
     return "";
   });
-  const [weekOff, setWeekOff] = useState(initialData?.weekOffOvertime || "1");
-  const [approval, setApproval] = useState(initialData?.approveRequired || "");
+
+  // Handle number-only input for custom rate (allowing decimals)
+  const handleCustomRateChange = (e) => {
+    const value = e.target.value;
+    // Only allow numbers with optional decimal
+    if (value === "" || /^\d*\.?\d*$/.test(value)) {
+      setCustomRate(value);
+      if (formErrors.customRate) setFormErrors({ ...formErrors, customRate: null });
+    }
+  };
+
+  // Week Off Overtime
+  const [weekOff, setWeekOff] = useState(() => {
+    const val = initialData?.weekOffOvertime;
+    return val || ""; // No default
+  });
+  
+  // Approval Required
+  const [approval, setApproval] = useState(() => {
+    const val = initialData?.approveRequired;
+    return val || ""; // No default
+  });
+  
   const [formErrors, setFormErrors] = useState({});
+
+  // Effect to update form when initialData changes (for edit mode)
+  useEffect(() => {
+    console.log("initialData changed, updating form:", initialData);
+    
+    if (initialData && Object.keys(initialData).length > 0) {
+      // Update eligibility
+      const eligVal = initialData.overtimeEligibility;
+      if (eligVal === "1" || eligVal === "2") {
+        setEligibility(eligVal);
+        setCustomHours("");
+      } else if (eligVal && eligVal !== "") {
+        setEligibility("3");
+        setCustomHours(eligVal.toString());
+      } else {
+        setEligibility("");
+        setCustomHours("");
+      }
+      
+      // Update min block
+      const minVal = initialData.minOvertimeBlock;
+      if (minVal === "30" || minVal === "60") {
+        setMinBlock(minVal);
+        setCustomMinutes("");
+      } else if (minVal && minVal !== "") {
+        setMinBlock("custom");
+        setCustomMinutes(minVal.toString());
+      } else {
+        setMinBlock("");
+        setCustomMinutes("");
+      }
+      
+      // Update calculation - FIXED THIS PART
+      const calcVal = initialData.overtimeCalc;
+      console.log("Updating calculation with value:", calcVal);
+      
+      if (calcVal === "2x") {
+        console.log("Setting calculation to 2x");
+        setCalculation("2x");
+        setFixedAmount("");
+        setCustomRate("");
+      } else if (calcVal === "1.5x") {
+        console.log("Setting calculation to 1.5x");
+        setCalculation("1.5x");
+        setFixedAmount("");
+        setCustomRate("");
+      } else if (calcVal && !isNaN(calcVal) && calcVal.toString().trim() !== "") {
+        console.log("Setting calculation to fixed with amount:", calcVal);
+        setCalculation("fixed");
+        setFixedAmount(calcVal.toString());
+        setCustomRate("");
+      } else if (calcVal && calcVal !== "") {
+        console.log("Setting calculation to custom with rate:", calcVal);
+        setCalculation("custom");
+        setFixedAmount("");
+        setCustomRate(calcVal.toString());
+      } else {
+        console.log("Setting calculation to empty");
+        setCalculation("");
+        setFixedAmount("");
+        setCustomRate("");
+      }
+      
+      // Update week off
+      if (initialData.weekOffOvertime) {
+        setWeekOff(initialData.weekOffOvertime);
+      } else {
+        setWeekOff("");
+      }
+      
+      // Update approval
+      if (initialData.approveRequired) {
+        setApproval(initialData.approveRequired);
+      } else {
+        setApproval("");
+      }
+    }
+  }, [initialData]);
+
+  // Log all state values to debug
+  useEffect(() => {
+    console.log("Current form state:", {
+      eligibility,
+      customHours,
+      minBlock,
+      customMinutes,
+      calculation,
+      fixedAmount,
+      customRate,
+      weekOff,
+      approval
+    });
+  }, [eligibility, customHours, minBlock, customMinutes, calculation, fixedAmount, customRate, weekOff, approval]);
 
   const validateForm = () => {
     const errors = {};
-    if (eligibility === "3") {
-      if (!customHours.trim()) errors.customHours = "Custom hours is required";
-      else if (isNaN(customHours) || Number(customHours) <= 0) errors.customHours = "Enter a valid positive number";
+    
+    // Validate Overtime Eligibility
+    if (!eligibility) {
+      errors.eligibility = "Please select an overtime eligibility option";
+    } else if (eligibility === "3") {
+      if (!customHours) {
+        errors.customHours = "Custom hours is required";
+      } else if (isNaN(customHours) || Number(customHours) <= 0) {
+        errors.customHours = "Enter a valid positive number";
+      } else if (!/^\d+$/.test(customHours)) {
+        errors.customHours = "Only whole numbers allowed";
+      }
     }
-    if (minBlock === "custom") {
-      if (!customMinutes.trim()) errors.customMinutes = "Custom minutes is required";
-      else if (isNaN(customMinutes) || Number(customMinutes) <= 0) errors.customMinutes = "Enter a valid positive number";
+    
+    // Validate Minimum Overtime Block
+    if (!minBlock) {
+      errors.minBlock = "Please select a minimum overtime block";
+    } else if (minBlock === "custom") {
+      if (!customMinutes) {
+        errors.customMinutes = "Custom minutes is required";
+      } else if (isNaN(customMinutes) || Number(customMinutes) <= 0) {
+        errors.customMinutes = "Enter a valid positive number";
+      } else if (!/^\d+$/.test(customMinutes)) {
+        errors.customMinutes = "Only whole numbers allowed";
+      }
     }
-    if (calculation === "fixed") {
-      if (!fixedAmount.trim()) errors.fixedAmount = "Fixed amount is required";
-      else if (isNaN(fixedAmount) || Number(fixedAmount) <= 0) errors.fixedAmount = "Enter a valid positive number";
+    
+    // Validate Overtime Calculation
+    if (!calculation) {
+      errors.calculation = "Please select an overtime calculation method";
+    } else if (calculation === "fixed") {
+      if (!fixedAmount) {
+        errors.fixedAmount = "Fixed amount is required";
+      } else if (isNaN(fixedAmount) || Number(fixedAmount) <= 0) {
+        errors.fixedAmount = "Enter a valid positive amount";
+      }
+    } else if (calculation === "custom") {
+      if (!customRate) {
+        errors.customRate = "Custom rate is required";
+      } else if (isNaN(customRate) || Number(customRate) <= 0) {
+        errors.customRate = "Enter a valid positive rate";
+      }
     }
-    if (calculation === "custom") {
-      if (!customRate.trim()) errors.customRate = "Custom rate is required";
-      else if (isNaN(customRate) || Number(customRate) <= 0) errors.customRate = "Enter a valid positive number";
+    // 2x and 1.5x don't need additional validation
+    
+    // Validate Week Off Overtime
+    if (!weekOff) {
+      errors.weekOff = "Please select a week off overtime option";
     }
+    
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
 
   const handleSave = () => {
-    if (!validateForm()) { toast.error("Please fix the errors before saving"); return; }
-    let overtimeCalcValue = "";
-    if (calculation === "fixed") overtimeCalcValue = fixedAmount;
-    else if (calculation === "2x") overtimeCalcValue = "2x";
-    else if (calculation === "1.5x") overtimeCalcValue = "1.5x";
-    else if (calculation === "custom") overtimeCalcValue = customRate;
+    if (!validateForm()) { 
+      toast.error("Please fix the errors before saving"); 
+      return; 
+    }
+    
+    // Prepare overtimeEligibility value
+    let overtimeEligibilityValue;
+    if (eligibility === "3") {
+      overtimeEligibilityValue = customHours;
+    } else {
+      overtimeEligibilityValue = eligibility;
+    }
+    
+    // Prepare minOvertimeBlock value
+    let minOvertimeBlockValue;
+    if (minBlock === "custom") {
+      minOvertimeBlockValue = customMinutes;
+    } else {
+      minOvertimeBlockValue = minBlock;
+    }
+    
+    // Prepare overtimeCalc value
+    let overtimeCalcValue;
+    if (calculation === "fixed") {
+      overtimeCalcValue = fixedAmount;
+    } else if (calculation === "2x") {
+      overtimeCalcValue = "2x";
+    } else if (calculation === "1.5x") {
+      overtimeCalcValue = "1.5x";
+    } else if (calculation === "custom") {
+      overtimeCalcValue = customRate;
+    }
 
-    // EXACT keys from Postman — camelCase, not snake_case
-    onSave([{
-      overtimeEligibility: eligibility,
-      minOvertimeBlock: minBlock === "custom" ? customMinutes : minBlock,
+    // Log what we're saving
+    const saveData = [{
+      overtimeEligibility: overtimeEligibilityValue,
+      minOvertimeBlock: minOvertimeBlockValue,
       overtimeCalc: overtimeCalcValue,
       weekOffOvertime: weekOff,
-      approveRequired: approval === "1" ? "1" : ""
-    }]);
+      approveRequired: approval
+    }];
+    
+    console.log("Saving form data:", saveData);
+
+    onSave(saveData);
   };
 
   return (
     <div className="ot-settings-form">
       <div className="ot-form-grid">
         <div>
-          <p className="ot-section-title">Overtime Eligibility</p>
+          <p className="ot-section-title">Overtime Eligibility <span className="required-star">*</span></p>
           <div className="ot-radio-stack">
-            <RadioRow id="elig-1" label="After Gross Hours" checked={eligibility === "1"} onChange={() => setEligibility("1")} />
-            <RadioRow id="elig-2" label="After Mandatory Hours" checked={eligibility === "2"} onChange={() => setEligibility("2")} />
-            <RadioRow id="elig-3" label="After Custom Hours" checked={eligibility === "3"} onChange={() => setEligibility("3")}>
+            <RadioRow id="elig-1" label="After Gross Hours" checked={eligibility === "1"} onChange={() => {
+              setEligibility("1");
+              if (formErrors.eligibility) setFormErrors({ ...formErrors, eligibility: null });
+            }} />
+            <RadioRow id="elig-2" label="After Mandatory Hours" checked={eligibility === "2"} onChange={() => {
+              setEligibility("2");
+              if (formErrors.eligibility) setFormErrors({ ...formErrors, eligibility: null });
+            }} />
+            <RadioRow id="elig-3" label="After Custom Hours" checked={eligibility === "3"} onChange={() => {
+              setEligibility("3");
+              if (formErrors.eligibility) setFormErrors({ ...formErrors, eligibility: null });
+            }}>
               <div className="ot-mini-input-wrap">
-                <input className={`ot-mini-input${formErrors.customHours ? " error" : ""}`}
-                  placeholder="Hours" value={customHours}
-                  onChange={e => { setCustomHours(e.target.value); if (formErrors.customHours) setFormErrors({ ...formErrors, customHours: null }); }}
-                  onClick={() => setEligibility("3")} />
+                <input 
+                  type="text"
+                  inputMode="numeric"
+                  pattern="\d*"
+                  className={`ot-mini-input${formErrors.customHours ? " error" : ""}`}
+                  placeholder="Hours" 
+                  value={customHours}
+                  onChange={handleCustomHoursChange}
+                  onClick={() => {
+                    setEligibility("3");
+                    if (formErrors.eligibility) setFormErrors({ ...formErrors, eligibility: null });
+                  }} 
+                />
                 <span className="ot-mini-input-label">hrs</span>
               </div>
             </RadioRow>
+            {formErrors.eligibility && <div className="ot-error-text">{formErrors.eligibility}</div>}
             {formErrors.customHours && <div className="ot-error-text">{formErrors.customHours}</div>}
           </div>
         </div>
+        
         <div>
-          <p className="ot-section-title">Minimum Overtime Block</p>
+          <p className="ot-section-title">Minimum Overtime Block <span className="required-star">*</span></p>
           <div className="ot-radio-stack">
-            <RadioRow id="min-30" label="30 minutes" checked={minBlock === "30"} onChange={() => setMinBlock("30")} />
-            <RadioRow id="min-60" label="1 hour" checked={minBlock === "60"} onChange={() => setMinBlock("60")} />
-            <RadioRow id="min-custom" label="Custom Minutes" checked={minBlock === "custom"} onChange={() => setMinBlock("custom")}>
-              <input className={`ot-mini-input${formErrors.customMinutes ? " error" : ""}`}
-                placeholder="Minutes" value={customMinutes}
-                onChange={e => { setCustomMinutes(e.target.value); if (formErrors.customMinutes) setFormErrors({ ...formErrors, customMinutes: null }); }}
-                onClick={() => setMinBlock("custom")} />
+            <RadioRow id="min-30" label="30 minutes" checked={minBlock === "30"} onChange={() => {
+              setMinBlock("30");
+              if (formErrors.minBlock) setFormErrors({ ...formErrors, minBlock: null });
+            }} />
+            <RadioRow id="min-60" label="1 hour" checked={minBlock === "60"} onChange={() => {
+              setMinBlock("60");
+              if (formErrors.minBlock) setFormErrors({ ...formErrors, minBlock: null });
+            }} />
+            <RadioRow id="min-custom" label="Custom Minutes" checked={minBlock === "custom"} onChange={() => {
+              setMinBlock("custom");
+              if (formErrors.minBlock) setFormErrors({ ...formErrors, minBlock: null });
+            }}>
+              <input 
+                type="text"
+                inputMode="numeric"
+                pattern="\d*"
+                className={`ot-mini-input${formErrors.customMinutes ? " error" : ""}`}
+                placeholder="Minutes" 
+                value={customMinutes}
+                onChange={handleCustomMinutesChange}
+                onClick={() => {
+                  setMinBlock("custom");
+                  if (formErrors.minBlock) setFormErrors({ ...formErrors, minBlock: null });
+                }} 
+              />
             </RadioRow>
+            {formErrors.minBlock && <div className="ot-error-text">{formErrors.minBlock}</div>}
             {formErrors.customMinutes && <div className="ot-error-text">{formErrors.customMinutes}</div>}
           </div>
         </div>
       </div>
+      
       <div className="ot-form-grid">
         <div>
-          <p className="ot-section-title">Overtime Calculation</p>
+          <p className="ot-section-title">Overtime Calculation <span className="required-star">*</span></p>
           <div className="ot-radio-stack">
-            <RadioRow id="calc-fixed" label="Per hour fixed" checked={calculation === "fixed"} onChange={() => setCalculation("fixed")}>
+            <RadioRow id="calc-fixed" label="Per hour fixed" checked={calculation === "fixed"} onChange={() => {
+              setCalculation("fixed");
+              if (formErrors.calculation) setFormErrors({ ...formErrors, calculation: null });
+            }}>
               <div className="ot-mini-input-wrap">
                 <span className="ot-currency">₹</span>
-                <input className={`ot-mini-input${formErrors.fixedAmount ? " error" : ""}`}
-                  placeholder="Amount" value={fixedAmount}
-                  onChange={e => { setFixedAmount(e.target.value); if (formErrors.fixedAmount) setFormErrors({ ...formErrors, fixedAmount: null }); }}
-                  onClick={() => setCalculation("fixed")} />
+                <input 
+                  type="text"
+                  inputMode="decimal"
+                  className={`ot-mini-input${formErrors.fixedAmount ? " error" : ""}`}
+                  placeholder="Amount" 
+                  value={fixedAmount}
+                  onChange={handleFixedAmountChange}
+                  onClick={() => {
+                    setCalculation("fixed");
+                    if (formErrors.calculation) setFormErrors({ ...formErrors, calculation: null });
+                  }} 
+                />
               </div>
             </RadioRow>
             {formErrors.fixedAmount && <div className="ot-error-text">{formErrors.fixedAmount}</div>}
-            <RadioRow id="calc-2x" label="2× hourly rate" checked={calculation === "2x"} onChange={() => setCalculation("2x")} />
-            <RadioRow id="calc-1.5x" label="1.5× hourly rate" checked={calculation === "1.5x"} onChange={() => setCalculation("1.5x")} />
-            <RadioRow id="calc-custom" label="Custom multiplier" checked={calculation === "custom"} onChange={() => setCalculation("custom")}>
-              <input className={`ot-mini-input${formErrors.customRate ? " error" : ""}`}
-                placeholder="e.g. 1.75" value={customRate}
-                onChange={e => { setCustomRate(e.target.value); if (formErrors.customRate) setFormErrors({ ...formErrors, customRate: null }); }}
-                onClick={() => setCalculation("custom")} />
+            
+            <RadioRow id="calc-2x" label="2× hourly rate" checked={calculation === "2x"} onChange={() => {
+              setCalculation("2x");
+              // Clear other values
+              setFixedAmount("");
+              setCustomRate("");
+              if (formErrors.calculation) setFormErrors({ ...formErrors, calculation: null });
+            }} />
+            
+            <RadioRow id="calc-1.5x" label="1.5× hourly rate" checked={calculation === "1.5x"} onChange={() => {
+              setCalculation("1.5x");
+              // Clear other values
+              setFixedAmount("");
+              setCustomRate("");
+              if (formErrors.calculation) setFormErrors({ ...formErrors, calculation: null });
+            }} />
+            
+            <RadioRow id="calc-custom" label="Custom multiplier" checked={calculation === "custom"} onChange={() => {
+              setCalculation("custom");
+              // Clear fixed amount
+              setFixedAmount("");
+              if (formErrors.calculation) setFormErrors({ ...formErrors, calculation: null });
+            }}>
+              <input 
+                type="text"
+                inputMode="decimal"
+                className={`ot-mini-input${formErrors.customRate ? " error" : ""}`}
+                placeholder="e.g. 1.75" 
+                value={customRate}
+                onChange={handleCustomRateChange}
+                onClick={() => {
+                  setCalculation("custom");
+                  if (formErrors.calculation) setFormErrors({ ...formErrors, calculation: null });
+                }} 
+              />
             </RadioRow>
+            {formErrors.calculation && <div className="ot-error-text">{formErrors.calculation}</div>}
             {formErrors.customRate && <div className="ot-error-text">{formErrors.customRate}</div>}
           </div>
         </div>
+        
         <div>
-          <p className="ot-section-title">Week Off Overtime</p>
+          <p className="ot-section-title">Week Off Overtime <span className="required-star">*</span></p>
           <div className="ot-radio-stack">
-            <RadioRow id="wo-1" label="Count as normal OT" checked={weekOff === "1"} onChange={() => setWeekOff("1")} />
-            <RadioRow id="wo-2" label="Double pay" checked={weekOff === "2"} onChange={() => setWeekOff("2")} />
-            <RadioRow id="wo-3" label="Full Day Pay" checked={weekOff === "3"} onChange={() => setWeekOff("3")} />
-            <RadioRow id="wo-4" label="Comp Off" checked={weekOff === "4"} onChange={() => setWeekOff("4")} />
+            <RadioRow id="wo-1" label="Count as normal OT" checked={weekOff === "1"} onChange={() => {
+              setWeekOff("1");
+              if (formErrors.weekOff) setFormErrors({ ...formErrors, weekOff: null });
+            }} />
+            <RadioRow id="wo-2" label="Double pay" checked={weekOff === "2"} onChange={() => {
+              setWeekOff("2");
+              if (formErrors.weekOff) setFormErrors({ ...formErrors, weekOff: null });
+            }} />
+            <RadioRow id="wo-3" label="Full Day Pay" checked={weekOff === "3"} onChange={() => {
+              setWeekOff("3");
+              if (formErrors.weekOff) setFormErrors({ ...formErrors, weekOff: null });
+            }} />
+            <RadioRow id="wo-4" label="Comp Off" checked={weekOff === "4"} onChange={() => {
+              setWeekOff("4");
+              if (formErrors.weekOff) setFormErrors({ ...formErrors, weekOff: null });
+            }} />
+            {formErrors.weekOff && <div className="ot-error-text">{formErrors.weekOff}</div>}
           </div>
         </div>
       </div>
+      
       <div className="ot-form-grid">
         <div>
-          <p className="ot-section-title">Approval Required?</p>
+          <p className="ot-section-title">Approval Required</p>
           <div className="ot-radio-stack">
-            <RadioRow id="appr-manager" label="Yes — Manager Approval" subtitle="OT pending until approved" checked={approval === "1"} onChange={() => setApproval("1")} />
-            <RadioRow id="appr-auto" label="Auto Approved" subtitle="OT calculated automatically" checked={approval === ""} onChange={() => setApproval("")} />
+            <RadioRow 
+              id="appr-manager" 
+              label="Yes — Manager Approval" 
+              subtitle="OT pending until approved" 
+              checked={approval === "1"} 
+              onChange={() => setApproval("1")} 
+            />
+            <RadioRow 
+              id="appr-auto" 
+              label="Auto Approved" 
+              subtitle="OT calculated automatically" 
+              checked={approval === ""} 
+              onChange={() => setApproval("")} 
+            />
           </div>
+          {/* <p className="ot-field-hint">Optional - leave unchecked if not required</p> */}
         </div>
       </div>
+      
       <div className="ot-form-footer">
         <button className="ot-btn-cancel" onClick={onCancel}>Cancel</button>
         <button className="ot-btn-save" onClick={handleSave}>Save Settings</button>
@@ -347,12 +706,6 @@ const OTModal = ({ title, onClose, children }) => (
 );
 
 // ─── AssignModal ──────────────────────────────────────────────
-// Uses commonGetDataFourth with a BARE STRING (confirmed from commonSlice.js)
-// commonGetFourthData = response.data.data (slice unwraps it)
-// Staff endpoint: getStaffListPath(userId, shiftId, branchId, deptId)
-//   → admin/getStaffList?userId=X&shiftId=0&branchId=0&departmentId=0
-// POST: assignEmployeeOvertimePath with { userId, overTimeId, staffId, effectiveFromDate, effectiveToDate }
-
 const AssignModal = ({ module, onClose, onSave }) => {
   const dispatch = useDispatch();
   const commonState = useSelector((state) => state.common);
@@ -365,39 +718,23 @@ const AssignModal = ({ module, onClose, onSave }) => {
 
   const user = JSON.parse(localStorage.getItem("user_data")) || { user_id: 2 };
 
-  // Fetch employees using the correct endpoint
   useEffect(() => {
-    if (!module?.overTimeId) {
-      console.error("Module or overTimeId is undefined");
-      toast.error("Invalid module data");
-      return;
-    }
-
+    if (!module?.overTimeId) { toast.error("Invalid module data"); return; }
     setLoading(true);
-    // Using the exact endpoint structure from your API
     const endpoint = `admin/getStaffList?userId=${user?.user_id || 2}&shiftId=0&branchId=0&departmentId=0`;
-    console.log("Fetching staff from:", endpoint);
     dispatch(commonGetDataFourth(endpoint));
   }, [dispatch, user?.user_id, module?.overTimeId]);
 
-  // Handle employee list response
   useEffect(() => {
     if (commonState.commonGetFourthSuccess) {
-      console.log("Employees fetched:", commonState.commonGetFourthData);
-
-      let employeeData = [];
-
-      // Handle your API response structure
       const response = commonState.commonGetFourthData;
-
-      // Your API returns { code:200, status:true, message:..., data:[...] }
+      let employeeData = [];
       if (response?.data && Array.isArray(response.data)) {
         employeeData = response.data;
       } else if (Array.isArray(response)) {
         employeeData = response;
       }
 
-      // Normalize employee data to match your API's field names
       const normalizedEmployees = employeeData.map(emp => ({
         staffId: emp.staffId || emp.staff_id,
         employeeId: emp.employee_id || emp.employeeId,
@@ -406,39 +743,34 @@ const AssignModal = ({ module, onClose, onSave }) => {
         employee_id: emp.employee_id,
         ...emp
       }));
-
       setEmployees(normalizedEmployees);
 
-      // Extract assigned employee IDs from module data
       let assignedIds = [];
-
       if (module?.assignedEmployees) {
         if (Array.isArray(module.assignedEmployees)) {
           assignedIds = module.assignedEmployees;
-        } else if (typeof module.assignedEmployees === 'string') {
-          assignedIds = module.assignedEmployees.split(',').map(id => id.trim()).filter(id => id !== '');
+        } else if (typeof module.assignedEmployees === "string") {
+          assignedIds = module.assignedEmployees.split(",").map(id => id.trim()).filter(id => id !== "");
         }
       }
-
-      console.log("Extracted assigned IDs:", assignedIds);
-
-      // Convert all IDs to strings for consistent comparison
-      const stringAssignedIds = assignedIds.map(id => String(id));
-      setSelected(stringAssignedIds);
-
+      setSelected(assignedIds.map(String));
       dispatch(initCommonState());
       setLoading(false);
     }
 
     if (commonState.commonGetFourthError) {
-      console.error("Error fetching employees:", commonState.commonGetFourthMessage);
       toast.error("Failed to fetch employees: " + (commonState.commonGetFourthMessage || "Unknown error"));
       setLoading(false);
     }
-  }, [commonState.commonGetFourthSuccess, commonState.commonGetFourthError,
-  commonState.commonGetFourthMessage, commonState.commonGetFourthData, dispatch, module]);
+  }, [
+    commonState.commonGetFourthSuccess,
+    commonState.commonGetFourthError,
+    commonState.commonGetFourthMessage,
+    commonState.commonGetFourthData,
+    dispatch,
+    module,
+  ]);
 
-  // Filter based on your API's field names
   const filtered = employees.filter(e => {
     const q = search.toLowerCase();
     return (
@@ -447,7 +779,6 @@ const AssignModal = ({ module, onClose, onSave }) => {
     );
   });
 
-  // Use staffId for comparison
   const allSelected = filtered.length > 0 && filtered.every(e =>
     selected.includes(String(e.staffId || e.staff_id))
   );
@@ -462,92 +793,59 @@ const AssignModal = ({ module, onClose, onSave }) => {
   };
 
   const toggleOne = (id) => {
-    const stringId = String(id);
-    setSelected(p => p.includes(stringId) ? p.filter(x => x !== stringId) : [...p, stringId]);
+    const s = String(id);
+    setSelected(p => p.includes(s) ? p.filter(x => x !== s) : [...p, s]);
   };
 
   const removeOne = (id, e) => {
     e.stopPropagation();
-    const stringId = String(id);
-    setSelected(p => p.filter(x => x !== stringId));
+    setSelected(p => p.filter(x => x !== String(id)));
   };
 
-  const handleSave = async () => {
+const handleSave = async () => {
+  if (!module?.overTimeId) { toast.error("Invalid module data"); return; }
+  if (selected.length === 0) { toast.warning("Please select at least one employee"); return; }
 
-    if (!module?.overTimeId) {
-      toast.error("Invalid module data");
-      return;
-    }
+  setSaveLoading(true);
+  const baseUrl = (process.env.REACT_APP_BASE_URI || "").replace(/\/$/, "");
 
-    if (selected.length === 0) {
-      toast.warning("Please select at least one employee");
-      return;
-    }
+  try {
+    // ── FIX: backend expects 'staffId' not 'staffId[]' ──
+    // Send as comma-separated string since backend reads $input['staffId']
+    const formData = new URLSearchParams();
+    formData.append("userId",     String(user?.user_id || 2));
+    formData.append("overTimeId", String(module.overTimeId));
+    formData.append("staffId",    selected.join(",")); // ← comma-separated, not array
 
-    setSaveLoading(true);
-
-    const baseUrl = (process.env.REACT_APP_BASE_URI || "").replace(/\/$/, "");
-
-    try {
-
-      const formData = new URLSearchParams();
-
-      formData.append("userId", String(user?.user_id || 2));
-      formData.append("overTimeId", String(module.overTimeId));
-      formData.append("staffId", selected.join(","));
-      formData.append("shiftId", "0"); // add this
-
-      console.log("Request Data:", Object.fromEntries(formData));
-
-      const response = await axios.post(
-        `${baseUrl}/${assignEmployeeOvertimePath}`,
-        formData,
-        {
-          ...axiosConfig,
-          headers: {
-            ...axiosConfig?.headers,
-            "Content-Type": "application/x-www-form-urlencoded"
-          }
-        }
-      );
-
-      const result = response?.data;
-
-      console.log("API Response:", result);
-
-      if (result && (result.status === true || result.status === "true" || result.code === 200)) {
-
-        onSave(selected);
-
-        toast.success(`Successfully assigned to ${selected.length} employee${selected.length > 1 ? "s" : ""}`);
-
-        onClose();
-
-      } else {
-
-        toast.error(result?.message || "Failed to assign employees");
-
+    const response = await axios.post(
+      `${baseUrl}/${assignEmployeeOvertimePath}`,
+      formData,
+      {
+        ...axiosConfig,
+        headers: {
+          ...axiosConfig?.headers,
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
       }
+    );
 
-    } catch (error) {
-
-      console.error("Assignment Error:", error);
-
-      toast.error(error?.response?.data?.message || "Assignment failed");
-
-    } finally {
-
-      setSaveLoading(false);
-
+    const result = response?.data;
+    if (result && (result.status === true || result.status === "true" || result.code === 200)) {
+      onSave(selected);
+      toast.success(`Successfully assigned to ${selected.length} employee${selected.length > 1 ? "s" : ""}`);
+      onClose();
+    } else {
+      toast.error(result?.message || "Failed to assign employees");
     }
-  };
+  } catch (error) {
+    toast.error(error?.response?.data?.message || "Assignment failed");
+  } finally {
+    setSaveLoading(false);
+  }
+};
 
-  // Filter selected employees using staffId
-  const selectedEmps = employees.filter(e =>
-    selected.includes(String(e.staffId || e.staff_id))
-  );
+  const selectedEmps = employees.filter(e => selected.includes(String(e.staffId || e.staff_id)));
 
-  // Don't render if module is invalid
   if (!module?.overTimeId) {
     return (
       <div className="ae-overlay">
@@ -558,9 +856,7 @@ const AssignModal = ({ module, onClose, onSave }) => {
               <h2 className="ae-header-title">Error</h2>
             </div>
           </div>
-          <div className="ae-body">
-            <div className="ae-empty">Invalid module data</div>
-          </div>
+          <div className="ae-body"><div className="ae-empty">Invalid module data</div></div>
         </div>
       </div>
     );
@@ -574,11 +870,7 @@ const AssignModal = ({ module, onClose, onSave }) => {
             <button className="ae-close-btn" onClick={onClose}>✕</button>
             <h2 className="ae-header-title">Assign Employees</h2>
           </div>
-          <button
-            className="ae-save-btn"
-            onClick={handleSave}
-            disabled={saveLoading}
-          >
+          <button className="ae-save-btn" onClick={handleSave} disabled={saveLoading}>
             {saveLoading ? "Saving..." : `Save Changes${selected.length > 0 ? ` (${selected.length})` : ""}`}
           </button>
         </div>
@@ -633,7 +925,6 @@ const AssignModal = ({ module, onClose, onSave }) => {
                 const empName = emp.full_name || emp.name;
                 const empCode = emp.employee_id || emp.employeeId;
                 const isChecked = selected.includes(String(empId));
-
                 return (
                   <div key={empId} className={`ae-emp-row${isChecked ? " checked" : ""}`} onClick={() => toggleOne(empId)}>
                     <div className="ae-avatar" style={{ background: getAvatarColor(empName) }}>
@@ -658,62 +949,103 @@ const AssignModal = ({ module, onClose, onSave }) => {
 };
 
 // ─── AssignedAvatars ──────────────────────────────────────────
-/* ─── Assigned Avatars Component - UPDATED FOR YOUR API ───── */
 const AssignedAvatars = ({ assignedIds = [], employees = [] }) => {
-  console.log("AssignedAvatars - assignedIds:", assignedIds);
-  console.log("AssignedAvatars - employees:", employees);
-
-  if (!assignedIds || assignedIds.length === 0) {
-    console.log("No assigned IDs found");
-    return null;
-  }
-
+  if (!assignedIds || assignedIds.length === 0) return null;
   const MAX = 5;
-
-  // Convert assignedIds to strings for comparison
-  const stringAssignedIds = assignedIds.map(id => String(id));
-  console.log("String assigned IDs:", stringAssignedIds);
-
-  // Filter employees that are in assignedIds using staffId
+  const stringAssignedIds = assignedIds.map(String);
   const emps = employees.filter(e => {
-    const empId = String(e.staffId || e.staff_id || "");
+    const empId = String(e.employeeId || e.staffId || e.staff_id || "");
     return empId && stringAssignedIds.includes(empId);
   });
-
-  console.log("Filtered employees:", emps);
-
   const visible = emps.slice(0, MAX);
   const overflow = emps.length - MAX;
-
   return (
     <div className="ot-avatar-strip">
       {visible.map((emp, i) => {
-        const empName = emp.full_name || emp.name;
-        const empId = emp.staffId || emp.staff_id;
+        const empName = emp.name || emp.full_name;
+        const empId = emp.employeeId || emp.staffId || emp.staff_id;
         return (
-          <div
-            key={empId}
-            title={empName}
-            className="ot-avatar-item"
-            style={{
-              background: getAvatarColor(empName),
-              zIndex: MAX - i,
-              marginLeft: i === 0 ? 0 : "-6px"
-            }}
-          >
+          <div key={empId} title={empName} className="ot-avatar-item"
+            style={{ background: getAvatarColor(empName), zIndex: MAX - i, marginLeft: i === 0 ? 0 : "-6px" }}>
             {getInitials(empName)}
           </div>
         );
       })}
-      {overflow > 0 && (
-        <div className="ot-avatar-more" title={`+${overflow} more`}>
-          +{overflow}
-        </div>
-      )}
+      {overflow > 0 && <div className="ot-avatar-more" title={`+${overflow} more`}>+{overflow}</div>}
       <span className="ot-avatar-count">{emps.length} assigned</span>
     </div>
   );
 };
+
+// ─── parseModules helper ──────────────────────────────────────
+// ─── parseModules helper ──────────────────────────────────────
+// ─── parseModules helper ──────────────────────────────────────
+const parseModules = (list) => {
+  return list.map(mod => {
+    let assignedEmployees = [];
+    const rawStaff = mod.staff_id || mod.staffId || "";
+    if (typeof rawStaff === "string" && rawStaff.trim()) {
+      assignedEmployees = rawStaff.split(",").map(s => s.trim()).filter(Boolean);
+    } else if (Array.isArray(rawStaff)) {
+      assignedEmployees = rawStaff.map(String);
+    }
+
+    // ── Extract settings — try every possible key combination ──
+    let rawSettings = null;
+
+    if (Array.isArray(mod.details) && mod.details.length > 0) {
+      rawSettings = mod.details[0];
+    } else if (Array.isArray(mod.overTimeData) && mod.overTimeData.length > 0) {
+      rawSettings = mod.overTimeData[0];
+    } else if (mod.settings && typeof mod.settings === "object") {
+      rawSettings = mod.settings;
+    } else {
+      // settings might be directly on the mod object
+      rawSettings = mod;
+    }
+
+    const settings = {
+      overtimeEligibility:
+        rawSettings?.overtimeEligibility   ||
+        rawSettings?.overtime_eligibility  ||
+        rawSettings?.OvertimeEligibility   || "",
+
+      minOvertimeBlock:
+        rawSettings?.minOvertimeBlock      ||
+        rawSettings?.min_overtime_block    ||
+        rawSettings?.MinOvertimeBlock      || "",
+
+      overtimeCalc:
+        rawSettings?.overtimeCalc          ||
+        rawSettings?.overtime_calc         ||
+        rawSettings?.overtimeCalculation   ||
+        rawSettings?.overtime_calculation  ||
+        rawSettings?.OvertimeCalc          || "",
+
+      weekOffOvertime:
+        rawSettings?.weekOffOvertime       ||
+        rawSettings?.weekoff_overtime      ||
+        rawSettings?.week_off_overtime     ||
+        rawSettings?.WeekOffOvertime       || "",
+
+      approveRequired:
+        rawSettings?.approveRequired       ||
+        rawSettings?.approve_required      ||
+        rawSettings?.ApproveRequired       || "",
+    };
+
+    console.log("Module:", mod.overTimeName, "→ rawSettings:", rawSettings, "→ settings:", settings);
+
+    return {
+      ...mod,
+      overTimeId:        mod.overTimeId   || mod.overtimeId   || mod.id || mod.overtime_id,
+      overTimeName:      mod.overTimeName  || mod.overtimeName || mod.overtime_name || mod.name,
+      settings,
+      assignedEmployees,
+    };
+  });
+};
+
 // ─── Main Component ───────────────────────────────────────────
 const OvertimeSettings = () => {
   const dispatch = useDispatch();
@@ -723,7 +1055,7 @@ const OvertimeSettings = () => {
   const [employees, setEmployees] = useState([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingModule, setEditingModule] = useState(null);
-  const [editModuleName, setEditModuleName] = useState(""); // editable name for update
+  const [editModuleName, setEditModuleName] = useState("");
   const [editNameError, setEditNameError] = useState("");
   const [assigningModule, setAssigningModule] = useState(null);
   const [newModuleName, setNewModuleName] = useState("");
@@ -734,111 +1066,119 @@ const OvertimeSettings = () => {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [loading, setLoading] = useState(false);
 
-  // Tracks which sequential fetch is in flight so responses don't get mixed up
   const pendingFetchType = useRef(null);
-
   const user = JSON.parse(localStorage.getItem("user_data")) || { user_id: 2 };
+  const baseUrl = (process.env.REACT_APP_BASE_URI || "").replace(/\/$/, "");
 
-  // ── Fetchers ─────────────────────────────────────────────────
-  // commonGetDataFourth takes a BARE STRING — confirmed from commonSlice.js line:
-  //   async (path) => { return await axios.get(`${baseUrl}${path}`, config) }
-  const fetchOvertimeList = useCallback(() => {
-    setLoading(true);
-    pendingFetchType.current = "overtime";
-    dispatch(commonGetDataFourth(getOvertimeListPath(user.user_id)));
-  }, [dispatch, user.user_id]);
-
+  // ── fetchEmployees via Redux (employees endpoint works fine) ──
   const fetchEmployees = useCallback(() => {
     pendingFetchType.current = "employees";
-    // getStaffListPath(userId, shiftId, branchId, departmentId) — all staff, no filter
     dispatch(commonGetDataFourth(getStaffListPath(user.user_id, 0, 0, 0)));
   }, [dispatch, user.user_id]);
 
-  // Initial load
+  // ── fetchOvertimeList via DIRECT AXIOS ────────────────────────
+  // ── fetchOvertimeList via DIRECT AXIOS ────────────────────────
+  // ── fetchOvertimeList via DIRECT AXIOS ────────────────────────
+  // ── fetchOvertimeList via DIRECT AXIOS ────────────────────────
+  const fetchOvertimeList = useCallback(async () => {
+    setLoading(true);
+    pendingFetchType.current = "overtime";
+
+    const base = (process.env.REACT_APP_BASE_URI || "").replace(/\/$/, "");
+    const url = `${base}/${getOvertimeListPath(user.user_id)}`;
+
+    console.log("Fetching from URL:", url);
+
+    const userData = JSON.parse(localStorage.getItem("user_data") || "{}");
+    const token = userData?.token || userData?.access_token ||
+      localStorage.getItem("token") ||
+      localStorage.getItem("access_token") || "";
+
+    try {
+      const response = await axios.get(url, {
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        validateStatus: () => true,
+      });
+
+      console.log("Response status:", response.status);
+      console.log("Response data:", response.data);
+
+      const status = response.status;
+      const res = response?.data;
+      const msg = String(res?.message || "").toLowerCase();
+
+      if (
+        status === 404 ||
+        res?.status === false ||
+        msg.includes("no overtime") ||
+        msg.includes("not found") ||
+        msg.includes("no record")
+      ) {
+        setModules([]);
+        setLoading(false);
+        fetchEmployees();
+        return;
+      }
+
+      // Handle different response structures
+      let list = [];
+      if (res?.data && Array.isArray(res.data)) {
+        list = res.data;
+      } else if (Array.isArray(res)) {
+        list = res;
+      } else if (res?.result && Array.isArray(res.result)) {
+        list = res.result;
+      }
+
+      console.log("Extracted list:", list);
+
+      if (list.length === 0) {
+        setModules([]);
+        setLoading(false);
+        fetchEmployees();
+        return;
+      }
+
+      const parsedModules = parseModules(list);
+      console.log("Parsed modules:", parsedModules);
+      setModules(parsedModules);
+      setLoading(false);
+      fetchEmployees();
+
+    } catch (err) {
+      console.error("Fetch error:", err);
+      toast.error("Network error. Please check your connection.");
+      setLoading(false);
+    }
+  }, [user.user_id, fetchEmployees]);
+  // ── Initial load ──────────────────────────────────────────────
   useEffect(() => {
     if (user?.user_id) fetchOvertimeList();
     else toast.error("User ID not found. Please login again.");
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Handle GET responses ─────────────────────────────────────
-  // commonGetFourthData = response.data.data (slice already unwraps it)
-  // So if backend returns { status:true, data:[...] }, we get the [...] directly
+  // ── Handle GET responses — only employees now ─────────────────
+  // Overtime list now uses direct axios above, not Redux
   useEffect(() => {
     if (commonState.commonGetFourthSuccess) {
-      // If AssignModal is open it will manage its own isFetchingStaff ref
-      // and call initCommonState — skip processing here while modal is open
-      if (assigningModule) return;
+      if (assigningModule) return; // AssignModal handles its own response
 
-      const list = Array.isArray(commonState.commonGetFourthData)
-        ? commonState.commonGetFourthData
-        : [];
+      if (pendingFetchType.current === "employees") {
+        const raw = commonState.commonGetFourthData;
+        const list = Array.isArray(raw)
+          ? raw
+          : Array.isArray(raw?.data)
+            ? raw.data
+            : [];
 
-      if (pendingFetchType.current === "overtime") {
-        if (list.length === 0) {
-          setModules([]);
-          setLoading(false);
-          dispatch(initCommonState());
-          fetchEmployees();
-          return;
-        }
-
-        // Backend getOvertimeList returns:
-        //   overTimeId, overTimeName, staff_id (comma-sep), details: [{...settings}]
-        const parsedModules = list.map(mod => {
-          let assignedEmployees = [];
-          const rawStaff = mod.staff_id || mod.staffId || "";
-          if (typeof rawStaff === "string" && rawStaff.trim()) {
-            assignedEmployees = rawStaff.split(",").map(s => s.trim()).filter(Boolean);
-          } else if (Array.isArray(rawStaff)) {
-            assignedEmployees = rawStaff.map(String);
-          }
-          return {
-            ...mod,
-            overTimeId: mod.overTimeId || mod.overtimeId || mod.id,
-            overTimeName: mod.overTimeName || mod.overtimeName || mod.overtime_name,
-            // Normalize settings to camelCase — GET may return either camelCase or snake_case
-            // OTSettingsForm reads: overtimeEligibility, minOvertimeBlock, overtimeCalc,
-            //                       weekOffOvertime, approveRequired
-            settings: (() => {
-              const d = Array.isArray(mod.details) && mod.details.length > 0
-                ? mod.details[0]
-                : mod.settings || null;
-              if (!d) return null;
-              return {
-                // camelCase (from POST/Postman confirmed keys)
-                overtimeEligibility:
-                  d.overtimeEligibility || d.overtime_eligibility ||
-                  d.overtimeeligibility || d.OvertimeEligibility || "1",
-                minOvertimeBlock:
-                  d.minOvertimeBlock || d.min_overtime_block ||
-                  d.minovertimeblock || d.MinOvertimeBlock || "30",
-                overtimeCalc:
-                  d.overtimeCalc || d.overtime_calc ||
-                  d.overtime_calculation || d.overtimecalc ||
-                  d.OvertimeCalc || "",
-                weekOffOvertime:
-                  d.weekOffOvertime || d.weekoff_overtime ||
-                  d.week_off_overtime || d.weekoffovertime ||
-                  d.WeekOffOvertime || "1",
-                approveRequired:
-                  d.approveRequired || d.approve_required ||
-                  d.approverequired || d.ApproveRequired || "",
-              };
-            })(),
-            assignedEmployees
-          };
-        });
-
-        setModules(parsedModules);
-        setLoading(false);
-        dispatch(initCommonState());
-        fetchEmployees(); // sequential — fetch staff after modules are set
-
-      } else if (pendingFetchType.current === "employees") {
-        // Backend getStaffList returns: staff_id, full_name, employee_id
         const normalised = list.map(emp => ({
           employeeId: String(emp.staff_id || emp.staffId || emp.employeeId || emp.employee_id || emp.id || ""),
           name: emp.full_name || emp.name || emp.employeeName || "Unknown",
+          staffId: emp.staff_id || emp.staffId,
+          full_name: emp.full_name || emp.name,
         })).filter(e => e.employeeId !== "");
 
         setEmployees(normalised);
@@ -847,7 +1187,9 @@ const OvertimeSettings = () => {
     }
 
     if (commonState.commonGetFourthError && !assigningModule) {
-      toast.error(commonState.commonGetFourthMessage || "Failed to fetch data");
+      if (pendingFetchType.current === "employees") {
+        toast.error(commonState.commonGetFourthMessage || "Failed to fetch employees");
+      }
       setLoading(false);
       dispatch(initCommonState());
     }
@@ -857,8 +1199,7 @@ const OvertimeSettings = () => {
     commonState.commonGetFourthMessage,
     commonState.commonGetFourthData,
     dispatch,
-    fetchEmployees,
-    assigningModule
+    assigningModule,
   ]);
 
   // ── Handle POST responses ─────────────────────────────────────
@@ -867,24 +1208,19 @@ const OvertimeSettings = () => {
       toast.success(commonState.commonMessage || "Operation successful");
       setShowCreateModal(false);
       setEditingModule(null);
-      setEditModuleName("");
-      setEditNameError("");
-      setNewModuleName("");
-      setCreateStep(1);
+      setEditModuleName(""); setEditNameError("");
+      setNewModuleName(""); setCreateStep(1);
       dispatch(initCommonState());
       fetchOvertimeList();
     }
     if (commonState.commonError) {
       const msg = commonState.commonMessage || "";
-      // 409 during UPDATE means backend doesOverTimeExistForUser() failed —
-      // the name sent doesn't match DB. This is a backend design issue where
-      // existence is checked by name. Show a clear message to the user.
       if (msg.includes("already exists")) {
-        toast.error("Update failed: The module name doesn't match the stored record. Please keep the original name or contact support.");
+        toast.error("An overtime module with this name already exists. Please use a different name.");
       } else if (msg.includes("does not exist")) {
-        toast.error("Update failed: Overtime module not found. Please refresh and try again.");
+        toast.error("Overtime module not found. Please refresh and try again.");
       } else if (msg.includes("Duplicate entry") && msg.includes("PRIMARY")) {
-        toast.error("Database error: Overtime ID not auto-incrementing. Contact administrator.");
+        toast.error("Database error. Contact administrator.");
       } else if (msg === "Forbidden") {
         toast.error("Access denied.");
       } else {
@@ -895,9 +1231,7 @@ const OvertimeSettings = () => {
   }, [commonState.commonSuccess, commonState.commonError, commonState.commonMessage, dispatch, fetchOvertimeList]);
 
   // ── Handlers ──────────────────────────────────────────────────
-  const openCreate = () => {
-    setShowCreateModal(true); setCreateStep(1); setNewModuleName(""); setNameError("");
-  };
+  const openCreate = () => { setShowCreateModal(true); setCreateStep(1); setNewModuleName(""); setNameError(""); };
 
   const handleCreateNext = () => {
     if (!newModuleName.trim()) { setNameError("Module name is required"); return; }
@@ -905,26 +1239,38 @@ const OvertimeSettings = () => {
     setPendingName(newModuleName.trim()); setCreateStep(2); setNameError("");
   };
 
-  // createOvertime_post — sends JSON body (REST library reads via php://input)
-  // This works confirmed from Postman test
-  const handleCreateSave = (overtimeData) => {
-    dispatch(commonSaveData({
-      path: createOvertimePath,
-      data: { userId: user.user_id, overTimeName: pendingName, overTimeData: overtimeData }
-    }));
+  const handleCreateSave = async (overtimeData) => {
+    try {
+      const response = await axios.post(
+        `${baseUrl}/${createOvertimePath}`,
+        { userId: user.user_id, overTimeName: pendingName, overTimeData: overtimeData },
+        axiosConfig
+      );
+      const res = response?.data;
+      if (res?.status === true || res?.status === "true" || res?.code === 200) {
+        toast.success(res?.message || "Overtime module created successfully");
+        setShowCreateModal(false); setCreateStep(1); setNewModuleName("");
+        // ── Small delay to let backend commit before fetching ──
+        setTimeout(() => fetchOvertimeList(), 500);
+      } else {
+        toast.error(res?.message || "Failed to create overtime module");
+      }
+    } catch (err) {
+      const code = err?.response?.status;
+      const resBody = err?.response?.data;
+      if (code === 409) {
+        toast.error("An overtime module with this name already exists. Please use a different name.");
+        setCreateStep(1);
+      } else {
+        toast.error(resBody?.message || err?.message || "Failed to create overtime module");
+      }
+    }
   };
 
-  // updateOvertime_post — backend bug:
-  // doesOverTimeExistForUser() is reused from createOvertime (duplicate check).
-  // For UPDATE it returns 409 "already exists" when name IS found in DB,
-  // but since it still runs the update query, 409 here = record found = SUCCESS.
-  // We use direct axios (not commonSaveData) to handle this 409-means-success case.
   const handleEditSave = async (overtimeData) => {
     if (!editModuleName.trim()) { setEditNameError("Module name is required"); return; }
     if (editModuleName.trim().length < 3) { setEditNameError("Module name must be at least 3 characters"); return; }
     setEditNameError("");
-
-    const baseUrl = (process.env.REACT_APP_BASE_URI || "").replace(/\/$/, "");
 
     try {
       const response = await axios.post(
@@ -939,11 +1285,6 @@ const OvertimeSettings = () => {
       );
 
       const res = response?.data;
-
-      // SUCCESS cases:
-      // 1. Normal success: status true
-      // 2. Backend bug: returns 409 "already exists" but UPDATE still ran
-      //    because doesOverTimeExistForUser found the record (which is correct for update)
       const isSuccess =
         res?.status === true ||
         res?.status === "true" ||
@@ -951,18 +1292,15 @@ const OvertimeSettings = () => {
 
       if (isSuccess) {
         toast.success("Overtime settings updated successfully");
-        setEditingModule(null);
-        setEditModuleName("");
-        setEditNameError("");
+        setEditingModule(null); setEditModuleName(""); setEditNameError("");
         dispatch(initCommonState());
         fetchOvertimeList();
       } else if (res?.code === 404 || (typeof res?.message === "string" && res.message.includes("does not exist"))) {
-        toast.error("Module not found. Please refresh the page and try again.");
+        toast.error("Module not found. Please refresh and try again.");
       } else {
         toast.error(res?.message || "Update failed. Please try again.");
       }
     } catch (err) {
-      console.error("Update overtime error:", err);
       toast.error(err?.response?.data?.message || err?.message || "Update failed");
     }
   };
@@ -975,35 +1313,21 @@ const OvertimeSettings = () => {
     ));
   };
 
-  // deleteOvertime_post reads: userId, overTimeId via $this->input->post()
-  // Must send form-encoded, NOT JSON
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this OT settings module?")) return;
-
-    const baseUrl = (process.env.REACT_APP_BASE_URI || "").replace(/\/$/, "");
 
     try {
       const formData = new URLSearchParams();
       formData.append("userId", String(user.user_id));
       formData.append("overTimeId", String(id));
 
-      // FIXED: Use the correct endpoint with _post suffix
-      const endpoint = "admin/deleteOvertime_post";
-
       const response = await axios.post(
-        `${baseUrl}/${endpoint}`,
+        `${baseUrl}/admin/deleteOvertime`,
         formData,
-        {
-          ...axiosConfig,
-          headers: {
-            ...axiosConfig?.headers,
-            "Content-Type": "application/x-www-form-urlencoded"
-          }
-        }
+        { ...axiosConfig, headers: { ...axiosConfig?.headers, "Content-Type": "application/x-www-form-urlencoded" } }
       );
 
       const result = response?.data;
-
       if (result && (result.status === true || result.status === "true")) {
         toast.success(result.message || "Deleted successfully");
         fetchOvertimeList();
@@ -1011,9 +1335,8 @@ const OvertimeSettings = () => {
         toast.error(result?.message || "Delete failed");
       }
     } catch (error) {
-      console.error("Delete error:", error);
       if (error.response?.status === 404) {
-        toast.error("Delete endpoint not found. Please check: admin/deleteOvertime_post");
+        toast.error("Delete endpoint not found. Please check: admin/deleteOvertime");
       } else {
         toast.error(error?.response?.data?.message || error?.message || "Delete failed");
       }
@@ -1070,16 +1393,26 @@ const OvertimeSettings = () => {
                   </td>
                   <td className="ot-td">
                     <div className="ot-td-name">{mod.overTimeName}</div>
-                    <AssignedAvatars assignedIds={mod.assignedEmployees} employees={employees} />
+                    {/* <AssignedAvatars assignedIds={mod.assignedEmployees} employees={employees} /> */}
                   </td>
                   <td className="ot-td" style={{ verticalAlign: "middle" }}>
                     <div className="ot-action-cell">
                       <button className="ot-btn-icon" title="Assign" onClick={() => setAssigningModule(mod)}><AssignIcon /></button>
-                      <button className="ot-btn-icon" title="Edit" onClick={() => {
-                        setEditingModule(mod);
-                        setEditModuleName(mod.overTimeName || "");
-                        setEditNameError("");
-                      }}><EditIcon /></button>
+                      <button
+                        className="ot-btn-icon"
+                        title="Edit"
+                        onClick={() => {
+                          console.log("🔍 EDIT CLICKED - Full module data:", mod);
+                          console.log("🔍 EDIT CLICKED - Module settings:", mod.settings);
+                          console.log("🔍 EDIT CLICKED - Module details:", mod.details);
+                          console.log("🔍 EDIT CLICKED - Raw module:", JSON.stringify(mod, null, 2));
+                          setEditingModule(mod);
+                          setEditModuleName(mod.overTimeName || "");
+                          setEditNameError("");
+                        }}
+                      >
+                        <EditIcon />
+                      </button>
                       <button className="ot-btn-icon ot-btn-delete" title="Delete" onClick={() => handleDelete(mod.overTimeId)}><DeleteIcon /></button>
                     </div>
                   </td>
@@ -1132,8 +1465,6 @@ const OvertimeSettings = () => {
           title={`Edit Module: ${editingModule.overTimeName}`}
           onClose={() => { setEditingModule(null); setEditModuleName(""); setEditNameError(""); }}
         >
-          {/* Module name — shown read-only because backend checks existence by name.
-              Sending any different name would cause 409. Name is locked to original. */}
           <div className="ot-edit-name-wrap">
             <label className="ot-section-title">Module Name</label>
             <input
@@ -1155,7 +1486,7 @@ const OvertimeSettings = () => {
         </OTModal>
       )}
 
-      {/* Assign Modal — clear Redux state on close to avoid stale data */}
+      {/* Assign Modal */}
       {assigningModule && (
         <AssignModal
           module={assigningModule}
