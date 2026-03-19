@@ -480,6 +480,7 @@ const LiveAttendance = () => {
         height:        "calc(100vh - 80px)", /* adjust 80px to match your top nav height */
         overflow:      "hidden",
         maxWidth:      "100%",
+        padding:       "0 0 0 0",
       }}
     >
 
@@ -531,6 +532,7 @@ const LiveAttendance = () => {
           width:      "100%",
           overflow:   "hidden",
           boxSizing:  "border-box",
+          height:     "100%",
         }}
       >
         {liveAttendanceState.liveAttGetLoading ? (
