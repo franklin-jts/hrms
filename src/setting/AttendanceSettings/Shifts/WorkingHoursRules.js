@@ -28,22 +28,36 @@ const NumberInputField = ({
   const [hoverMinus, setHoverMinus] = useState(false);
   const [hoverPlus,  setHoverPlus]  = useState(false);
 
-  const numVal    = value === "" || value === null || value === undefined ? 0 : Number(value);
-  const clamp     = (v) => Math.min(max, Math.max(min, v));
+  const numVal = value === "" || value === null || value === undefined ? 0 : Number(value);
+  const clamp  = (v) => Math.min(max, Math.max(min, v));
+
   const decrement = () => { if (!disabled) onChange(clamp(numVal - step)); };
   const increment = () => { if (!disabled) onChange(clamp(numVal + step)); };
 
+  // ── Strip ALL non-digit characters before parsing ──────────────────────────
   const handleInput = (e) => {
     if (disabled) return;
     const raw = e.target.value;
     if (raw === "") { onChange(""); return; }
-    const parsed = parseInt(raw, 10);
+    // Remove anything that isn't a plain digit (handles "23e", "1.5", "-3" etc.)
+    const digitsOnly = raw.replace(/[^0-9]/g, "");
+    if (digitsOnly === "") { onChange(""); return; }
+    const parsed = parseInt(digitsOnly, 10);
     if (!isNaN(parsed)) onChange(clamp(parsed));
+  };
+
+  // ── Block forbidden keys at keyboard level ─────────────────────────────────
+  const handleKeyDown = (e) => {
+    const blocked = [".", ",", "e", "E", "+", "-"];
+    if (blocked.includes(e.key)) e.preventDefault();
   };
 
   const canDec    = !disabled && numVal > min;
   const canInc    = !disabled && numVal < max;
-  const isInvalid = required && submitted && (value === "" || value === null || value === undefined || value === 0 || value === "0");
+  const isInvalid = required && submitted && (
+    value === "" || value === null || value === undefined ||
+    value === 0  || value === "0"
+  );
 
   const btnStyle = (hovered, canAct) => ({
     display: "flex", alignItems: "center", justifyContent: "center",
@@ -80,9 +94,14 @@ const NumberInputField = ({
           type="number"
           value={value === 0 || value === "" || value === null || value === undefined ? "" : value}
           placeholder="0"
-          min={min} max={max} step={step}
+          min={min}
+          max={max}
+          step={step}
           disabled={disabled}
           onChange={handleInput}
+          onKeyDown={handleKeyDown}
+          inputMode="numeric"
+          pattern="[0-9]*"
           className="whr-num-input"
           ref={() => injectPlaceholderStyle()}
           style={{
@@ -93,7 +112,9 @@ const NumberInputField = ({
             caretColor: colors.accent,
             fontSize: "14px", fontWeight: "600",
             textAlign: "center", padding: 0,
-            fontFamily: "outfit",
+            fontFamily: "Outfit",
+            MozAppearance: "textfield",
+            WebkitAppearance: "none",
             cursor: disabled ? "not-allowed" : "text",
           }}
         />
