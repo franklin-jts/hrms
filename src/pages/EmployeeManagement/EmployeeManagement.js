@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import "./EmployeeManagement.css";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AgGridReact } from "ag-grid-react";
 import { FaDownload } from "react-icons/fa6";
 import Button from "@mui/material/Button";
@@ -133,8 +133,6 @@ const tabStyle = { borderBottom: "4px solid #566573", color: "#566573" };
 
 const EmployeeManagementTab = () => {
   const navigate = useNavigate()
-  const location = useLocation()
-  const currentHash = location.hash.replace("#", "")
   const dispatch = useDispatch();
   const state = useSelector((state) => state.common);
   const branchState = useSelector((state) => state.branch);
@@ -354,25 +352,22 @@ const EmployeeManagementTab = () => {
     },
   ];
 
-  // useEffect(() => {
-  //   const firstPermittedTab = tabList.find((item) => item.hasPermission);
-  //   if (firstPermittedTab) {
-  //     const index = tabList.indexOf(firstPermittedTab);
-  //     setHighlightTap(index);
-  //   }
-  // }, []);
-
+  // ✅ Strip any hash from URL on mount + set first permitted tab
   useEffect(() => {
+    // Remove hash from URL without reload
+    if (window.location.hash) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
     const firstPermittedTab = tabList.find((item) => item.hasPermission);
     if (firstPermittedTab) {
-      setHighlightTap(parseInt(currentHash))
+      const index = tabList.indexOf(firstPermittedTab);
+      setHighlightTap(index);
     }
   }, []);
 
   const handleHighlightTap = (val) => {
-    setHighlightTap(val)
-    navigate(`#${val}`)
-  }
+    setHighlightTap(val);
+  };
 
   const handleClickOpen = () => {
     setOpen(true);
@@ -1306,7 +1301,6 @@ const EmployeeManagementTab = () => {
 
               <Dropdown.Menu>
                 <Dropdown.Item
-                  href="#"
                   onClick={() => {
                     handleUserRecord("goToAddStaff");
                   }}
@@ -1314,7 +1308,6 @@ const EmployeeManagementTab = () => {
                   Add Staff
                 </Dropdown.Item>
                 <Dropdown.Item
-                  href="#"
                   onClick={() => {
                     handleUserRecord("home");
                   }}
@@ -1548,20 +1541,15 @@ const Categories = ({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: getInitialColor(rowData.data.full_name), // 🎯 Apply color
-                  color: "white", // Text contrast
+                  backgroundColor: getInitialColor(rowData.data.full_name),
+                  color: "white",
                   fontWeight: "bold",
                   fontSize: "12px",
                 }}
               >
                 {getInitials(rowData.data.full_name)}
-                {/* <img
-                src={Avatar}
-                style={{ width: "40px", height: "40px", borderRadius: "50%" }}
-              /> */}
               </div>
               {rowData.data.full_name}
-              {/* <ArrowForwardIcon style={{ fontSize: "16px" }} /> */}
             </Link> : "-"
         );
       },
@@ -1570,10 +1558,6 @@ const Categories = ({
       headerName: "Job Title",
       field: "job_title",
     },
-    // {
-    //   headerName: "Employee Role",
-    //   field: "emp_role",
-    // },
     {
       headerName: "Date of Join",
       field: "date_of_join",
