@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import LiveAttendance from "./LiveAttendance";
 import DailyAttendance from "./DailyAttendance";
@@ -11,11 +10,7 @@ import { HasPermission } from "../../services/hasPermission";
 import Widgets from "../../components/Widgets";
 
 const Attendance = () => {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const currentHash = location.hash.replace("#", "");
-
-  const [activeTab, setActiveTab] = useState(0);
+  const [activeTab, setActiveTab] = useState("");
 
   const attendanceTab = [
     {
@@ -36,26 +31,16 @@ const Attendance = () => {
     },
   ];
 
+  // ✅ Set first permitted tab on mount & strip any hash from URL
   useEffect(() => {
-    if (currentHash.includes("monthly-attendance-report")) {
-      setActiveTab("report");
-    } else {
-
-
-
-      const isActive = attendanceTab.find((item) => item.isAccess == true && currentHash == item.path);
-      // if (isActive) {
-      if (isActive.path == currentHash) {
-        setActiveTab(currentHash);
-      } else {
-        setActiveTab(isActive.path);
-        // navigate(`/attendance#${isActive.path}`);
-      }
-      // } else {
-      //   setActiveTab(currentHash);
-      // }
+    if (window.location.hash) {
+      window.history.replaceState(null, "", window.location.pathname);
     }
-  }, [currentHash]);
+    const firstAccessible = attendanceTab.find((item) => item.isAccess === true);
+    if (firstAccessible) {
+      setActiveTab(firstAccessible.path);
+    }
+  }, []);
 
   const handleTab = (path) => {
     setActiveTab(path);
@@ -85,10 +70,9 @@ const Attendance = () => {
             {attendanceTab.map((item, idx) => {
               return (
                 item.isAccess && (
-                  <Link
+                  <span
                     onClick={() => handleTab(item.path)}
-                    style={{ textDecoration: "none" }}
-                    to={`#${item.path}`}
+                    style={{ textDecoration: "none", cursor: "pointer" }}
                     key={idx}
                     className={
                       activeTab === item.path ||
@@ -98,7 +82,7 @@ const Attendance = () => {
                     }
                   >
                     {item.name}
-                  </Link>
+                  </span>
                 )
               );
             })}
@@ -115,22 +99,6 @@ const Attendance = () => {
         }
       />
     </div>
-    // <Widgets
-    //   body={
-    //     <div
-    //       style={{
-    //         position: "fixed",
-    //         width: "calc(100vw - 40px)",
-    //         height: "calc(100vh - 76px)",
-    //         backgroundColor: "red",
-    //       }}
-    //     ></div>
-    //   }
-    // />
-
-    // <div>
-
-    // </div>
   );
 };
 
