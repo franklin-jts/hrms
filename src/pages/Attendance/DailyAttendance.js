@@ -67,12 +67,12 @@ const animatedComponents = makeAnimated();
 // ============================================
 const getThemeColors = () => {
   // Read from localStorage — most reliable source
-  const theme = localStorage.getItem("theme") || 
-                localStorage.getItem("appTheme") || 
-                localStorage.getItem("color-theme") ||
-                localStorage.getItem("seeknow-theme") ||
-                localStorage.getItem("mode");
-                
+  const theme = localStorage.getItem("theme") ||
+    localStorage.getItem("appTheme") ||
+    localStorage.getItem("color-theme") ||
+    localStorage.getItem("seeknow-theme") ||
+    localStorage.getItem("mode");
+
   const isDark = theme === "dark" ||
     document.documentElement.classList.contains("dark") ||
     document.body.classList.contains("dark") ||
@@ -80,33 +80,33 @@ const getThemeColors = () => {
     document.body.getAttribute("data-theme") === "dark";
 
   return {
-    bgPage:        isDark ? "#121425" : "#F5F7FA",
-    bgCard:        isDark ? "#19152C" : "#FFFFFF",
-    bgSearch:      isDark ? "#161421" : "#FFFFFF",
-    bgTableHdr:    isDark ? "#171522" : "#E9ECF5",
-    bgRowOdd:      isDark ? "#100D1B" : "#FFFFFF",
-    bgRowEven:     isDark ? "#131022" : "#F8FAFF",
-    bgNav:         isDark ? "#0C0A18" : "#F0F0FF",
-    textPrimary:   isDark ? "#E3E2EB" : "#1A1A2E",
-    textMuted:     isDark ? "#9998A2" : "#6B6B8A",
-    textWhite:     "#FFFFFF",
-    primary:       isDark ? "#9070F9" : "#6C63FF",
-    primaryBtn:    isDark ? "#8862F5" : "#6C63FF",
-    primaryHover:  isDark ? "#7550E8" : "#5A52D5",
-    badgeActive:   "#37AC7E",
+    bgPage: isDark ? "#121425" : "#F5F7FA",
+    bgCard: isDark ? "#19152C" : "#FFFFFF",
+    bgSearch: isDark ? "#161421" : "#FFFFFF",
+    bgTableHdr: isDark ? "#171522" : "#E9ECF5",
+    bgRowOdd: isDark ? "#100D1B" : "#FFFFFF",
+    bgRowEven: isDark ? "#131022" : "#F8FAFF",
+    bgNav: isDark ? "#0C0A18" : "#F0F0FF",
+    textPrimary: isDark ? "#E3E2EB" : "#1A1A2E",
+    textMuted: isDark ? "#9998A2" : "#6B6B8A",
+    textWhite: "#FFFFFF",
+    primary: isDark ? "#9070F9" : "#6C63FF",
+    primaryBtn: isDark ? "#8862F5" : "#6C63FF",
+    primaryHover: isDark ? "#7550E8" : "#5A52D5",
+    badgeActive: "#37AC7E",
     badgeInactive: "#D09E1B",
-    success:       "#22C55E",
-    warning:       "#F59E0B",
-    danger:        "#EF4444",
-    chartGreen:    "#42AC8A",
-    chartYellow:   "#F2C659",
-    chartRed:      "#E55E70",
-    donutBlue:     "#5F77E1",
-    donutGreen:    "#3EAC86",
-    donutPurple:   "#A78DED",
-    donutYellow:   "#D7B23C",
+    success: "#22C55E",
+    warning: "#F59E0B",
+    danger: "#EF4444",
+    chartGreen: "#42AC8A",
+    chartYellow: "#F2C659",
+    chartRed: "#E55E70",
+    donutBlue: "#5F77E1",
+    donutGreen: "#3EAC86",
+    donutPurple: "#A78DED",
+    donutYellow: "#D7B23C",
     borderDefault: isDark ? "#2D2A45" : "#E0E0F0",
-    borderInput:   isDark ? "#3D3A58" : "#E0E0F0",
+    borderInput: isDark ? "#3D3A58" : "#E0E0F0",
   };
 };
 
@@ -548,24 +548,24 @@ const DailyAttendance = () => {
   const [themeColors, setThemeColors] = useState(getThemeColors());
 
   // Watch theme changes → update UI colors for dialogs/drawer
- // Watch theme changes → watches class AND data-theme on BOTH html AND body
-useEffect(() => {
-  const refresh = () => setThemeColors(getThemeColors());
-  
-  // Watch DOM changes
-  const observer = new MutationObserver(refresh);
-  const opts = { attributes: true, attributeFilter: ["class", "data-theme"] };
-  observer.observe(document.documentElement, opts);
-  observer.observe(document.body, opts);
+  // Watch theme changes → watches class AND data-theme on BOTH html AND body
+  useEffect(() => {
+    const refresh = () => setThemeColors(getThemeColors());
 
-  // Watch localStorage changes (when theme toggle saves to localStorage)
-  window.addEventListener("storage", refresh);
-  
-  return () => {
-    observer.disconnect();
-    window.removeEventListener("storage", refresh);
-  };
-}, []);
+    // Watch DOM changes
+    const observer = new MutationObserver(refresh);
+    const opts = { attributes: true, attributeFilter: ["class", "data-theme"] };
+    observer.observe(document.documentElement, opts);
+    observer.observe(document.body, opts);
+
+    // Watch localStorage changes (when theme toggle saves to localStorage)
+    window.addEventListener("storage", refresh);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
 
   const onGridReady = (params) => setGridApi(params.api);
   const maxMonth = new Date();
@@ -1294,9 +1294,10 @@ useEffect(() => {
 
           <DialogContent style={{ padding: "24px", overflow: "visible" }}>
             <Form.Group style={{ width: "100%" }}>
+
+
               <Select
                 closeMenuOnSelect={true}
-                components={animatedComponents}
                 value={selectedTimeArray}
                 placeholder="Select time"
                 options={timeList}
@@ -1306,8 +1307,8 @@ useEffect(() => {
                 menuPortalTarget={document.body}
                 maxMenuHeight={250}
                 isClearable={false}
+                isSearchable={true}
                 backspaceRemovesValue={false}
-                className="time-select-dropdown"
                 classNamePrefix="react-select"
               />
             </Form.Group>
