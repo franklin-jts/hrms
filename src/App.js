@@ -4,7 +4,7 @@
  import { Suspense, lazy } from "react";
   // import './stopOldToastGlobally';
   // import './testToast';  
-  
+  import "chart.js/auto";
   import { Toast } from 'react-bootstrap';
 import "ag-grid-community/styles/ag-grid.css";
 import "ag-grid-community/styles/ag-theme-quartz.css";
