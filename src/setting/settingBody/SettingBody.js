@@ -1,5 +1,6 @@
 import { useTheme } from "../../themeContext";
 import "./SettingBody.css";
+import ReceiptOutlinedIcon from "@mui/icons-material/ReceiptOutlined";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import Avatar from "@mui/material/Avatar";
 import { TbSettingsPlus } from "react-icons/tb";
@@ -192,6 +193,17 @@ const MyTeam = () => {
             subtitle={"Current Date Employee Info"}
             button={
               <Link to={"/current-date-employee-info"}>
+                <ArrowForwardIcon className="btn-arrow" />
+              </Link>
+            }
+          />
+          {/* New Card - Generate Payslip */}
+          <SettingCards
+            icon={<ReceiptOutlinedIcon sx={{ scale: 1.1 }} />}
+            title={"Generate Payslip"}
+            subtitle={"Create employee salary slips"}
+            button={
+              <Link to={"/generate-payslip"}>
                 <ArrowForwardIcon className="btn-arrow" />
               </Link>
             }
