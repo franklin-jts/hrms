@@ -490,74 +490,73 @@ const StaffDetails = ({
       </div>
 
       {/* Format Selector */}
-     {showCheckboxes && (
- <div className="mt-1 px-0">
-  <div className="d-flex align-items-center dark:bg-gray-800 bg-gray-100 dark:border-gray-700 border-gray-300 p-1.5 rounded-lg">
-    <span className="dark:text-gray-300 text-gray-700 text-xs font-medium me-2">
-      Format
-    </span>
+{showCheckboxes && (
+  <div className="mt-2 px-0">
+    <div className="d-flex align-items-center gap-2 p-2 rounded-lg" style={{ backgroundColor: "rgba(128, 128, 128, 0.1)" }}>
+      <span className="font-12 font-weight-500" style={{ color: "#6c757d" }}>
+        Format
+      </span>
 
-    <Form.Select
-      value={downloadType}
-      onChange={handleDownloadTypeChange}
-      className="text-xs py-1 px-2 border dark:border-gray-600 border-gray-300 shadow-none focus:ring-1 focus:dark:ring-blue-500 focus:ring-blue-400 focus:dark:border-blue-500 focus:border-blue-400 transition-colors"
-      style={{
-        width: "68px",
-        backgroundColor: "transparent",
-        fontSize: "0.75rem",
-        height: "28px",
-        minWidth: "unset",
-        padding: "0 8px",
-        outline: "none",
-        borderRadius: "6px",
-        cursor: "pointer",
-      }}
-    >
-      {/* Fixed options with proper dark/light mode classes */}
-      <option value="csv" className="dark:bg-gray-800 dark:text-gray-200 bg-white text-gray-800">CSV</option>
-      <option value="pdf" className="dark:bg-gray-800 dark:text-gray-200 bg-white text-gray-800">PDF</option>
-      <option value="xlsx" className="dark:bg-gray-800 dark:text-gray-200 bg-white text-gray-800">XLS</option>
-    </Form.Select>
-
-    <span className="dark:text-gray-400 text-gray-500 text-xs ms-2 font-medium">
-      {selectedRows.length > 0 ? selectedRows.length : ""}
-    </span>
-  </div>
-</div>
-)}
-      {/* Table Header - FIXED with CSS Grid */}
-      <div
-        className="employee-grid-header mt-4 mb-3"
+      <Form.Select
+        value={downloadType}
+        onChange={handleDownloadTypeChange}
+        className="form-select-sm"
         style={{
-          marginTop: "-20px",
-          padding: "0 40px",
-          display: "grid",
-          gridTemplateColumns: showCheckboxes ?
-            "50px 60px 120px 40px 1fr 150px 150px 200px" :
-            "60px 120px 40px 1fr 150px 150px 200px",
-          gap: "15px",
-          alignItems: "center",
-          width: "100%"
+          width: "auto",
+          minWidth: "70px",
+          fontSize: "12px",
+          padding: "4px 8px",
+          borderRadius: "6px",
+          cursor: "pointer",
+          backgroundColor: "transparent",
+          border: "1px solid #dee2e6"
         }}
       >
-        {showCheckboxes && (
-          <span className="font-14 font-weight-400 color-gray emp-checkbox" style={{ justifySelf: "center" }}>
-            <Form.Check
-              type="checkbox"
-              checked={allChecked}
-              onChange={handleAllCheck}
-              style={{ transform: "scale(1.1)" }}
-            />
-          </span>
-        )}
-        <span className="font-14 font-weight-400 color-gray emp-sno">SNo</span>
-        <span className="font-14 font-weight-400 color-gray emp-id">Employee ID</span>
-        <div className="font-14 font-weight-400 color-gray" style={{ justifySelf: "center" }}></div>
-        <span className="font-14 font-weight-400 color-gray emp-name">Full Name</span>
-        <span className="font-14 font-weight-400 color-gray emp-job">Designation</span>
-        <span className="font-14 font-weight-400 color-gray emp-branch">Branch</span>
-        <div className="font-14 font-weight-400 color-gray emp-actions" style={{ justifySelf: "flex-end" }}>Actions</div>
-      </div>
+        <option value="csv">CSV</option>
+        <option value="pdf">PDF</option>
+        <option value="xlsx">XLSX</option>
+      </Form.Select>
+
+      {selectedRows.length > 0 && (
+        <span className="font-12 font-weight-500" style={{ color: "#28a745" }}>
+          {selectedRows.length} selected
+        </span>
+      )}
+    </div>
+  </div>
+)}   {/* Table Header - FIXED with CSS Grid */}
+     <div
+  className="employee-grid-header mt-4 mb-3"
+  style={{
+    marginTop: "-20px",
+    padding: "0 40px",
+    display: "grid",
+    gridTemplateColumns: showCheckboxes ?
+      "50px 60px 120px 40px 1fr 150px 150px 200px" :
+      "60px 120px 40px 1fr 150px 150px 200px",
+    gap: "15px",
+    alignItems: "center",
+    width: "100%"
+  }}
+>
+  {showCheckboxes && (
+    <span className="font-14 font-weight-400 color-gray emp-checkbox" style={{ justifySelf: "center" }}>
+      <Form.Check
+        type="checkbox"
+        checked={allChecked}
+        onChange={handleAllCheck}
+        style={{ transform: "scale(1.1)" }}
+      />
+    </span>
+  )}
+  <span className="font-14 font-weight-400 color-gray emp-sno">SNo</span>
+  <span className="font-14 font-weight-400 color-gray emp-id">Employee ID</span>
+  <div className="font-14 font-weight-400 color-gray" style={{ justifySelf: "center" }}></div>
+  <span className="font-14 font-weight-400 color-gray emp-name">Full Name</span>
+  <span className="font-14 font-weight-400 color-gray emp-job">Designation</span>
+  <span className="font-14 font-weight-400 color-gray emp-branch">Branch</span>
+  <div className="font-14 font-weight-400 color-gray emp-actions" style={{ justifySelf: "flex-end" }}>Actions</div>
+</div>
 
       {/* Employee List */}
       <Widgets

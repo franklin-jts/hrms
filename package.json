@@ -30,6 +30,7 @@
     "bootstrap": "^5.3.3",
     "buffer": "^6.0.3",
     "chart.js": "^4.4.9",
+    "date-holidays": "^3.26.11",
     "dayjs": "^1.11.11",
     "docx": "^9.5.1",
     "dompurify": "^3.3.2",

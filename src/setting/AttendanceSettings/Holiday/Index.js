@@ -1,13 +1,12 @@
-import React from "react";
-import { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import { AgGridReact } from "ag-grid-react";
 import AddIcon from "@mui/icons-material/Add";
 import { MdOutlineAssignmentTurnedIn } from "react-icons/md";
 import { PiUserCheck } from "react-icons/pi";
-import { TbEye } from "react-icons/tb";
+import { MdOutlineEdit } from "react-icons/md";
 import { RiDeleteBinLine } from "react-icons/ri";
+import { LuCalendarDays } from "react-icons/lu";
 import Button from "react-bootstrap/Button";
 import ButtonCom from "../../../components/button/button";
 import { ToastContainer } from "react-toastify";
@@ -20,28 +19,15 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 
 import { useDispatch, useSelector } from "react-redux";
-import {
-  fetchBranchData,
-  initBranchState,
-} from "../../../redux/slices/branchSlice";
-
-// import { useGlobalToast } from "../../../stopOldToastGlobally";
-// import {useGlobalToast as useToast} from "../../../stopOldToastGlobally";
-import {
-  fetchDepartmentData,
-  initDepartState,
-} from "../../../redux/slices/departmentSlice.js";
+import { fetchBranchData, initBranchState } from "../../../redux/slices/branchSlice";
+import { fetchDepartmentData, initDepartState } from "../../../redux/slices/departmentSlice.js";
 import { useGlobalToast } from "../../../stopOldToastGlobally.js";
-
 import {
   commonGetDataFourth,
   commonSaveData,
   initCommonState,
 } from "../../../redux/slices/commonSlice";
-import {
-  getAttendModule,
-  initMoreSettState,
-} from "../../../redux/slices/moreSettings";
+import { getAttendModule, initMoreSettState } from "../../../redux/slices/moreSettings";
 
 import {
   getHolidayMainPath,
@@ -52,65 +38,468 @@ import {
 } from "../../../services/config";
 import Widgets from "../../../components/Widgets";
 import WidgetsIcon from "../../../components/Widgets/icon";
-
-import CustomPagination from "../../../components/CustomPagination";
 import { HasPermission } from "../../../services/hasPermission";
 
+// ─── Inline styles ────────────────────────────────────────────────────────────
+const styles = {
+  grid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+    gap: "20px",
+    padding: "20px",
+  },
+  card: {
+    background: "#19152C",
+    border: "1px solid #2a2d3e",
+    borderRadius: "16px",
+    padding: "20px",
+    display: "flex",
+    flexDirection: "column",
+    gap: "14px",
+    transition: "transform 0.2s, box-shadow 0.2s",
+    cursor: "default",
+  },
+  // Top icon box (purple)
+  iconBox: {
+    width: "48px",
+    height: "48px",
+    background: "#6c47ff",
+    borderRadius: "12px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    color: "#fff",
+    fontSize: "22px",
+    flexShrink: 0,
+  },
+  moduleName: {
+    fontSize: "18px",
+    fontWeight: "700",
+    color: "#ffffff",
+    margin: "0",
+  },
+  // Date range badge (green outlined)
+  dateBadge: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "6px",
+    border: "1px solid #2ecc71",
+    borderRadius: "6px",
+    padding: "4px 10px",
+    fontSize: "12px",
+    fontWeight: "600",
+    color: "#2ecc71",
+    width: "fit-content",
+  },
+  divider: {
+    height: "1px",
+    background: "rgb(42, 22, 85)",
+    margin: "2px 0",
+  },
+  // TOTAL LEAVES + ASSIGNED row
+  statsRow: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  statsLeft: {},
+  statsLabel: {
+    fontSize: "10px",
+    fontWeight: "600",
+    color: "#6b7280",
+    textTransform: "uppercase",
+    letterSpacing: "0.08em",
+    marginBottom: "2px",
+  },
+  statsValue: {
+    fontSize: "28px",
+    fontWeight: "800",
+    color: "#8b5cf6",
+    lineHeight: 1,
+  },
+  statsUnit: {
+    fontSize: "13px",
+    fontWeight: "500",
+    color: "#8b92a5",
+    marginLeft: "4px",
+  },
+  // Assigned box (dark green bg)
+  assignedBox: {
+    background: "#0f2a1a",
+    border: "1px solid #1a5c35",
+    borderRadius: "10px",
+    padding: "8px 18px",
+    textAlign: "center",
+  },
+  assignedLabel: {
+    fontSize: "10px",
+    fontWeight: "600",
+    color: "#2ecc71",
+    textTransform: "uppercase",
+    letterSpacing: "0.06em",
+    display: "flex",
+    alignItems: "center",
+    gap: "4px",
+    justifyContent: "center",
+    marginBottom: "2px",
+  },
+  assignedValue: {
+    fontSize: "28px",
+    fontWeight: "800",
+    color: "#2ecc71",
+    lineHeight: 1,
+    textAlign: "center",
+  },
+  // Tags row (CF, Encashment)
+  tagsRow: {
+    display: "flex",
+    gap: "8px",
+    flexWrap: "wrap",
+  },
+  tagCF: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "5px",
+    border: "1px solid #d97706",
+    borderRadius: "6px",
+    padding: "3px 10px",
+    fontSize: "12px",
+    fontWeight: "600",
+    color: "#f59e0b",
+    background: "transparent",
+  },
+  tagEnc: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "5px",
+    border: "1px solid #0e9bac",
+    borderRadius: "6px",
+    padding: "3px 10px",
+    fontSize: "12px",
+    fontWeight: "600",
+    color: "#06b6d4",
+    background: "transparent",
+  },
+  // Leave Breakdown section
+  breakdownHeader: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: "8px",
+  },
+  breakdownTitle: {
+    fontSize: "11px",
+    fontWeight: "700",
+    color: "#6b7280",
+    textTransform: "uppercase",
+    letterSpacing: "0.08em",
+    borderLeft: "3px solid #6c47ff",
+    paddingLeft: "8px",
+  },
+  breakdownCount: {
+    fontSize: "11px",
+    fontWeight: "600",
+    color: "#8b5cf6",
+    background: "rgba(139,92,246,0.12)",
+    padding: "2px 8px",
+    borderRadius: "20px",
+  },
+  breakdownList: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "6px",
+  },
+  breakdownItem: {
+    background: "#12152a",
+    borderRadius: "8px",
+    padding: "8px 12px",
+  },
+  breakdownItemRow: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  breakdownItemName: {
+    fontSize: "13px",
+    fontWeight: "600",
+    color: "#e2e8f0",
+  },
+  breakdownItemDays: {
+    fontSize: "13px",
+    fontWeight: "700",
+    color: "#8b5cf6",
+    background: "rgba(139,92,246,0.12)",
+    padding: "1px 8px",
+    borderRadius: "6px",
+  },
+  breakdownItemTags: {
+    display: "flex",
+    gap: "6px",
+    marginTop: "5px",
+    flexWrap: "wrap",
+  },
+  miniTagCF: {
+    fontSize: "10px",
+    fontWeight: "600",
+    color: "#f59e0b",
+    border: "1px solid #d97706",
+    borderRadius: "4px",
+    padding: "1px 6px",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "3px",
+  },
+  miniTagEnc: {
+    fontSize: "10px",
+    fontWeight: "600",
+    color: "#06b6d4",
+    border: "1px solid #0e9bac",
+    borderRadius: "4px",
+    padding: "1px 6px",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "3px",
+  },
+  // Action buttons row
+  actionsRow: {
+    display: "flex",
+    gap: "8px",
+    marginTop: "4px",
+  },
+  btnAssign: {
+    flex: 1,
+    padding: "10px 0",
+    borderRadius: "10px",
+    background: "#16a34a",
+    border: "none",
+    color: "#fff",
+    fontSize: "12px",
+    fontWeight: "800",
+    letterSpacing: "0.06em",
+    cursor: "pointer",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "6px",
+    transition: "background 0.2s, transform 0.15s",
+  },
+  btnEdit: {
+    flex: 1,
+    padding: "10px 0",
+    borderRadius: "10px",
+    background: "#6c47ff",
+    border: "none",
+    color: "#fff",
+    fontSize: "12px",
+    fontWeight: "800",
+    letterSpacing: "0.06em",
+    cursor: "pointer",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "6px",
+    transition: "background 0.2s, transform 0.15s",
+  },
+  btnDelete: {
+    flex: 1,
+    padding: "10px 0",
+    borderRadius: "10px",
+    background: "#dc2626",
+    border: "none",
+    color: "#fff",
+    fontSize: "12px",
+    fontWeight: "800",
+    letterSpacing: "0.06em",
+    cursor: "pointer",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "6px",
+    transition: "background 0.2s, transform 0.15s",
+  },
+};
+
+// ─── Single Holiday Card ───────────────────────────────────────────────────────
+const HolidayCard = ({ module, onAssign, onEdit, onDelete }) => {
+  const [hovered, setHovered] = useState(false);
+
+  // Safely extract data — adjust field names to match your API
+  const moduleName   = module.moduleName   || "—";
+  const dateRange    = module.dateRange    || "";        // e.g. "January – August"
+  const totalLeaves  = module.totalLeaves  ?? module.leaveTypeCount ?? 0;
+  const assigned     = module.assignedCount ?? module.assigned ?? 0;
+  const cfDays       = module.cfDays       ?? "1d";
+  const encashment   = module.encashmentOn ?? false;
+  const leaveTypes   = module.leaveTypes   || [];        // array of { name, days, cf, enc }
+
+  return (
+    <div
+      style={{
+        ...styles.card,
+        ...(hovered ? { transform: "translateY(-3px)", boxShadow: "0 12px 32px rgba(0,0,0,0.4)" } : {}),
+      }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      {/* Icon + Name */}
+      <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        <div style={styles.iconBox}>
+          <LuCalendarDays />
+        </div>
+      </div>
+
+      <div>
+        <p style={styles.moduleName}>{moduleName}</p>
+      </div>
+
+      {/* Date range badge */}
+      {dateRange && (
+        <div style={styles.dateBadge}>
+          <LuCalendarDays size={12} />
+          {dateRange}
+        </div>
+      )}
+
+      <div style={styles.divider} />
+
+      {/* Total Leaves + Assigned */}
+      <div style={styles.statsRow}>
+        <div style={styles.statsLeft}>
+          <div style={styles.statsLabel}>Total Leaves</div>
+          <div>
+            <span style={styles.statsValue}>{totalLeaves}</span>
+            <span style={styles.statsUnit}>types</span>
+          </div>
+        </div>
+
+        <div style={styles.assignedBox}>
+          <div style={styles.assignedLabel}>
+            <MdOutlineAssignmentTurnedIn size={12} />
+            ASSIGNED
+          </div>
+          <div style={styles.assignedValue}>{assigned}</div>
+        </div>
+      </div>
+
+      {/* CF / Encashment tags */}
+      <div style={styles.tagsRow}>
+        <span style={styles.tagCF}>↻ CF: {cfDays}</span>
+        {encashment && <span style={styles.tagEnc}>💰 Encashment On</span>}
+      </div>
+
+      <div style={styles.divider} />
+
+      {/* Leave Breakdown */}
+      {leaveTypes.length > 0 && (
+        <div>
+          <div style={styles.breakdownHeader}>
+            <span style={styles.breakdownTitle}>Leave Breakdown</span>
+            <span style={styles.breakdownCount}>{leaveTypes.length} types</span>
+          </div>
+          <div style={styles.breakdownList}>
+            {leaveTypes.map((lt, idx) => (
+              <div key={idx} style={styles.breakdownItem}>
+                <div style={styles.breakdownItemRow}>
+                  <span style={styles.breakdownItemName}>{lt.name}</span>
+                  <span style={styles.breakdownItemDays}>{lt.days}d</span>
+                </div>
+                {(lt.cf || lt.enc) && (
+                  <div style={styles.breakdownItemTags}>
+                    {lt.cf  && <span style={styles.miniTagCF}>↻ CF {lt.cf}</span>}
+                    {lt.enc && <span style={styles.miniTagEnc}>💰 Enc {lt.enc}</span>}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Action Buttons */}
+      <div style={styles.actionsRow}>
+        {HasPermission("Holiday", "create") && (
+          <button
+            style={styles.btnAssign}
+            onClick={() => onAssign(module)}
+            onMouseEnter={e => e.currentTarget.style.background = "#15803d"}
+            onMouseLeave={e => e.currentTarget.style.background = "#16a34a"}
+          >
+            <PiUserCheck size={16} />
+            ASSIGN
+          </button>
+        )}
+
+        {HasPermission("Holiday", "edit") && (
+          <button
+            style={styles.btnEdit}
+            onClick={() => onEdit(module)}
+            onMouseEnter={e => e.currentTarget.style.background = "#5a38e0"}
+            onMouseLeave={e => e.currentTarget.style.background = "#6c47ff"}
+          >
+            <MdOutlineEdit size={16} />
+            EDIT
+          </button>
+        )}
+
+        {HasPermission("Holiday", "delete") && (
+          <button
+            style={styles.btnDelete}
+            onClick={() => onDelete(module.moduleId)}
+            onMouseEnter={e => e.currentTarget.style.background = "#b91c1c"}
+            onMouseLeave={e => e.currentTarget.style.background = "#dc2626"}
+          >
+            <RiDeleteBinLine size={16} />
+            DELETE
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ─── Main Component ────────────────────────────────────────────────────────────
 const HolidayModule = () => {
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem("user_data")) || {};
   const toast = useGlobalToast();
   const dispatch = useDispatch();
-  const store = useSelector((state) => state.moreSettings);
-  const commonStore = useSelector((state) => state.common);
-  const branchStore = useSelector((state) => state.branch);
+
+  const store           = useSelector((state) => state.moreSettings);
+  const commonStore     = useSelector((state) => state.common);
+  const branchStore     = useSelector((state) => state.branch);
   const departmentStore = useSelector((state) => state.department);
 
-  const [moduleList, setModuleList] = useState([]);
-  const [show, setShow] = useState(false);
-  const handleModalOpen = () => setShow(true);
-  const handleModalClose = () => setShow(false);
-  const [deleteId, setDeleteId] = useState(null);
-  const handleDelete = (id) => {
-    setDeleteId(id);
-    handleModalOpen();
-  };
-  const [employeeList, setEmployeeList] = useState([]);
-  const [filterEmployeeList, setFilterEmployeeList] = useState([]);
-  const [branchList, setBranchList] = useState([]);
-  const [departmentList, setDepartmentList] = useState([]);
-  const [show1, setShow1] = useState(false);
-  const [moduleName, setModuleName] = useState("");
-  const [isAssigning, setIsAssigning] = useState(false);
-  const [show2, setShow2] = useState(false);
-  const [moduleId, setModuleId] = useState("");
-  const [selectedUsers, setSelectedUsers] = useState([]);
-  const [selectedUsersList, setSelectedUsersList] = useState([]);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [moduleList,          setModuleList]          = useState([]);
+  const [show,                setShow]                = useState(false);
+  const [deleteId,            setDeleteId]            = useState(null);
+  const [employeeList,        setEmployeeList]        = useState([]);
+  const [filterEmployeeList,  setFilterEmployeeList]  = useState([]);
+  const [branchList,          setBranchList]          = useState([]);
+  const [departmentList,      setDepartmentList]      = useState([]);
+  const [show1,               setShow1]               = useState(false);
+  const [moduleName,          setModuleName]          = useState("");
+  const [isAssigning,         setIsAssigning]         = useState(false);
+  const [show2,               setShow2]               = useState(false);
+  const [moduleId,            setModuleId]            = useState("");
+  const [selectedUsers,       setSelectedUsers]       = useState([]);
+  const [selectedUsersList,   setSelectedUsersList]   = useState([]);
+  const [searchQuery,         setSearchQuery]         = useState("");
+  const [outletName,          setOutletName]          = useState("");
+
+  const [state, setState] = useState({ branchId: "", departmentId: "" });
+
   const isSelectAll =
     selectedUsers.length === employeeList.length && employeeList.length > 0;
 
-  const [state, setState] = useState({
-    branchId: "",
-    departmentId: "",
-  });
-
-  const [gridApi, setGridApi] = useState(null);
-  const onGridReady = (params) => {
-    setGridApi(params.api);
-  };
-
+  // ── Fetch ──────────────────────────────────────────────────────────────────
   const getModule = useCallback(() => {
     const path = `${getHolidayMainPath}${user.user_id}`;
     dispatch(getAttendModule(path));
-
     dispatch(fetchBranchData());
     dispatch(fetchDepartmentData(user.user_id));
   }, []);
 
-  useEffect(() => {
-    getModule();
-  }, []);
+  useEffect(() => { getModule(); }, []);
 
   useEffect(() => {
     if (store.mSetGetAttModSuccess) {
@@ -121,82 +510,63 @@ const HolidayModule = () => {
       setDepartmentList(departmentStore.depGetData);
       dispatch(initDepartState());
     }
-
     if (branchStore.brnGetSuccess) {
       setBranchList(branchStore.brnGetData);
       dispatch(initBranchState());
     }
   }, [store, departmentStore, branchStore, dispatch]);
 
+  // ── Delete ─────────────────────────────────────────────────────────────────
+  const handleDelete = (id) => { setDeleteId(id); setShow(true); };
+  const handleModalClose = () => setShow(false);
+
   const handleDeleteSubmit = () => {
-    let data = {
+    dispatch(commonSaveData({
       path: deleteHolidayMainPath,
-      data: {
-        userId: user.user_id,
-        holidayId: deleteId,
-      },
-    };
-    dispatch(commonSaveData(data));
+      data: { userId: user.user_id, holidayId: deleteId },
+    }));
     handleModalClose();
   };
 
-  const getEmployeeList = useCallback((moduleId) => {
-    const path = getStaffHolidayListPath(user.user_id, moduleId, state.branchId, state.departmentId);
+  // ── Employee list ──────────────────────────────────────────────────────────
+  const getEmployeeList = useCallback((mId) => {
+    const path = getStaffHolidayListPath(user.user_id, mId, state.branchId, state.departmentId);
     dispatch(commonGetDataFourth(path));
   }, []);
 
   useEffect(() => {
     const path = getStaffHolidayListPath(user.user_id, moduleId, state.branchId, state.departmentId);
     dispatch(commonGetDataFourth(path));
-  }, [state.branchId, state.departmentId])
+  }, [state.branchId, state.departmentId]);
 
   useEffect(() => {
     if (commonStore.commonGetFourthSuccess) {
-      if (searchQuery != "") {
-        searchEmployees(searchQuery, commonStore.commonGetFourthData)
+      if (searchQuery !== "") {
+        searchEmployees(searchQuery, commonStore.commonGetFourthData);
       } else {
         setEmployeeList(commonStore.commonGetFourthData);
         setFilterEmployeeList(commonStore.commonGetFourthData);
-
-        const initSelectedUser = commonStore.commonGetFourthData
+        const init = commonStore.commonGetFourthData
           .filter((v) => v.holidayAssignedStatus === "1")
-          .map((staff) => staff.staffId);
-        setSelectedUsers(initSelectedUser);
-
-        const initSelectedUserList = commonStore.commonGetFourthData
-          .filter((v) => v.holidayAssignedStatus === "1")
-          .map((staff) => staff);
-        setSelectedUsersList(initSelectedUserList);
+          .map((s) => s.staffId);
+        setSelectedUsers(init);
+        const initList = commonStore.commonGetFourthData.filter((v) => v.holidayAssignedStatus === "1");
+        setSelectedUsersList(initList);
       }
-
       dispatch(initCommonState());
     }
   }, [commonStore.commonGetFourthSuccess]);
 
-  const handleModalClose1 = () => {
-    setShow1(false);
-    setSearchQuery("");
-  };
-
+  // ── Create module ──────────────────────────────────────────────────────────
+  const handleModalClose1 = () => { setShow1(false); setSearchQuery(""); };
   const handleShow1 = () => setShow1(true);
-
-  const handleChange = (event) => {
-    const {
-      target: { value },
-    } = event;
-    setModuleName(value);
-  };
 
   const createHolidayModule = (e) => {
     e.preventDefault();
-    const data = {
+    dispatch(commonSaveData({
       path: insertHolidayMainPath,
-      data: {
-        userId: user.user_id,
-        moduleName: moduleName,
-      },
-    };
-    dispatch(commonSaveData(data));
+      data: { userId: user.user_id, moduleName },
+    }));
   };
 
   useEffect(() => {
@@ -205,21 +575,13 @@ const HolidayModule = () => {
       getModule();
       handleModalClose1();
       setSearchQuery("");
-      setState((pre) => ({
-        ...pre,
-        branchId: "",
-        departmentId: "",
-      }))
-      if (isAssigning) {
-        if (commonStore.commonData?.id != undefined) {
-          navigate(`/attendance-settings-holiday/${commonStore.commonData.id}`);
-        }
+      setState({ branchId: "", departmentId: "" });
+      if (isAssigning && commonStore.commonData?.id != undefined) {
+        navigate(`/attendance-settings-holiday/${commonStore.commonData.id}`);
       }
       handleModalClose2();
       dispatch(initCommonState());
-      setTimeout(() => {
-        setIsAssigning(false);
-      }, 300);
+      setTimeout(() => setIsAssigning(false), 300);
     }
     if (commonStore.commonError) {
       toast.error(commonStore.commonMessage);
@@ -227,71 +589,46 @@ const HolidayModule = () => {
       handleModalClose2();
       dispatch(initCommonState());
       setSearchQuery("");
-      setState((pre) => ({
-        ...pre,
-        branchId: "",
-        departmentId: "",
-      }))
+      setState({ branchId: "", departmentId: "" });
     }
   }, [commonStore]);
 
-  const paginationPageSize = 10;
-  const paginationPageSizeSelector = [10, 20, 50, 100];
-
+  // ── Assign ─────────────────────────────────────────────────────────────────
   const handleModalClose2 = () => {
     setShow2(false);
     setEmployeeList([]);
     setSelectedUsers([]);
     setSearchQuery("");
-    setState((pre) => ({
-      ...pre,
-      branchId: "",
-      departmentId: "",
-    }))
+    setState({ branchId: "", departmentId: "" });
   };
-
-  const handleShow2 = () => setShow2(true);
-  const [outletName, setOutletName] = useState("");
+const handleShow2 = () => {
+  setShow2(true);
+};
   const handleAssignId = (data) => {
-    
     setModuleId(data.moduleId);
     setOutletName(data.moduleName);
     getEmployeeList(data.moduleId);
-    setTimeout(() => {
-      setIsAssigning(true);
-    }, 300)
-
+    setTimeout(() => setIsAssigning(true), 300);
   };
 
   const handleInputChange = ({ target: { name, value } }) => {
-    setState((preState) => ({
-      ...preState,
-      [name]: value,
-    }));
+    setState((prev) => ({ ...prev, [name]: value }));
   };
 
-  const selectUser = (event, userId, user) => {
+  const selectUser = (event, userId, u) => {
     const isChecked = event.target.checked;
-    setSelectedUsers((prevSelected) =>
-      isChecked
-        ? [...prevSelected, userId]
-        : prevSelected.filter((id) => id !== userId)
+    setSelectedUsers((prev) =>
+      isChecked ? [...prev, userId] : prev.filter((id) => id !== userId)
     );
-    setSelectedUsersList((prevSelected) =>
-      isChecked
-        ? [...prevSelected, user]
-        : prevSelected.filter((u) => u.staffId !== user.staffId)
+    setSelectedUsersList((prev) =>
+      isChecked ? [...prev, u] : prev.filter((x) => x.staffId !== u.staffId)
     );
   };
 
   const SelectAll = (event) => {
-    const isChecked = event.target.checked;
-    if (isChecked) {
-      const allUserIds = employeeList.map((row) => row.staffId);
-      setSelectedUsers(allUserIds);
-
-      const allUserList = employeeList.map((row) => row);
-      setSelectedUsersList(allUserList);
+    if (event.target.checked) {
+      setSelectedUsers(employeeList.map((r) => r.staffId));
+      setSelectedUsersList([...employeeList]);
     } else {
       setSelectedUsers([]);
       setSelectedUsersList([]);
@@ -300,189 +637,29 @@ const HolidayModule = () => {
 
   const searchEmployees = (val, dataList) => {
     setSearchQuery(val);
-    const filteredEmployees = dataList.filter(
+    const filtered = dataList.filter(
       (v) =>
         v.full_name.toLowerCase().includes(val.toLowerCase()) ||
         v.employee_id.toLowerCase().includes(val.toLowerCase())
     );
-    setEmployeeList(filteredEmployees);
-    setFilterEmployeeList(dataList)
+    setEmployeeList(filtered);
+    setFilterEmployeeList(dataList);
   };
 
   const handleAssignHolidaySubmit = (e) => {
     e.preventDefault();
-    const data = {
+    dispatch(commonSaveData({
       path: assignHolidayEmployeePath,
-      data: {
-        userId: user.user_id,
-        staffId: selectedUsers.toString(),
-        moduleId: moduleId,
-      },
-    };
-    dispatch(commonSaveData(data));
+      data: { userId: user.user_id, staffId: selectedUsers.toString(), moduleId },
+    }));
   };
 
-  // UPDATED: Added S.No column to the heading array
-const heading = [
-  {
-    headerName: "S.No",
-    field: "sno",
-    width: 80,
-    sortable: false,
-    filter: false,
-    suppressMovable: true,
-    cellStyle: { 
-      textAlign: "center",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      fontWeight: "500",
-      padding: "0px",
-      margin: "0px",
-    },
-    headerClass: "text-center",
-    valueGetter: (params) => {
-      // Handle edge cases safely
-      if (!params || !params.node) {
-        return '';
-      }
-      
-      const api = params.api;
-      const rowIndex = params.node.rowIndex;
-      
-      // If no API available, return simple row index
-      if (!api) {
-        return rowIndex + 1;
-      }
-      
-      try {
-        // Check if pagination is enabled
-        const paginationEnabled = api.isPaginationActive();
-        
-        if (paginationEnabled) {
-          const currentPage = api.paginationGetCurrentPage();
-          const pageSize = api.paginationGetPageSize();
-          return (currentPage * pageSize) + rowIndex + 1;
-        } else {
-          // If pagination is not enabled, return simple row index
-          return rowIndex + 1;
-        }
-      } catch (error) {
-        // Fallback in case of any error
-        console.error('Error calculating serial number:', error);
-        return rowIndex + 1;
-      }
-    },
-    // Add comparator to handle sorting if needed
-    comparator: (valueA, valueB, nodeA, nodeB) => {
-      // Compare based on row index to maintain natural order
-      const indexA = nodeA?.rowIndex ?? 0;
-      const indexB = nodeB?.rowIndex ?? 0;
-      return indexA - indexB;
-    }
-  },
-  {
-    headerName: "Module Name",
-    field: "moduleName",
-    flex: 1,
-    minWidth: 150,
-    cellStyle: { 
-      textAlign: "left",
-      display: "flex",
-      alignItems: "center",
-      paddingLeft: "15px",
-    },
-    headerClass: "text-left",
-  },
-  {
-    headerName: "Action",
-    field: "id",
-    width: 180,
-    cellStyle: { 
-      textAlign: "center",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: "0px",
-    },
-    headerClass: "text-center",
-    cellRenderer: (params) => {
-      return (
-        <div 
-          style={{ 
-            display: "flex", 
-            alignItems: "center", 
-            justifyContent: "center",
-            gap: "12px",
-            width: "100%",
-            height: "100%",
-            padding: "0px",
-            margin: "0px",
-          }}
-        >
-          {HasPermission("Holiday", "create") && (
-            <PiUserCheck
-              style={{
-                cursor: "pointer",
-                fontSize: "24px",
-                color: "green",
-                margin: "0px",
-                padding: "0px",
-              }}
-              className="assign-icon"
-              onClick={() => {
-                handleShow2();
-                handleAssignId(params.data);
-              }}
-            />
-          )}
+  // ── Edit handler ───────────────────────────────────────────────────────────
+  const handleEdit = (module) => {
+    navigate(`/attendance-settings-holiday/${module.moduleId}`);
+  };
 
-          {HasPermission("Holiday", "view") && (
-            <Link
-              to={`/attendance-settings-holiday/${params.data.moduleId}`}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                margin: "0px",
-                padding: "0px",
-              }}
-            >
-              <TbEye
-                style={{ 
-                  cursor: "pointer", 
-                  fontSize: "24px", 
-                  color: "blue",
-                  margin: "0px",
-                  padding: "0px",
-                }}
-              />
-            </Link>
-          )}
-
-          {HasPermission("Holiday", "delete") && (
-            <RiDeleteBinLine 
-              className="delete-icon"
-              style={{ 
-                cursor: "pointer", 
-                fontSize: "24px", 
-                color: "red",
-                margin: "0px",
-                padding: "0px",
-              }}
-              onClick={() => handleDelete(params.data.moduleId)}
-            />
-          )}
-
-          {!HasPermission("Holiday", "approve") &&
-            !HasPermission("Holiday", "edit") &&
-            !HasPermission("Holiday", "delete") &&
-            <span style={{ margin: "0px", padding: "0px" }}>-</span>}
-        </div>
-      );
-    },
-  },
-];
+  // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div
       style={{
@@ -492,12 +669,9 @@ const heading = [
         backgroundColor: "transparent",
       }}
     >
-      <ToastContainer
-        position="top-right"
-        autoClose={2000}
-        className="toast-custom"
-      />
+      <ToastContainer position="top-right" autoClose={2000} className="toast-custom" />
 
+      {/* Assign Employee Dialog */}
       <AssignEmployee
         isOpen={show2}
         closeOpenDialog={handleModalClose2}
@@ -519,40 +693,33 @@ const heading = [
         dataList={filterEmployeeList}
       />
 
+      {/* Create Module Dialog */}
       <Dialog
-        fullWidth={true}
-        maxWidth={"sm"}
+        fullWidth
+        maxWidth="sm"
         open={show1}
-        onClose={(event, reason) => {
-          if (reason !== "backdropClick") {
-            handleModalClose1();
-          }
-        }}
+        onClose={(_, reason) => { if (reason !== "backdropClick") handleModalClose1(); }}
         disableEscapeKeyDown
       >
         <DialogTitle className="dialog-title">
           <div className="dialog-title-icon">
-            <span className="close-icon" onClick={handleModalClose1}>
-              X
-            </span>
+            <span className="close-icon" onClick={handleModalClose1}>X</span>
             <span className="title">Create new module</span>
           </div>
-          <button className="universal-btn" onClick={createHolidayModule}>
-            Add
-          </button>
+          <button className="universal-btn" onClick={createHolidayModule}>Add</button>
         </DialogTitle>
-
         <Form.Group className="p-4">
           <Form.Control
-            placeholder="Eneter holiday module name"
+            placeholder="Enter holiday module name"
             value={moduleName}
             name="moduleName"
-            onChange={handleChange}
+            onChange={(e) => setModuleName(e.target.value)}
             className="universal-input"
           />
         </Form.Group>
       </Dialog>
 
+      {/* Delete Confirm Modal */}
       <Modal show={show} onHide={handleModalClose} backdrop="static">
         <Modal.Header closeButton>
           <Modal.Title className="color-white">Delete Module</Modal.Title>
@@ -561,28 +728,14 @@ const heading = [
         <Modal.Footer>
           <Button
             variant="secondary"
-            style={{
-              color: "#fff",
-              height: "30px",
-              lineHeight: "10px",
-              border: "none",
-              width: "100px",
-              marginRight: "5px",
-            }}
+            style={{ color: "#fff", height: "30px", lineHeight: "10px", border: "none", width: "100px" }}
             onClick={handleModalClose}
           >
             Cancel
           </Button>
           <Button
             variant="danger"
-            style={{
-              color: "#fff",
-              height: "30px",
-              lineHeight: "10px",
-              border: "none",
-              width: "100px",
-              marginRight: "5px",
-            }}
+            style={{ color: "#fff", height: "30px", lineHeight: "10px", border: "none", width: "100px" }}
             onClick={handleDeleteSubmit}
           >
             Delete
@@ -590,6 +743,7 @@ const heading = [
         </Modal.Footer>
       </Modal>
 
+      {/* Page Body */}
       <div className="SettingBody">
         <div className="SettingBody-card mt-1" style={{ width: "100%" }}>
           <Widgets
@@ -608,48 +762,40 @@ const heading = [
                 <ButtonCom
                   type="button"
                   class_name="border-radius-8px universal-btn"
-                  text={"Create Holiday Module"}
+                  text="Create Holiday Module"
                   url_or_onclick={handleShow1}
                   icon={<AddIcon />}
-                  width={""}
+                  width=""
                 />
               )
             }
             body={
-              <>
+              moduleList.length === 0 ? (
                 <div
-                  className="ag-theme-quartz custom-grid"
                   style={{
-                    height: "calc(100vh - 240px)",
-                    width: "100%",
-                    padding: "20px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    height: "200px",
+                    color: "#6b7280",
+                    fontSize: "15px",
                   }}
                 >
-                 <AgGridReact
-  rowData={Array.isArray(moduleList) ? moduleList : []}
-  columnDefs={heading}
-  domLayout="autoHeight"
-  pagination={true}
-  paginationPageSize={paginationPageSize}
-  paginationPageSizeSelector={paginationPageSizeSelector}
-  onGridReady={onGridReady}
-  // Add these props for better row/header sizing
-  rowHeight={48}
-  headerHeight={48}
-  suppressCellFocus={true}
-  // Add default column definition
-  defaultColDef={{
-    resizable: true,
-    sortable: false,
-    filter: false,
-    suppressMenu: true,
-  }}
-/>
+                  No holiday modules found.
                 </div>
-                <div className="d-flex align-items-center justify-content-between custom-pagination">
-                  {gridApi && <CustomPagination gridApi={gridApi} />}
+              ) : (
+                <div style={styles.grid}>
+                  {moduleList.map((module, idx) => (
+                    <HolidayCard
+                      key={module.moduleId || idx}
+                      module={module}
+                      onAssign={(data) => { handleShow2(); handleAssignId(data); }}
+                      onEdit={handleEdit}
+                      onDelete={handleDelete}
+                    />
+                  ))}
                 </div>
-              </>
+              )
             }
           />
         </div>
