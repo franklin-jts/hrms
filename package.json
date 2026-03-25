@@ -75,8 +75,23 @@
   "scripts": {
     "build-clean": "node build-clean.js",
     "start": "react-scripts --max_old_space_size=4096 start",
+    "start:mode": "node scripts/run-with-mode.js start",
+    "start:dev": "node scripts/run-with-mode.js start --mode=development",
+    "start:test": "node scripts/run-with-mode.js start --mode=test",
+    "start:prod": "node scripts/run-with-mode.js start --mode=production",
     "build": "react-scripts --max_old_space_size=4096 build",
+    "build:mode": "node scripts/run-with-mode.js build",
+    "build:dev": "node scripts/run-with-mode.js build --mode=development",
+    "build:dev:strict": "node scripts/run-with-mode.js build --mode=development --strict",
+    "build:test": "node scripts/run-with-mode.js build --mode=test",
+    "build:prod": "node scripts/run-with-mode.js build --mode=production",
+    "build:prod:strict": "node scripts/run-with-mode.js build --mode=production --strict",
+    "build:ci": "node scripts/run-with-mode.js build --mode=production --strict",
     "test": "react-scripts test",
+    "test:mode": "node scripts/run-with-mode.js test",
+    "test:dev": "node scripts/run-with-mode.js test --mode=development",
+    "test:test": "node scripts/run-with-mode.js test --mode=test",
+    "test:prod": "node scripts/run-with-mode.js test --mode=production",
     "eject": "react-scripts eject"
   },
   "eslintConfig": {
