@@ -1365,197 +1365,67 @@ const OvertimeSettings = () => {
         <button className="ot-create-btn" onClick={openCreate}><PlusIcon /> Create OT Settings</button>
       </div>
 
-    <div className="ot-table-wrap">
-  <div style={{
-    background: "#12141c",
-    borderRadius: "14px",
-    overflow: "hidden",
-    border: "1px solid rgba(255,255,255,0.07)"
-  }}>
-    <table style={{ width: "100%", borderCollapse: "collapse" }}>
-      <thead>
-        <tr>
-          <th style={{
-            width: "80px",
-            textAlign: "left",
-            padding: "14px 20px",
-            color: "#8b8fa8",
-            fontWeight: "500",
-            fontSize: "13px",
-            background: "#1a1d2e",
-            borderBottom: "1px solid rgba(255,255,255,0.07)",
-            letterSpacing: "0.03em"
-          }}>S.No</th>
-          <th style={{
-            textAlign: "left",
-            padding: "14px 20px",
-            color: "#8b8fa8",
-            fontWeight: "500",
-            fontSize: "13px",
-            background: "#1a1d2e",
-            borderBottom: "1px solid rgba(255,255,255,0.07)",
-            letterSpacing: "0.03em"
-          }}>Module Name</th>
-          <th style={{
-            width: "130px",
-            textAlign: "right",
-            padding: "14px 24px 14px 20px",
-            color: "#8b8fa8",
-            fontWeight: "500",
-            fontSize: "13px",
-            background: "#1a1d2e",
-            borderBottom: "1px solid rgba(255,255,255,0.07)",
-            letterSpacing: "0.03em"
-          }}>Action</th>
-        </tr>
-      </thead>
-      <tbody>
-        {loading ? (
-          <tr>
-            <td colSpan={3} style={{
-              textAlign: "center",
-              padding: "48px 20px",
-              color: "#6b7280",
-              background: "#12141c"
-            }}>
-              Loading…
-            </td>
-          </tr>
-        ) : paged.length === 0 ? (
-          <tr>
-            <td colSpan={3} style={{
-              textAlign: "center",
-              padding: "48px 20px",
-              background: "#12141c"
-            }}>
-              <div style={{ fontSize: "28px" }}>📋</div>
-              <div style={{ marginTop: "8px", fontWeight: "500", color: "#9ca3af" }}>No OT modules yet</div>
-              <div style={{ marginTop: "4px", fontSize: "12px", color: "#6b7280" }}>
-                Click "Create OT Settings" to add one
-              </div>
-            </td>
-          </tr>
-        ) : paged.map((mod, idx) => (
-          <tr
-            key={mod.overTimeId}
-            style={{ background: idx % 2 === 0 ? "#12141c" : "#15172080" }}
-            onMouseEnter={e => e.currentTarget.style.background = "#1e2035"}
-            onMouseLeave={e => e.currentTarget.style.background = idx % 2 === 0 ? "#12141c" : "#15172080"}
-          >
-            <td style={{
-              padding: "18px 20px",
-              color: "#6b7280",
-              fontSize: "14px",
-              verticalAlign: "middle",
-              borderBottom: "1px solid rgba(255,255,255,0.04)"
-            }}>
-              {(page - 1) * rowsPerPage + idx + 1}
-            </td>
-            <td style={{
-              padding: "18px 20px",
-              color: "#e2e4f0",
-              fontSize: "14px",
-              fontWeight: "500",
-              verticalAlign: "middle",
-              borderBottom: "1px solid rgba(255,255,255,0.04)"
-            }}>
-              {mod.overTimeName}
-            </td>
-            <td style={{
-              padding: "18px 20px",
-              verticalAlign: "middle",
-              textAlign: "right",
-              borderBottom: "1px solid rgba(255,255,255,0.04)"
-            }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "4px" }}>
-                {/* Assign */}
-                <button
-                  title="Assign"
-                  onClick={() => setAssigningModule(mod)}
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    cursor: "pointer",
-                    padding: "7px 8px",
-                    color: "#7c6af7",
-                    display: "flex",
-                    alignItems: "center",
-                    borderRadius: "8px",
-                    transition: "background 0.15s, color 0.15s"
-                  }}
-                  onMouseEnter={e => { e.currentTarget.style.background = "rgba(124,106,247,0.15)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}
-                >
-                  <AssignIcon />
-                </button>
-                {/* Edit */}
-                <button
-                  title="Edit"
-                  onClick={() => {
-                    console.log("🔍 EDIT CLICKED - Full module data:", mod);
-                    console.log("🔍 EDIT CLICKED - Module settings:", mod.settings);
-                    console.log("🔍 EDIT CLICKED - Module details:", mod.details);
-                    console.log("🔍 EDIT CLICKED - Raw module:", JSON.stringify(mod, null, 2));
-                    setEditingModule(mod);
-                    setEditModuleName(mod.overTimeName || "");
-                    setEditNameError("");
-                  }}
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    cursor: "pointer",
-                    padding: "7px 8px",
-                    color: "#7c6af7",
-                    display: "flex",
-                    alignItems: "center",
-                    borderRadius: "8px",
-                    transition: "background 0.15s, color 0.15s"
-                  }}
-                  onMouseEnter={e => { e.currentTarget.style.background = "rgba(124,106,247,0.15)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}
-                >
-                  <EditIcon />
-                </button>
-                {/* Delete */}
-                <button
-                  title="Delete"
-                  onClick={() => handleDelete(mod.overTimeId)}
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    cursor: "pointer",
-                    padding: "7px 8px",
-                    color: "#e05a5a",
-                    display: "flex",
-                    alignItems: "center",
-                    borderRadius: "8px",
-                    transition: "background 0.15s, color 0.15s"
-                  }}
-                  onMouseEnter={e => { e.currentTarget.style.background = "rgba(224,90,90,0.15)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}
-                >
-                  <DeleteIcon />
-                </button>
-              </div>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-
-    {modules.length > 0 && (
-      <div style={{ background: "#12141c", borderTop: "1px solid rgba(255,255,255,0.06)", padding: "4px 0" }}>
-        <Pagination
-          total={modules.length}
-          rowsPerPage={rowsPerPage}
-          page={page}
-          onPage={setPage}
-          onRowsChange={val => { setRowsPerPage(val); setPage(1); }}
-        />
+      <div className="ot-table-wrap">
+        <div className="ot-table-card">
+          <table className="ot-table">
+            <thead>
+              <tr>
+                <th className="ot-th" style={{ width: "70px", textAlign: "center" }}>S.No</th>
+                <th className="ot-th">Module Name</th>
+                <th className="ot-th" style={{ width: "160px", textAlign: "center" }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr><td colSpan={3} className="ot-empty">Loading…</td></tr>
+              ) : paged.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="ot-empty">
+                    <div>📋</div>
+                    <div style={{ marginTop: "8px", fontWeight: "500" }}>No OT modules yet</div>
+                    <div style={{ marginTop: "4px", fontSize: "12px" }}>Click "Create OT Settings" to add one</div>
+                  </td>
+                </tr>
+              ) : paged.map((mod, idx) => (
+                <tr key={mod.overTimeId} className={idx % 2 === 0 ? "ot-tr-odd" : "ot-tr-even"}>
+                  <td className="ot-td ot-td-muted" style={{ textAlign: "center", verticalAlign: "middle" }}>
+                    {(page - 1) * rowsPerPage + idx + 1}
+                  </td>
+                  <td className="ot-td">
+                    <div className="ot-td-name">{mod.overTimeName}</div>
+                    {/* <AssignedAvatars assignedIds={mod.assignedEmployees} employees={employees} /> */}
+                  </td>
+                  <td className="ot-td" style={{ verticalAlign: "middle" }}>
+                    <div className="ot-action-cell">
+                      <button className="ot-btn-icon" title="Assign" onClick={() => setAssigningModule(mod)}><AssignIcon /></button>
+                      <button
+                        className="ot-btn-icon"
+                        title="Edit"
+                        onClick={() => {
+                          console.log("🔍 EDIT CLICKED - Full module data:", mod);
+                          console.log("🔍 EDIT CLICKED - Module settings:", mod.settings);
+                          console.log("🔍 EDIT CLICKED - Module details:", mod.details);
+                          console.log("🔍 EDIT CLICKED - Raw module:", JSON.stringify(mod, null, 2));
+                          setEditingModule(mod);
+                          setEditModuleName(mod.overTimeName || "");
+                          setEditNameError("");
+                        }}
+                      >
+                        <EditIcon />
+                      </button>
+                      <button className="ot-btn-icon ot-btn-delete" title="Delete" onClick={() => handleDelete(mod.overTimeId)}><DeleteIcon /></button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {modules.length > 0 && (
+            <Pagination total={modules.length} rowsPerPage={rowsPerPage} page={page}
+              onPage={setPage} onRowsChange={val => { setRowsPerPage(val); setPage(1); }} />
+          )}
+        </div>
       </div>
-    )}
-  </div>
-</div>
 
       {/* Create Modal */}
       {showCreateModal && (

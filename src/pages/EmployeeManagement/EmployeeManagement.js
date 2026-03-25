@@ -1837,45 +1837,91 @@ const Categories = ({
 };
 
 const customStyles = {
-  // control: (provided, state) => ({
-  //   ...provided,
-  //   backgroundColor: "#000000", // background of select input
-  //   borderColor: state.isFocused ? "#666" : "#ccc",
-  //   boxShadow: state.isFocused ? "0 0 0 1px #666" : "none",
-  //   "&:hover": {
-  //     borderColor: "#888"
-  //   }
-  // }),
   menuPortal: (base) => ({
     ...base,
-    // zIndex: 1600,
     width: "340px",
     height: "40px",
   }),
-  control: (provided, state) => ({
+
+  control: (provided) => ({
     ...provided,
     border: "1px solid gray",
     borderRadius: "12px",
     boxShadow: "none",
     backgroundColor: "transparent",
+    minHeight: "40px",
   }),
+
+  // ✅ FIXES the | pipe separator
+  indicatorSeparator: () => ({
+    display: "none",
+  }),
+
+  // ✅ FIXES the double border — strips inner input styling
+  input: (provided) => ({
+    ...provided,
+    border: "none",
+    boxShadow: "none",
+    outline: "none",
+    padding: "0",
+    margin: "0",
+    color: "#fff",
+  }),
+
+  // ✅ FIXES placeholder color
+  placeholder: (provided) => ({
+    ...provided,
+    color: "#9998A2",
+    fontSize: "12px",
+  }),
+
+  // ✅ FIXES selected value color
+  singleValue: (provided) => ({
+    ...provided,
+    color: "#E3E2EB",
+  }),
+
+  multiValue: (provided) => ({
+    ...provided,
+    backgroundColor: "#8660F820",
+    borderRadius: "6px",
+  }),
+
+  multiValueLabel: (provided) => ({
+    ...provided,
+    color: "#E3E2EB",
+  }),
+
+  multiValueRemove: (provided) => ({
+    ...provided,
+    color: "#9998A2",
+    ":hover": {
+      backgroundColor: "#EF444430",
+      color: "#EF4444",
+    },
+  }),
+
   option: (provided, state) => ({
     ...provided,
     backgroundColor: state.isFocused
       ? "gray"
       : state.isSelected
-        ? "#90caf9"
-        : "#1e1d2e",
+      ? "#90caf9"
+      : "#1e1d2e",
     color: "#fff",
     cursor: "pointer",
   }),
+
   menu: (provided) => ({
     ...provided,
     backgroundColor: "#1e1d2e",
+    borderRadius: "12px",
+    zIndex: 9999,
   }),
-  singleValue: (provided) => ({
+
+  valueContainer: (provided) => ({
     ...provided,
-    color: "#222", // selected value text color
+    padding: "2px 8px",
   }),
 };
 

@@ -1,12 +1,166 @@
-.MuiInputBase-root.MuiOutlinedInput-root.MuiInputBase-colorPrimary.MuiInputBase-formControl.css-1c63351-MuiInputBase-root-MuiOutlinedInput-root{
-    height: 38px;
-    width: 100%;
-    border: none;
-    border-radius: 6px;
+/* ============================================================
+   FIX: MUI Autocomplete — double input box artifact
+   ============================================================ */
+
+.MuiOutlinedInput-root > input,
+.MuiOutlinedInput-root > .MuiInputBase-input,
+.MuiAutocomplete-root .MuiOutlinedInput-root input,
+.MuiAutocomplete-inputRoot input,
+.MuiAutocomplete-input {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  height: auto !important;
+  width: 100% !important;
+  outline: none !important;
 }
 
-.MuiInputBase-root.MuiOutlinedInput-root.MuiInputBase-colorPrimary.MuiInputBase-formControl.css-1c63351-MuiInputBase-root-MuiOutlinedInput-root:hover {
-border: none;
+.MuiSelect-nativeInput {
+  border: none !important;
+  outline: none !important;
+  padding: 0 !important;
+  opacity: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  position: absolute !important;
+  inset: 0 !important;
+}
+
+.MuiAutocomplete-root .MuiOutlinedInput-root {
+  padding: 0 9px !important;
+}
+
+.MuiAutocomplete-root .MuiOutlinedInput-root .MuiAutocomplete-input {
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  min-width: 30px !important;
+  flex: 1 !important;
+}
+
+.MuiAutocomplete-root .MuiOutlinedInput-root fieldset.MuiOutlinedInput-notchedOutline {
+  border: 1px solid var(--input-border) !important;
+  border-radius: var(--radius-default) !important;
+}
+
+.MuiAutocomplete-root .MuiOutlinedInput-root:hover fieldset.MuiOutlinedInput-notchedOutline {
+  border-color: var(--primary) !important;
+}
+
+.MuiAutocomplete-root .MuiOutlinedInput-root.Mui-focused fieldset.MuiOutlinedInput-notchedOutline {
+  border-color: var(--input-focus-border) !important;
+  border-width: 1px !important;
+  box-shadow: 0 0 0 3px var(--input-focus-shadow) !important;
+}
+
+/* ============================================================
+   FIX: React Select — Remove pipe/separator & double border
+   ============================================================ */
+
+/* 1. Hide indicator separator (the | pipe) */
+[class$="-indicatorSeparator"],
+[class*="-indicatorSeparator"],
+[class$="indicatorSeparator"],
+[class*="indicatorSeparator"],
+div[class*="-indicatorSeparator"] {
+  display: none !important;
+  width: 0 !important;
+  border: none !important;
+  background: transparent !important;
+}
+
+.css-1u9des2-indicatorSeparator,
+.css-109onse-indicatorSeparator,
+.react-select__indicator-separator {
+  display: none !important;
+}
+
+/* 2. KEY FIX — React Select internal <input> always has id starting with "react-select"
+      Target it directly to strip all borders causing the double-box effect */
+input[id^="react-select"] {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  outline: none !important;
+  height: auto !important;
+  min-height: unset !important;
+  width: auto !important;
+  min-width: 2px !important;
+}
+
+/* 3. React Select Input wrapper div — strip inner input borders */
+div[class$="-Input"] > input,
+div[class*="-Input"] > input {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  outline: none !important;
+  height: auto !important;
+  min-height: unset !important;
+  width: auto !important;
+  min-width: 2px !important;
+  color: inherit !important;
+}
+
+/* 4. MUI Autocomplete controls */
+.MuiAutocomplete-root span[aria-hidden="true"],
+.MuiOutlinedInput-root > span,
+[class*="control"] > [class*="indicators"] > span {
+  display: none !important;
+  border: none !important;
+  width: 0 !important;
+  background: transparent !important;
+}
+
+.MuiOutlinedInput-root .MuiAutocomplete-endAdornment::before,
+.MuiOutlinedInput-root > .MuiInputAdornment-root,
+.MuiOutlinedInput-root .MuiAutocomplete-endAdornment .MuiDivider-root,
+.MuiOutlinedInput-root [class*="separator"],
+.MuiOutlinedInput-root [class*="indicatorSeparator"] {
+  display: none !important;
+  border: none !important;
+  width: 0 !important;
+}
+
+/* ============================================================
+   Dropdown popup menu styling
+   ============================================================ */
+.MuiAutocomplete-popper .MuiPaper-root {
+  background-color: var(--input-option-bg) !important;
+  color: var(--input-color) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-default) !important;
+  box-shadow: var(--shadow-dropdown) !important;
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+}
+
+.MuiAutocomplete-option {
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+  color: var(--input-color) !important;
+}
+
+.MuiAutocomplete-option:hover,
+.MuiAutocomplete-option[aria-selected="true"] {
+  background-color: rgba(134, 96, 248, 0.12) !important;
+}
+
+.MuiAutocomplete-noOptions {
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+  color: var(--text-muted) !important;
+  background-color: var(--input-option-bg) !important;
 }
 
 /* ============================================================
@@ -57,7 +211,7 @@ border: none;
 }
 
 /* ============================================================
-   2. CSS VARIABLES — LIGHT 
+   2. CSS VARIABLES — LIGHT
    ============================================================ */
 [data-theme="light"] {
   --bg-page:            #F5F7FA;
@@ -111,7 +265,6 @@ body {
   --ag-row-hover-color:                rgba(134, 96, 248, 0.07);
   --ag-selected-row-background-color:  rgba(134, 96, 248, 0.12);
 
-  /* ← REMOVE ALL BORDERS */
   --ag-border-color:                   transparent;
   --ag-row-border-color:               transparent;
   --ag-header-column-separator-color:  transparent;
@@ -126,13 +279,11 @@ body {
   --ag-checkbox-unchecked-color:       var(--border-input);
   --ag-input-focus-border-color:       var(--primary);
 
-  /* ← NO OUTER BORDER */
   border: none !important;
   border-radius: var(--radius-card) !important;
   overflow: hidden;
 }
 
-/* Remove any lingering borders from AG grid internals */
 .ag-theme-quartz.custom-grid .ag-root-wrapper,
 .ag-theme-quartz.custom-grid .ag-root,
 .ag-theme-quartz.custom-grid .ag-body,
@@ -148,7 +299,6 @@ body {
   border-right: none !important;
 }
 
-/* Remove row separator lines */
 .ag-theme-quartz.custom-grid .ag-row {
   border-bottom: none !important;
   font-family: var(--font);
@@ -158,22 +308,18 @@ body {
   transition: background 0.15s;
 }
 
-/* Remove header bottom border */
 .ag-theme-quartz.custom-grid .ag-header {
   border-bottom: none !important;
 }
 
-/* Remove column separator lines in header */
 .ag-theme-quartz.custom-grid .ag-header-cell::after,
 .ag-theme-quartz.custom-grid .ag-header-cell::before {
   display: none !important;
 }
 
-/* Alternating rows */
 .ag-theme-quartz.custom-grid .ag-row-odd  { background: var(--bg-row-odd) !important; }
 .ag-theme-quartz.custom-grid .ag-row-even { background: var(--bg-row-even) !important; }
 
-/* Header */
 .ag-theme-quartz.custom-grid .ag-header-cell {
   background: var(--bg-table-hdr) !important;
   border: none !important;
@@ -186,7 +332,6 @@ body {
   color: var(--text-muted);
 }
 
-/* Pagination */
 .ag-theme-quartz.custom-grid .ag-paging-panel {
   background: var(--bg-table-hdr);
   border-top: none !important;
@@ -199,7 +344,6 @@ body {
 .ag-theme-quartz.custom-grid .ag-paging-button       { color: var(--text-muted); }
 .ag-theme-quartz.custom-grid .ag-paging-button:hover  { color: var(--primary); }
 
-/* ---- LIGHT THEME AG GRID ---- */
 [data-theme="light"] .ag-theme-quartz.custom-grid {
   --ag-background-color:               #FFFFFF;
   --ag-foreground-color:               #1A1A2E;
@@ -262,16 +406,12 @@ body {
 }
 
 /* ============================================================
-   7. SIMPLIFIED INPUT FIX - USING ONLY CSS VARIABLES
+   7. GLOBAL INPUT SYSTEM
+   KEY: Exclude react-select internal inputs using id^="react-select"
    ============================================================ */
 
-/* ============================================================
-   7. CLEAN UNIVERSAL INPUT SYSTEM (MUI + HTML)
-   Production Safe – No dynamic class usage
-   ============================================================ */
-
-/* ===== Common Input Base ===== */
-html body input,
+/* Normal inputs — everything EXCEPT react-select internals */
+html body input:not([id^="react-select"]),
 html body select,
 html body textarea,
 html body .form-control,
@@ -288,6 +428,21 @@ html body .universal-input-search {
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+/* React Select internal inputs — strip everything */
+html body input[id^="react-select"] {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  outline: none !important;
+  height: auto !important;
+  min-height: unset !important;
+  font-size: inherit !important;
+  color: inherit !important;
+}
+
 /* Placeholder */
 html body input::placeholder,
 html body textarea::placeholder {
@@ -295,8 +450,8 @@ html body textarea::placeholder {
   opacity: 1;
 }
 
-/* Focus */
-html body input:focus,
+/* Focus — only for real inputs */
+html body input:not([id^="react-select"]):focus,
 html body select:focus,
 html body textarea:focus {
   outline: none;
@@ -311,10 +466,9 @@ select option {
 }
 
 /* ============================================================
-   MUI OUTLINED INPUT FIX (NO dynamic css-xxxxx classes)
+   MUI OUTLINED INPUT FIX
    ============================================================ */
 
-/* Root */
 .MuiOutlinedInput-root {
   font-family: var(--font) !important;
   font-size: 12px !important;
@@ -324,36 +478,30 @@ select option {
   color: var(--input-color) !important;
 }
 
-/* Input text */
 .MuiInputBase-input {
   color: var(--input-color) !important;
   -webkit-text-fill-color: var(--input-color) !important;
   padding: 8px 12px !important;
 }
 
-/* Placeholder */
 .MuiInputBase-input::placeholder {
   color: var(--input-placeholder) !important;
   opacity: 1 !important;
 }
 
-/* Default border */
 .MuiOutlinedInput-notchedOutline {
   border: 1px solid var(--input-border) !important;
 }
 
-/* Hover border */
 .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
   border-color: var(--primary) !important;
 }
 
-/* Focus border */
 .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
   border-color: var(--input-focus-border) !important;
   box-shadow: 0 0 0 3px var(--input-focus-shadow);
 }
 
-/* Disabled */
 .MuiOutlinedInput-root.Mui-disabled {
   opacity: 0.6;
 }
@@ -384,6 +532,7 @@ input:-webkit-autofill:focus {
   -webkit-text-fill-color: var(--input-color) !important;
   transition: background-color 9999s ease-in-out 0s;
 }
+
 /* ============================================================
    8. MUI DIALOG
    ============================================================ */
@@ -493,7 +642,7 @@ input:-webkit-autofill:focus {
 ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
 
 /* ============================================================
-   12. LIGHT MODE SPECIFIC FIXES (ONLY FOR COMPONENTS THAT NEED IT)
+   12. LIGHT MODE SPECIFIC FIXES
    ============================================================ */
 [data-theme="light"] .MuiOutlinedInput-notchedOutline {
   border-color: #E0E0F0 !important;
@@ -513,15 +662,10 @@ input:-webkit-autofill:focus {
   border: none !important;
 }
 
-
-
-
-
 /* ============================================================
    USERINFO PAGE — TARGETED FIXES
    ============================================================ */
 
-/* Fix: Bootstrap Form.Label inside MUI Dialog */
 .MuiDialogContent-root .form-label,
 .MuiDialogContent-root label,
 .MuiDialogContent-root .color-white {
@@ -531,10 +675,9 @@ input:-webkit-autofill:focus {
   font-weight: 500 !important;
 }
 
-/* Fix: Bootstrap Form.Control / Form.Select inside MUI Dialog */
+/* Form controls inside dialog — exclude react-select inputs */
 .MuiDialogContent-root .form-control,
 .MuiDialogContent-root .form-select,
-.MuiDialogContent-root input,
 .MuiDialogContent-root select,
 .MuiDialogContent-root textarea {
   background-color: var(--input-bg) !important;
@@ -545,9 +688,31 @@ input:-webkit-autofill:focus {
   font-size: 12px !important;
 }
 
+/* Normal inputs inside dialog — exclude react-select */
+.MuiDialogContent-root input:not([id^="react-select"]) {
+  background-color: var(--input-bg) !important;
+  color: var(--input-color) !important;
+  border: 1px solid var(--input-border) !important;
+  border-radius: var(--radius-default) !important;
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+}
+
+/* React Select inputs inside dialog — strip all */
+.MuiDialogContent-root input[id^="react-select"] {
+  background-color: transparent !important;
+  color: var(--input-color) !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  outline: none !important;
+  font-size: 12px !important;
+}
+
 .MuiDialogContent-root .form-control:focus,
 .MuiDialogContent-root .form-select:focus,
-.MuiDialogContent-root input:focus,
+.MuiDialogContent-root input:not([id^="react-select"]):focus,
 .MuiDialogContent-root select:focus,
 .MuiDialogContent-root textarea:focus {
   border-color: var(--input-focus-border) !important;
@@ -555,19 +720,16 @@ input:-webkit-autofill:focus {
   outline: none !important;
 }
 
-/* Fix: Bootstrap invalid feedback color */
 .MuiDialogContent-root .invalid-feedback {
   color: var(--color-danger) !important;
   font-size: 11px !important;
   font-family: var(--font) !important;
 }
 
-/* Fix: Bootstrap Form.Select arrow color in dark mode */
 .MuiDialogContent-root .form-select {
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%239998A2' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e") !important;
 }
 
-/* Fix: universal-input-one (missing from global CSS) */
 .universal-input-one {
   display: block;
   width: 100%;
@@ -586,7 +748,6 @@ input:-webkit-autofill:focus {
   color: var(--input-color) !important;
 }
 
-/* Fix: Widgets body labels (flex-space-between rows) */
 .flex-space-between {
   display: flex;
   justify-content: space-between;
@@ -611,7 +772,6 @@ input:-webkit-autofill:focus {
   text-align: right;
 }
 
-/* Fix: active/inactive select dropdown in profile sidebar */
 .active-inactive,
 .inactive-active {
   font-family: var(--font) !important;
@@ -631,7 +791,6 @@ input:-webkit-autofill:focus {
   color: var(--color-danger) !important;
 }
 
-/* Fix: MUI Switch track/thumb to match theme */
 .MuiSwitch-track {
   background-color: var(--border) !important;
 }
@@ -643,12 +802,10 @@ input:-webkit-autofill:focus {
   background-color: var(--text-primary) !important;
 }
 
-/* Fix: Bootstrap Row/Col inside Dialog don't inherit bg */
 .MuiDialogContent-root .row {
   --bs-gutter-x: 1rem;
 }
 
-/* Fix: is-invalid border color for universal-input */
 .universal-input.is-invalid,
 input.is-invalid,
 select.is-invalid,
@@ -657,10 +814,9 @@ textarea.is-invalid {
   box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15) !important;
 }
 
-/* Fix: Light mode — form elements inside dialog */
 [data-theme="light"] .MuiDialogContent-root .form-control,
 [data-theme="light"] .MuiDialogContent-root .form-select,
-[data-theme="light"] .MuiDialogContent-root input,
+[data-theme="light"] .MuiDialogContent-root input:not([id^="react-select"]),
 [data-theme="light"] .MuiDialogContent-root select,
 [data-theme="light"] .MuiDialogContent-root textarea {
   background-color: #FFFFFF !important;
@@ -674,7 +830,3 @@ textarea.is-invalid {
 [data-theme="light"] .flex-space-between span {
   color: #1A1A2E !important;
 }
-
-
-
-
