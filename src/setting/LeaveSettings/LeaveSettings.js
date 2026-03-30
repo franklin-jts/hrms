@@ -1,5 +1,6 @@
 import "./Style.css";
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import ReactDOM from "react-dom";
 import { Link, useParams } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import AddIcon from "@mui/icons-material/Add";
@@ -33,32 +34,16 @@ import Widgets from "../../components/Widgets";
 import WidgetsIcon from "../../components/Widgets/icon";
 import { useGlobalToast } from "../../stopOldToastGlobally";
 
-const UPDATE_LEAVE_MODULE_PATH = "admin/updateLeaveCarryForward";
-
 // ─── InputWithButtons ─────────────────────────────────────────────────────────
 const InputWithButtons = ({
-  value,
-  onChange,
-  name,
-  placeholder = "0",
-  min = 0,
-  max = 999,
-  showUnitDropdown = false,
-  unit = "days",
-  onUnitChange,
-  maxLength = 3,
-  textColor,
-  borderColor,
-  inputBackground,
-  mutedTextColor,
-  accentColor,
+  value, onChange, name, placeholder = "0", min = 0, max = 999,
+  showUnitDropdown = false, unit = "days", onUnitChange, maxLength = 3,
+  textColor, borderColor, inputBackground, mutedTextColor, accentColor,
 }) => {
   const [inputValue, setInputValue] = useState(value);
   const [isFocused, setIsFocused] = useState(false);
 
-  useEffect(() => {
-    setInputValue(value);
-  }, [value]);
+  useEffect(() => { setInputValue(value); }, [value]);
 
   const handleInputChange = (e) => {
     let v = e.target.value;
@@ -116,9 +101,7 @@ const InputWithButtons = ({
         ...bBase, width: "36px", borderRight: bdr,
         opacity: parseInt(inputValue || "0") <= min ? 0.5 : 1,
         pointerEvents: parseInt(inputValue || "0") <= min ? "none" : "auto",
-      }}>
-        <span>-</span>
-      </button>
+      }}><span>-</span></button>
       <div style={{ position: "relative", flex: 1, height: "40px" }}>
         <input
           type="text" inputMode="numeric" name={name} value={inputValue}
@@ -136,9 +119,7 @@ const InputWithButtons = ({
         ...bBase, width: "36px", borderLeft: bdr,
         opacity: parseInt(inputValue || "0") >= max ? 0.5 : 1,
         pointerEvents: parseInt(inputValue || "0") >= max ? "none" : "auto",
-      }}>
-        <span>+</span>
-      </button>
+      }}><span>+</span></button>
       {showUnitDropdown ? (
         <Form.Select value={unit} onChange={onUnitChange} style={{
           width: "120px", height: "40px", padding: "0 8px", background: "transparent",
@@ -153,9 +134,7 @@ const InputWithButtons = ({
           color: mutedTextColor, fontSize: "0.85rem", padding: "0 10px",
           display: "flex", alignItems: "center", height: "40px", fontWeight: 500,
           borderLeft: bdr, minWidth: "45px", flexShrink: 0,
-        }}>
-          days
-        </span>
+        }}>days</span>
       )}
     </div>
   );
@@ -228,9 +207,7 @@ const CombinedInputWithDropdown = ({
           ...bBase, width: "32px", borderRight: `1px solid ${ab}`,
           opacity: parseInt(inputValue || "0") <= 0 ? 0.5 : 1,
           pointerEvents: parseInt(inputValue || "0") <= 0 ? "none" : "auto",
-        }}>
-          <span>-</span>
-        </button>
+        }}><span>-</span></button>
         <div style={{ position: "relative", width: "50px", height: "40px" }}>
           <input
             type="text" inputMode="numeric" value={inputValue}
@@ -247,9 +224,7 @@ const CombinedInputWithDropdown = ({
           ...bBase, width: "32px", borderLeft: `1px solid ${ab}`,
           opacity: parseInt(inputValue || "0") >= 999 ? 0.5 : 1,
           pointerEvents: parseInt(inputValue || "0") >= 999 ? "none" : "auto",
-        }}>
-          <span>+</span>
-        </button>
+        }}><span>+</span></button>
         <Form.Select value={unit} onChange={(e) => onUnitChange(e.target.value)} style={{
           width: "110px", height: "40px", padding: "0 8px", background: "transparent",
           color: textColor, border: "none", borderLeft: `1px solid ${ab}`,
@@ -268,129 +243,489 @@ const CombinedInputWithDropdown = ({
   );
 };
 
-// ─── OtherLeavePolicyCard ─────────────────────────────────────────────────────
-// CHANGE: icon prop and icon badge <div> removed entirely.
-// ─── OtherLeavePolicyCard ─────────────────────────────────────────────────────
-const OtherLeavePolicyCard = ({
-  title, description,
-  enabled, onToggle, days, onDaysChange, name,
-  cardBackground, innerBackground, borderColor, switchBorderColor,
-  textColor, lightTextColor, mutedTextColor, accentColor,
-  inputBackground, isDark,
-}) => {
+// ─── ToggleRow ────────────────────────────────────────────────────────────────
+const ToggleRow = ({ label, value, onChange, accentColor, cardBackground, textColor, borderColor, mutedTextColor }) => (
+  <div style={{
+    display: "flex", alignItems: "center", justifyContent: "space-between",
+    padding: "10px 14px", background: cardBackground, borderRadius: "8px",
+    border: `1px solid ${borderColor}`, marginBottom: "8px",
+  }}>
+    <span style={{ color: textColor, fontSize: "0.88rem", fontWeight: 500 }}>{label}</span>
+    <div style={{ display: "flex", gap: "6px" }}>
+      {["Yes", "No"].map((opt) => {
+        const isActive = opt === "Yes" ? value : !value;
+        return (
+          <button key={opt} type="button" onClick={() => onChange(opt === "Yes")}
+            style={{
+              padding: "4px 14px", borderRadius: "6px",
+              border: `1px solid ${isActive ? accentColor : borderColor}`,
+              background: isActive ? accentColor : "transparent",
+              color: isActive ? "#fff" : mutedTextColor,
+              fontSize: "0.8rem", fontWeight: 600, cursor: "pointer", transition: "all 0.15s ease",
+            }}>{opt}</button>
+        );
+      })}
+    </div>
+  </div>
+);
+
+// ─── FieldRow ─────────────────────────────────────────────────────────────────
+const FieldRow = ({ label, children, mutedTextColor }) => (
+  <div style={{ marginBottom: "10px" }}>
+    <label style={{
+      display: "block", color: mutedTextColor, fontSize: "0.78rem", fontWeight: 700,
+      marginBottom: "6px", letterSpacing: "0.5px",
+    }}>
+      {label}
+    </label>
+    {children}
+  </div>
+);
+
+// ─── SmallNumInput ────────────────────────────────────────────────────────────
+const SmallNumInput = ({ value, onChange, placeholder = "0", textColor, borderColor, inputBackground, accentColor }) => {
+  const [v, setV] = useState(value);
+  const [focused, setFocused] = useState(false);
+  useEffect(() => setV(value), [value]);
+  const commit = () => {
+    const n = Math.max(0, parseInt(v || "0") || 0);
+    setV(String(n)); onChange(String(n));
+  };
   return (
     <div style={{
-      background: cardBackground,
-      borderRadius: "16px",
-      border: `1px solid ${enabled ? accentColor + "55" : borderColor}`,
-      overflow: "hidden",
-      transition: "all 0.3s ease",
-      boxShadow: enabled ? `0 4px 20px ${accentColor}22` : "none",
+      display: "flex", alignItems: "center", background: inputBackground,
+      borderRadius: "8px", border: `1px solid ${focused ? accentColor : borderColor}`,
+      overflow: "hidden", width: "fit-content",
     }}>
-      <div style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "20px 24px",
-        background: enabled
-          ? isDark ? "rgba(139,92,246,0.08)" : "rgba(124,58,237,0.04)"
-          : innerBackground,
-        borderBottom: enabled ? `1px solid ${accentColor}33` : `1px solid transparent`,
-        transition: "all 0.3s ease",
-      }}>
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
-            <span style={{ fontSize: "1.05rem", color: textColor, fontWeight: 700 }}>
-              {title}
-            </span>
-            <span style={{
-              fontSize: "0.7rem", fontWeight: 700, padding: "2px 10px",
-              borderRadius: "20px", letterSpacing: "0.5px",
-              background: enabled
-                ? isDark ? "rgba(139,92,246,0.25)" : "rgba(124,58,237,0.12)"
-                : isDark ? "rgba(156,163,175,0.15)" : "rgba(156,163,175,0.15)",
-              color: enabled ? accentColor : mutedTextColor,
-              transition: "all 0.3s ease",
-            }}>
-              {enabled ? "ACTIVE" : "INACTIVE"}
-            </span>
-          </div>
-          <span style={{ fontSize: "0.83rem", color: mutedTextColor }}>
-            {description}
-          </span>
-        </div>
-        <Switch
-          checked={enabled}
-          onChange={onToggle}
-          sx={{
-            "& .MuiSwitch-switchBase.Mui-checked": { color: accentColor },
-            "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": {
-              backgroundColor: accentColor,
-            },
-          }}
-        />
-      </div>
-
-      {enabled && (
-        <div style={{
-          padding: "20px 24px",
-          display: "flex",
-          alignItems: "center",
-          gap: "16px",
-          flexWrap: "wrap",
-          background: cardBackground,
-        }}>
-          <div style={{
-            display: "flex", alignItems: "center", gap: "10px",
-            padding: "10px 16px", background: innerBackground,
-            borderRadius: "10px", border: `1px solid ${switchBorderColor}`,
-            flex: 1, minWidth: "260px",
-          }}>
-            <span style={{ color: lightTextColor, fontWeight: 500, fontSize: "0.92rem", whiteSpace: "nowrap" }}>
-              Number of days allowed:
-            </span>
-            <InputWithButtons
-              value={days || "0"}
-              onChange={onDaysChange}
-              name={name}
-              placeholder="0"
-              min={0}
-              max={999}
-              textColor={textColor}
-              borderColor={borderColor}
-              inputBackground={inputBackground}
-              mutedTextColor={mutedTextColor}
-              accentColor={accentColor}
-            />
-          </div>
-          {days && days !== "0" && (
-            <div style={{
-              padding: "10px 20px",
-              borderRadius: "10px",
-              background: isDark ? "rgba(139,92,246,0.15)" : "rgba(124,58,237,0.08)",
-              border: `1px solid ${accentColor}44`,
-              display: "flex", alignItems: "center", gap: "6px",
-            }}>
-              <span style={{ fontSize: "1.5rem", fontWeight: 800, color: accentColor }}>
-                {days}
-              </span>
-              <span style={{ fontSize: "0.85rem", color: mutedTextColor, fontWeight: 500 }}>
-                days<br />allocated
-              </span>
-            </div>
-          )}
-        </div>
-      )}
+      <button type="button"
+        onClick={() => { const n = Math.max(0, parseInt(v || "0") - 1); setV(String(n)); onChange(String(n)); }}
+        style={{ width: "30px", height: "36px", border: "none", background: "transparent", color: textColor, fontSize: "18px", fontWeight: "bold", cursor: "pointer" }}>
+        -
+      </button>
+      <input
+        type="text" inputMode="numeric" value={v}
+        onChange={e => { if (/^\d*$/.test(e.target.value)) setV(e.target.value); }}
+        onFocus={() => setFocused(true)} onBlur={commit} placeholder={placeholder}
+        style={{
+          width: "52px", height: "36px", textAlign: "center", background: "transparent",
+          color: textColor, border: "none", fontSize: "0.9rem", fontWeight: 600, outline: "none",
+        }}
+      />
+      <button type="button"
+        onClick={() => { const n = parseInt(v || "0") + 1; setV(String(n)); onChange(String(n)); }}
+        style={{ width: "30px", height: "36px", border: "none", background: "transparent", color: textColor, fontSize: "18px", fontWeight: "bold", cursor: "pointer" }}>
+        +
+      </button>
     </div>
   );
 };
 
+// ─── SmallSelect ──────────────────────────────────────────────────────────────
+const SmallSelect = ({ value, onChange, options, textColor, borderColor, inputBackground }) => (
+  <div style={{ position: "relative", display: "inline-block", width: "100%" }}>
+    <select
+      value={value} onChange={e => onChange(e.target.value)}
+      style={{
+        padding: "8px 32px 8px 12px", borderRadius: "8px", border: `1px solid ${borderColor}`,
+        background: inputBackground, color: textColor, fontSize: "0.88rem",
+        fontWeight: 500, outline: "none", cursor: "pointer", appearance: "none",
+        width: "100%",
+      }}>
+      {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </select>
+    <svg
+      style={{
+        position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)",
+        pointerEvents: "none", width: "16px", height: "16px",
+      }}
+      xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill={textColor}
+    >
+      <path d="M7 10l5 5 5-5z" />
+    </svg>
+  </div>
+);
+
+// ─── SectionDivider ───────────────────────────────────────────────────────────
+const SectionDivider = ({ label, borderColor, mutedTextColor }) => (
+  <div style={{ display: "flex", alignItems: "center", margin: "18px 0 14px" }}>
+    <div style={{ flex: 1, height: "1px", background: borderColor }} />
+    <span style={{
+      margin: "0 12px", color: mutedTextColor, fontSize: "0.72rem",
+      fontWeight: 700, letterSpacing: "0.7px",
+    }}>{label}</span>
+    <div style={{ flex: 1, height: "1px", background: borderColor }} />
+  </div>
+);
+
+// ─── CustomSalaryChips ────────────────────────────────────────────────────────
+const CustomSalaryChips = ({ components, accentColor, isDark, onEdit }) => {
+  if (!components || components.length === 0) return null;
+  return (
+    <div style={{ marginTop: "8px", display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" }}>
+      {components.map((c) => (
+        <span key={c.key} style={{
+          fontSize: "0.73rem", padding: "3px 10px", borderRadius: "20px",
+          background: isDark ? "rgba(139,92,246,0.18)" : "rgba(124,58,237,0.08)",
+          color: accentColor, fontWeight: 600,
+          border: `1px solid ${isDark ? "rgba(139,92,246,0.35)" : "rgba(124,58,237,0.25)"}`,
+          whiteSpace: "nowrap",
+        }}>
+          {c.label}{c.percentage ? ` · ${c.percentage}%` : ""}
+        </span>
+      ))}
+      <button
+        type="button"
+        onClick={onEdit}
+        style={{
+          fontSize: "0.73rem", padding: "3px 10px", borderRadius: "20px",
+          border: `1px dashed ${accentColor}`, background: "transparent",
+          color: accentColor, cursor: "pointer", fontWeight: 600,
+        }}
+      >
+        Edit
+      </button>
+    </div>
+  );
+};
+
+// ─── DEFAULT_PAY_COMPONENTS ───────────────────────────────────────────────────
+const DEFAULT_PAY_COMPONENTS = [
+  { key: "basic_pay",          label: "Basic pay" },
+  { key: "hra",                label: "HRA" },
+  { key: "dearness_allowance", label: "Dearness allowance (DA)" },
+  { key: "conveyance",         label: "Conveyance allowance" },
+  { key: "medical",            label: "Medical allowance" },
+  { key: "special",            label: "Special allowance" },
+  { key: "bonus",              label: "Bonus / Incentives" },
+];
+
+// ─── CustomSalaryModal ────────────────────────────────────────────────────────
+// Rendered via Portal so it always sits above all other stacking contexts
+const CustomSalaryModal = ({
+  open, onClose, onSave,
+  selected = [],
+  textColor, borderColor, inputBackground, mutedTextColor,
+  accentColor, cardBackground, isDark,
+}) => {
+  const [checked,    setChecked]    = useState({});
+  const [percents,   setPercents]   = useState({});
+  const [customList, setCustomList] = useState([]);
+  const [newName,    setNewName]    = useState("");
+  const [addingNew,  setAddingNew]  = useState(false);
+
+  // Sync state every time the modal opens
+  useEffect(() => {
+    if (!open) return;
+    const c = {}, p = {};
+    selected.forEach((s) => { c[s.key] = true; p[s.key] = s.percentage || ""; });
+    setChecked(c);
+    setPercents(p);
+    const knownKeys = DEFAULT_PAY_COMPONENTS.map((d) => d.key);
+    const extras = selected.filter((s) => !knownKeys.includes(s.key));
+    setCustomList(extras.map((s) => ({ key: s.key, label: s.label })));
+    setNewName("");
+    setAddingNew(false);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const allComponents = [...DEFAULT_PAY_COMPONENTS, ...customList];
+
+  const toggle = (key) => setChecked((p) => ({ ...p, [key]: !p[key] }));
+
+  const handlePercent = (key, val) => {
+    if (!/^\d*\.?\d*$/.test(val)) return;
+    setPercents((p) => ({ ...p, [key]: val }));
+  };
+
+  const handleAddCustom = () => {
+    const name = newName.trim();
+    if (!name) return;
+    const key = "custom_" + name.toLowerCase().replace(/\s+/g, "_") + "_" + Date.now();
+    setCustomList((p) => [...p, { key, label: name }]);
+    setChecked((p) => ({ ...p, [key]: true }));
+    setPercents((p) => ({ ...p, [key]: "" }));
+    setNewName("");
+    setAddingNew(false);
+  };
+
+  const handleSave = () => {
+    const result = allComponents
+      .filter((c) => checked[c.key])
+      .map((c) => ({ key: c.key, label: c.label, percentage: percents[c.key] || "" }));
+    onSave(result);
+    onClose();
+  };
+
+  const selectedCount = allComponents.filter((c) => checked[c.key]).length;
+
+  if (!open) return null;
+
+  // ── Portal to document.body so no parent stacking context interferes ──────
+  return ReactDOM.createPortal(
+    <div
+      style={{
+        position: "fixed", inset: 0,
+        background: "rgba(0,0,0,0.6)",
+        zIndex: 9999,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        padding: "16px",
+        backdropFilter: "blur(2px)",
+      }}
+      onClick={onClose}
+    >
+      <div
+        style={{
+          background: cardBackground, borderRadius: "16px",
+          border: `1px solid ${borderColor}`,
+          width: "100%", maxWidth: "520px",
+          maxHeight: "88vh", display: "flex", flexDirection: "column",
+          boxShadow: "0 32px 80px rgba(0,0,0,0.45)",
+          overflow: "hidden",
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* ── Header ─────────────────────────────────────────────────────── */}
+        <div style={{
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          padding: "18px 22px", borderBottom: `1px solid ${borderColor}`,
+          flexShrink: 0,
+        }}>
+          <div>
+            <p style={{ margin: 0, fontSize: "1rem", fontWeight: 700, color: textColor }}>
+              Custom salary components
+            </p>
+            <p style={{ margin: "3px 0 0", fontSize: "0.8rem", color: mutedTextColor }}>
+              Select components and enter % of basic salary
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            style={{
+              background: "transparent", border: "none", cursor: "pointer",
+              color: mutedTextColor, fontSize: "22px", lineHeight: 1,
+              padding: "2px 8px", borderRadius: "6px",
+              transition: "color 0.15s",
+            }}
+          >✕</button>
+        </div>
+
+        {/* ── Body ───────────────────────────────────────────────────────── */}
+        <div style={{ overflowY: "auto", padding: "16px 22px", flex: 1 }}>
+          {allComponents.map((comp) => (
+            <div
+              key={comp.key}
+              style={{
+                display: "flex", alignItems: "center", justifyContent: "space-between",
+                padding: "10px 14px", marginBottom: "8px", borderRadius: "10px",
+                border: `1px solid ${checked[comp.key] ? accentColor + "66" : borderColor}`,
+                background: checked[comp.key]
+                  ? isDark ? "rgba(139,92,246,0.09)" : "rgba(124,58,237,0.04)"
+                  : inputBackground,
+                transition: "all 0.18s",
+                cursor: "pointer",
+              }}
+            >
+              {/* Checkbox + label */}
+              <div
+                onClick={() => toggle(comp.key)}
+                style={{ display: "flex", alignItems: "center", gap: "10px", flex: 1, minWidth: 0 }}
+              >
+                <div style={{
+                  width: "18px", height: "18px", borderRadius: "5px", flexShrink: 0,
+                  border: `2px solid ${checked[comp.key] ? accentColor : borderColor}`,
+                  background: checked[comp.key] ? accentColor : "transparent",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  transition: "all 0.15s",
+                }}>
+                  {checked[comp.key] && (
+                    <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
+                      <path d="M1 4L3.5 6.5L9 1" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  )}
+                </div>
+                <span style={{
+                  fontSize: "0.88rem", fontWeight: 500, color: textColor,
+                  overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                }}>
+                  {comp.label}
+                </span>
+              </div>
+
+              {/* Percentage input — visible only when checked */}
+              {checked[comp.key] && (
+                <div
+                  style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0, marginLeft: "12px" }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <input
+                    type="text" inputMode="decimal"
+                    value={percents[comp.key] || ""}
+                    onChange={(e) => handlePercent(comp.key, e.target.value)}
+                    placeholder="0"
+                    style={{
+                      width: "64px", padding: "5px 8px", textAlign: "center",
+                      borderRadius: "7px", border: `1px solid ${borderColor}`,
+                      background: inputBackground, color: textColor,
+                      fontSize: "0.88rem", fontWeight: 600, outline: "none",
+                    }}
+                  />
+                  <span style={{ fontSize: "0.82rem", color: mutedTextColor, fontWeight: 500 }}>%</span>
+                </div>
+              )}
+            </div>
+          ))}
+
+          {/* Add custom component row */}
+          {addingNew ? (
+            <div style={{
+              display: "flex", alignItems: "center", gap: "8px",
+              padding: "10px 14px", borderRadius: "10px",
+              border: `1.5px dashed ${accentColor}`,
+              background: isDark ? "rgba(139,92,246,0.06)" : "rgba(124,58,237,0.03)",
+              marginBottom: "8px",
+            }}>
+              <input
+                autoFocus
+                type="text"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleAddCustom();
+                  if (e.key === "Escape") { setAddingNew(false); setNewName(""); }
+                }}
+                placeholder="Component name..."
+                style={{
+                  flex: 1, padding: "7px 10px", borderRadius: "7px",
+                  border: `1px solid ${borderColor}`, background: inputBackground,
+                  color: textColor, fontSize: "0.88rem", outline: "none",
+                }}
+              />
+              <button
+                onClick={handleAddCustom}
+                style={{
+                  padding: "7px 16px", borderRadius: "7px", border: "none",
+                  background: accentColor, color: "#fff", fontSize: "0.82rem",
+                  fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap",
+                }}
+              >Add</button>
+              <button
+                onClick={() => { setAddingNew(false); setNewName(""); }}
+                style={{
+                  padding: "7px 12px", borderRadius: "7px",
+                  border: `1px solid ${borderColor}`, background: "transparent",
+                  color: mutedTextColor, fontSize: "0.82rem", cursor: "pointer",
+                }}
+              >Cancel</button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setAddingNew(true)}
+              style={{
+                width: "100%", padding: "10px", borderRadius: "10px",
+                border: `1.5px dashed ${borderColor}`, background: "transparent",
+                color: accentColor, fontSize: "0.85rem", fontWeight: 600,
+                cursor: "pointer", display: "flex", alignItems: "center",
+                justifyContent: "center", gap: "6px", transition: "border-color 0.18s",
+                marginBottom: "4px",
+              }}
+            >
+              <span style={{ fontSize: "18px", lineHeight: 1 }}>+</span>
+              Add custom component
+            </button>
+          )}
+        </div>
+
+        {/* ── Footer ─────────────────────────────────────────────────────── */}
+        <div style={{
+          padding: "14px 22px", borderTop: `1px solid ${borderColor}`,
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          flexShrink: 0,
+          background: cardBackground,
+        }}>
+          <span style={{ fontSize: "0.82rem", color: mutedTextColor }}>
+            {selectedCount} component{selectedCount !== 1 ? "s" : ""} selected
+          </span>
+          <div style={{ display: "flex", gap: "10px" }}>
+            <button
+              onClick={onClose}
+              style={{
+                padding: "8px 18px", borderRadius: "8px",
+                border: `1px solid ${borderColor}`, background: "transparent",
+                color: textColor, fontSize: "0.85rem", fontWeight: 600, cursor: "pointer",
+              }}
+            >Cancel</button>
+            <button
+              onClick={handleSave}
+              style={{
+                padding: "8px 20px", borderRadius: "8px", border: "none",
+                background: accentColor, color: "#fff",
+                fontSize: "0.85rem", fontWeight: 600, cursor: "pointer",
+              }}
+            >Save components</button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+};
+
+// ─── SpecialLeaveCard ─────────────────────────────────────────────────────────
+const SpecialLeaveCard = ({
+  title, subtitle, badge, badgeColor, enabled, onToggle, children,
+  cardBackground, innerBackground, borderColor, textColor,
+  mutedTextColor, accentColor, isDark,
+}) => (
+  <div style={{
+    borderRadius: "16px",
+    border: `1px solid ${enabled ? accentColor + "66" : borderColor}`,
+    overflow: "hidden", transition: "all 0.3s ease",
+    boxShadow: enabled ? `0 4px 24px ${accentColor}1a` : "none",
+    background: cardBackground,
+  }}>
+    <div style={{
+      display: "flex", alignItems: "center", justifyContent: "space-between",
+      padding: "18px 24px",
+      background: enabled
+        ? isDark ? "rgba(139,92,246,0.1)" : "rgba(124,58,237,0.05)"
+        : innerBackground,
+      borderBottom: enabled ? `1px solid ${accentColor}33` : "1px solid transparent",
+      transition: "all 0.3s ease",
+    }}>
+      <div>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+          <span style={{ fontSize: "1.05rem", color: textColor, fontWeight: 700 }}>{title}</span>
+          {badge && (
+            <span style={{
+              fontSize: "0.65rem", fontWeight: 700, padding: "2px 10px", borderRadius: "20px",
+              background: badgeColor?.bg || (isDark ? "rgba(34,197,94,0.18)" : "rgba(34,197,94,0.1)"),
+              color: badgeColor?.text || "#16a34a",
+            }}>{badge}</span>
+          )}
+        </div>
+        <span style={{ fontSize: "0.83rem", color: mutedTextColor }}>{subtitle}</span>
+      </div>
+      <Switch
+        checked={enabled} onChange={onToggle}
+        sx={{
+          "& .MuiSwitch-switchBase.Mui-checked": { color: accentColor },
+          "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": { backgroundColor: accentColor },
+        }}
+      />
+    </div>
+    {enabled && (
+      <div style={{ padding: "24px", background: cardBackground }}>
+        {children}
+      </div>
+    )}
+  </div>
+);
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 const LeaveSettings = () => {
-  const params = useParams();
+  const params   = useParams();
   const dispatch = useDispatch();
-  const state = useSelector((s) => s.common);
-  const Toast = useGlobalToast();
+  const state    = useSelector((s) => s.common);
+  const Toast    = useGlobalToast();
 
   const themeStore = useSelector((s) => s.theme);
   const isDark = themeStore?.theme === "dark" || !themeStore?.theme;
@@ -400,29 +735,26 @@ const LeaveSettings = () => {
     : null;
 
   const [carryforwardUnit, setCarryforwardUnit] = useState("days");
-  const [encashmentUnit, setEncashmentUnit] = useState("days");
+  const [encashmentUnit,   setEncashmentUnit]   = useState("days");
 
   const updatePath  = updateLeavePath;
   const deletePath  = deleteLeavePath;
   const getPath     = `${getLeavePath}${params.id}`;
   const getListPath = `${getModuleLeaveList}${params.id}`;
 
-  const [open, setOpen]           = useState(false);
-  const [validated, setValidated] = useState(false);
-  const [leaveList, setLeaveList] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [open,       setOpen]       = useState(false);
+  const [validated,  setValidated]  = useState(false);
+  const [leaveList,  setLeaveList]  = useState([]);
+  const [isLoading,  setIsLoading]  = useState(false);
   const [saveAction, setSaveAction] = useState("none");
   const getRequestTypeRef = useRef("settings");
 
-  const savePhaseRef            = useRef("idle");
-  const pendingCFPayloadRef     = useRef(null);
-
-  const combinedCheckedRef = useRef(false);
-  const combinedRulesRef   = useRef({
-    carryforwardValue: "0",
-    carryforwardUnit:  "days",
-    encashmentValue:   "0",
-    encashmentUnit:    "days",
+  const savePhaseRef        = useRef("idle");
+  const pendingCFPayloadRef = useRef(null);
+  const combinedCheckedRef  = useRef(false);
+  const combinedRulesRef    = useRef({
+    carryforwardValue: "0", carryforwardUnit: "days",
+    encashmentValue: "0",   encashmentUnit: "days",
   });
 
   const [carryforwardChecked,    setCarryforwardChecked]    = useState(false);
@@ -434,17 +766,57 @@ const LeaveSettings = () => {
   const individualRulesActive = carryforwardChecked || encashmentChecked;
   const combinedRulesActive   = combinedRulesChecked;
 
-  // ── Other Leave Policies state ───────────────────────────────────────────────
-  // ── Other Leave Policies state ───────────────────────────────────────────────
-const [maternityEnabled, setMaternityEnabled] = useState(false);
-const [maternityDays, setMaternityDays] = useState("");
-const [paternityEnabled, setPaternityEnabled] = useState(false);
-const [paternityDays, setPaternityDays] = useState("");
-const [menstrualEnabled, setMenstrualEnabled] = useState(false);
-const [menstrualDays, setMenstrualDays] = useState("");
+  // ── Menstrual Leave state ────────────────────────────────────────────────────
+  const [menstrualEnabled,         setMenstrualEnabled]         = useState(false);
+  const [menstrualDays,            setMenstrualDays]            = useState("");
+  const [menstrualResetCycle,      setMenstrualResetCycle]      = useState(false);
+  const [menstrualMaxPerCycle,     setMenstrualMaxPerCycle]     = useState("0");
+  const [menstrualHalfDay,         setMenstrualHalfDay]         = useState(false);
+  const [menstrualCarryForward,    setMenstrualCarryForward]    = useState(false);
+  const [menstrualEncashment,      setMenstrualEncashment]      = useState(false);
+  const [menstrualClubbingAllowed, setMenstrualClubbingAllowed] = useState(false);
+  const [menstrualApprovalRequired,setMenstrualApprovalRequired]= useState(false);
+  const [menstrualReasonMandatory, setMenstrualReasonMandatory] = useState(false);
 
-const handleOtherLeaveChange = (setter) => (e) => setter(e.target.value);
+  // ── Maternity Leave state ────────────────────────────────────────────────────
+  const [maternityEnabled,         setMaternityEnabled]         = useState(false);
+  const [maternityDays,            setMaternityDays]            = useState("");
+  const [maternityDurationWeeks,   setMaternityDurationWeeks]   = useState("0");
+  const [maternityNumChildren,     setMaternityNumChildren]     = useState("0");
+  const [maternityPreDelivery,     setMaternityPreDelivery]     = useState("0");
+  const [maternityPostAutoAlloc,   setMaternityPostAutoAlloc]   = useState(false);
+  const [maternityPaidStatus,      setMaternityPaidStatus]      = useState("paid");
+  const [maternitySalaryBasis,     setMaternitySalaryBasis]     = useState("full_pay");
+  const [maternityCarryForward,    setMaternityCarryForward]    = useState(false);
+  const [maternityEncashment,      setMaternityEncashment]      = useState(false);
+  const [maternityClubbingAllowed, setMaternityClubbingAllowed] = useState(false);
+  const [maternityMedCertRequired, setMaternityMedCertRequired] = useState(false);
+  const [maternityDocUpload,       setMaternityDocUpload]       = useState(false);
+  const [maternityApprovalRequired,setMaternityApprovalRequired]= useState(false);
 
+  // ── Paternity Leave state ────────────────────────────────────────────────────
+  const [paternityEnabled,              setPaternityEnabled]              = useState(false);
+  const [paternityDays,                 setPaternityDays]                 = useState("");
+  const [paternityTotalDays,            setPaternityTotalDays]            = useState("0");
+  const [paternityUsageWindow,          setPaternityUsageWindow]          = useState("0");
+  const [paternityContinuousRequired,   setPaternityContinuousRequired]   = useState(false);
+  const [paternitySplitAllowed,         setPaternitySplitAllowed]         = useState(false);
+  const [paternityPaidStatus,           setPaternityPaidStatus]           = useState("paid");
+  const [paternitySalaryBasis,          setPaternitySalaryBasis]          = useState("full_pay");
+  const [paternityCarryForward,         setPaternityCarryForward]         = useState(false);
+  const [paternityEncashment,           setPaternityEncashment]           = useState(false);
+  const [paternityClubbingAllowed,      setPaternityClubbingAllowed]      = useState(false);
+  const [paternityMedCertRequired,      setPaternityMedCertRequired]      = useState(false);
+  const [paternityDocUpload,            setPaternityDocUpload]            = useState(false);
+  const [paternityApprovalRequired,     setPaternityApprovalRequired]     = useState(false);
+
+  // ── Custom salary modal state ────────────────────────────────────────────────
+  const [showCustomSalaryModal, setShowCustomSalaryModal] = useState(false);
+  const [customSalaryTarget,    setCustomSalaryTarget]    = useState(null); // "maternity" | "paternity"
+  const [maternityCustomPay,    setMaternityCustomPay]    = useState([]);
+  const [paternityCustomPay,    setPaternityCustomPay]    = useState([]);
+
+  // ── Combined Rules ───────────────────────────────────────────────────────────
   const syncSetCombinedRulesChecked = (val) => {
     combinedCheckedRef.current = val;
     setCombinedRulesChecked(val);
@@ -459,42 +831,29 @@ const handleOtherLeaveChange = (setter) => (e) => setter(e.target.value);
   };
 
   const [combinedRules, setCombinedRules] = useState({
-    carryforwardValue: "0",
-    carryforwardUnit:  "days",
-    encashmentValue:   "0",
-    encashmentUnit:    "days",
+    carryforwardValue: "0", carryforwardUnit: "days",
+    encashmentValue: "0",   encashmentUnit: "days",
   });
 
   const [carryforward, setCarryforward] = useState({
-    userId:                    user?.user_id || "",
-    leaveId:                   "",
-    leaveName:                 "",
-    periodFrom:                "",
-    periodTo:                  "",
-    leaveCarryforward:         "1",
-    allLeaveCarryForward:      "0",
+    userId: user?.user_id || "", leaveId: "", leaveName: "",
+    periodFrom: "", periodTo: "",
+    leaveCarryforward: "1", allLeaveCarryForward: "0",
     allowMaxLeaveCarryForward: "",
-    leaveEncashment:           "0",
-    allLeaveEncashment:        "0",
-    allowMaxLeaveEncashment:   "0",
+    leaveEncashment: "0", allLeaveEncashment: "0", allowMaxLeaveEncashment: "0",
   });
 
   const [leaveData, setLeaveData] = useState({
-    userId:       user?.user_id || "",
-    leaveId:      "",
-    leaveName:    "",
-    leaveBalance: "",
-    leavePeriod:  "1",
-    periodFrom:   "",
-    periodTo:     "",
+    userId: user?.user_id || "", leaveId: "", leaveName: "",
+    leaveBalance: "", leavePeriod: "1", periodFrom: "", periodTo: "",
   });
 
-  const [show, setShow]                     = useState(false);
-  const [isEdit, setIsEdit]                 = useState(false);
-  const [delId, setDelId]                   = useState(null);
+  const [show,               setShow]               = useState(false);
+  const [isEdit,             setIsEdit]             = useState(false);
+  const [delId,              setDelId]              = useState(null);
   const [carryforwardSubmit, setCarryforwardSubmit] = useState(false);
-  const [editingLeaveId,   setEditingLeaveId]   = useState(null);
-  const [editingLeaveName, setEditingLeaveName] = useState("");
+  const [editingLeaveId,     setEditingLeaveId]     = useState(null);
+  const [editingLeaveName,   setEditingLeaveName]   = useState("");
 
   const resetCombined = () => {
     const empty = {
@@ -623,41 +982,70 @@ const handleOtherLeaveChange = (setter) => (e) => setter(e.target.value);
     const leaves = rawLeaves.map(normalizeLeave);
 
     const combinedEnabled   = data?.isCombinedRulesAllow;
-    const combinedCfwdValue = (data?.craLeaveCarryforward && data.craLeaveCarryforward !== "")
-      ? String(data.craLeaveCarryforward) : "0";
-    const combinedEncsValue = (data?.craleaveEncashment && data.craleaveEncashment !== "")
-      ? String(data.craleaveEncashment) : "0";
+    const combinedCfwdValue = (data?.craLeaveCarryforward && data.craLeaveCarryforward !== "") ? String(data.craLeaveCarryforward) : "0";
+    const combinedEncsValue = (data?.craleaveEncashment && data.craleaveEncashment !== "")     ? String(data.craleaveEncashment)   : "0";
     const combinedCfwdUnit  = data?.combinedCarryforwardUnit || "days";
     const combinedEncsUnit  = data?.combinedEncashmentUnit   || "days";
-    const isCombinedOn =
-      combinedEnabled === "1" || combinedEnabled === 1 || combinedEnabled === true;
+    const isCombinedOn = combinedEnabled === "1" || combinedEnabled === 1 || combinedEnabled === true;
 
-    // ── Restore Other Leave Policies from API response ──────────────────────
-   // ── Restore Other Leave Policies from API response ──────────────────────
-if (data?.maternityLeave !== undefined) {
-  setMaternityEnabled(data.maternityLeave === "1" || data.maternityLeave === 1);
-  if (data.maternityLeaveDays && data.maternityLeaveDays !== "0" && data.maternityLeaveDays !== 0) {
-    setMaternityDays(String(data.maternityLeaveDays));
-  } else {
-    setMaternityDays("");
-  }
-}
-if (data?.paternityLeave !== undefined) {
-  setPaternityEnabled(data.paternityLeave === "1" || data.paternityLeave === 1);
-  if (data.paternityLeaveDays && data.paternityLeaveDays !== "0" && data.paternityLeaveDays !== 0) {
-    setPaternityDays(String(data.paternityLeaveDays));
-  } else {
-    setPaternityDays("");
-  }
-}
-if (data?.menstrualLeave !== undefined) {
-  setMenstrualEnabled(data.menstrualLeave === "1" || data.menstrualLeave === 1);
-  if (data.menstrualLeaveDays && data.menstrualLeaveDays !== "0" && data.menstrualLeaveDays !== 0) {
-    setMenstrualDays(String(data.menstrualLeaveDays));
-  } else {
-    setMenstrualDays("");
-  }
-}
+    // Restore Menstrual
+    if (data?.menstrualLeave !== undefined) {
+      setMenstrualEnabled(data.menstrualLeave === "1" || data.menstrualLeave === 1);
+      setMenstrualDays(data.menstrualLeaveDays && data.menstrualLeaveDays !== "0" ? String(data.menstrualLeaveDays) : "");
+      setMenstrualResetCycle(data.menstrualResetCycle === "1" || data.menstrualResetCycle === 1);
+      setMenstrualMaxPerCycle(String(data.menstrualMaxPerCycle ?? "0"));
+      setMenstrualHalfDay(data.menstrualHalfDay === "1" || data.menstrualHalfDay === 1);
+      setMenstrualCarryForward(data.menstrualCarryForward === "1" || data.menstrualCarryForward === 1);
+      setMenstrualEncashment(data.menstrualEncashment === "1" || data.menstrualEncashment === 1);
+      setMenstrualClubbingAllowed(data.menstrualClubbingAllowed === "1" || data.menstrualClubbingAllowed === 1);
+      setMenstrualApprovalRequired(data.menstrualApprovalRequired === "1" || data.menstrualApprovalRequired === 1);
+      setMenstrualReasonMandatory(data.menstrualReasonMandatory === "1" || data.menstrualReasonMandatory === 1);
+    }
+
+    // Restore Maternity
+    if (data?.maternityLeave !== undefined) {
+      setMaternityEnabled(data.maternityLeave === "1" || data.maternityLeave === 1);
+      setMaternityDays(data.maternityLeaveDays && data.maternityLeaveDays !== "0" ? String(data.maternityLeaveDays) : "");
+      setMaternityDurationWeeks(String(data.maternityDurationWeeks ?? "0"));
+      setMaternityNumChildren(String(data.maternityNumChildren ?? "0"));
+      setMaternityPreDelivery(String(data.maternityPreDelivery ?? "0"));
+      setMaternityPostAutoAlloc(data.maternityPostAutoAlloc === "1" || data.maternityPostAutoAlloc === 1);
+      setMaternityPaidStatus(data.maternityPaidStatus || "paid");
+      setMaternitySalaryBasis(data.maternitySalaryBasis || "full_pay");
+      setMaternityCarryForward(data.maternityCarryForward === "1" || data.maternityCarryForward === 1);
+      setMaternityEncashment(data.maternityEncashment === "1" || data.maternityEncashment === 1);
+      setMaternityClubbingAllowed(data.maternityClubbingAllowed === "1" || data.maternityClubbingAllowed === 1);
+      setMaternityMedCertRequired(data.maternityMedCertRequired === "1" || data.maternityMedCertRequired === 1);
+      setMaternityDocUpload(data.maternityDocUpload === "1" || data.maternityDocUpload === 1);
+      setMaternityApprovalRequired(data.maternityApprovalRequired === "1" || data.maternityApprovalRequired === 1);
+      // Restore custom pay components
+      if (data.maternityCustomPayComponents) {
+        try { setMaternityCustomPay(JSON.parse(data.maternityCustomPayComponents)); } catch {}
+      }
+    }
+
+    // Restore Paternity
+    if (data?.paternityLeave !== undefined) {
+      setPaternityEnabled(data.paternityLeave === "1" || data.paternityLeave === 1);
+      setPaternityDays(data.paternityLeaveDays && data.paternityLeaveDays !== "0" ? String(data.paternityLeaveDays) : "");
+      setPaternityTotalDays(String(data.paternityTotalDays ?? "0"));
+      setPaternityUsageWindow(String(data.paternityUsageWindow ?? "0"));
+      setPaternityContinuousRequired(data.paternityContinuousRequired === "1" || data.paternityContinuousRequired === 1);
+      setPaternitySplitAllowed(data.paternitySplitAllowed === "1" || data.paternitySplitAllowed === 1);
+      setPaternityPaidStatus(data.paternityPaidStatus || "paid");
+      setPaternitySalaryBasis(data.paternitySalaryBasis || "full_pay");
+      setPaternityCarryForward(data.paternityCarryForward === "1" || data.paternityCarryForward === 1);
+      setPaternityEncashment(data.paternityEncashment === "1" || data.paternityEncashment === 1);
+      setPaternityClubbingAllowed(data.paternityClubbingAllowed === "1" || data.paternityClubbingAllowed === 1);
+      setPaternityMedCertRequired(data.paternityMedCertRequired === "1" || data.paternityMedCertRequired === 1);
+      setPaternityDocUpload(data.paternityDocUpload === "1" || data.paternityDocUpload === 1);
+      setPaternityApprovalRequired(data.paternityApprovalRequired === "1" || data.paternityApprovalRequired === 1);
+      // Restore custom pay components
+      if (data.paternityCustomPayComponents) {
+        try { setPaternityCustomPay(JSON.parse(data.paternityCustomPayComponents)); } catch {}
+      }
+    }
+
     const targetLeave =
       leaves.find((v) => v.leaveId && v.leaveId !== "" &&
         (v.leave_carryforward === "1" || v.leave_encashment === "1")) ||
@@ -666,25 +1054,22 @@ if (data?.menstrualLeave !== undefined) {
 
     if (targetLeave) {
       setCarryforward({
-        userId:                    user?.user_id || "",
-        leaveId:                   targetLeave.leaveId,
-        leaveName:                 targetLeave.leaveName,
-        periodFrom:                periodFromValue,
-        periodTo:                  periodToValue,
-        leaveCarryforward:         "1",
-        allLeaveCarryForward:      targetLeave.all_leave_carryforward || "0",
+        userId:    user?.user_id || "",
+        leaveId:   targetLeave.leaveId,
+        leaveName: targetLeave.leaveName,
+        periodFrom: periodFromValue, periodTo: periodToValue,
+        leaveCarryforward: "1",
+        allLeaveCarryForward: targetLeave.all_leave_carryforward || "0",
         allowMaxLeaveCarryForward:
-          targetLeave.allow_max_leave_carryforward &&
-          targetLeave.allow_max_leave_carryforward !== "0"
+          targetLeave.allow_max_leave_carryforward && targetLeave.allow_max_leave_carryforward !== "0"
             ? targetLeave.allow_max_leave_carryforward : "0",
-        leaveEncashment:         targetLeave.leave_encashment  || "0",
-        allLeaveEncashment:      targetLeave.all_leave_encashment || "0",
+        leaveEncashment:         targetLeave.leave_encashment       || "0",
+        allLeaveEncashment:      targetLeave.all_leave_encashment    || "0",
         allowMaxLeaveEncashment: targetLeave.allow_max_leave_encashment || "0",
       });
       setCarryforwardChecked(!isCombinedOn && targetLeave.leave_carryforward === "1");
       setAllCarryforwardChecked(!isCombinedOn && targetLeave.all_leave_carryforward === "1");
-      setEncashmentChecked(!isCombinedOn &&
-        (targetLeave.leave_encashment === "1" || targetLeave.leave_encashment === "2"));
+      setEncashmentChecked(!isCombinedOn && (targetLeave.leave_encashment === "1" || targetLeave.leave_encashment === "2"));
       setAllEncashmentChecked(!isCombinedOn && targetLeave.all_leave_encashment === "1");
       if (data?.carryforwardUnit) setCarryforwardUnit(data.carryforwardUnit);
       if (data?.encashmentUnit)   setEncashmentUnit(data.encashmentUnit);
@@ -699,9 +1084,7 @@ if (data?.menstrualLeave !== undefined) {
       setEncashmentChecked(false);   setAllEncashmentChecked(false);
     }
 
-    setLeaveData((p) => ({
-      ...p, leavePeriod: String(data?.leavePeriod ?? data?.leave_period ?? "1"),
-    }));
+    setLeaveData((p) => ({ ...p, leavePeriod: String(data?.leavePeriod ?? data?.leave_period ?? "1") }));
     setLeaveList(leaves);
     syncSetCombinedRulesChecked(isCombinedOn);
 
@@ -772,7 +1155,6 @@ if (data?.menstrualLeave !== undefined) {
 
   useEffect(() => {
     if (!state.commonError) return;
-
     if (saveAction === "saveSettings") {
       if (savePhaseRef.current === "modulePhase") {
         Toast.error(state.commonMessage || "Failed to save leave settings");
@@ -788,7 +1170,6 @@ if (data?.menstrualLeave !== undefined) {
     } else {
       Toast.error(state.commonMessage || "Operation failed");
     }
-
     dispatch(initCommonState());
     setSaveAction("none"); setCarryforwardSubmit(false); setIsLoading(false);
   }, [state.commonError, state.commonMessage, dispatch, Toast, saveAction, getLeaveList]);
@@ -805,22 +1186,56 @@ if (data?.menstrualLeave !== undefined) {
         periodTo:   String(carryforward.periodTo   || ""),
         leaveCarryforward:         "1",
         allLeaveCarryForward:      (!isCombinedOn && allCarryforwardChecked) ? "1" : "0",
-        allowMaxLeaveCarryForward: (!isCombinedOn && carryforward.allowMaxLeaveCarryForward)
-          ? String(carryforward.allowMaxLeaveCarryForward) : "0",
+        allowMaxLeaveCarryForward: (!isCombinedOn && carryforward.allowMaxLeaveCarryForward) ? String(carryforward.allowMaxLeaveCarryForward) : "0",
         leaveEncashment:         (!isCombinedOn && encashmentChecked) ? "1" : "0",
         allLeaveEncashment:      (!isCombinedOn && allEncashmentChecked) ? "1" : "0",
-        allowMaxLeaveEncashment: (!isCombinedOn && carryforward.allowMaxLeaveEncashment)
-          ? String(carryforward.allowMaxLeaveEncashment) : "0",
+        allowMaxLeaveEncashment: (!isCombinedOn && carryforward.allowMaxLeaveEncashment) ? String(carryforward.allowMaxLeaveEncashment) : "0",
         isCombinedRulesAllow: isCombinedOn ? "1" : "0",
         craLeaveCarryforward: String(snapRules.carryforwardValue || "0"),
         craleaveEncashment:   String(snapRules.encashmentValue   || "0"),
-        // ── Other Leave Policies ──────────────────────────────────────────────
-        maternityLeave:     maternityEnabled ? "1" : "0",
-        maternityLeaveDays: maternityEnabled ? String(maternityDays) : "0",
-        paternityLeave:     paternityEnabled ? "1" : "0",
-        paternityLeaveDays: paternityEnabled ? String(paternityDays) : "0",
-        menstrualLeave:     menstrualEnabled ? "1" : "0",
-        menstrualLeaveDays: menstrualEnabled ? String(menstrualDays) : "0",
+        // Menstrual
+        menstrualLeave:             menstrualEnabled ? "1" : "0",
+        menstrualLeaveDays:         menstrualEnabled ? String(menstrualDays || "0") : "0",
+        menstrualResetCycle:        menstrualResetCycle ? "1" : "0",
+        menstrualMaxPerCycle:       String(menstrualMaxPerCycle || "0"),
+        menstrualHalfDay:           menstrualHalfDay ? "1" : "0",
+        menstrualCarryForward:      menstrualCarryForward ? "1" : "0",
+        menstrualEncashment:        menstrualEncashment ? "1" : "0",
+        menstrualClubbingAllowed:   menstrualClubbingAllowed ? "1" : "0",
+        menstrualApprovalRequired:  menstrualApprovalRequired ? "1" : "0",
+        menstrualReasonMandatory:   menstrualReasonMandatory ? "1" : "0",
+        // Maternity
+        maternityLeave:             maternityEnabled ? "1" : "0",
+        maternityLeaveDays:         maternityEnabled ? String(maternityDays || "0") : "0",
+        maternityDurationWeeks:     String(maternityDurationWeeks || "0"),
+        maternityNumChildren:       String(maternityNumChildren || "0"),
+        maternityPreDelivery:       String(maternityPreDelivery || "0"),
+        maternityPostAutoAlloc:     maternityPostAutoAlloc ? "1" : "0",
+        maternityPaidStatus:        maternityPaidStatus,
+        maternitySalaryBasis:       maternitySalaryBasis,
+        maternityCarryForward:      maternityCarryForward ? "1" : "0",
+        maternityEncashment:        maternityEncashment ? "1" : "0",
+        maternityClubbingAllowed:   maternityClubbingAllowed ? "1" : "0",
+        maternityMedCertRequired:   maternityMedCertRequired ? "1" : "0",
+        maternityDocUpload:         maternityDocUpload ? "1" : "0",
+        maternityApprovalRequired:  maternityApprovalRequired ? "1" : "0",
+        maternityCustomPayComponents: JSON.stringify(maternityCustomPay),
+        // Paternity
+        paternityLeave:             paternityEnabled ? "1" : "0",
+        paternityLeaveDays:         paternityEnabled ? String(paternityDays || "0") : "0",
+        paternityTotalDays:         String(paternityTotalDays || "0"),
+        paternityUsageWindow:       String(paternityUsageWindow || "0"),
+        paternityContinuousRequired: paternityContinuousRequired ? "1" : "0",
+        paternitySplitAllowed:      paternitySplitAllowed ? "1" : "0",
+        paternityPaidStatus:        paternityPaidStatus,
+        paternitySalaryBasis:       paternitySalaryBasis,
+        paternityCarryForward:      paternityCarryForward ? "1" : "0",
+        paternityEncashment:        paternityEncashment ? "1" : "0",
+        paternityClubbingAllowed:   paternityClubbingAllowed ? "1" : "0",
+        paternityMedCertRequired:   paternityMedCertRequired ? "1" : "0",
+        paternityDocUpload:         paternityDocUpload ? "1" : "0",
+        paternityApprovalRequired:  paternityApprovalRequired ? "1" : "0",
+        paternityCustomPayComponents: JSON.stringify(paternityCustomPay),
       };
     },
     [
@@ -828,9 +1243,17 @@ if (data?.menstrualLeave !== undefined) {
       carryforward.periodFrom, carryforward.periodTo,
       carryforward.allowMaxLeaveCarryForward, carryforward.allowMaxLeaveEncashment,
       allCarryforwardChecked, encashmentChecked, allEncashmentChecked,
-      maternityEnabled, maternityDays,
-      paternityEnabled, paternityDays,
-      menstrualEnabled, menstrualDays,
+      menstrualEnabled, menstrualDays, menstrualResetCycle, menstrualMaxPerCycle,
+      menstrualHalfDay, menstrualCarryForward, menstrualEncashment,
+      menstrualClubbingAllowed, menstrualApprovalRequired, menstrualReasonMandatory,
+      maternityEnabled, maternityDays, maternityDurationWeeks, maternityNumChildren,
+      maternityPreDelivery, maternityPostAutoAlloc, maternityPaidStatus, maternitySalaryBasis,
+      maternityCarryForward, maternityEncashment, maternityClubbingAllowed,
+      maternityMedCertRequired, maternityDocUpload, maternityApprovalRequired, maternityCustomPay,
+      paternityEnabled, paternityDays, paternityTotalDays, paternityUsageWindow,
+      paternityContinuousRequired, paternitySplitAllowed, paternityPaidStatus, paternitySalaryBasis,
+      paternityCarryForward, paternityEncashment, paternityClubbingAllowed,
+      paternityMedCertRequired, paternityDocUpload, paternityApprovalRequired, paternityCustomPay,
     ]
   );
 
@@ -878,12 +1301,10 @@ if (data?.menstrualLeave !== undefined) {
       periodTo:   String(carryforward.periodTo   || ""),
       leaveCarryforward:         "1",
       allLeaveCarryForward:      (!isCombinedOn && allCarryforwardChecked) ? "1" : "0",
-      allowMaxLeaveCarryForward: (!isCombinedOn && carryforward.allowMaxLeaveCarryForward)
-        ? String(carryforward.allowMaxLeaveCarryForward) : "0",
+      allowMaxLeaveCarryForward: (!isCombinedOn && carryforward.allowMaxLeaveCarryForward) ? String(carryforward.allowMaxLeaveCarryForward) : "0",
       leaveEncashment:           (!isCombinedOn && encashmentChecked) ? "1" : "0",
       allLeaveEncashment:        (!isCombinedOn && allEncashmentChecked) ? "1" : "0",
-      allowMaxLeaveEncashment:   (!isCombinedOn && carryforward.allowMaxLeaveEncashment)
-        ? String(carryforward.allowMaxLeaveEncashment) : "0",
+      allowMaxLeaveEncashment:   (!isCombinedOn && carryforward.allowMaxLeaveEncashment) ? String(carryforward.allowMaxLeaveEncashment) : "0",
       isCombinedRulesAllow: isCombinedOn ? "1" : "0",
       craLeaveCarryforward: String(snapRules.carryforwardValue || "0"),
       craleaveEncashment:   String(snapRules.encashmentValue   || "0"),
@@ -942,7 +1363,7 @@ if (data?.menstrualLeave !== undefined) {
       : null;
 
     const modulePayload = {
-      moduleId:    String(params.id),
+      moduleId: String(params.id),
       leavePeriod: String(leaveData.leavePeriod || "1"),
       leaveModule: leaveList.map((l) => ({
         ...(l.leaveId && l.leaveId !== "" ? { leaveId: String(l.leaveId) } : {}),
@@ -955,8 +1376,8 @@ if (data?.menstrualLeave !== undefined) {
     dispatch(commonSaveData({ path: insertLeavePath, data: modulePayload }));
   };
 
-  const handleDelete = (id) => { setDelId(id); setShow(true); };
-  const handleModalClose = () => setShow(false);
+  const handleDelete      = (id) => { setDelId(id); setShow(true); };
+  const handleModalClose  = () => setShow(false);
   const handleDeleteSubmit = () => {
     setSaveAction("delete");
     dispatch(commonSaveData({
@@ -983,16 +1404,33 @@ if (data?.menstrualLeave !== undefined) {
     setLeaveList(arr);
   };
 
-  const handleLeaveNameClick = (row) => { setEditingLeaveId(row.leaveId); setEditingLeaveName(row.leaveName); };
-  const handleLeaveNameChange = (e) => setEditingLeaveName(e.target.value);
+  const handleLeaveNameClick    = (row) => { setEditingLeaveId(row.leaveId); setEditingLeaveName(row.leaveName); };
+  const handleLeaveNameChange   = (e)   => setEditingLeaveName(e.target.value);
   const handleLeaveNameKeyPress = (e, idx) => { if (e.key === "Enter") { e.preventDefault(); handleLeaveNameBlur(idx); } };
-  const handleLeaveNameBlur = (index) => {
+  const handleLeaveNameBlur     = (index) => {
     if (editingLeaveName.trim()) {
       const arr = [...leaveList];
       arr[index] = { ...arr[index], leaveName: editingLeaveName.trim() };
       setLeaveList(arr);
     }
     setEditingLeaveId(null); setEditingLeaveName("");
+  };
+
+  // ── Helper: open modal for a given target ────────────────────────────────────
+  const openCustomModal = (target) => {
+    setCustomSalaryTarget(target);
+    setShowCustomSalaryModal(true);
+  };
+
+  // ── Helper: handle salary basis change (auto-open modal on "custom") ─────────
+  const handleMaternitySalaryBasisChange = (val) => {
+    setMaternitySalaryBasis(val);
+    if (val === "custom") openCustomModal("maternity");
+  };
+
+  const handlePaternitySalaryBasisChange = (val) => {
+    setPaternitySalaryBasis(val);
+    if (val === "custom") openCustomModal("paternity");
   };
 
   // ── Theme ────────────────────────────────────────────────────────────────────
@@ -1013,42 +1451,11 @@ if (data?.menstrualLeave !== undefined) {
   const addCardBorder      = isDark ? "rgba(139,92,246,0.3)"  : "rgba(124,58,237,0.2)";
   const disabledBorder     = isDark ? "rgba(139,92,246,0.25)" : "rgba(124,58,237,0.2)";
 
-  const tp = { textColor, borderColor, inputBackground, mutedTextColor, accentColor };
-  const getLeavePeriodText = () => leaveData.leavePeriod === "1" ? "year" : "month";
+  const tp      = { textColor, borderColor, inputBackground, mutedTextColor, accentColor };
+  const trProps = { accentColor, cardBackground: innerBackground, textColor, borderColor, mutedTextColor };
+  const snProps = { textColor, borderColor, inputBackground, accentColor };
 
-  // ── Other Leave Policies config — icon field removed from all three entries ──
-  const otherPolicies = [
-    {
-      key:         "maternity",
-      title:       "Maternity Leave",
-      description: "Paid leave for employees expecting or welcoming a newborn",
-      enabled:     maternityEnabled,
-      onToggle:    (e) => setMaternityEnabled(e.target.checked),
-      days:        maternityDays,
-      onDaysChange:handleOtherLeaveChange(setMaternityDays),
-      name:        "maternityDays",
-    },
-    {
-      key:         "paternity",
-      title:       "Paternity Leave",
-      description: "Leave for fathers or partners supporting a new child",
-      enabled:     paternityEnabled,
-      onToggle:    (e) => setPaternityEnabled(e.target.checked),
-      days:        paternityDays,
-      onDaysChange:handleOtherLeaveChange(setPaternityDays),
-      name:        "paternityDays",
-    },
-    {
-      key:         "menstrual",
-      title:       "Menstrual Leave",
-      description: "Wellness leave to support menstruating employees monthly",
-      enabled:     menstrualEnabled,
-      onToggle:    (e) => setMenstrualEnabled(e.target.checked),
-      days:        menstrualDays,
-      onDaysChange:handleOtherLeaveChange(setMenstrualDays),
-      name:        "menstrualDays",
-    },
-  ];
+  const getLeavePeriodText = () => leaveData.leavePeriod === "1" ? "year" : "month";
 
   if (isLoading && leaveList.length === 0) {
     return (
@@ -1065,393 +1472,589 @@ if (data?.menstrualLeave !== undefined) {
   }
 
   return (
-    <Widgets
-      icon={<WidgetsIcon icon={<Link to="/leave-module" className="icon-color"><ArrowBackIcon /></Link>} title="Leave Settings" />}
-      body={
-        <div style={{ padding: "24px", maxWidth: "1400px", margin: "0 auto", backgroundColor: backgroundColor, minHeight: "100vh" }}>
+    <>
+      {/* ── Portal modal — always rendered at body level ───────────────────── */}
+      <CustomSalaryModal
+        open={showCustomSalaryModal}
+        onClose={() => setShowCustomSalaryModal(false)}
+        onSave={(components) => {
+          if (customSalaryTarget === "maternity") setMaternityCustomPay(components);
+          if (customSalaryTarget === "paternity") setPaternityCustomPay(components);
+        }}
+        selected={
+          customSalaryTarget === "maternity" ? maternityCustomPay :
+          customSalaryTarget === "paternity" ? paternityCustomPay : []
+        }
+        textColor={textColor} borderColor={borderColor}
+        inputBackground={inputBackground} mutedTextColor={mutedTextColor}
+        accentColor={accentColor} cardBackground={cardBackground} isDark={isDark}
+      />
 
-          {/* ── Header / Period selector ───────────────────────────────────── */}
-          <div style={{
-            display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px",
-            padding: "20px 24px", background: headerBackground, borderRadius: "16px",
-            marginBottom: "32px", border: `1px solid ${borderColor}`,
-          }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "12px", color: textColor }}>
-              <span style={{ fontWeight: 500 }}>Period From</span>
-              <Form.Select value={carryforward.periodFrom} name="periodFrom" onChange={handlePeriodChange}
-                style={{ width: "150px", padding: "10px 14px", border: `1px solid ${borderColor}`, borderRadius: "10px", backgroundColor: selectBackground, color: textColor, fontWeight: 500, cursor: "pointer" }}>
-                <option value="">Select start</option>
-                {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-                  <option key={m} value={m}>{new Date(2000, m - 1).toLocaleString("default", { month: "long" })}</option>
-                ))}
-              </Form.Select>
-              <span style={{ fontWeight: 500 }}>To</span>
-              <Form.Select value={carryforward.periodTo} name="periodTo" onChange={handlePeriodChange}
-                style={{ width: "150px", padding: "10px 14px", border: `1px solid ${borderColor}`, borderRadius: "10px", backgroundColor: selectBackground, color: textColor, fontWeight: 500, cursor: "pointer" }}>
-                <option value="">Select end</option>
-                {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-                  <option key={m} value={m}>{new Date(2000, m - 1).toLocaleString("default", { month: "long" })}</option>
-                ))}
-              </Form.Select>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <span style={{ color: textColor, fontWeight: 500 }}>Leave Period</span>
-              <Form.Select value={leaveData.leavePeriod} name="leavePeriod" onChange={handleChange}
-                style={{ width: "130px", padding: "10px 14px", border: `1px solid ${borderColor}`, borderRadius: "10px", backgroundColor: selectBackground, color: textColor, fontWeight: 500, cursor: "pointer" }}>
-                <option value="1">Yearly</option>
-                <option value="2">Monthly</option>
-              </Form.Select>
-            </div>
-            <div style={{ marginLeft: "auto" }}>
-              <ButtonCom type="button" class_name="universal-btn"
-                text={saveAction === "saveSettings" ? "Saving..." : "Save Settings"}
-                url_or_onclick={handleUpdate} icon={<PiPencilSimpleLineBold />} />
-            </div>
-          </div>
+      <Widgets
+        icon={<WidgetsIcon icon={<Link to="/leave-module" className="icon-color"><ArrowBackIcon /></Link>} title="Leave Settings" />}
+        body={
+          <div style={{ padding: "24px", maxWidth: "1400px", margin: "0 auto", backgroundColor: backgroundColor, minHeight: "100vh" }}>
 
-          {/* ── Leave Types & Balances ─────────────────────────────────────── */}
-          <div style={{ marginBottom: "40px" }}>
-            <h3 style={{ color: textColor, marginBottom: "24px", fontWeight: 700, fontSize: "1.5rem" }}>
-              Leave Types & Balances
-            </h3>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "20px" }}>
-              {leaveList.map((row, idx) => (
-                <div key={row.leaveId || idx} style={{
-                  background: cardBackground, borderRadius: "14px",
-                  padding: "18px", border: `1px solid ${borderColor}`, position: "relative",
-                }}>
-                  <div onClick={() => handleDelete(row.leaveId)} style={{
-                    position: "absolute", top: "12px", right: "12px", width: "32px", height: "32px",
-                    borderRadius: "8px", display: "flex", alignItems: "center", justifyContent: "center",
-                    cursor: "pointer", background: isDark ? "rgba(239,68,68,0.1)" : "rgba(239,68,68,0.05)", zIndex: 10,
-                  }}>
-                    <MdDelete style={{ color: "#ef4444", fontSize: "18px" }} />
-                  </div>
-                  {editingLeaveId === row.leaveId ? (
-                    <input type="text" value={editingLeaveName} onChange={handleLeaveNameChange}
-                      onBlur={() => handleLeaveNameBlur(idx)} onKeyPress={(e) => handleLeaveNameKeyPress(e, idx)}
-                      autoFocus style={{
-                        margin: 0, marginBottom: "6px", color: lightTextColor, fontWeight: 700, fontSize: "1.1rem",
-                        background: "transparent", border: `2px solid ${accentColor}`, borderRadius: "6px",
-                        padding: "3px 6px", outline: "none", width: "calc(100% - 45px)", display: "block",
-                      }} />
-                  ) : (
-                    <h5 onClick={() => handleLeaveNameClick(row)} style={{
-                      margin: 0, marginBottom: "6px", color: lightTextColor, fontWeight: 700, fontSize: "1.1rem",
-                      cursor: "pointer", display: "inline-block", padding: "3px 6px", borderRadius: "6px",
-                    }}>
-                      {row.leaveName}
-                    </h5>
-                  )}
-                  <div style={{ display: "flex", alignItems: "baseline", gap: "6px", marginBottom: "18px" }}>
-                    <span style={{ fontSize: "2.5rem", fontWeight: 800, color: accentColor, lineHeight: 1 }}>
-                      {row.leaveBalance || "0"}
-                    </span>
-                    <span style={{ fontSize: "0.95rem", color: mutedTextColor, fontWeight: 500 }}>
-                      leaves / {getLeavePeriodText()}
-                    </span>
-                  </div>
-                  <div style={{ borderTop: `1px solid ${borderColor}`, paddingTop: "12px" }}>
-                    <span style={{ color: mutedTextColor, fontSize: "0.8rem", fontWeight: 500, display: "block", marginBottom: "6px" }}>
-                      No. of Balance
-                    </span>
-                    <InputWithButtons {...tp} value={row.leaveBalance || "0"}
-                      onChange={(e) => handelArrayChange(e, idx)} name="leaveBalance" min={0} />
-                  </div>
-                </div>
-              ))}
-
-              {/* Add card */}
-              <div onClick={handleClickOpen} style={{
-                background: addCardBackground, borderRadius: "14px", padding: "18px",
-                border: `2px dashed ${addCardBorder}`, display: "flex", flexDirection: "column",
-                alignItems: "center", justifyContent: "center", minHeight: "220px", cursor: "pointer",
-              }}>
-                <div style={{
-                  width: "60px", height: "60px", borderRadius: "50%",
-                  background: isDark ? "rgba(139,92,246,0.2)" : "rgba(124,58,237,0.1)",
-                  display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "12px",
-                }}>
-                  <AddIcon style={{ fontSize: "32px", color: accentColor }} />
-                </div>
-                <h5 style={{ color: accentColor, fontWeight: 700, fontSize: "1.1rem", marginBottom: "6px" }}>
-                  Add Leave Type
-                </h5>
-                <p style={{ color: mutedTextColor, fontSize: "0.85rem", textAlign: "center", margin: 0 }}>
-                  Click to create a new leave category
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* ── Other Leave Policies ───────────────────────────────────────── */}
-          <div style={{
-            background: cardBackground,
-            borderRadius: "16px",
-            padding: "28px",
-            border: `1px solid ${sectionBorderColor}`,
-            marginBottom: "40px",
-          }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "8px" }}>
-              <h3 style={{ color: textColor, margin: 0, fontWeight: 700, fontSize: "1.5rem" }}>
-                Other Leave Policies
-              </h3>
-              {[maternityEnabled, paternityEnabled, menstrualEnabled].filter(Boolean).length > 0 && (
-                <span style={{
-                  padding: "4px 12px", borderRadius: "20px", fontSize: "0.78rem", fontWeight: 700,
-                  background: isDark ? "rgba(139,92,246,0.25)" : "rgba(124,58,237,0.12)",
-                  color: accentColor, letterSpacing: "0.3px",
-                }}>
-                  {[maternityEnabled, paternityEnabled, menstrualEnabled].filter(Boolean).length} Active
-                </span>
-              )}
-            </div>
-            <p style={{ color: mutedTextColor, fontSize: "0.88rem", marginBottom: "28px", marginTop: "4px" }}>
-              Configure specialised leave entitlements and set the number of days each policy allows.
-            </p>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-              {otherPolicies.map((policy) => (
-                <OtherLeavePolicyCard
-                  key={policy.key}
-                  {...policy}
-                  cardBackground={cardBackground}
-                  innerBackground={innerBackground}
-                  borderColor={borderColor}
-                  switchBorderColor={switchBorderColor}
-                  textColor={textColor}
-                  lightTextColor={lightTextColor}
-                  mutedTextColor={mutedTextColor}
-                  accentColor={accentColor}
-                  inputBackground={inputBackground}
-                  isDark={isDark}
-                />
-              ))}
-            </div>
-
+            {/* ── Header / Period selector ──────────────────────────────────── */}
             <div style={{
-              marginTop: "24px", padding: "14px 18px",
-              background: isDark ? "rgba(139,92,246,0.07)" : "rgba(124,58,237,0.04)",
-              borderRadius: "10px", border: `1px dashed ${accentColor}44`,
-              display: "flex", alignItems: "flex-start", gap: "10px",
+              display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px",
+              padding: "20px 24px", background: headerBackground, borderRadius: "16px",
+              marginBottom: "32px", border: `1px solid ${borderColor}`,
             }}>
-              <span style={{ fontSize: "1.1rem", flexShrink: 0 }}>ℹ️</span>
-              <span style={{ color: mutedTextColor, fontSize: "0.82rem", lineHeight: 1.6 }}>
-                These policies are separate from your main leave balance pool. Days set here are
-                allocated <strong style={{ color: lightTextColor }}>in addition to</strong> the
-                standard leave balances above. Remember to click{" "}
-                <strong style={{ color: accentColor }}>Save Settings</strong> to apply any changes.
-              </span>
+              <div style={{ display: "flex", alignItems: "center", gap: "12px", color: textColor, flexWrap: "wrap" }}>
+                <span style={{ fontWeight: 500 }}>Period From</span>
+                <Form.Select value={carryforward.periodFrom} name="periodFrom" onChange={handlePeriodChange}
+                  style={{ width: "150px", padding: "10px 14px", border: `1px solid ${borderColor}`, borderRadius: "10px", backgroundColor: selectBackground, color: textColor, fontWeight: 500, cursor: "pointer" }}>
+                  <option value="">Select start</option>
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                    <option key={m} value={m}>{new Date(2000, m - 1).toLocaleString("default", { month: "long" })}</option>
+                  ))}
+                </Form.Select>
+                <span style={{ fontWeight: 500 }}>To</span>
+                <Form.Select value={carryforward.periodTo} name="periodTo" onChange={handlePeriodChange}
+                  style={{ width: "150px", padding: "10px 14px", border: `1px solid ${borderColor}`, borderRadius: "10px", backgroundColor: selectBackground, color: textColor, fontWeight: 500, cursor: "pointer" }}>
+                  <option value="">Select end</option>
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                    <option key={m} value={m}>{new Date(2000, m - 1).toLocaleString("default", { month: "long" })}</option>
+                  ))}
+                </Form.Select>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <span style={{ color: textColor, fontWeight: 500 }}>Leave Period</span>
+                <Form.Select value={leaveData.leavePeriod} name="leavePeriod" onChange={handleChange}
+                  style={{ width: "130px", padding: "10px 14px", border: `1px solid ${borderColor}`, borderRadius: "10px", backgroundColor: selectBackground, color: textColor, fontWeight: 500, cursor: "pointer" }}>
+                  <option value="1">Yearly</option>
+                  <option value="2">Monthly</option>
+                </Form.Select>
+              </div>
+              <div style={{ marginLeft: "auto" }}>
+                <ButtonCom type="button" class_name="universal-btn"
+                  text={saveAction === "saveSettings" ? "Saving..." : "Save Settings"}
+                  url_or_onclick={handleUpdate} icon={<PiPencilSimpleLineBold />} />
+              </div>
             </div>
-          </div>
 
-          {/* ── Advanced Leave Rules ───────────────────────────────────────── */}
-          <div style={{ background: cardBackground, borderRadius: "16px", padding: "28px", border: `1px solid ${sectionBorderColor}`, marginBottom: "40px" }}>
-            <h3 style={{ color: textColor, marginBottom: "28px", fontWeight: 700, fontSize: "1.5rem" }}>
-              Advanced Leave Rules
-            </h3>
+            {/* ── Leave Types & Balances ─────────────────────────────────────── */}
+            <div style={{ marginBottom: "40px" }}>
+              <h3 style={{ color: textColor, marginBottom: "24px", fontWeight: 700, fontSize: "1.5rem" }}>
+                Leave Types & Balances
+              </h3>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "20px" }}>
+                {leaveList.map((row, idx) => (
+                  <div key={row.leaveId || idx} style={{
+                    background: cardBackground, borderRadius: "14px",
+                    padding: "18px", border: `1px solid ${borderColor}`, position: "relative",
+                  }}>
+                    <div onClick={() => handleDelete(row.leaveId)} style={{
+                      position: "absolute", top: "12px", right: "12px", width: "32px", height: "32px",
+                      borderRadius: "8px", display: "flex", alignItems: "center", justifyContent: "center",
+                      cursor: "pointer", background: isDark ? "rgba(239,68,68,0.1)" : "rgba(239,68,68,0.05)", zIndex: 10,
+                    }}>
+                      <MdDelete style={{ color: "#ef4444", fontSize: "18px" }} />
+                    </div>
+                    {editingLeaveId === row.leaveId ? (
+                      <input type="text" value={editingLeaveName} onChange={handleLeaveNameChange}
+                        onBlur={() => handleLeaveNameBlur(idx)} onKeyPress={(e) => handleLeaveNameKeyPress(e, idx)}
+                        autoFocus style={{
+                          margin: 0, marginBottom: "6px", color: lightTextColor, fontWeight: 700, fontSize: "1.1rem",
+                          background: "transparent", border: `2px solid ${accentColor}`, borderRadius: "6px",
+                          padding: "3px 6px", outline: "none", width: "calc(100% - 45px)", display: "block",
+                        }} />
+                    ) : (
+                      <h5 onClick={() => handleLeaveNameClick(row)} style={{
+                        margin: 0, marginBottom: "6px", color: lightTextColor, fontWeight: 700, fontSize: "1.1rem",
+                        cursor: "pointer", display: "inline-block", padding: "3px 6px", borderRadius: "6px",
+                      }}>
+                        {row.leaveName}
+                      </h5>
+                    )}
+                    <div style={{ display: "flex", alignItems: "baseline", gap: "6px", marginBottom: "18px" }}>
+                      <span style={{ fontSize: "2.5rem", fontWeight: 800, color: accentColor, lineHeight: 1 }}>
+                        {row.leaveBalance || "0"}
+                      </span>
+                      <span style={{ fontSize: "0.95rem", color: mutedTextColor, fontWeight: 500 }}>
+                        leaves / {getLeavePeriodText()}
+                      </span>
+                    </div>
+                    <div style={{ borderTop: `1px solid ${borderColor}`, paddingTop: "12px" }}>
+                      <span style={{ color: mutedTextColor, fontSize: "0.8rem", fontWeight: 500, display: "block", marginBottom: "6px" }}>
+                        No. of Balance
+                      </span>
+                      <InputWithButtons {...tp} value={row.leaveBalance || "0"}
+                        onChange={(e) => handelArrayChange(e, idx)} name="leaveBalance" min={0} />
+                    </div>
+                  </div>
+                ))}
 
-            {/* Carryforward toggle */}
-            <div style={{ marginBottom: "24px" }}>
+                {/* Add card */}
+                <div onClick={handleClickOpen} style={{
+                  background: addCardBackground, borderRadius: "14px", padding: "18px",
+                  border: `2px dashed ${addCardBorder}`, display: "flex", flexDirection: "column",
+                  alignItems: "center", justifyContent: "center", minHeight: "220px", cursor: "pointer",
+                }}>
+                  <div style={{
+                    width: "60px", height: "60px", borderRadius: "50%",
+                    background: isDark ? "rgba(139,92,246,0.2)" : "rgba(124,58,237,0.1)",
+                    display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "12px",
+                  }}>
+                    <AddIcon style={{ fontSize: "32px", color: accentColor }} />
+                  </div>
+                  <h5 style={{ color: accentColor, fontWeight: 700, fontSize: "1.1rem", marginBottom: "6px" }}>
+                    Add Leave Type
+                  </h5>
+                  <p style={{ color: mutedTextColor, fontSize: "0.85rem", textAlign: "center", margin: 0 }}>
+                    Click to create a new leave category
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* ── Special Rules ──────────────────────────────────────────────── */}
+            <div style={{
+              background: cardBackground, borderRadius: "16px", padding: "28px",
+              border: `1px solid ${sectionBorderColor}`, marginBottom: "40px",
+            }}>
+              <h3 style={{ color: textColor, margin: 0, fontWeight: 700, fontSize: "1.5rem", marginBottom: "6px" }}>
+                Special Rules
+              </h3>
+              <p style={{ color: mutedTextColor, fontSize: "0.88rem", marginBottom: "28px", marginTop: "4px" }}>
+                Configure specialised leave entitlements with detailed rules for each policy type.
+              </p>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+
+                {/* ── Menstrual Leave ──────────────────────────────────────────── */}
+                <SpecialLeaveCard
+                  title="Menstrual Leave"
+                  subtitle="Automatically applied for female employees"
+                  badge="♀ Female Only"
+                  badgeColor={{ bg: isDark ? "rgba(236,72,153,0.18)" : "rgba(236,72,153,0.1)", text: "#db2777" }}
+                  enabled={menstrualEnabled}
+                  onToggle={(e) => setMenstrualEnabled(e.target.checked)}
+                  cardBackground={cardBackground} innerBackground={innerBackground}
+                  borderColor={borderColor} textColor={textColor}
+                  mutedTextColor={mutedTextColor} accentColor={accentColor} isDark={isDark}
+                >
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "16px", marginBottom: "4px" }}>
+                    <FieldRow label="Number of leaves" mutedTextColor={mutedTextColor}>
+                      <SmallNumInput value={menstrualDays || "0"} onChange={setMenstrualDays} {...snProps} />
+                    </FieldRow>
+                    <FieldRow label="Max leave per cycle" mutedTextColor={mutedTextColor}>
+                      <SmallNumInput value={menstrualMaxPerCycle} onChange={setMenstrualMaxPerCycle} {...snProps} />
+                    </FieldRow>
+                  </div>
+                  <SectionDivider label="Leave rules" borderColor={borderColor} mutedTextColor={mutedTextColor} />
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "0" }}>
+                    <ToggleRow label="Leave reset cycle"      value={menstrualResetCycle}       onChange={setMenstrualResetCycle}       {...trProps} />
+                    <ToggleRow label="Half day allowed"       value={menstrualHalfDay}           onChange={setMenstrualHalfDay}          {...trProps} />
+                    <ToggleRow label="Carry forward allowed"  value={menstrualCarryForward}      onChange={setMenstrualCarryForward}     {...trProps} />
+                    <ToggleRow label="Encashment allowed"     value={menstrualEncashment}        onChange={setMenstrualEncashment}       {...trProps} />
+                    <ToggleRow label="Leave clubbing allowed" value={menstrualClubbingAllowed}   onChange={setMenstrualClubbingAllowed}  {...trProps} />
+                    <ToggleRow label="Approval required"      value={menstrualApprovalRequired}  onChange={setMenstrualApprovalRequired} {...trProps} />
+                    <ToggleRow label="Reason mandatory"       value={menstrualReasonMandatory}   onChange={setMenstrualReasonMandatory}  {...trProps} />
+                  </div>
+                </SpecialLeaveCard>
+
+                {/* ── Maternity Leave ──────────────────────────────────────────── */}
+                <SpecialLeaveCard
+                  title="Maternity Leave"
+                  subtitle="Automatically applied for female employees"
+                  badge="♀ Female Only"
+                  badgeColor={{ bg: isDark ? "rgba(236,72,153,0.18)" : "rgba(236,72,153,0.1)", text: "#db2777" }}
+                  enabled={maternityEnabled}
+                  onToggle={(e) => setMaternityEnabled(e.target.checked)}
+                  cardBackground={cardBackground} innerBackground={innerBackground}
+                  borderColor={borderColor} textColor={textColor}
+                  mutedTextColor={mutedTextColor} accentColor={accentColor} isDark={isDark}
+                >
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "16px", marginBottom: "4px" }}>
+                    <FieldRow label="Leave duration (weeks)" mutedTextColor={mutedTextColor}>
+                      <SmallNumInput value={maternityDurationWeeks} onChange={setMaternityDurationWeeks} {...snProps} />
+                    </FieldRow>
+                    <FieldRow label="Applied for no. of children" mutedTextColor={mutedTextColor}>
+                      <SmallNumInput value={maternityNumChildren} onChange={setMaternityNumChildren} {...snProps} />
+                    </FieldRow>
+                    <FieldRow label="Pre-delivery leave (days)" mutedTextColor={mutedTextColor}>
+                      <SmallNumInput value={maternityPreDelivery} onChange={setMaternityPreDelivery} {...snProps} />
+                    </FieldRow>
+                    <FieldRow label="Paid / unpaid" mutedTextColor={mutedTextColor}>
+                      <SmallSelect
+                        value={maternityPaidStatus} onChange={setMaternityPaidStatus}
+                        options={[{ value: "paid", label: "Paid" }, { value: "unpaid", label: "Unpaid" }]}
+                        {...snProps}
+                      />
+                    </FieldRow>
+                    <FieldRow label="Salary basis" mutedTextColor={mutedTextColor}>
+                      <SmallSelect
+                        value={maternitySalaryBasis}
+                        onChange={handleMaternitySalaryBasisChange}
+                        options={[
+                          { value: "full_pay",  label: "Full pay" },
+                          { value: "basic_pay", label: "Basic pay" },
+                          { value: "custom",    label: "Custom" },
+                        ]}
+                        {...snProps}
+                      />
+                      {/* Show chips + edit button when custom is selected */}
+                      {maternitySalaryBasis === "custom" && (
+                        <div style={{ marginTop: "8px" }}>
+                          {maternityCustomPay.length > 0 ? (
+                            <CustomSalaryChips
+                              components={maternityCustomPay}
+                              accentColor={accentColor}
+                              isDark={isDark}
+                              onEdit={() => openCustomModal("maternity")}
+                            />
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openCustomModal("maternity")}
+                              style={{
+                                fontSize: "0.78rem", padding: "5px 12px",
+                                borderRadius: "8px", border: `1.5px dashed ${accentColor}`,
+                                background: "transparent", color: accentColor,
+                                cursor: "pointer", fontWeight: 600,
+                                display: "flex", alignItems: "center", gap: "4px",
+                              }}
+                            >
+                              <span style={{ fontSize: "14px" }}>+</span> Configure components
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </FieldRow>
+                  </div>
+
+                  <SectionDivider label="Leave rules" borderColor={borderColor} mutedTextColor={mutedTextColor} />
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "0" }}>
+                    <ToggleRow label="Post delivery auto allocation" value={maternityPostAutoAlloc}    onChange={setMaternityPostAutoAlloc}    {...trProps} />
+                    <ToggleRow label="Carry forward allowed"        value={maternityCarryForward}     onChange={setMaternityCarryForward}     {...trProps} />
+                    <ToggleRow label="Encashment allowed"           value={maternityEncashment}       onChange={setMaternityEncashment}       {...trProps} />
+                    <ToggleRow label="Leave clubbing allowed"       value={maternityClubbingAllowed}  onChange={setMaternityClubbingAllowed}  {...trProps} />
+                  </div>
+
+                  <SectionDivider label="Documentation" borderColor={borderColor} mutedTextColor={mutedTextColor} />
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "0" }}>
+                    <ToggleRow label="Medical certificate required" value={maternityMedCertRequired}  onChange={setMaternityMedCertRequired}  {...trProps} />
+                    <ToggleRow label="Document upload mandatory"   value={maternityDocUpload}         onChange={setMaternityDocUpload}        {...trProps} />
+                    <ToggleRow label="Approval required"           value={maternityApprovalRequired}  onChange={setMaternityApprovalRequired} {...trProps} />
+                  </div>
+                </SpecialLeaveCard>
+
+                {/* ── Paternity Leave ──────────────────────────────────────────── */}
+                <SpecialLeaveCard
+                  title="Paternity Leave"
+                  subtitle="Applicable for male employees"
+                  badge="♂ Male Only"
+                  badgeColor={{ bg: isDark ? "rgba(59,130,246,0.18)" : "rgba(59,130,246,0.1)", text: "#2563eb" }}
+                  enabled={paternityEnabled}
+                  onToggle={(e) => setPaternityEnabled(e.target.checked)}
+                  cardBackground={cardBackground} innerBackground={innerBackground}
+                  borderColor={borderColor} textColor={textColor}
+                  mutedTextColor={mutedTextColor} accentColor={accentColor} isDark={isDark}
+                >
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "16px", marginBottom: "4px" }}>
+                    <FieldRow label="Total leaves (days)" mutedTextColor={mutedTextColor}>
+                      <SmallNumInput value={paternityTotalDays} onChange={setPaternityTotalDays} {...snProps} />
+                    </FieldRow>
+                    <FieldRow label="Usage window (days after childbirth)" mutedTextColor={mutedTextColor}>
+                      <SmallNumInput value={paternityUsageWindow} onChange={setPaternityUsageWindow} {...snProps} />
+                    </FieldRow>
+                    <FieldRow label="Paid / unpaid" mutedTextColor={mutedTextColor}>
+                      <SmallSelect
+                        value={paternityPaidStatus} onChange={setPaternityPaidStatus}
+                        options={[{ value: "paid", label: "Paid" }, { value: "unpaid", label: "Unpaid" }]}
+                        {...snProps}
+                      />
+                    </FieldRow>
+                    <FieldRow label="Salary basis" mutedTextColor={mutedTextColor}>
+                      <SmallSelect
+                        value={paternitySalaryBasis}
+                        onChange={handlePaternitySalaryBasisChange}
+                        options={[
+                          { value: "full_pay",  label: "Full pay" },
+                          { value: "basic_pay", label: "Basic pay" },
+                          { value: "custom",    label: "Custom" },
+                        ]}
+                        {...snProps}
+                      />
+                      {/* Show chips + edit button when custom is selected */}
+                      {paternitySalaryBasis === "custom" && (
+                        <div style={{ marginTop: "8px" }}>
+                          {paternityCustomPay.length > 0 ? (
+                            <CustomSalaryChips
+                              components={paternityCustomPay}
+                              accentColor={accentColor}
+                              isDark={isDark}
+                              onEdit={() => openCustomModal("paternity")}
+                            />
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openCustomModal("paternity")}
+                              style={{
+                                fontSize: "0.78rem", padding: "5px 12px",
+                                borderRadius: "8px", border: `1.5px dashed ${accentColor}`,
+                                background: "transparent", color: accentColor,
+                                cursor: "pointer", fontWeight: 600,
+                                display: "flex", alignItems: "center", gap: "4px",
+                              }}
+                            >
+                              <span style={{ fontSize: "14px" }}>+</span> Configure components
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </FieldRow>
+                  </div>
+
+                  <SectionDivider label="Leave rules" borderColor={borderColor} mutedTextColor={mutedTextColor} />
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "0" }}>
+                    <ToggleRow label="Continuous leave required" value={paternityContinuousRequired} onChange={setPaternityContinuousRequired} {...trProps} />
+                    <ToggleRow label="Split leave allowed"       value={paternitySplitAllowed}       onChange={setPaternitySplitAllowed}       {...trProps} />
+                    <ToggleRow label="Carry forward allowed"     value={paternityCarryForward}       onChange={setPaternityCarryForward}       {...trProps} />
+                    <ToggleRow label="Encashment allowed"        value={paternityEncashment}         onChange={setPaternityEncashment}         {...trProps} />
+                    <ToggleRow label="Leave clubbing allowed"    value={paternityClubbingAllowed}    onChange={setPaternityClubbingAllowed}    {...trProps} />
+                  </div>
+
+                  <SectionDivider label="Documentation" borderColor={borderColor} mutedTextColor={mutedTextColor} />
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "0" }}>
+                    <ToggleRow label="Medical certificate required" value={paternityMedCertRequired}  onChange={setPaternityMedCertRequired}  {...trProps} />
+                    <ToggleRow label="Document upload mandatory"    value={paternityDocUpload}         onChange={setPaternityDocUpload}        {...trProps} />
+                    <ToggleRow label="Approval required"            value={paternityApprovalRequired}  onChange={setPaternityApprovalRequired} {...trProps} />
+                  </div>
+                </SpecialLeaveCard>
+
+              </div>
+
+              {/* Info note */}
               <div style={{
-                display: "flex", justifyContent: "space-between", alignItems: "center",
-                padding: "16px 20px", background: innerBackground, borderRadius: "12px",
-                border: `1px solid ${combinedRulesActive ? disabledBorder : borderColor}`,
-                opacity: combinedRulesActive ? 0.45 : 1,
-                pointerEvents: combinedRulesActive ? "none" : "auto",
-                marginBottom: carryforwardChecked && !combinedRulesActive ? "12px" : "0",
+                marginTop: "24px", padding: "14px 18px",
+                background: isDark ? "rgba(139,92,246,0.07)" : "rgba(124,58,237,0.04)",
+                borderRadius: "10px", border: `1px dashed ${accentColor}44`,
+                display: "flex", alignItems: "flex-start", gap: "10px",
               }}>
-                <div>
-                  <span style={{ fontSize: "1.15rem", color: textColor, fontWeight: 600, display: "block", marginBottom: "4px" }}>
-                    Allow Leave Carryforward
-                  </span>
-                  <span style={{ fontSize: "0.85rem", color: combinedRulesActive ? "#f97316" : mutedTextColor }}>
-                    {combinedRulesActive ? "⚠ Disabled — Turn off Combined Policy to use this" : "Enable employees to carry forward unused leaves"}
-                  </span>
-                </div>
-                <Switch checked={carryforwardChecked} onChange={handleToggleCarryforward} disabled={combinedRulesActive}
-                  sx={{ "& .MuiSwitch-switchBase.Mui-checked": { color: accentColor } }} />
-              </div>
-              {carryforwardChecked && !combinedRulesActive && (
-                <div style={{ background: innerBackground, padding: "24px", borderRadius: "12px", border: `1px solid ${switchBorderColor}`, marginLeft: "20px" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", padding: "12px 16px", background: cardBackground, borderRadius: "10px" }}>
-                    <span style={{ color: lightTextColor, fontWeight: 500 }}>Carry forward all unused leaves</span>
-                    <Switch checked={allCarryforwardChecked} onChange={handleToggleAllCarryforward} size="small"
-                      sx={{ "& .MuiSwitch-switchBase.Mui-checked": { color: accentColor } }} />
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "12px", color: lightTextColor, padding: "12px 16px", background: cardBackground, borderRadius: "10px" }}>
-                    <span style={{ fontWeight: 500 }}>Maximum carry-forward limit:</span>
-                    <InputWithButtons {...tp} value={carryforward.allowMaxLeaveCarryForward || "0"}
-                      onChange={handleLeaveChanges} name="allowMaxLeaveCarryForward" placeholder="0" min={0}
-                      showUnitDropdown={true} unit={carryforwardUnit}
-                      onUnitChange={(e) => setCarryforwardUnit(e.target.value)} />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Encashment toggle */}
-            <div>
-              <div style={{
-                display: "flex", justifyContent: "space-between", alignItems: "center",
-                padding: "16px 20px", background: innerBackground, borderRadius: "12px",
-                border: `1px solid ${combinedRulesActive ? disabledBorder : borderColor}`,
-                opacity: combinedRulesActive ? 0.45 : 1,
-                pointerEvents: combinedRulesActive ? "none" : "auto",
-                marginBottom: encashmentChecked && !combinedRulesActive ? "12px" : "0",
-              }}>
-                <div>
-                  <span style={{ fontSize: "1.15rem", color: textColor, fontWeight: 600, display: "block", marginBottom: "4px" }}>
-                    Allow Leave Encashment
-                  </span>
-                  <span style={{ fontSize: "0.85rem", color: combinedRulesActive ? "#f97316" : mutedTextColor }}>
-                    {combinedRulesActive ? "⚠ Disabled — Turn off Combined Policy to use this" : "Enable employees to encash unused paid leaves"}
-                  </span>
-                </div>
-                <Switch checked={encashmentChecked} onChange={handleToggleEncashment} disabled={combinedRulesActive}
-                  sx={{ "& .MuiSwitch-switchBase.Mui-checked": { color: accentColor } }} />
-              </div>
-              {encashmentChecked && !combinedRulesActive && (
-                <div style={{ background: innerBackground, padding: "24px", borderRadius: "12px", border: `1px solid ${switchBorderColor}`, marginLeft: "20px" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", padding: "12px 16px", background: cardBackground, borderRadius: "10px" }}>
-                    <span style={{ color: lightTextColor, fontWeight: 500 }}>Encash all unused paid leaves</span>
-                    <Switch checked={allEncashmentChecked} onChange={handleToggleAllEncashment} size="small"
-                      sx={{ "& .MuiSwitch-switchBase.Mui-checked": { color: accentColor } }} />
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "12px", color: lightTextColor, padding: "12px 16px", background: cardBackground, borderRadius: "10px" }}>
-                    <span style={{ fontWeight: 500 }}>Maximum encashment limit:</span>
-                    <InputWithButtons {...tp} value={carryforward.allowMaxLeaveEncashment || "0"}
-                      onChange={handleLeaveChanges} name="allowMaxLeaveEncashment" placeholder="0" min={0}
-                      showUnitDropdown={true} unit={encashmentUnit}
-                      onUnitChange={(e) => setEncashmentUnit(e.target.value)} />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* OR divider */}
-            <div style={{ display: "flex", alignItems: "center", margin: "32px 0" }}>
-              <div style={{ flex: 1, height: "1px", background: borderColor }} />
-              <div style={{ margin: "0 20px", padding: "8px 20px", background: isDark ? "#2a2342" : "#f0f4f8", borderRadius: "20px", border: `1px solid ${borderColor}` }}>
-                <span style={{ color: mutedTextColor, fontWeight: 600, fontSize: "0.9rem" }}>OR</span>
-              </div>
-              <div style={{ flex: 1, height: "1px", background: borderColor }} />
-            </div>
-
-            {/* Combined Rules */}
-            <div>
-              <h4 style={{ color: textColor, marginBottom: "20px", fontWeight: 600, fontSize: "1.1rem" }}>
-                Combined Rules
-              </h4>
-              <div style={{
-                display: "flex", justifyContent: "space-between", alignItems: "center",
-                padding: "16px 20px", background: innerBackground, borderRadius: "12px",
-                border: `1px solid ${individualRulesActive ? disabledBorder : borderColor}`,
-                opacity: individualRulesActive ? 0.45 : 1,
-                pointerEvents: individualRulesActive ? "none" : "auto",
-                marginBottom: combinedRulesChecked && !individualRulesActive ? "12px" : "0",
-              }}>
-                <div>
-                  <span style={{ fontSize: "1.15rem", color: textColor, fontWeight: 600, display: "block", marginBottom: "4px" }}>
-                    Combined Policy
-                  </span>
-                  <span style={{ fontSize: "0.85rem", color: individualRulesActive ? "#f97316" : mutedTextColor }}>
-                    {individualRulesActive
-                      ? "⚠ Disabled — Turn off individual rules above to use this"
-                      : "Design a combined policy for leave carryforward and encashment"}
-                  </span>
-                </div>
-                <Switch checked={combinedRulesChecked} onChange={handleToggleCombinedRules} disabled={individualRulesActive}
-                  sx={{ "& .MuiSwitch-switchBase.Mui-checked": { color: accentColor } }} />
-              </div>
-              {combinedRulesChecked && !individualRulesActive && (
-                <div style={{ background: innerBackground, padding: "24px", borderRadius: "12px", border: `1px solid ${switchBorderColor}`, marginLeft: "20px" }}>
-                  <div style={{ display: "flex", gap: "20px", flexWrap: "wrap" }}>
-                    <CombinedInputWithDropdown {...tp} label="Leave Carryforward"
-                      value={combinedRules.carryforwardValue} unit={combinedRules.carryforwardUnit}
-                      onValueChange={(v) => handleCombinedRulesChange("carryforwardValue", v)}
-                      onUnitChange={(u) => handleCombinedRulesChange("carryforwardUnit", u)} />
-                    <CombinedInputWithDropdown {...tp} label="Leave Encashment"
-                      value={combinedRules.encashmentValue} unit={combinedRules.encashmentUnit}
-                      onValueChange={(v) => handleCombinedRulesChange("encashmentValue", v)}
-                      onUnitChange={(u) => handleCombinedRulesChange("encashmentUnit", u)} />
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* ── Delete Confirmation Modal ──────────────────────────────────── */}
-          <Modal show={show} onHide={handleModalClose} backdrop="static" centered>
-            <Modal.Header closeButton style={{ backgroundColor: cardBackground, borderBottom: `1px solid ${borderColor}`, color: textColor }}>
-              <Modal.Title style={{ fontWeight: 700 }}>Delete Leave Type</Modal.Title>
-            </Modal.Header>
-            <Modal.Body style={{ backgroundColor: cardBackground, color: textColor, padding: "24px" }}>
-              Are you sure you want to delete this leave type? This action cannot be undone.
-            </Modal.Body>
-            <Modal.Footer style={{ backgroundColor: cardBackground, borderTop: `1px solid ${borderColor}` }}>
-              <Button style={{ backgroundColor: isDark ? "#2a2342" : "#e2e8f0", color: isDark ? "#fff" : "#1a202c", marginRight: "8px", padding: "10px 20px", borderRadius: "10px", border: "none", fontWeight: 600 }} onClick={handleModalClose}>
-                Cancel
-              </Button>
-              <Button style={{ backgroundColor: "#ef4444", color: "#fff", padding: "10px 20px", borderRadius: "10px", border: "none", fontWeight: 600 }} onClick={handleDeleteSubmit}>
-                Delete
-              </Button>
-            </Modal.Footer>
-          </Modal>
-
-          {/* ── Add / Edit Leave Modal ─────────────────────────────────────── */}
-          <Dialog fullWidth maxWidth="sm" open={open} onClose={handleClose}>
-            <DialogTitle style={{ backgroundColor: cardBackground, color: textColor, borderBottom: `1px solid ${borderColor}` }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ color: textColor, fontWeight: 700 }}>
-                  {isEdit ? "Edit Leave Type" : "Add New Leave Type"}
+                <span style={{ fontSize: "1.1rem", flexShrink: 0 }}>ℹ️</span>
+                <span style={{ color: mutedTextColor, fontSize: "0.82rem", lineHeight: 1.6 }}>
+                  Special leave policies are allocated{" "}
+                  <strong style={{ color: lightTextColor }}>in addition to</strong> standard leave balances.
+                  Gender-specific leaves are automatically applied based on the employee's profile. Remember to click{" "}
+                  <strong style={{ color: accentColor }}>Save Settings</strong> to apply any changes.
                 </span>
-                <button className="universal-btn" type="button" onClick={preSubmit}>
-                  {isEdit ? "Update Leave" : "Add Leave"}
-                </button>
               </div>
-            </DialogTitle>
-            <div style={{ overflow: "auto", backgroundColor: cardBackground }}>
-              <Form noValidate validated={validated} onSubmit={isEdit ? handleEditSubmit : handleSubmit}>
-                <DialogContent style={{ backgroundColor: cardBackground, padding: "24px" }}>
-                  <Row>
-                    <Col sm="12">
-                      <Form.Group className="mb-3">
-                        <Form.Label style={{ color: textColor, fontWeight: 600 }}>
-                          Leave Name <span style={{ color: "#ef4444" }}> *</span>
-                        </Form.Label>
-                        <Form.Control type="text" name="leaveName" value={leaveData.leaveName || ""}
-                          placeholder="Enter Leave Name" onChange={handleChange} required
-                          style={{ backgroundColor: inputBackground, color: textColor, padding: "12px 16px", borderRadius: "10px", border: `2px solid ${borderColor}`, outline: "none" }} />
-                        <Form.Control.Feedback type="invalid">Please provide valid leave name.</Form.Control.Feedback>
-                      </Form.Group>
-                    </Col>
-                    <Col sm="12">
-                      <Form.Group className="mb-3">
-                        <Form.Label style={{ color: textColor, fontWeight: 600 }}>
-                          Leave Balance <span style={{ color: "#ef4444" }}> *</span>
-                        </Form.Label>
-                        <Form.Control type="number" name="leaveBalance" value={leaveData.leaveBalance || ""}
-                          placeholder="Enter Balance" onChange={handleChange} required
-                          style={{ backgroundColor: inputBackground, color: textColor, padding: "12px 16px", borderRadius: "10px", border: `2px solid ${borderColor}`, outline: "none" }} />
-                        <Form.Control.Feedback type="invalid">Please provide valid value.</Form.Control.Feedback>
-                      </Form.Group>
-                    </Col>
-                  </Row>
-                </DialogContent>
-                <DialogActions style={{ backgroundColor: cardBackground, padding: "16px 24px" }}>
-                  <Button variant="contained" color="info" type="submit" style={{ display: "none" }} id="newLeaveId">
-                    Save &nbsp;
-                    {state.commonLoading && <Spinner animation="border" variant="light" size="sm" />}
-                  </Button>
-                </DialogActions>
-              </Form>
             </div>
-          </Dialog>
 
-        </div>
-      }
-    />
+            {/* ── Advanced Leave Rules ───────────────────────────────────────── */}
+            <div style={{
+              background: cardBackground, borderRadius: "16px", padding: "28px",
+              border: `1px solid ${sectionBorderColor}`, marginBottom: "40px",
+            }}>
+              <h3 style={{ color: textColor, marginBottom: "28px", fontWeight: 700, fontSize: "1.5rem" }}>
+                Advanced Leave Rules
+              </h3>
+
+              {/* Carryforward toggle */}
+              <div style={{ marginBottom: "24px" }}>
+                <div style={{
+                  display: "flex", justifyContent: "space-between", alignItems: "center",
+                  padding: "16px 20px", background: innerBackground, borderRadius: "12px",
+                  border: `1px solid ${combinedRulesActive ? disabledBorder : borderColor}`,
+                  opacity: combinedRulesActive ? 0.45 : 1,
+                  pointerEvents: combinedRulesActive ? "none" : "auto",
+                  marginBottom: carryforwardChecked && !combinedRulesActive ? "12px" : "0",
+                }}>
+                  <div>
+                    <span style={{ fontSize: "1.15rem", color: textColor, fontWeight: 600, display: "block", marginBottom: "4px" }}>
+                      Allow Leave Carryforward
+                    </span>
+                    <span style={{ fontSize: "0.85rem", color: combinedRulesActive ? "#f97316" : mutedTextColor }}>
+                      {combinedRulesActive ? "⚠ Disabled — Turn off Combined Policy to use this" : "Enable employees to carry forward unused leaves"}
+                    </span>
+                  </div>
+                  <Switch checked={carryforwardChecked} onChange={handleToggleCarryforward} disabled={combinedRulesActive}
+                    sx={{ "& .MuiSwitch-switchBase.Mui-checked": { color: accentColor } }} />
+                </div>
+                {carryforwardChecked && !combinedRulesActive && (
+                  <div style={{ background: innerBackground, padding: "24px", borderRadius: "12px", border: `1px solid ${switchBorderColor}`, marginLeft: "20px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", padding: "12px 16px", background: cardBackground, borderRadius: "10px" }}>
+                      <span style={{ color: lightTextColor, fontWeight: 500 }}>Carry forward all unused leaves</span>
+                      <Switch checked={allCarryforwardChecked} onChange={handleToggleAllCarryforward} size="small"
+                        sx={{ "& .MuiSwitch-switchBase.Mui-checked": { color: accentColor } }} />
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "12px", color: lightTextColor, padding: "12px 16px", background: cardBackground, borderRadius: "10px", flexWrap: "wrap" }}>
+                      <span style={{ fontWeight: 500 }}>Maximum carry-forward limit:</span>
+                      <InputWithButtons {...tp} value={carryforward.allowMaxLeaveCarryForward || "0"}
+                        onChange={handleLeaveChanges} name="allowMaxLeaveCarryForward" placeholder="0" min={0}
+                        showUnitDropdown={true} unit={carryforwardUnit}
+                        onUnitChange={(e) => setCarryforwardUnit(e.target.value)} />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Encashment toggle */}
+              <div>
+                <div style={{
+                  display: "flex", justifyContent: "space-between", alignItems: "center",
+                  padding: "16px 20px", background: innerBackground, borderRadius: "12px",
+                  border: `1px solid ${combinedRulesActive ? disabledBorder : borderColor}`,
+                  opacity: combinedRulesActive ? 0.45 : 1,
+                  pointerEvents: combinedRulesActive ? "none" : "auto",
+                  marginBottom: encashmentChecked && !combinedRulesActive ? "12px" : "0",
+                }}>
+                  <div>
+                    <span style={{ fontSize: "1.15rem", color: textColor, fontWeight: 600, display: "block", marginBottom: "4px" }}>
+                      Allow Leave Encashment
+                    </span>
+                    <span style={{ fontSize: "0.85rem", color: combinedRulesActive ? "#f97316" : mutedTextColor }}>
+                      {combinedRulesActive ? "⚠ Disabled — Turn off Combined Policy to use this" : "Enable employees to encash unused paid leaves"}
+                    </span>
+                  </div>
+                  <Switch checked={encashmentChecked} onChange={handleToggleEncashment} disabled={combinedRulesActive}
+                    sx={{ "& .MuiSwitch-switchBase.Mui-checked": { color: accentColor } }} />
+                </div>
+                {encashmentChecked && !combinedRulesActive && (
+                  <div style={{ background: innerBackground, padding: "24px", borderRadius: "12px", border: `1px solid ${switchBorderColor}`, marginLeft: "20px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", padding: "12px 16px", background: cardBackground, borderRadius: "10px" }}>
+                      <span style={{ color: lightTextColor, fontWeight: 500 }}>Encash all unused paid leaves</span>
+                      <Switch checked={allEncashmentChecked} onChange={handleToggleAllEncashment} size="small"
+                        sx={{ "& .MuiSwitch-switchBase.Mui-checked": { color: accentColor } }} />
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "12px", color: lightTextColor, padding: "12px 16px", background: cardBackground, borderRadius: "10px", flexWrap: "wrap" }}>
+                      <span style={{ fontWeight: 500 }}>Maximum encashment limit:</span>
+                      <InputWithButtons {...tp} value={carryforward.allowMaxLeaveEncashment || "0"}
+                        onChange={handleLeaveChanges} name="allowMaxLeaveEncashment" placeholder="0" min={0}
+                        showUnitDropdown={true} unit={encashmentUnit}
+                        onUnitChange={(e) => setEncashmentUnit(e.target.value)} />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* OR divider */}
+              <div style={{ display: "flex", alignItems: "center", margin: "32px 0" }}>
+                <div style={{ flex: 1, height: "1px", background: borderColor }} />
+                <div style={{ margin: "0 20px", padding: "8px 20px", background: isDark ? "#2a2342" : "#f0f4f8", borderRadius: "20px", border: `1px solid ${borderColor}` }}>
+                  <span style={{ color: mutedTextColor, fontWeight: 600, fontSize: "0.9rem" }}>OR</span>
+                </div>
+                <div style={{ flex: 1, height: "1px", background: borderColor }} />
+              </div>
+
+              {/* Combined Rules */}
+              <div>
+                <h4 style={{ color: textColor, marginBottom: "20px", fontWeight: 600, fontSize: "1.1rem" }}>
+                  Combined Rules
+                </h4>
+                <div style={{
+                  display: "flex", justifyContent: "space-between", alignItems: "center",
+                  padding: "16px 20px", background: innerBackground, borderRadius: "12px",
+                  border: `1px solid ${individualRulesActive ? disabledBorder : borderColor}`,
+                  opacity: individualRulesActive ? 0.45 : 1,
+                  pointerEvents: individualRulesActive ? "none" : "auto",
+                  marginBottom: combinedRulesChecked && !individualRulesActive ? "12px" : "0",
+                }}>
+                  <div>
+                    <span style={{ fontSize: "1.15rem", color: textColor, fontWeight: 600, display: "block", marginBottom: "4px" }}>
+                      Combined Policy
+                    </span>
+                    <span style={{ fontSize: "0.85rem", color: individualRulesActive ? "#f97316" : mutedTextColor }}>
+                      {individualRulesActive
+                        ? "⚠ Disabled — Turn off individual rules above to use this"
+                        : "Design a combined policy for leave carryforward and encashment"}
+                    </span>
+                  </div>
+                  <Switch checked={combinedRulesChecked} onChange={handleToggleCombinedRules} disabled={individualRulesActive}
+                    sx={{ "& .MuiSwitch-switchBase.Mui-checked": { color: accentColor } }} />
+                </div>
+                {combinedRulesChecked && !individualRulesActive && (
+                  <div style={{ background: innerBackground, padding: "24px", borderRadius: "12px", border: `1px solid ${switchBorderColor}`, marginLeft: "20px" }}>
+                    <div style={{ display: "flex", gap: "20px", flexWrap: "wrap" }}>
+                      <CombinedInputWithDropdown {...tp} label="Leave Carryforward"
+                        value={combinedRules.carryforwardValue} unit={combinedRules.carryforwardUnit}
+                        onValueChange={(v) => handleCombinedRulesChange("carryforwardValue", v)}
+                        onUnitChange={(u) => handleCombinedRulesChange("carryforwardUnit", u)} />
+                      <CombinedInputWithDropdown {...tp} label="Leave Encashment"
+                        value={combinedRules.encashmentValue} unit={combinedRules.encashmentUnit}
+                        onValueChange={(v) => handleCombinedRulesChange("encashmentValue", v)}
+                        onUnitChange={(u) => handleCombinedRulesChange("encashmentUnit", u)} />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* ── Delete Confirmation Modal ──────────────────────────────────── */}
+            <Modal show={show} onHide={handleModalClose} backdrop="static" centered>
+              <Modal.Header closeButton style={{ backgroundColor: cardBackground, borderBottom: `1px solid ${borderColor}`, color: textColor }}>
+                <Modal.Title style={{ fontWeight: 700 }}>Delete Leave Type</Modal.Title>
+              </Modal.Header>
+              <Modal.Body style={{ backgroundColor: cardBackground, color: textColor, padding: "24px" }}>
+                Are you sure you want to delete this leave type? This action cannot be undone.
+              </Modal.Body>
+              <Modal.Footer style={{ backgroundColor: cardBackground, borderTop: `1px solid ${borderColor}` }}>
+                <Button style={{ backgroundColor: isDark ? "#2a2342" : "#e2e8f0", color: isDark ? "#fff" : "#1a202c", marginRight: "8px", padding: "10px 20px", borderRadius: "10px", border: "none", fontWeight: 600 }} onClick={handleModalClose}>
+                  Cancel
+                </Button>
+                <Button style={{ backgroundColor: "#ef4444", color: "#fff", padding: "10px 20px", borderRadius: "10px", border: "none", fontWeight: 600 }} onClick={handleDeleteSubmit}>
+                  Delete
+                </Button>
+              </Modal.Footer>
+            </Modal>
+
+            {/* ── Add / Edit Leave Modal ─────────────────────────────────────── */}
+            <Dialog fullWidth maxWidth="sm" open={open} onClose={handleClose}>
+              <DialogTitle style={{ backgroundColor: cardBackground, color: textColor, borderBottom: `1px solid ${borderColor}` }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span style={{ color: textColor, fontWeight: 700 }}>
+                    {isEdit ? "Edit Leave Type" : "Add New Leave Type"}
+                  </span>
+                  <button className="universal-btn" type="button" onClick={preSubmit}>
+                    {isEdit ? "Update Leave" : "Add Leave"}
+                  </button>
+                </div>
+              </DialogTitle>
+              <div style={{ overflow: "auto", backgroundColor: cardBackground }}>
+                <Form noValidate validated={validated} onSubmit={isEdit ? handleEditSubmit : handleSubmit}>
+                  <DialogContent style={{ backgroundColor: cardBackground, padding: "24px" }}>
+                    <Row>
+                      <Col sm="12">
+                        <Form.Group className="mb-3">
+                          <Form.Label style={{ color: textColor, fontWeight: 600 }}>
+                            Leave Name <span style={{ color: "#ef4444" }}> *</span>
+                          </Form.Label>
+                          <Form.Control type="text" name="leaveName" value={leaveData.leaveName || ""}
+                            placeholder="Enter Leave Name" onChange={handleChange} required
+                            style={{ backgroundColor: inputBackground, color: textColor, padding: "12px 16px", borderRadius: "10px", border: `2px solid ${borderColor}`, outline: "none" }} />
+                          <Form.Control.Feedback type="invalid">Please provide valid leave name.</Form.Control.Feedback>
+                        </Form.Group>
+                      </Col>
+                      <Col sm="12">
+                        <Form.Group className="mb-3">
+                          <Form.Label style={{ color: textColor, fontWeight: 600 }}>
+                            Leave Balance <span style={{ color: "#ef4444" }}> *</span>
+                          </Form.Label>
+                          <Form.Control type="number" name="leaveBalance" value={leaveData.leaveBalance || ""}
+                            placeholder="Enter Balance" onChange={handleChange} required
+                            style={{ backgroundColor: inputBackground, color: textColor, padding: "12px 16px", borderRadius: "10px", border: `2px solid ${borderColor}`, outline: "none" }} />
+                          <Form.Control.Feedback type="invalid">Please provide valid value.</Form.Control.Feedback>
+                        </Form.Group>
+                      </Col>
+                    </Row>
+                  </DialogContent>
+                  <DialogActions style={{ backgroundColor: cardBackground, padding: "16px 24px" }}>
+                    <Button variant="contained" color="info" type="submit" style={{ display: "none" }} id="newLeaveId">
+                      Save &nbsp;
+                      {state.commonLoading && <Spinner animation="border" variant="light" size="sm" />}
+                    </Button>
+                  </DialogActions>
+                </Form>
+              </div>
+            </Dialog>
+
+          </div>
+        }
+      />
+    </>
   );
 };
 

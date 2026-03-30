@@ -147,7 +147,8 @@ const Routes = () => {
         { path: "/daily-attendance", Component: <DailyAttendance /> },
         { path: "/attendance-dashboard", Component: <AttendanceDashboard /> },
         { path: "/monthly-attendance", Component: <MonthlyAttendance /> },
-        { path: "/monthly-attendance-report",  Component: <MonthlyAttendanceReport />, },
+       // ✅ Fixed (matches the navigate() URL)
+{ path: "/attendance/monthly-attendance-report", Component: <MonthlyAttendanceReport />, },
         { path: "/live-attendance/employee-attendance", Component: <EmployeeAttendance />, },
         { path: "/daily-attendance/employee-attendance", Component: <EmployeeAttendance />, },
         // Tracking routes ---------------------------------------------------------------

@@ -597,10 +597,14 @@ const MonthlyAttendance = () => {
     setDepartId("");
   };
 
+  // ✅ ONLY CHANGE: replaced hidden <Link> with useNavigate
+  // Old code used: <Link to={`#monthly-attendance-report?staffId=...`}>
+  // New code uses navigate() directly when nStaffId is set
   useEffect(() => {
     if (nStaffId) {
-      const elem = document.querySelector("#navigetToReport");
-      if (elem) elem.click();
+      navigate(
+        `/attendance/monthly-attendance-report?staffId=${nStaffId}&staffName=${encodeURIComponent(nStaffName)}&date=${currentDate}`
+      );
     }
   }, [nStaffId, nStaffName]);
 
@@ -614,13 +618,7 @@ const MonthlyAttendance = () => {
   // ── Render ─────────────────────────────────────────────────
   return (
     <div className="mt-4">
-      <Link
-        id="navigetToReport"
-        to={`#monthly-attendance-report?staffId=${nStaffId}&staffName=${nStaffName}&date=${currentDate}`}
-        style={{ display: "none" }}
-      >
-        l
-      </Link>
+      {/* ✅ Hidden <Link> removed — navigation now handled by useNavigate above */}
 
       <ToastContainer
         position="top-right"

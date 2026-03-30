@@ -1,13 +1,12 @@
 import "./attendanceStyle.css";
-import { useCallback, useEffect, useState } from "react";
-import { Col, Row } from "react-bootstrap";
-import { Link, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useState, useRef } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import DatePicker from "react-datepicker";
-import ButtonCom from "../../components/button/button";
 import { ToastContainer, toast } from "react-toastify";
 import { HiArrowLongLeft } from "react-icons/hi2";
 import { RxCross2 } from "react-icons/rx";
-import Widgets from "../../components/Widgets";
+import { LuListFilter } from "react-icons/lu";
+import { MdOutlineLightMode, MdOutlineDarkMode } from "react-icons/md";
 
 import dayjs from "dayjs";
 import {
@@ -19,1078 +18,1314 @@ import {
   getRemainingDatesInMonth,
   isCurrentMonth,
   formatDateWithLongMonth,
-  getGreterDate
+  getGreterDate,
 } from "../../services/commonServices";
-import {
-  fetchBranchData,
-  initBranchState,
-} from "../../redux/slices/branchSlice";
-import {
-  fetchDepartmentData,
-  initDepartState,
-} from "../../redux/slices/departmentSlice";
-import {
-  fetchData as fetchShiftData,
-  initShiftState,
-} from "../../redux/slices/shiftsSlice";
-import {
-  fetchDailyAttData,
-  initDailyAttState,
-} from "../../redux/slices/dailyAttendanceSlice";
-import {
-  commonSaveData,
-  initCommonState,
-} from "../../redux/slices/commonSlice";
+import { fetchBranchData, initBranchState } from "../../redux/slices/branchSlice";
+import { fetchDepartmentData, initDepartState } from "../../redux/slices/departmentSlice";
+import { fetchData as fetchShiftData, initShiftState } from "../../redux/slices/shiftsSlice";
+import { fetchDailyAttData, initDailyAttState } from "../../redux/slices/dailyAttendanceSlice";
+import { commonSaveData, initCommonState } from "../../redux/slices/commonSlice";
 import { useDispatch, useSelector } from "react-redux";
 import {
   dailyAttendancePath,
-  editAttendancePath,
   employeeIndividualAttendancePath,
   editAbsentAsPresentAttendancePath,
 } from "../../services/config";
 
+/* ═══════════════════════════════════════════════════
+   CONSTANTS
+═══════════════════════════════════════════════════ */
+const STATUS_CONFIG = {
+  1: { label: "Present", color: "#22c55e", glow: "#22c55e", icon: "✓", grad: ["#22c55e", "#16a34a"] },
+  2: { label: "Absent", color: "#f43f5e", glow: "#f43f5e", icon: "✗", grad: ["#f43f5e", "#e11d48"] },
+  3: { label: "Half Day", color: "#f59e0b", glow: "#f59e0b", icon: "½", grad: ["#f59e0b", "#d97706"] },
+  4: { label: "Week Off", color: "#94a3b8", glow: "#94a3b8", icon: "○", grad: ["#94a3b8", "#64748b"] },
+  5: { label: "Holiday", color: "#38bdf8", glow: "#38bdf8", icon: "★", grad: ["#38bdf8", "#0ea5e9"] },
+  6: { label: "Paid Leave", color: "#a78bfa", glow: "#a78bfa", icon: "◆", grad: ["#a78bfa", "#7c3aed"] },
+  7: { label: "Week Off", color: "#94a3b8", glow: "#94a3b8", icon: "○", grad: ["#94a3b8", "#64748b"] },
+  8: { label: "Half Day", color: "#f59e0b", glow: "#f59e0b", icon: "½", grad: ["#f59e0b", "#d97706"] },
+  9: { label: "Present", color: "#22c55e", glow: "#22c55e", icon: "✓", grad: ["#22c55e", "#16a34a"] },
+};
+
+const DAYS_OF_WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+const FILTER_OPTIONS = [
+  { code: "all", label: "All", color: "#94a3b8" },
+  { code: "1", label: "Present", color: "#22c55e" },
+  { code: "2", label: "Absent", color: "#f43f5e" },
+  { code: "3", label: "Half Day", color: "#f59e0b" },
+  { code: "4", label: "Week Off", color: "#94a3b8" },
+  { code: "5", label: "Holiday", color: "#38bdf8" },
+  { code: "6", label: "Paid Leave", color: "#a78bfa" },
+];
+
+const FILTER_BUCKET = {
+  "1": [1, 9], "2": [2], "3": [3, 8],
+  "4": [4, 7], "5": [5], "6": [6],
+};
+
+const ATT_TYPES = [
+  { val: "1", label: "Present", color: "#22c55e" },
+  { val: "2", label: "Absent", color: "#f43f5e" },
+  { val: "3", label: "Half Day", color: "#f59e0b" },
+  { val: "4", label: "Week Off", color: "#94a3b8" },
+  { val: "5", label: "Holiday", color: "#38bdf8" },
+];
+
+/* ═══════════════════════════════════════════════════
+   SUB-COMPONENTS
+═══════════════════════════════════════════════════ */
+
+const DayCard = ({ dayData, id, isSelected, isHidden, cfg, onChange }) => {
+  const [ripple, setRipple] = useState(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setMounted(true), 50);
+    return () => clearTimeout(t);
+  }, []);
+
+  const handleClick = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setRipple({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+    setTimeout(() => setRipple(null), 600);
+  };
+
+  const isRegularized = dayData.isRegularized === true || dayData.isRegularized === "true";
+
+  return (
+    <label
+      htmlFor={id}
+      className={`day-card ${isSelected ? "day-card--selected" : ""} ${isHidden ? "day-card--hidden" : ""} ${mounted ? "day-card--mounted" : ""}`}
+      style={{ "--card-color": cfg.color, "--card-glow": cfg.glow }}
+      onClick={handleClick}
+    >
+      {ripple && (
+        <span className="day-card__ripple" style={{ left: ripple.x, top: ripple.y }} />
+      )}
+      <span className="day-card__accent" style={{ background: `linear-gradient(90deg, ${cfg.grad[0]}, ${cfg.grad[1]})` }} />
+      {isSelected && (
+        <span className="day-card__glow" style={{ background: `radial-gradient(circle at top right, ${cfg.color}40, transparent 70%)` }} />
+      )}
+      <input type="checkbox" id={id} value={dayData.fullDateWithMonth} onChange={onChange} className="day-card__checkbox" />
+
+      {/* Regularized badge — top left corner */}
+      {isRegularized && (
+        <span className="day-card__reg-badge" title="Regularized">R</span>
+      )}
+
+      <span className="day-card__date" style={{ color: isSelected ? "#fff" : "var(--text-primary)" }}>
+        {dayData.date}
+      </span>
+      {dayData.status && (
+        <span className="day-card__label" style={{ color: cfg.color }}>{dayData.status}</span>
+      )}
+      {dayData.status && (
+        <span className="day-card__tooltip">
+          {dayData.status}{isRegularized ? " · Regularized" : ""}
+        </span>
+      )}
+    </label>
+  );
+};
+
+const StatCard = ({ value, label, color, delay = 0 }) => {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    setCount(0);
+    if (!value) return;
+    let start = 0;
+    const step = Math.ceil(value / 20);
+    const t = setInterval(() => {
+      start += step;
+      if (start >= value) { setCount(value); clearInterval(t); }
+      else setCount(start);
+    }, 30);
+    return () => clearInterval(t);
+  }, [value]);
+
+  return (
+    <div className="stat-card" style={{ "--stat-color": color, animationDelay: `${delay}ms` }}>
+      <div className="stat-card__ring" style={{ borderColor: `${color}30` }} />
+      <span className="stat-card__value" style={{ color }}>{count}</span>
+      <span className="stat-card__label">{label}</span>
+      <div className="stat-card__bar" style={{ background: `${color}20` }}>
+        <div className="stat-card__bar-fill" style={{ background: color, width: value > 0 ? "100%" : "0%" }} />
+      </div>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════
+   MAIN COMPONENT
+═══════════════════════════════════════════════════ */
 const MonthlyAttendance = () => {
-  const hash = window.location.hash;
-  const queryString = hash.split("?")[1];
-
-  const params = new URLSearchParams(queryString);
-  const staffId = params.get("staffId");
-  const staffName = params.get("staffName");
-  const date = params.get("date") + "-01";
-
+  const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const tomorrow = dayjs().add(1, "day");
+  const filterRef = useRef(null);
+
+  const searchParams = new URLSearchParams(location.search);
+  const staffId = searchParams.get("staffId");
+  const staffName = searchParams.get("staffName");
+  const dateParam = searchParams.get("date");
+  const initialDate = dateParam ? `${dateParam}-01` : dayjs().format("YYYY-MM-01");
+
   const user = JSON.parse(localStorage.getItem("user_data")) || null;
 
-  const branchState = useSelector((state) => state.branch);
-  const departmentState = useSelector((state) => state.department);
-  const shiftState = useSelector((state) => state.shift);
-  const dailyAttendanceState = useSelector((state) => state.dailyAttendance);
-  const commonStore = useSelector((state) => state.common);
+  const branchState = useSelector((s) => s.branch);
+  const departmentState = useSelector((s) => s.department);
+  const shiftState = useSelector((s) => s.shift);
+  const dailyAttendanceState = useSelector((s) => s.dailyAttendance);
+  const commonStore = useSelector((s) => s.common);
 
-  const [currentDate, setCurrentDate] = useState(date);
-  const [branchId, setBranchId] = useState("");
-  const [departmentId, setDepartmentId] = useState("");
-  const [shiftId, setShiftId] = useState("");
-  const [dailySummary, setDailySummary] = useState({});
-  const [dailyAttendance, setDailyAttendance] = useState([]);
-  const [filteredAttendance, setFilteredAttendance] = useState([]);
-  const [branchList, setBranchList] = useState([]);
-  const [departmentList, setDepartmentList] = useState([]);
-  const [shiftList, setShiftList] = useState([]);
-  const [isShow, setIsShow] = useState(false); // 🔑 manual control
-  const [isOpen, setIsOpen] = useState(false); // 🔑 manual control
-  const [showAttendanceType, setShowAttendanceType] = useState(false); // 🔑 manual control
-  const [filterByValue, setFilterByValue] = useState("");
-  const [editAttValue, setEditAttValue] = useState("");
-  const [attendanceType, setAttendanceType] = useState({});
-  // const [maxMonth, setMaxMonth] = useState(null);
-
-  const [present, setPresent] = useState(0);
-  const [absent, setAbsent] = useState(0);
-  const [halfDay, setHalfDay] = useState(0);
-  const [paidLeave, setPaidLeave] = useState(0);
-  const [staffImage, setStaffImage] = useState(null);
-  const [weekOffCount, setWeekOffCount] = useState(0);
+  const [isDark, setIsDark] = useState(true);
+  const [currentDate, setCurrentDate] = useState(initialDate);
   const [dateArray, setDateArray] = useState([]);
-
   const [dates, setDates] = useState([]);
   const [weeks, setWeeks] = useState([]);
-
-  const [dateList, setDateList] = useState([]);
   const [selectedValues, setSelectedValues] = useState([]);
+  const [showFilter, setShowFilter] = useState(false);
+  const [activeFilter, setActiveFilter] = useState("all");
+  const [showAttendanceType, setShowAttendanceType] = useState(false);
+  const [editAttValue, setEditAttValue] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
+  const [clockIn, setClockIn] = useState("");
+  const [clockOut, setClockOut] = useState("");
 
   const maxMonth = new Date();
-  const getAttendance = useCallback(
-    (date, branchId, departmentId, shiftId) => {
-      dispatch(
-        fetchDailyAttData({
-          path: dailyAttendancePath,
-          data: {
-            userId: user.user_id,
-            selectedDate: date,
-            branchId: branchId,
-            departmentId: departmentId,
-            shiftId: shiftId,
-          },
-        })
-      );
-    },
-    [currentDate, branchId, departmentId, shiftId, user.user_id, dispatch]
-  );
 
-  const getAttendanceList = useCallback((staffId, selectedDate) => {
-    const data = {
-      path: employeeIndividualAttendancePath,
-      data: {
-        userId: user.user_id,
-        staffId: staffId,
-        selectedDate: selectedDate,
-      },
-    };
-    dispatch(commonSaveData(data));
-  }, []);
-
-  useEffect(() => {
-    const d = new Date();
-    const year = d.getFullYear();
-    const m = d.getMonth() + 1;
-    const month = m < 10 ? `0${m}` : m;
-    // const date = `${year}-${month}-01`;
-    getAttendanceList(staffId, date);
-  }, []);
-
-  useEffect(() => {
-    dispatch(fetchBranchData(user.user_id));
-    dispatch(fetchDepartmentData(user.user_id));
-    dispatch(fetchShiftData(user.user_id));
-  }, [dispatch, user.user_id]);
-
-  const handleUncheck = () => {
-    document.querySelectorAll(".unchecked-checkbox").forEach(cb => {
-      cb.checked = false;
-    });
+  const summaryCounts = {
+    present: dateArray.filter((d) => [1, 9].includes(Number(d.statusCode))).length,
+    absent: dateArray.filter((d) => d.statusCode == 2).length,
+    halfDay: dateArray.filter((d) => [3, 8].includes(Number(d.statusCode))).length,
+    weekOff: dateArray.filter((d) => [4, 7].includes(Number(d.statusCode))).length,
+    holiday: dateArray.filter((d) => d.statusCode == 5).length,
+    paidLeave: dateArray.filter((d) => d.statusCode == 6).length,
   };
 
   useEffect(() => {
-    if (branchState.brnGetSuccess) {
-      setBranchList(branchState.brnGetData);
-      dispatch(initBranchState());
-    }
+    const h = (e) => {
+      if (filterRef.current && !filterRef.current.contains(e.target)) setShowFilter(false);
+    };
+    document.addEventListener("mousedown", h);
+    return () => document.removeEventListener("mousedown", h);
+  }, []);
 
-    if (departmentState.depGetSuccess) {
-      setDepartmentList(departmentState.depGetData);
-      dispatch(initDepartState());
-    }
+  const getAttendanceList = useCallback((sid, selectedDate) => {
+    if (!sid || !selectedDate) { toast.error("Missing required parameters"); return; }
+    dispatch(commonSaveData({
+      path: employeeIndividualAttendancePath,
+      data: { userId: user?.user_id, staffId: sid, selectedDate },
+    }));
+  }, [user?.user_id, dispatch]);
 
-    if (shiftState.shiftGetSuccess) {
-      setShiftList(shiftState.shiftGetData);
-      dispatch(initShiftState());
+  const getAttendance = useCallback((date, bId = "", dId = "", sId = "") => {
+    dispatch(fetchDailyAttData({
+      path: dailyAttendancePath,
+      data: { userId: user?.user_id, selectedDate: date, branchId: bId, departmentId: dId, shiftId: sId },
+    }));
+  }, [user?.user_id, dispatch]);
+
+  useEffect(() => {
+    if (staffId && initialDate) getAttendanceList(staffId, initialDate);
+    else toast.error("Invalid employee data");
+  }, [staffId, initialDate, getAttendanceList]);
+
+  useEffect(() => {
+    if (user?.user_id) {
+      dispatch(fetchBranchData(user.user_id));
+      dispatch(fetchDepartmentData(user.user_id));
+      dispatch(fetchShiftData(user.user_id));
     }
+  }, [dispatch, user?.user_id]);
+
+  const handleUncheck = () =>
+    document.querySelectorAll(".day-card__checkbox").forEach((cb) => (cb.checked = false));
+
+  useEffect(() => {
+    if (branchState.brnGetSuccess) dispatch(initBranchState());
+    if (departmentState.depGetSuccess) dispatch(initDepartState());
+    if (shiftState.shiftGetSuccess) dispatch(initShiftState());
 
     if (commonStore.commonSuccess) {
       if (selectedValues.length > 0) {
         getAttendanceList(staffId, currentDate);
         setShowAttendanceType(false);
         setSelectedValues([]);
-
-        handleUncheck()
+        handleUncheck();
         toast.success(commonStore.commonMessage);
       } else {
-        const dates = commonStore.commonData?.allDates;
-        if (dates.length) {
+        const allDates = commonStore.commonData?.allDates;
+        if (allDates?.length) {
           if (isCurrentMonth(currentDate)) {
-            const newDAtes = getRemainingDatesInMonth(dates);
-
-            setDateArray(newDAtes);
-            setDates(getFormattedMonthlyAttendance(newDAtes));
-            const groupedWeeks = splitMonthIntoWeeks(
-              getFormattedMonthlyAttendance(newDAtes)
-            );
-            setWeeks(groupedWeeks);
+            const newDates = getRemainingDatesInMonth(allDates);
+            setDateArray(newDates);
+            setDates(getFormattedMonthlyAttendance(newDates));
+            setWeeks(splitMonthIntoWeeks(getFormattedMonthlyAttendance(newDates)));
           } else {
-            const newDateArray = [dates[dates.length - 1]]
-
-            const oldDates = dates
-            const newDates = getRemainingDatesInMonth(newDateArray)
-            const newArray = [...oldDates, ...newDates]
-
-            const uniqueData = [];
+            const lastDate = [allDates[allDates.length - 1]];
+            const extra = getRemainingDatesInMonth(lastDate);
+            const merged = [...allDates, ...extra];
             const seen = new Set();
-
-            for (const item of newArray) {
-              if (!seen.has(item.dates)) {
-                seen.add(item.dates);
-                uniqueData.push(item);
-              }
-            }
-
-            if (newDateArray !== undefined) {
-
-              setDateArray(uniqueData);
-              setDates(getFormattedMonthlyAttendance(uniqueData));
-              const groupedWeeks = splitMonthIntoWeeks(
-                getFormattedMonthlyAttendance(uniqueData)
-              );
-              setWeeks(groupedWeeks);
-            }
+            const uniqueData = merged.filter((item) => {
+              if (seen.has(item.dates)) return false;
+              seen.add(item.dates); return true;
+            });
+            setDateArray(uniqueData);
+            setDates(getFormattedMonthlyAttendance(uniqueData));
+            setWeeks(splitMonthIntoWeeks(getFormattedMonthlyAttendance(uniqueData)));
           }
-        }
-
+        } else { setDates([]); setWeeks([]); }
       }
-
       dispatch(initCommonState());
     }
-    if (commonStore.commonError) {
-      toast.error(commonStore.commonMessage);
-      setSelectedValues([]);
-      setDateArray([])
-      setDates([])
-    }
-  }, [
-    branchState,
-    departmentState,
-    shiftState,
-    dailyAttendanceState,
-    commonStore,
-    dispatch,
-  ]);
 
-  useEffect(() => {
-    if (branchId || shiftId || currentDate) {
-      getAttendance(currentDate);
+    if (commonStore.commonError) {
+      toast.error(commonStore.commonMessage || "Failed to fetch attendance data");
+      setSelectedValues([]); setDateArray([]); setDates([]); setWeeks([]);
+      dispatch(initCommonState());
     }
-  }, []);
+  }, [branchState, departmentState, shiftState, commonStore, dispatch, staffId, currentDate, selectedValues.length]);
+
+  useEffect(() => { getAttendance(currentDate); }, [currentDate, getAttendance]);
 
   const handleDateChange = (value) => {
-    setIsOpen(false);
-    setSelectedValues([]);
-    if (value) {
-      const d = new Date(value);
-      const year = d.getFullYear();
-      const m = d.getMonth() + 1;
-      const month = m < 10 ? `0${m}` : m;
-      const dd = d.getDate();
-      const ddd = dd < 10 ? `0${dd}` : dd;
-      const date = `${year}-${month}-${ddd}`;
-      setCurrentDate(date);
-      getAttendanceList(staffId, date);
-    } else {
-      toast.error("Invalid date selected");
-    }
+    setIsOpen(false); setSelectedValues([]);
+    if (!value) { toast.error("Invalid date selected"); return; }
+    const d = new Date(value);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    setCurrentDate(`${year}-${month}-${day}`);
+    getAttendanceList(staffId, `${year}-${month}-${day}`);
   };
 
   const addDates = (e, id) => {
     const { value, checked } = e.target;
     if (checked) {
-
-      const date_1 = formatDateWithLongMonth(getCurrentDate())
-      const date_2 = formatDateWithLongMonth(value)
-
-      if (getGreterDate(date_1, date_2) == "date2") {
-        toast.error("Future date can not be select")
-        let elem = document.getElementById(id)
-        if (elem) {
-          elem.checked = false
-        }
-      } else {
-        setSelectedValues((prev) => [...prev, value]);
-      }
-    } else {
-      setSelectedValues((prev) => prev.filter((val) => val !== value));
-    }
-  };
-
-  const editAttendance = (type) => {
-    setEditAttValue(type);
-  };
-
-  const setAttendance = () => {
-    setShowAttendanceType(true);
+      if (getGreterDate(formatDateWithLongMonth(getCurrentDate()), formatDateWithLongMonth(value)) === "date2") {
+        toast.error("Future date cannot be selected");
+        const el = document.getElementById(id); if (el) el.checked = false;
+      } else setSelectedValues((p) => [...p, value]);
+    } else setSelectedValues((p) => p.filter((v) => v !== value));
   };
 
   const saveAttendance = () => {
-    const newArray = selectedValues.map((item) => {
-      const date = new Date(item);
-      const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, "0"); // Months are 0-indexed
-      const day = String(date.getDate()).padStart(2, "0");
-      const formattedDate = `${year}-${month}-${day}`;
-      return { selectedDate: formattedDate };
+    if (!editAttValue) { toast.error("Please select attendance type"); return; }
+    const absentDates = selectedValues.map((item) => {
+      const d = new Date(item);
+      return {
+        selectedDate: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
+      };
     });
-
-    const data = {
+    dispatch(commonSaveData({
       path: editAbsentAsPresentAttendancePath,
-      data: {
-        userId: user.user_id,
-        staffId: staffId,
-        attendanceType: editAttValue, //1-Present, 2-Absent, 3-HalfDay,4-Weekoff,5-Holiday
-        absentDates: newArray,
-      },
-    };
-    dispatch(commonSaveData(data));
+      data: { userId: user?.user_id, staffId, attendanceType: editAttValue, clockIn, clockOut, absentDates },
+    }));
   };
 
+  const closePanel = () => { setShowAttendanceType(false); setEditAttValue(""); setClockIn(""); setClockOut(""); };
 
+  const filteredWeeks = activeFilter === "all"
+    ? weeks
+    : weeks.map((row) =>
+      row.map((cell) => {
+        const bucket = FILTER_BUCKET[activeFilter] || [];
+        return bucket.includes(Number(cell?.statusCode)) ? cell : (cell ? { ...cell, _hidden: true } : cell);
+      })
+    );
+
+  const theme = isDark ? "dark" : "light";
 
   return (
-    <div className="mt-1">
-      <ToastContainer
-        position="top-right"
-        autoClose={2000}
-        className="toast-custom"
-      />
-      <div
-        style={{
-          position: "fixed",
-          height: "calc(100vh - 142px)",
-          width: "100%",
-          backgroundColor: "transparent",
-          zIndex: "2",
-          paddingBottom: 0,
-          overflow: "hidden",
+    <div className={`ma-root ma-root--${theme}`}>
+      <ToastContainer position="top-right" autoClose={2000} />
 
-        }}
-      >
-        <div className="page-body" style={{
-          padding: "0 10px",
-        }}>
-          <Row>
-            <Col sm="10">
-              <Widgets
-                icon={
-                  <div className="d-flex align-items-center justify-content-start gap-2">
-                    <Link to="/attendance#monthly" className="color-gray">
-                      <HiArrowLongLeft style={{ fontSize: "30px" }} />
-                    </Link>
+      <div className="ma-layout">
+        {/* ── LEFT: CALENDAR PANEL ── */}
+        <div className="ma-calendar-panel">
 
-                    <DatePicker
-                      id="datePicker"
-                      showMonthYearPicker
-                      selected={currentDate}
-                      onChange={handleDateChange}
-                      dateFormat="MMMM, yyyy"
-                      style={{ outline: "none", fontSize: "20px" }}
-                      maxDate={maxMonth}
-                      onClickOutside={() => setIsOpen(false)}
-                      onInputClick={() => setIsOpen(true)}
-                      open={isOpen}
-                      className="universal-input"
-                    />
-                  </div>
-                }
-                body={
-                  <>
-                    <div
-                      className="attendance-right-box"
-                      style={{
-                        justifyContent: "space-between",
-                        borderBottom: "none",
-                      }}
-                    >
-                      {dates?.length > 0 ? (
-                        <div
-                          style={{
-                            position: "relative",
-                            // overflowX: "scroll",
-                            width: "100%",
-                            height: "calc(100vh - 230px)",
-                            borderBottom: "none",
-                          }}
-                        >
-                          <div
-                            className="body-content mt-2"
-                            style={{
-                              position: "relative",
-                              display: "flex",
-                              flexDirection: "column",
-                              width: "100%",
-                              paddingBottom: "0px"
-                            }}
-                          >
-                            <div
-                              style={{ display: "flex", flexDirection: "row" }}
-                            >
-                              {[
-                                "Sun",
-                                "Mon",
-                                "Tue",
-                                "Wed",
-                                "Thu",
-                                "Fri",
-                                "Sat",
-                              ].map((day) => (
-                                <div key={day} className="day-container">
-                                  <div
-                                    className="day-names color-gray"
-                                    style={{ position: "relative", top: "1px" }}
-                                  >
-                                    {day}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
+          {/* Header */}
+          <div className="ma-header">
+            <button className="icon-btn" onClick={() => navigate("/attendance#monthly")}>
+              <HiArrowLongLeft size={20} />
+            </button>
 
-                            <div
-                              style={{
-                                maxHeight: "calc(100vh - 260px)",
-                                overflowY: "auto",
-                                overflow: "scroll",
-                              }}
-                            >
-                              <table className="monthly-attendance"
-                                style={{ width: "103%", overflow: "auto", paddingBottom: "0px" }}
-                              >
-                                {weeks?.map((row, idx) => {
-                                  const daysData = row.reduce((acc, item) => {
-                                    acc[item.day] = item;
-                                    return acc;
-                                  }, {});
-                                  return (
-                                    <tr key={idx}>
-                                      <td style={{ position: "relative", left: "20px" }}>
-                                        {daysData["Sun"] && (
-                                          <div
-                                            className={`monthly_date color-gray mt-1  ${daysData["Sun"].statusCode == 1
-                                              ? "Present"
-                                              : daysData["Sun"].statusCode ==
-                                                2
-                                                ? "Absent"
-                                                : daysData["Sun"].statusCode ==
-                                                  3
-                                                  ? "halfDay"
-                                                  : daysData["Sun"].statusCode ==
-                                                    4
-                                                    ? "weekOff"
-                                                    : daysData["Sun"].statusCode ==
-                                                      5
-                                                      ? "Holiday"
-                                                      : daysData["Sun"].statusCode ==
-                                                        6
-                                                        ? "paidLeave"
-                                                        : daysData["Sun"].statusCode ==
-                                                          7
-                                                          ? "weekOff"
-                                                          : daysData["Sun"].statusCode ==
-                                                            8
-                                                            ? "halfDay"
-                                                            : daysData["Sun"].statusCode ==
-                                                              9
-                                                              ? "Present"
-                                                              : null
-                                              }`}
-                                          >
-                                            {/* //StatusCode == 1-Present, 2-Absent, 3-HalfDay, 4-Weekoff, 5-Holiday,6-PaidLeave,7-UnPaidLeave,8-HalfdayLeave 9-DoublePresent */}
-                                            <input
-                                              type="checkbox"
-                                              value={
-                                                daysData["Sun"]
-                                                  .fullDateWithMonth
-                                              }
-                                              id={`sun${idx}`}
-                                              onChange={(e) => addDates(e, `sun${idx}`)}
-                                              className="unchecked-checkbox"
-                                              // checked={
-                                              //   selectedValues.includes(
-                                              //     daysData["Sun"].fullDateWithMonth
-                                              //   ) || (daysData["Sun"].statusCode != "0" && daysData["Sun"].statusCode != "")
-                                              // }
-                                              disabled={
-                                                daysData["Sun"].statusCode ==
-                                                "0"
-                                              }
-                                            />
-                                            {daysData["Sun"].date}
-
-                                            {daysData["Sun"].status && (
-                                              <div class="tooltip-box">
-                                                {daysData["Sun"].status}{" "}
-                                              </div>
-                                            )}
-                                          </div>
-                                        )}
-                                      </td>
-
-                                      <td style={{ position: "relative", left: "20px" }}>
-                                        {daysData["Mon"] && (
-                                          <div
-                                            className={`monthly_date color-gray mt-1  ${daysData["Mon"].statusCode == 1
-                                              ? "Present"
-                                              : daysData["Mon"].statusCode ==
-                                                2
-                                                ? "Absent"
-                                                : daysData["Mon"].statusCode ==
-                                                  3
-                                                  ? "halfDay"
-                                                  : daysData["Mon"].statusCode ==
-                                                    4
-                                                    ? "weekOff"
-                                                    : daysData["Mon"].statusCode ==
-                                                      5
-                                                      ? "Holiday"
-                                                      : daysData["Mon"].statusCode ==
-                                                        6
-                                                        ? "paidLeave"
-                                                        : daysData["Mon"].statusCode ==
-                                                          7
-                                                          ? "weekOff"
-                                                          : daysData["Mon"].statusCode ==
-                                                            8
-                                                            ? "halfDay"
-                                                            : daysData["Mon"].statusCode ==
-                                                              9
-                                                              ? "Present"
-                                                              : null
-                                              }`}
-                                          >
-                                            <input
-                                              type="checkbox"
-                                              value={
-                                                daysData["Mon"]
-                                                  .fullDateWithMonth
-                                              }
-                                              id={`mon${idx}`}
-                                              onChange={(e) => addDates(e, `mon${idx}`)}
-                                              className="unchecked-checkbox"
-                                              // checked={
-                                              //   selectedValues.includes(
-                                              //     daysData["Mon"].fullDateWithMonth
-                                              //   ) || (daysData["Mon"].statusCode != "0" && daysData["Mon"].statusCode != "")
-                                              // }
-                                              disabled={
-                                                daysData["Mon"].statusCode ==
-                                                "0"
-                                              }
-                                            />
-                                            {daysData["Mon"].date}
-                                            {daysData["Mon"].status && (
-                                              <div class="tooltip-box">
-                                                {daysData["Mon"].status}{" "}
-                                              </div>
-                                            )}
-                                          </div>
-                                        )}
-                                      </td>
-
-                                      <td style={{ position: "relative", left: "20px" }}>
-                                        {daysData["Tue"] && (
-                                          <div
-                                            className={`monthly_date color-gray mt-1  ${daysData["Tue"].statusCode == 1
-                                              ? "Present"
-                                              : daysData["Tue"].statusCode ==
-                                                2
-                                                ? "Absent"
-                                                : daysData["Tue"].statusCode ==
-                                                  3
-                                                  ? "halfDay"
-                                                  : daysData["Tue"].statusCode ==
-                                                    4
-                                                    ? "weekOff"
-                                                    : daysData["Tue"].statusCode ==
-                                                      5
-                                                      ? "Holiday"
-                                                      : daysData["Tue"].statusCode ==
-                                                        6
-                                                        ? "paidLeave"
-                                                        : daysData["Tue"].statusCode ==
-                                                          7
-                                                          ? "weekOff"
-                                                          : daysData["Tue"].statusCode ==
-                                                            8
-                                                            ? "halfDay"
-                                                            : daysData["Tue"].statusCode ==
-                                                              9
-                                                              ? "Present"
-                                                              : null
-                                              }`}
-                                          >
-                                            <input
-                                              type="checkbox"
-                                              value={
-                                                daysData["Tue"]
-                                                  .fullDateWithMonth
-                                              }
-                                              id={`tue${idx}`}
-                                              onChange={(e) => addDates(e, `tue${idx}`)}
-                                              className="unchecked-checkbox"
-                                              // checked={
-                                              //   selectedValues.includes(
-                                              //     daysData["Tue"].fullDateWithMonth
-                                              //   ) || (daysData["Tue"].statusCode != "0" && daysData["Tue"].statusCode != "")
-                                              // }
-                                              disabled={
-                                                daysData["Tue"].statusCode ==
-                                                "0"
-                                              }
-                                            />
-                                            {daysData["Tue"].date}
-                                            {daysData["Tue"].status && (
-                                              <div class="tooltip-box">
-                                                {daysData["Tue"].status}{" "}
-                                              </div>
-                                            )}
-                                          </div>
-                                        )}
-                                      </td>
-
-                                      <td style={{ position: "relative", left: "20px" }}>
-                                        {daysData["Wed"] && (
-                                          <div
-                                            className={`monthly_date color-gray mt-1  ${daysData["Wed"].statusCode == 1
-                                              ? "Present"
-                                              : daysData["Wed"].statusCode ==
-                                                2
-                                                ? "Absent"
-                                                : daysData["Wed"].statusCode ==
-                                                  3
-                                                  ? "halfDay"
-                                                  : daysData["Wed"].statusCode ==
-                                                    4
-                                                    ? "weekOff"
-                                                    : daysData["Wed"].statusCode ==
-                                                      5
-                                                      ? "Holiday"
-                                                      : daysData["Wed"].statusCode ==
-                                                        6
-                                                        ? "paidLeave"
-                                                        : daysData["Wed"].statusCode ==
-                                                          7
-                                                          ? "weekOff"
-                                                          : daysData["Wed"].statusCode ==
-                                                            8
-                                                            ? "halfDay"
-                                                            : daysData["Wed"].statusCode ==
-                                                              9
-                                                              ? "Present"
-                                                              : null
-                                              }`}
-                                          >
-                                            <input
-                                              type="checkbox"
-                                              value={
-                                                daysData["Wed"]
-                                                  .fullDateWithMonth
-                                              }
-                                              id={`wed${idx}`}
-                                              onChange={(e) => addDates(e, `wed${idx}`)}
-                                              className="unchecked-checkbox"
-                                              // checked={
-                                              //   selectedValues.includes(
-                                              //     daysData["Wed"].fullDateWithMonth
-                                              //   ) || (daysData["Wed"].statusCode != "0" && daysData["Wed"].statusCode != "")
-                                              // }
-                                              disabled={
-                                                daysData["Wed"].statusCode ==
-                                                "0"
-                                              }
-                                            />
-                                            {daysData["Wed"].date}
-                                            {daysData["Wed"].status && (
-                                              <div class="tooltip-box">
-                                                {daysData["Wed"].status}{" "}
-                                              </div>
-                                            )}
-                                          </div>
-                                        )}
-                                      </td>
-
-                                      <td style={{ position: "relative", left: "10px" }}>
-                                        {daysData["Thu"] && (
-                                          <div
-                                            className={`monthly_date color-gray mt-1  ${daysData["Thu"].statusCode == 1
-                                              ? "Present"
-                                              : daysData["Thu"].statusCode ==
-                                                2
-                                                ? "Absent"
-                                                : daysData["Thu"].statusCode ==
-                                                  3
-                                                  ? "halfDay"
-                                                  : daysData["Thu"].statusCode ==
-                                                    4
-                                                    ? "weekOff"
-                                                    : daysData["Thu"].statusCode ==
-                                                      5
-                                                      ? "Holiday"
-                                                      : daysData["Thu"].statusCode ==
-                                                        6
-                                                        ? "paidLeave"
-                                                        : daysData["Thu"].statusCode ==
-                                                          7
-                                                          ? "weekOff"
-                                                          : daysData["Thu"].statusCode ==
-                                                            8
-                                                            ? "halfDay"
-                                                            : daysData["Thu"].statusCode ==
-                                                              9
-                                                              ? "Present"
-                                                              : null
-                                              }`}
-                                          >
-                                            <input
-                                              type="checkbox"
-                                              value={
-                                                daysData["Thu"]
-                                                  .fullDateWithMonth
-                                              }
-                                              id={`thu${idx}`}
-                                              onChange={(e) => addDates(e, `thu${idx}`)}
-                                              className="unchecked-checkbox"
-                                              // checked={
-                                              //   selectedValues.includes(
-                                              //     daysData["Thu"].fullDateWithMonth
-                                              //   ) || (daysData["Thu"].statusCode != "0" && daysData["Thu"].statusCode != "")
-                                              // }
-                                              disabled={
-                                                daysData["Thu"].statusCode ==
-                                                "0"
-                                              }
-                                            />
-                                            {daysData["Thu"].date}
-                                            {daysData["Thu"].status && (
-                                              <div class="tooltip-box">
-                                                {daysData["Thu"].status}{" "}
-                                              </div>
-                                            )}
-                                          </div>
-                                        )}
-                                      </td>
-
-                                      <td>
-                                        {daysData["Fri"] && (
-                                          <div
-                                            className={`monthly_date color-gray mt-1  ${daysData["Fri"].statusCode == 1
-                                              ? "Present"
-                                              : daysData["Fri"].statusCode ==
-                                                2
-                                                ? "Absent"
-                                                : daysData["Fri"].statusCode ==
-                                                  3
-                                                  ? "halfDay"
-                                                  : daysData["Fri"].statusCode ==
-                                                    4
-                                                    ? "weekOff"
-                                                    : daysData["Fri"].statusCode ==
-                                                      5
-                                                      ? "Holiday"
-                                                      : daysData["Fri"].statusCode ==
-                                                        6
-                                                        ? "paidLeave"
-                                                        : daysData["Fri"].statusCode ==
-                                                          7
-                                                          ? "weekOff"
-                                                          : daysData["Fri"].statusCode ==
-                                                            8
-                                                            ? "halfDay"
-                                                            : daysData["Fri"].statusCode ==
-                                                              9
-                                                              ? "Present"
-                                                              : null
-                                              }`}
-                                          >
-                                            <input
-                                              type="checkbox"
-                                              value={
-                                                daysData["Fri"]
-                                                  .fullDateWithMonth
-                                              }
-                                              id={`fri${idx}`}
-                                              onChange={(e) => addDates(e, `fri${idx}`)}
-                                              className="unchecked-checkbox"
-                                              // checked={
-                                              //   selectedValues.includes(
-                                              //     daysData["Fri"].fullDateWithMonth
-                                              //   ) || (daysData["Fri"].statusCode != "0" && daysData["Fri"].statusCode != "")
-                                              // }
-                                              disabled={
-                                                daysData["Fri"].statusCode ==
-                                                "0"
-                                              }
-                                            />
-                                            {daysData["Fri"].date}
-                                            {daysData["Fri"].status && (
-                                              <div class="tooltip-box">
-                                                {daysData["Fri"].status}{" "}
-                                              </div>
-                                            )}
-                                          </div>
-                                        )}
-                                      </td>
-
-                                      <td>
-                                        {daysData["Sat"] && (
-                                          <div
-                                            className={`monthly_date color-gray mt-1  ${daysData["Sat"].statusCode == 1
-                                              ? "Present"
-                                              : daysData["Sat"].statusCode ==
-                                                2
-                                                ? "Absent"
-                                                : daysData["Sat"].statusCode ==
-                                                  3
-                                                  ? "halfDay"
-                                                  : daysData["Sat"].statusCode ==
-                                                    4
-                                                    ? "weekOff"
-                                                    : daysData["Sat"].statusCode ==
-                                                      5
-                                                      ? "Holiday"
-                                                      : daysData["Sat"].statusCode ==
-                                                        6
-                                                        ? "paidLeave"
-                                                        : daysData["Sat"].statusCode ==
-                                                          7
-                                                          ? "weekOff"
-                                                          : daysData["Sat"].statusCode ==
-                                                            8
-                                                            ? "halfDay"
-                                                            : daysData["Sat"].statusCode ==
-                                                              9
-                                                              ? "Present"
-                                                              : null
-                                              }`}
-                                          >
-                                            <input
-                                              type="checkbox"
-                                              value={
-                                                daysData["Sat"]
-                                                  .fullDateWithMonth
-                                              }
-                                              id={`sat${idx}`}
-                                              onChange={(e) => addDates(e, `sat${idx}`)}
-                                              className="unchecked-checkbox"
-                                              // checked={
-                                              //   selectedValues.includes(
-                                              //     daysData["Sat"].fullDateWithMonth
-                                              //   ) || (daysData["Sat"].statusCode != "0" && daysData["Sat"].statusCode != "")
-                                              // }
-                                              disabled={
-                                                daysData["Sat"].statusCode ==
-                                                "0"
-                                              }
-                                            />
-                                            {daysData["Sat"].date}
-                                            {daysData["Sat"].status && (
-                                              <div class="tooltip-box">
-                                                {daysData["Sat"].status}{" "}
-                                              </div>
-                                            )}
-                                          </div>
-                                        )}
-                                      </td>
-                                    </tr>
-                                  );
-                                })}
-                              </table>
-
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        <h3
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            marginTop: "50px",
-                            marginBottom: "50px",
-                          }}
-                          className="color-white"
-                        >
-                          No data found with given date
-                        </h3>
-                      )}
-                    </div>
-                  </>
-                }
+            <div className="ma-picker-wrap">
+              <DatePicker
+                showMonthYearPicker
+                selected={new Date(currentDate)}
+                onChange={handleDateChange}
+                dateFormat="MMMM yyyy"
+                maxDate={maxMonth}
+                onClickOutside={() => setIsOpen(false)}
+                onInputClick={() => setIsOpen(true)}
+                open={isOpen}
+                className="ma-datepicker"
               />
-            </Col>
+            </div>
 
-            <Col
-              sm="2"
-              className="selected-dates"
-              style={{
-                position: "fixed",
-                right: 0,
-                top: "60px",
-                borderLeft: "1px solid lightgray",
-                height: "calc(100vh - 140px)",
-                overflow: "auto",
-                zIndex: "1"
-              }}
-            >
-              {selectedValues.length > 0 ? (
-                <>
-                  <h4
-                    className="mb-3 color-white"
-                    style={{
-                      // borderBottom: "1px solid lightgray",
-                      padding: "10px 0",
-                      // borderLeft: "1px solid lightgray",
-                    }}
-                  >
-                    Selected Date
-                  </h4>
-                  <ul className="ul">
-                    {selectedValues
-                      .sort((a, b) => new Date(a) - new Date(b))
-                      .map((date, index) => (
-                        <li key={index} className="color-gray">
-                          {date}
-                        </li> // ✅ JSX element
-                      ))}
-                  </ul>
+            {staffName && (
+              <div className="staff-badge">
+                <span className="staff-badge__avatar">
+                  {staffName.charAt(0).toUpperCase()}
+                </span>
+                <span className="staff-badge__name">{getCapitalizeWord(staffName)}</span>
+              </div>
+            )}
 
-                  <div
-                    style={{
-                      position: "fixed",
-                      bottom: "0px",
-                      right: "0",
-                      width: "230px",
-                      height: "50px",
-                      padding: "5px",
-                      borderTop: "1px solid lightgray",
-                      zIndex: "1",
-                    }}
-                  >
-                    <ButtonCom
-                      type={"button"}
-                      class_name={"universal-btn border-radius-8px"}
-                      text="Set Attendance"
-                      url_or_onclick={setAttendance}
-                      icon={null}
-                      width="100%"
-                    />
+            <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
+              {/* <button className="icon-btn" onClick={() => setIsDark((p) => !p)} title="Toggle theme">
+                {isDark ? <MdOutlineLightMode size={18} /> : <MdOutlineDarkMode size={18} />}
+              </button> */}
+
+              <div ref={filterRef} style={{ position: "relative" }}>
+                <button
+                  className={`filter-btn ${activeFilter !== "all" ? "filter-btn--active" : ""}`}
+                  onClick={() => setShowFilter((p) => !p)}
+                >
+                  <LuListFilter size={15} />
+                  <span>{activeFilter === "all" ? "Filter" : FILTER_OPTIONS.find((f) => f.code === activeFilter)?.label}</span>
+                  {activeFilter !== "all" && <span className="filter-dot" />}
+                </button>
+
+                {showFilter && (
+                  <div className="filter-dropdown">
+                    <p className="filter-dropdown__title">Filter by Status</p>
+                    {FILTER_OPTIONS.map((opt) => (
+                      <div
+                        key={opt.code}
+                        className={`filter-item ${activeFilter === opt.code ? "filter-item--active" : ""}`}
+                        onClick={() => { setActiveFilter(opt.code); setShowFilter(false); }}
+                      >
+                        <span className="filter-item__dot" style={{ background: opt.color }} />
+                        <span>{opt.label}</span>
+                        {activeFilter === opt.code && <span className="filter-item__check">✓</span>}
+                      </div>
+                    ))}
                   </div>
-                </>
-              ) : (
-                <div className="mt-3">
-                  <h4 className="color-white">Select Dates</h4>
-                  <span className="color-white">To assign roster</span>
-                </div>
-              )}
-            </Col>
+                )}
+              </div>
+            </div>
+          </div>
 
+          {/* Stats */}
+          {dates?.length > 0 && (
+            <div className="stats-grid">
+              <StatCard value={summaryCounts.present} label="Present" color="#22c55e" delay={0} />
+              <StatCard value={summaryCounts.absent} label="Absent" color="#f43f5e" delay={60} />
+              <StatCard value={summaryCounts.halfDay} label="Half Day" color="#f59e0b" delay={120} />
+              <StatCard value={summaryCounts.weekOff} label="Week Off" color="#94a3b8" delay={180} />
+              <StatCard value={summaryCounts.holiday} label="Holiday" color="#38bdf8" delay={240} />
+              <StatCard value={summaryCounts.paidLeave} label="Paid Leave" color="#a78bfa" delay={300} />
+            </div>
+          )}
 
-          </Row>
+          {/* Day headers */}
+          {dates?.length > 0 && (
+            <div className="day-headers">
+              {DAYS_OF_WEEK.map((d) => (
+                <div key={d} className="day-header">{d}</div>
+              ))}
+            </div>
+          )}
+
+          {/* Calendar grid */}
+          <div className="cal-scroll">
+            {dates?.length > 0 ? (
+              <table className="cal-table">
+                <tbody>
+                  {filteredWeeks.map((row, rowIdx) => {
+                    const byDay = (row || []).reduce((acc, item) => {
+                      if (item) acc[item.day] = item; return acc;
+                    }, {});
+                    return (
+                      <tr key={rowIdx}>
+                        {DAYS_OF_WEEK.map((d) => {
+                          const cell = byDay[d];
+                          if (!cell) return <td key={d} className="cal-cell" />;
+                          const cfg = STATUS_CONFIG[cell.statusCode] || { label: "–", color: "#94a3b8", glow: "#94a3b8", icon: "?", grad: ["#94a3b8", "#64748b"] };
+                          const id = `cell-${rowIdx}-${d}`;
+                          return (
+                            <td key={d} className="cal-cell">
+                              {cell.statusCode === "0" ? (
+                                <div className="day-card day-card--empty">
+                                  <span className="day-card__date day-card__date--muted">{cell.date}</span>
+                                </div>
+                              ) : (
+                                <DayCard
+                                  dayData={cell}
+                                  id={id}
+                                  isSelected={selectedValues.includes(cell.fullDateWithMonth)}
+                                  isHidden={!!cell._hidden}
+                                  cfg={cfg}
+                                  onChange={(e) => addDates(e, id)}
+                                />
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            ) : (
+              <div className="empty-state">
+                <div className="empty-state__orb" />
+                <span className="empty-state__icon">📅</span>
+                <p className="empty-state__title">No records found</p>
+                <p className="empty-state__sub">Try selecting a different month</p>
+              </div>
+            )}
+          </div>
         </div>
 
-        <div
-          style={{
-            position: "fixed",
-            zIndex: "999999",
-            top: 0,
-            paddingBottom: 0,
-
-          }}
-          className={
-            showAttendanceType ? "date-hamberger active" : "date-hamberger"
-          }
-        >
-          <div
-            className="date-hamberger-header"
-            style={{
-              display: "flex",
-              alignItem: "center",
-              justifyContent: "space-between",
-              fontSize: "14px",
-            }}
-          >
-            <div className="color-white">
-              <RxCross2
-                className="icon color-white border-gray"
-                style={{ fontSize: "15px", marginTop: "2px", color: "#fff" }}
-                onClick={() => setShowAttendanceType(false)}
-              />
-              &nbsp;&nbsp; Edit Attendance
-              {/* <span style={{ marginLeft: "10px" }}>{staffName}</span> */}
+        {/* ── RIGHT: SIDEBAR ── */}
+        <div className="ma-sidebar">
+          {selectedValues.length > 0 ? (
+            <div className="sidebar-content">
+              <div className="sidebar-header">
+                <span className="sidebar-header__title">Selected</span>
+                <span className="sidebar-header__badge">{selectedValues.length}</span>
+              </div>
+              <ul className="dates-list">
+                {[...selectedValues]
+                  .sort((a, b) => new Date(a) - new Date(b))
+                  .map((date, i) => (
+                    <li key={i} className="date-item" style={{ animationDelay: `${i * 40}ms` }}>
+                      <span className="date-item__dot" />
+                      <span>{date}</span>
+                    </li>
+                  ))}
+              </ul>
+              <div className="sidebar-footer">
+                <button className="set-att-btn" onClick={() => setShowAttendanceType(true)}>
+                  <span>Set Attendance</span>
+                  <span className="set-att-btn__arrow">→</span>
+                </button>
+              </div>
             </div>
-            <span>{getCapitalizeWord(attendanceType.staffName)}</span>
-          </div>
-          <div className="date-hamberger-body">
-            <h5 className="mt-2">
-              {currentDate && getDateWithMonthName(currentDate)}
-            </h5>
+          ) : (
+            <div className="sidebar-empty">
+              <div className="sidebar-empty__orb" />
+              <span className="sidebar-empty__icon">📌</span>
+              <p className="sidebar-empty__title">Select Dates</p>
+              <p className="sidebar-empty__sub">Tap day cards to assign attendance</p>
+            </div>
+          )}
+        </div>
+      </div>
 
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                justifyContent: "flex-start",
-                gap: "10px",
-                marginTop: "20px",
-              }}
+      {/* ── RIGHT SLIDE PANEL ── */}
+      {showAttendanceType && <div className="panel-overlay" onClick={closePanel} />}
+      <div className={`att-panel ${showAttendanceType ? "att-panel--open" : ""}`}>
+
+        <div className="att-panel__topbar">
+          <button className="att-panel__close" onClick={closePanel}><RxCross2 size={16} /></button>
+          <div className="att-panel__title-wrap">
+            <span className="att-panel__title">Edit Attendance</span>
+            <span className="att-panel__date">{currentDate && getDateWithMonthName(currentDate)}</span>
+          </div>
+          <div className="att-panel__staff">{getCapitalizeWord(staffName)}</div>
+        </div>
+
+        <div className="att-panel__section-label">Selected Dates ({selectedValues.length})</div>
+        <div className="att-panel__dates-scroll">
+          {[...selectedValues].sort((a, b) => new Date(a) - new Date(b)).map((date, i) => (
+            <div key={i} className="att-panel__date-chip" style={{ animationDelay: `${i * 30}ms` }}>
+              <span className="att-panel__date-chip-dot" />{date}
+            </div>
+          ))}
+        </div>
+
+        <div className="att-panel__divider" />
+        <div className="att-panel__section-label">Attendance Type</div>
+
+        <div className="att-type-grid">
+          {ATT_TYPES.map(({ val, label, color }) => (
+            <button
+              key={val}
+              onClick={() => setEditAttValue(val)}
+              className={`att-type-chip ${editAttValue === val ? "att-type-chip--active" : ""}`}
+              style={{ "--chip-color": color }}
             >
-              <button
-                onClick={() => editAttendance("1")}
-                style={{
-                  backgroundColor: editAttValue === "1" ? "#2ecc71" : "#0c0a17",
-                  border: `1px solid #2ecc71`,
-                  color: `${editAttValue === "1" ? "#fff" : "#2ecc71"}`,
-                  borderRadius: "5px",
-                  padding: "5px",
-                  cursor: "pointer",
-                  width: "93px",
-                  textAlign: "center",
-                }}
-              >
-                Present
-              </button>
-              <button
-                onClick={() => editAttendance("2")}
-                style={{
-                  backgroundColor: editAttValue === "2" ? "#e74c3c" : "#0c0a17",
-                  border: `1px solid #e74c3c`,
-                  color: `${editAttValue === "2" ? "#fff" : "#e74c3c"}`,
-                  borderRadius: "5px",
-                  padding: "5px",
-                  cursor: "pointer",
-                  width: "93px",
-                  textAlign: "center",
-                }}
-              >
-                Absent
-              </button>
-              <button
-                onClick={() => editAttendance("3")}
-                style={{
-                  backgroundColor: editAttValue === "3" ? "#f4d03f" : "#0c0a17",
-                  border: `1px solid #f4d03f`,
-                  color: `${editAttValue === "3" ? "#fff" : "#f4d03f"}`,
-                  borderRadius: "5px",
-                  padding: "5px",
-                  cursor: "pointer",
-                  width: "93px",
-                  textAlign: "center",
-                }}
-              >
-                HalfDay
-              </button>
-              <button
-                onClick={() => editAttendance("4")}
-                style={{
-                  backgroundColor: editAttValue === "4" ? "#99a3a4" : "#0c0a17",
-                  border: `1px solid #99a3a4`,
-                  color: `${editAttValue === "4" ? "#fff" : "#99a3a4"}`,
-                  borderRadius: "5px",
-                  padding: "5px",
-                  cursor: "pointer",
-                  width: "93px",
-                  textAlign: "center",
-                }}
-              >
-                Weekoff
-              </button>
-              <button
-                onClick={() => editAttendance("5")}
-                style={{
-                  backgroundColor: editAttValue === "5" ? "#019eff" : "#0c0a17",
-                  border: `1px solid #019eff`,
-                  color: `${editAttValue === "5" ? "#fff" : "#019eff"}`,
-                  borderRadius: "5px",
-                  padding: "5px",
-                  cursor: "pointer",
-                  width: "93px",
-                  textAlign: "center",
-                }}
-              >
-                Holiday
-              </button>
-            </div>
-          </div>
+              {editAttValue === val && (
+                <span className="att-type-chip__dot" style={{ background: color }} />
+              )}
+              <span className="att-type-chip__label">{label}</span>
+            </button>
+          ))}
+        </div>
 
-          <div style={{ position: "absolute", bottom: "10px" }}>
-            <ButtonCom
-              type={"button"}
-              class_name={"universal-btn border-radius-8px"}
-              text="Update Status"
-              url_or_onclick={() => saveAttendance()}
-              icon={null}
-              width="300px"
+        <div className="att-panel__divider" />
+        <div className="att-panel__section-label">Time (Optional)</div>
+        <div className="att-panel__time-row">
+          <div className="att-panel__time-field">
+            <label className="att-panel__time-label">Clock In</label>
+            <input
+              type="time"
+              className="att-panel__time-input"
+              value={clockIn}
+              onChange={(e) => setClockIn(e.target.value)}
+            />
+          </div>
+          <span className="att-panel__time-arrow">→</span>
+          <div className="att-panel__time-field">
+            <label className="att-panel__time-label">Clock Out</label>
+            <input
+              type="time"
+              className="att-panel__time-input"
+              value={clockOut}
+              onChange={(e) => setClockOut(e.target.value)}
             />
           </div>
         </div>
+
+        <div className="att-panel__footer">
+          <button
+            className={`att-panel__update-btn ${editAttValue ? "att-panel__update-btn--ready" : ""}`}
+            onClick={saveAttendance}
+            disabled={!editAttValue}
+          >
+            {editAttValue ? "Update Attendance" : "Select a type to continue"}
+          </button>
+        </div>
       </div>
+
+      {/* ══════════════════════════════════
+          GLOBAL STYLES
+      ══════════════════════════════════ */}
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+        .ma-root--dark {
+          --bg-base:        #0c0a1a;
+          --bg-panel:       #110f22;
+          --bg-surface:     #181530;
+          --bg-card:        #1c1a33;
+          --bg-card-hover:  #211e3a;
+          --border:         rgba(255,255,255,0.07);
+          --border-strong:  rgba(255,255,255,0.14);
+          --text-primary:   #e8e6f8;
+          --text-secondary: #9490b8;
+          --text-muted:     #5c5882;
+          --shadow:         rgba(0,0,0,0.5);
+          --overlay:        rgba(0,0,0,0.7);
+          --scrollbar:      rgba(255,255,255,0.15);
+        }
+
+        .ma-root--light {
+          --bg-base:        #f3f2ff;
+          --bg-panel:       #ffffff;
+          --bg-surface:     #faf9ff;
+          --bg-card:        #ffffff;
+          --bg-card-hover:  #f0eeff;
+          --border:         rgba(0,0,0,0.07);
+          --border-strong:  rgba(0,0,0,0.14);
+          --text-primary:   #1a1733;
+          --text-secondary: #5a5880;
+          --text-muted:     #9996c0;
+          --shadow:         rgba(100,90,200,0.12);
+          --overlay:        rgba(20,15,60,0.5);
+          --scrollbar:      rgba(0,0,0,0.15);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        .ma-root {
+          position: fixed;
+          inset: 0;
+          top: 60px;
+          background: var(--bg-base);
+          overflow: hidden;
+          font-family: 'DM Sans', sans-serif;
+          transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        .ma-layout {
+          display: flex;
+          height: 100%;
+          width: 100%;
+          overflow: hidden;
+        }
+
+        /* ─── Calendar Panel ─── */
+        .ma-calendar-panel {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+          padding: 20px 24px;
+          min-width: 0;
+          background: var(--bg-panel);
+        }
+
+        /* ─── Header ─── */
+        .ma-header {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 20px;
+          flex-shrink: 0;
+        }
+
+        .icon-btn {
+          background: var(--bg-surface);
+          border: 1px solid var(--border);
+          border-radius: 10px;
+          width: 38px; height: 38px;
+          display: flex; align-items: center; justify-content: center;
+          cursor: pointer;
+          color: var(--text-secondary);
+          transition: all 0.2s ease;
+          flex-shrink: 0;
+        }
+        .icon-btn:hover {
+          background: var(--bg-card-hover);
+          color: var(--text-primary);
+          border-color: var(--border-strong);
+          transform: translateY(-1px);
+        }
+
+        .ma-picker-wrap { position: relative; }
+
+        .ma-datepicker {
+          background: var(--bg-surface);
+          border: 1px solid var(--border);
+          border-radius: 10px;
+          padding: 8px 16px;
+          color: var(--text-primary);
+          font-size: 14px;
+          font-weight: 600;
+          font-family: 'DM Sans', sans-serif;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+        .ma-datepicker:hover {
+          border-color: var(--border-strong);
+          background: var(--bg-card-hover);
+        }
+
+        .staff-badge {
+          display: flex; align-items: center; gap: 8px;
+          background: var(--bg-surface);
+          border: 1px solid var(--border);
+          border-radius: 20px;
+          padding: 4px 12px 4px 4px;
+        }
+        .staff-badge__avatar {
+          width: 30px; height: 30px;
+          background: linear-gradient(135deg, #7c5cbf, #4f46e5);
+          border-radius: 50%;
+          display: flex; align-items: center; justify-content: center;
+          font-size: 13px; font-weight: 700; color: #fff;
+        }
+        .staff-badge__name {
+          font-size: 13px; font-weight: 600;
+          color: var(--text-primary);
+        }
+
+        .filter-btn {
+          display: flex; align-items: center; gap: 7px;
+          background: var(--bg-surface);
+          border: 1px solid var(--border);
+          border-radius: 10px;
+          padding: 8px 14px;
+          color: var(--text-secondary);
+          cursor: pointer; font-size: 13px; font-weight: 500;
+          font-family: 'DM Sans', sans-serif;
+          transition: all 0.2s;
+          position: relative;
+        }
+        .filter-btn:hover, .filter-btn--active {
+          background: var(--bg-card-hover);
+          color: var(--text-primary);
+          border-color: var(--border-strong);
+        }
+        .filter-dot {
+          position: absolute; top: 5px; right: 5px;
+          width: 6px; height: 6px;
+          background: #3b82f6; border-radius: 50%;
+        }
+        .filter-dropdown {
+          position: absolute; top: calc(100% + 8px); right: 0;
+          min-width: 180px;
+          background: var(--bg-card);
+          border: 1px solid var(--border-strong);
+          border-radius: 12px;
+          padding: 6px 0; z-index: 1000;
+          box-shadow: 0 8px 32px var(--shadow);
+          animation: fadeSlideDown 0.15s ease;
+        }
+        .filter-dropdown__title {
+          font-size: 10px; text-transform: uppercase;
+          letter-spacing: 0.6px; color: var(--text-muted);
+          padding: 8px 14px 4px; margin: 0;
+        }
+        .filter-item {
+          display: flex; align-items: center; gap: 9px;
+          padding: 8px 14px; cursor: pointer;
+          color: var(--text-secondary); font-size: 13px;
+          transition: all 0.15s;
+        }
+        .filter-item:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+        .filter-item--active { background: var(--bg-surface); color: var(--text-primary); }
+        .filter-item__dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+        .filter-item__check { margin-left: auto; color: #3b82f6; font-weight: 700; }
+
+        /* ─── Stats Grid ─── */
+        .stats-grid {
+          display: grid;
+          grid-template-columns: repeat(6, 1fr);
+          gap: 10px;
+          margin-bottom: 20px;
+          flex-shrink: 0;
+        }
+
+        .stat-card {
+          position: relative;
+          background: var(--bg-card);
+          border: 1px solid var(--border);
+          border-radius: 12px;
+          padding: 12px 8px 10px;
+          text-align: center;
+          overflow: hidden;
+          transition: transform 0.2s, box-shadow 0.2s;
+          animation: statFadeIn 0.4s ease both;
+        }
+        .stat-card:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 8px 24px var(--shadow);
+          border-color: var(--stat-color);
+        }
+        .stat-card__ring {
+          position: absolute; top: -20px; right: -20px;
+          width: 60px; height: 60px;
+          border-radius: 50%; border: 8px solid; opacity: 0.4;
+        }
+        .stat-card__value {
+          font-family: 'Space Grotesk', sans-serif;
+          font-size: 26px; font-weight: 700;
+          display: block; line-height: 1;
+          transition: color 0.3s;
+        }
+        .stat-card__label {
+          font-size: 10px; font-weight: 600;
+          color: var(--text-muted);
+          text-transform: uppercase; letter-spacing: 0.4px;
+          margin-top: 6px; display: block;
+        }
+        .stat-card__bar {
+          height: 3px; border-radius: 2px;
+          margin: 8px 4px 0; overflow: hidden;
+        }
+        .stat-card__bar-fill {
+          height: 100%; border-radius: 2px;
+          transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* ─── Day Headers ─── */
+        .day-headers {
+          display: grid;
+          grid-template-columns: repeat(7, 1fr);
+          gap: 4px; margin-bottom: 6px; flex-shrink: 0;
+        }
+        .day-header {
+          text-align: center; font-size: 10px; font-weight: 700;
+          color: var(--text-muted); text-transform: uppercase;
+          letter-spacing: 0.5px; padding: 4px 0;
+        }
+
+        /* ─── Calendar Grid ─── */
+        .cal-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; }
+        .cal-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 4px; }
+        .cal-cell { padding: 2px; vertical-align: top; }
+
+        /* ══ Day Card ══ */
+        .day-card {
+          position: relative;
+          display: flex; flex-direction: column;
+          align-items: center; justify-content: center;
+          border-radius: 10px;
+          border: 1px solid var(--border);
+          background: var(--bg-card);
+          padding: 6px 3px 5px;
+          cursor: pointer;
+          min-height: 78px;
+          overflow: hidden;
+          transition: transform 0.18s ease,
+                      box-shadow 0.18s ease,
+                      border-color 0.18s ease,
+                      background 0.18s ease;
+          opacity: 0;
+        }
+        .day-card--mounted { opacity: 1; animation: cardPop 0.25s ease both; }
+        .day-card:hover:not(.day-card--empty) {
+          transform: translateY(-3px);
+          box-shadow: 0 6px 18px var(--shadow), 0 0 0 1px var(--card-color, #888);
+          border-color: var(--card-color, var(--border-strong));
+          background: var(--bg-card-hover);
+          z-index: 2;
+        }
+        .day-card--selected {
+          transform: translateY(-2px) !important;
+          border-color: var(--card-color) !important;
+          border-width: 2px !important;
+          box-shadow: 0 4px 20px color-mix(in srgb, var(--card-glow) 35%, transparent) !important;
+        }
+        .day-card--hidden { opacity: 0.15 !important; pointer-events: none; }
+        .day-card--empty { pointer-events: none; opacity: 0.25; border-style: dashed; }
+
+        .day-card__ripple {
+          position: absolute;
+          width: 4px; height: 4px;
+          background: var(--card-color, rgba(255,255,255,0.4));
+          border-radius: 50%;
+          transform: translate(-50%, -50%) scale(0);
+          animation: rippleAnim 0.6s ease-out forwards;
+          pointer-events: none; opacity: 0.6;
+        }
+       .day-card__accent {
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 3px; border-radius: 12px 12px 0 0;
+  opacity: 0;  /* ← add this */
+  transition: opacity 0.2s ease;  /* ← add this */
+}
+  .day-card--selected .day-card__accent {
+  opacity: 1;
+}
+        .day-card__glow {
+          position: absolute; inset: 0;
+          pointer-events: none; border-radius: 12px;
+        }
+        .day-card__icon {
+          width: 26px; height: 26px;
+          border-radius: 6px;
+          display: flex; align-items: center; justify-content: center;
+          font-size: 13px; font-weight: 800;
+          margin-bottom: 5px;
+          transition: all 0.18s ease;
+          flex-shrink: 0;
+        }
+        .day-card__checkbox { position: absolute; opacity: 0; width: 0; height: 0; }
+        .day-card__date {
+          font-family: 'Space Grotesk', sans-serif;
+          font-size: 17px; font-weight: 700;
+          color: var(--text-primary);
+          transition: color 0.2s;
+          line-height: 1;
+        }
+        .day-card__date--muted { color: var(--text-muted); font-size: 15px; }
+        .day-card__label {
+          font-size: 8px; font-weight: 700;
+          text-transform: uppercase; letter-spacing: 0.3px;
+          margin-top: 3px;
+        }
+        .day-card__tooltip {
+          position: absolute; bottom: calc(100% + 8px);
+          left: 50%; transform: translateX(-50%);
+          background: var(--bg-card);
+          border: 1px solid var(--border-strong);
+          color: var(--text-primary);
+          font-size: 11px; font-weight: 600;
+          padding: 4px 10px; border-radius: 6px;
+          white-space: nowrap; pointer-events: none;
+          opacity: 0; transition: opacity 0.15s;
+          z-index: 10;
+          box-shadow: 0 4px 12px var(--shadow);
+        }
+        .day-card:hover .day-card__tooltip { opacity: 1; }
+
+        /* ─── Sidebar ─── */
+        .ma-sidebar {
+          width: 256px; flex-shrink: 0;
+          border-left: 1px solid var(--border);
+          background: var(--bg-panel);
+          display: flex; flex-direction: column;
+        }
+        .sidebar-content { display: flex; flex-direction: column; height: 100%; }
+        .sidebar-header {
+          display: flex; align-items: center; justify-content: space-between;
+          padding: 20px;
+          border-bottom: 1px solid var(--border);
+        }
+        .sidebar-header__title {
+          font-size: 13px; font-weight: 700;
+          color: var(--text-primary); text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+        .sidebar-header__badge {
+          background: linear-gradient(135deg, #4f46e5, #7c3aed);
+          color: #fff; font-size: 12px; font-weight: 700;
+          padding: 2px 10px; border-radius: 20px;
+        }
+        .dates-list {
+          flex: 1; list-style: none;
+          padding: 12px; margin: 0; overflow-y: auto;
+        }
+        .date-item {
+          display: flex; align-items: center; gap: 10px;
+          padding: 8px 10px;
+          color: var(--text-secondary); font-size: 12px;
+          border-radius: 8px;
+          transition: background 0.15s;
+          animation: fadeSlideRight 0.25s ease both;
+        }
+        .date-item:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+        .date-item__dot {
+          width: 6px; height: 6px;
+          background: linear-gradient(135deg, #4f46e5, #7c3aed);
+          border-radius: 50%; flex-shrink: 0;
+        }
+        .sidebar-footer { padding: 14px; border-top: 1px solid var(--border); }
+        .set-att-btn {
+          width: 100%;
+          background: linear-gradient(135deg, #4f46e5, #7c3aed);
+          border: none; border-radius: 12px;
+          padding: 12px 16px;
+          color: #fff; font-weight: 700; font-size: 14px;
+          font-family: 'DM Sans', sans-serif;
+          cursor: pointer;
+          display: flex; align-items: center; justify-content: space-between;
+          transition: all 0.2s;
+          box-shadow: 0 4px 16px rgba(79,70,229,0.35);
+        }
+        .set-att-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(79,70,229,0.45); }
+        .set-att-btn__arrow { font-size: 18px; transition: transform 0.2s; }
+        .set-att-btn:hover .set-att-btn__arrow { transform: translateX(4px); }
+
+        .sidebar-empty {
+          display: flex; flex-direction: column;
+          align-items: center; justify-content: center;
+          height: 100%; text-align: center; padding: 20px;
+          position: relative; overflow: hidden;
+        }
+        .sidebar-empty__orb {
+          position: absolute;
+          width: 180px; height: 180px;
+          background: radial-gradient(circle, rgba(79,70,229,0.1), transparent 70%);
+          border-radius: 50%;
+          animation: orbPulse 3s ease-in-out infinite;
+        }
+        .sidebar-empty__icon { font-size: 44px; opacity: 0.4; margin-bottom: 14px; z-index: 1; }
+        .sidebar-empty__title { color: var(--text-primary); font-size: 14px; font-weight: 700; margin-bottom: 6px; z-index: 1; }
+        .sidebar-empty__sub { color: var(--text-muted); font-size: 12px; z-index: 1; }
+
+        /* ════════════════════════════════════
+           RIGHT SLIDE PANEL (Edit Attendance)
+        ════════════════════════════════════ */
+
+        /* Overlay */
+        .panel-overlay {
+          position: fixed; inset: 0;
+          background: var(--overlay);
+          backdrop-filter: blur(3px);
+          z-index: 9998;
+          animation: overlayIn 0.25s ease both;
+        }
+
+        /* Panel */
+        .att-panel {
+          position: fixed;
+          top: 60px; right: 0; bottom: 0;
+          width: 340px;
+          background: var(--bg-card);
+          border-left: 1px solid var(--border-strong);
+          z-index: 9999;
+          display: flex;
+          flex-direction: column;
+          transform: translateX(100%);
+          transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+          overflow: hidden;
+        }
+        .att-panel--open {
+          transform: translateX(0);
+        }
+
+        /* Top bar */
+        .att-panel__topbar {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 16px 18px;
+          border-bottom: 1px solid var(--border);
+          flex-shrink: 0;
+        }
+        .att-panel__close {
+          width: 30px; height: 30px;
+          display: flex; align-items: center; justify-content: center;
+          background: var(--bg-surface);
+          border: 1px solid var(--border);
+          border-radius: 0;
+          cursor: pointer;
+          color: var(--text-secondary);
+          transition: all 0.2s;
+          flex-shrink: 0;
+        }
+        .att-panel__close:hover {
+          background: var(--bg-card-hover);
+          color: var(--text-primary);
+          border-color: var(--border-strong);
+        }
+        .att-panel__title-wrap {
+          display: flex; flex-direction: column; gap: 2px; flex: 1;
+        }
+        .att-panel__title {
+          font-size: 14px; font-weight: 700;
+          color: var(--text-primary);
+          font-family: 'Space Grotesk', sans-serif;
+        }
+        .att-panel__date {
+          font-size: 11px; color: var(--text-muted);
+        }
+        .att-panel__staff {
+          font-size: 12px; font-weight: 600;
+          color: var(--text-secondary);
+          background: var(--bg-surface);
+          border: 1px solid var(--border);
+          padding: 4px 10px;
+          border-radius: 0;
+          flex-shrink: 0;
+        }
+
+        /* Section label */
+        .att-panel__section-label {
+          font-size: 10px;
+          text-transform: uppercase;
+          letter-spacing: 0.6px;
+          color: var(--text-muted);
+          padding: 14px 18px 6px;
+          flex-shrink: 0;
+        }
+
+        /* Dates scroll area */
+        .att-panel__dates-scroll {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          padding: 0 18px 12px;
+          max-height: 90px;
+          overflow-y: auto;
+          flex-shrink: 0;
+        }
+        .att-panel__date-chip {
+          display: flex; align-items: center; gap: 6px;
+          background: var(--bg-surface);
+          border: 1px solid var(--border);
+          border-radius: 0;
+          padding: 4px 10px;
+          font-size: 11px; font-weight: 500;
+          color: var(--text-secondary);
+          animation: fadeSlideRight 0.2s ease both;
+        }
+        .att-panel__date-chip-dot {
+          width: 5px; height: 5px;
+          background: #4f46e5;
+          border-radius: 50%; flex-shrink: 0;
+        }
+
+        /* Divider */
+        .att-panel__divider {
+          height: 1px;
+          background: var(--border);
+          margin: 0 18px;
+          flex-shrink: 0;
+        }
+
+        /* Attendance type grid */
+        .att-type-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 8px;
+          padding: 8px 18px 14px;
+          flex-shrink: 0;
+        }
+        .att-type-chip {
+          position: relative;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 10px 6px;
+          background: var(--bg-surface);
+          border: 1px solid var(--border);
+          border-radius: 8px;
+          cursor: pointer;
+          font-family: 'DM Sans', sans-serif;
+          transition: all 0.18s ease;
+          overflow: hidden;
+        }
+        .att-type-chip:hover {
+          border-color: var(--chip-color);
+          background: var(--bg-card-hover);
+        }
+        .att-type-chip--active {
+          border-color: var(--chip-color) !important;
+          border-width: 2px !important;
+          background: var(--bg-card-hover) !important;
+        }
+        .att-type-chip__dot {
+          position: absolute;
+          top: 6px; right: 6px;
+          width: 6px; height: 6px;
+          border-radius: 50%;
+        }
+        .att-type-chip__label {
+          font-size: 12px; font-weight: 600;
+          color: var(--text-primary);
+          text-align: center;
+        }
+        .att-type-chip--active .att-type-chip__label {
+          color: var(--chip-color);
+        }
+
+        /* Footer */
+        .att-panel__footer {
+          padding: 16px 18px;
+          border-top: 1px solid var(--border);
+          flex-shrink: 0;
+        }
+        .att-panel__update-btn {
+          width: 100%;
+          padding: 13px 0;
+          border: none;
+          border-radius: 0;
+          font-size: 14px; font-weight: 700;
+          font-family: 'DM Sans', sans-serif;
+          cursor: not-allowed;
+          background: var(--bg-surface);
+          border: 1px solid var(--border);
+          color: var(--text-muted);
+          letter-spacing: 0.3px;
+          transition: all 0.25s;
+        }
+        .att-panel__update-btn--ready {
+          cursor: pointer;
+          background: #4f46e5;
+          border-color: #4f46e5;
+          color: #fff;
+        }
+        .att-panel__update-btn--ready:hover {
+          background: #4338ca;
+          border-color: #4338ca;
+          transform: translateY(-1px);
+        }
+
+
+        /* ─── Clock In / Out ─── */
+        .att-panel__time-row {
+          display: flex;
+          align-items: flex-end;
+          gap: 10px;
+          padding: 8px 18px 16px;
+          flex-shrink: 0;
+        }
+        .att-panel__time-field {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .att-panel__time-label {
+          font-size: 10px;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          color: var(--text-muted);
+          font-weight: 600;
+        }
+
+
+        /* ─── Regularized Badge ─── */
+.day-card__reg-badge {
+  position: absolute;
+  top: 5px; left: 5px;
+  width: 14px; height: 14px;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #fff;
+  font-size: 7px; font-weight: 800;
+  border-radius: 3px;
+  display: flex; align-items: center; justify-content: center;
+  letter-spacing: 0px;
+  z-index: 2;
+  box-shadow: 0 1px 4px rgba(245,158,11,0.4);
+}
+        .att-panel__time-input {
+          width: 100%;
+          padding: 10px 12px;
+          background: var(--bg-surface);
+          border: 1px solid var(--border);
+          border-radius: 8px;
+          color: var(--text-primary);
+          font-size: 14px;
+          font-weight: 600;
+          font-family: 'DM Sans', sans-serif;
+          outline: none;
+          transition: border-color 0.2s;
+          color-scheme: dark;
+        }
+        .att-panel__time-input:focus {
+          border-color: #4f46e5;
+        }
+        .att-panel__time-arrow {
+          font-size: 16px;
+          color: var(--text-muted);
+          padding-bottom: 10px;
+          flex-shrink: 0;
+        }
+
+        /* ─── Empty State ─── */
+        .empty-state {
+          display: flex; flex-direction: column;
+          align-items: center; justify-content: center;
+          height: 300px; position: relative;
+        }
+        .empty-state__orb {
+          position: absolute;
+          width: 220px; height: 220px;
+          background: radial-gradient(circle, rgba(79,70,229,0.08), transparent 70%);
+          border-radius: 50%;
+          animation: orbPulse 3s ease-in-out infinite;
+        }
+        .empty-state__icon { font-size: 56px; opacity: 0.4; margin-bottom: 16px; z-index: 1; }
+        .empty-state__title { color: var(--text-primary); font-size: 16px; font-weight: 600; margin-bottom: 6px; z-index: 1; }
+        .empty-state__sub { color: var(--text-muted); font-size: 13px; z-index: 1; }
+
+        /* ─── Scrollbar ─── */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 3px; }
+
+        /* ─── Animations ─── */
+        @keyframes cardPop {
+          from { opacity: 0; transform: translateY(8px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes rippleAnim {
+          to { transform: translate(-50%,-50%) scale(50); opacity: 0; }
+        }
+        @keyframes statFadeIn {
+          from { opacity: 0; transform: translateY(10px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeSlideDown {
+          from { opacity: 0; transform: translateY(-6px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeSlideRight {
+          from { opacity: 0; transform: translateX(-8px); }
+          to   { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes orbPulse {
+          0%, 100% { transform: scale(1);   opacity: 0.6; }
+          50%       { transform: scale(1.15); opacity: 1;   }
+        }
+        @keyframes overlayIn {
+          from { opacity: 0; }
+          to   { opacity: 1; }
+        }
+      `}</style>
     </div>
   );
 };

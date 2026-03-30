@@ -54,8 +54,8 @@ if (command === "start" || command === "build") {
       Number.isFinite(requestedHeapMb) && requestedHeapMb > 0
         ? requestedHeapMb
         : isStrictBuild && command === "build"
-          ? 8192
-          : 4096;
+          ? 4096 
+          : 4096 ;
 
     process.env.NODE_OPTIONS = [existingNodeOptions, `--max_old_space_size=${heapMb}`]
       .filter(Boolean)

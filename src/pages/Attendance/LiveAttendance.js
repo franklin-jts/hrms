@@ -21,7 +21,9 @@ import { useDispatch, useSelector } from "react-redux";
 import { liveAttendancePath } from "../../services/config";
 import AttendanceSummary from "../../components/InfoCard/attendanceInfoCard";
 
-// Status code → CSS class mapping
+/* ═══════════════════════════════════════════════════
+   CONSTANTSd
+═══════════════════════════════════════════════════ */
 const STATUS_STYLE_MAP = {
   "0":  { bg: "#6B7280", color: "#FFFFFF" },
   "1":  { bg: "#16A34A", color: "#FFFFFF" },
@@ -37,6 +39,23 @@ const STATUS_STYLE_MAP = {
   "11": { bg: "#6B7280", color: "#FFFFFF" },
 };
 
+const resolveStatusStyle = (statusCode, statusText) => {
+  const fromCode = STATUS_STYLE_MAP[String(statusCode)];
+  if (fromCode) return fromCode;
+  const s = (statusText || "").toLowerCase();
+  if (s.includes("punch in")  || s.includes("present"))   return STATUS_STYLE_MAP["1"];
+  if (s.includes("punch out"))                             return STATUS_STYLE_MAP["2"];
+  if (s.includes("early"))                                 return STATUS_STYLE_MAP["3"];
+  if (s.includes("late"))                                  return STATUS_STYLE_MAP["4"];
+  if (s.includes("absent")    || s.includes("no punch"))  return STATUS_STYLE_MAP["6"];
+  if (s.includes("no shift"))                              return STATUS_STYLE_MAP["5"];
+  if (s.includes("week off")  || s.includes("weekoff"))   return STATUS_STYLE_MAP["7"];
+  if (s.includes("holiday"))                               return STATUS_STYLE_MAP["8"];
+  if (s.includes("half day")  || s.includes("halfday"))   return STATUS_STYLE_MAP["10"];
+  if (s.includes("no att"))                                return STATUS_STYLE_MAP["11"];
+  return STATUS_STYLE_MAP["0"];
+};
+
 const buildColumnDefs = (handleNavigate, showImage) => [
   {
     headerName:  "Employee ID",
@@ -45,7 +64,7 @@ const buildColumnDefs = (handleNavigate, showImage) => [
     pinned:      "left",
     headerClass: "ag-header-custom",
     cellRenderer: ({ data }) => (
-      <span className="cell-text-muted" style={{ fontSize: "12px", fontWeight: "500", fontFamily: "monospace" }}>
+      <span style={{ fontSize: "12px", fontWeight: "500", fontFamily: "monospace", color: "var(--cell-muted)" }}>
         {data.employeeId || "-"}
       </span>
     ),
@@ -58,18 +77,16 @@ const buildColumnDefs = (handleNavigate, showImage) => [
     pinned:      "left",
     headerClass: "ag-header-custom",
     cellRenderer: ({ data }) => (
-      <div style={{ display: "flex", alignItems: "center", gap: "10px", cursor: "pointer", height: "100%", width: "100%" }}>
-        <div
-          style={{
-            width: "32px", height: "32px", borderRadius: "50%", overflow: "hidden",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            backgroundColor: getInitialColor(data.staffName || ""),
-            color: "#FFFFFF", fontWeight: "600", fontSize: "12px", flexShrink: 0,
-          }}
-        >
+      <div style={{ display: "flex", alignItems: "center", gap: "10px", height: "100%", width: "100%" }}>
+        <div style={{
+          width: "32px", height: "32px", borderRadius: "50%", overflow: "hidden",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          backgroundColor: getInitialColor(data.staffName || ""),
+          color: "#FFF", fontWeight: "600", fontSize: "12px", flexShrink: 0,
+        }}>
           {getInitials(data.staffName || "")}
         </div>
-        <span className="cell-text-primary" style={{ fontSize: "13px", fontWeight: "500", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+        <span style={{ fontSize: "13px", fontWeight: "500", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: "var(--cell-primary)" }}>
           {data.staffName || "-"}
         </span>
       </div>
@@ -77,34 +94,21 @@ const buildColumnDefs = (handleNavigate, showImage) => [
     cellStyle: { display: "flex", alignItems: "center" },
   },
   {
-    headerName:  "Designation",
-    field:       "designation",
-    width:       155,
-    headerClass: "ag-header-custom",
+    headerName: "Designation", field: "designation", width: 155, headerClass: "ag-header-custom",
     cellRenderer: ({ data }) => (
-      <span className="cell-text-primary" style={{ fontSize: "13px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-        {data.designation || "-"}
-      </span>
+      <span style={{ fontSize: "13px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: "var(--cell-primary)" }}>{data.designation || "-"}</span>
     ),
     cellStyle: { display: "flex", alignItems: "center" },
   },
   {
-    headerName:  "Branch",
-    field:       "branchName",
-    width:       160,
-    headerClass: "ag-header-custom",
+    headerName: "Branch", field: "branchName", width: 160, headerClass: "ag-header-custom",
     cellRenderer: ({ data }) => (
-      <span className="cell-text-primary" style={{ fontSize: "13px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-        {data.branchName || "-"}
-      </span>
+      <span style={{ fontSize: "13px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: "var(--cell-primary)" }}>{data.branchName || "-"}</span>
     ),
     cellStyle: { display: "flex", alignItems: "center" },
   },
   {
-    headerName:  "Check In Image",
-    field:       "clockInImage",
-    width:       130,
-    headerClass: "ag-header-custom",
+    headerName: "Check In Image", field: "clockInImage", width: 130, headerClass: "ag-header-custom",
     cellRenderer: ({ data }) =>
       data.clockInImage ? (
         <div
@@ -114,39 +118,26 @@ const buildColumnDefs = (handleNavigate, showImage) => [
           <img src={data.clockInImage} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="check-in" />
         </div>
       ) : (
-        <span className="cell-text-muted" style={{ fontSize: "13px" }}>-</span>
+        <span style={{ fontSize: "13px", color: "var(--cell-muted)" }}>-</span>
       ),
     cellStyle: { display: "flex", alignItems: "center" },
   },
   {
-    headerName:  "Check In Location",
-    field:       "checkInLocation",
-    width:       160,
-    headerClass: "ag-header-custom",
+    headerName: "Check In Location", field: "checkInLocation", width: 160, headerClass: "ag-header-custom",
     cellRenderer: ({ data }) => (
-      <span className="cell-text-primary" style={{ fontSize: "13px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-        {data.checkInLocation || "-"}
-      </span>
+      <span style={{ fontSize: "13px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: "var(--cell-primary)" }}>{data.checkInLocation || "-"}</span>
     ),
     cellStyle: { display: "flex", alignItems: "center" },
   },
   {
-    headerName:  "First In",
-    field:       "punchIn",
-    width:       100,
-    headerClass: "ag-header-custom",
+    headerName: "First In", field: "punchIn", width: 100, headerClass: "ag-header-custom",
     cellRenderer: ({ data }) => (
-      <span className="cell-text-primary" style={{ fontSize: "13px" }}>
-        {data.punchIn || "-"}
-      </span>
+      <span style={{ fontSize: "13px", color: "var(--cell-primary)" }}>{data.punchIn || "-"}</span>
     ),
     cellStyle: { display: "flex", alignItems: "center" },
   },
   {
-    headerName:  "Check Out Image",
-    field:       "clockOutImage",
-    width:       140,
-    headerClass: "ag-header-custom",
+    headerName: "Check Out Image", field: "clockOutImage", width: 140, headerClass: "ag-header-custom",
     cellRenderer: ({ data }) =>
       data.clockOutImage ? (
         <div
@@ -156,78 +147,38 @@ const buildColumnDefs = (handleNavigate, showImage) => [
           <img src={data.clockOutImage} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="check-out" />
         </div>
       ) : (
-        <span className="cell-text-muted" style={{ fontSize: "13px" }}>-</span>
+        <span style={{ fontSize: "13px", color: "var(--cell-muted)" }}>-</span>
       ),
     cellStyle: { display: "flex", alignItems: "center" },
   },
   {
-    headerName:  "Check Out Location",
-    field:       "checkOutLocation",
-    width:       160,
-    headerClass: "ag-header-custom",
+    headerName: "Check Out Location", field: "checkOutLocation", width: 160, headerClass: "ag-header-custom",
     cellRenderer: ({ data }) => (
-      <span className="cell-text-primary" style={{ fontSize: "13px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-        {data.checkOutLocation || "-"}
-      </span>
+      <span style={{ fontSize: "13px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: "var(--cell-primary)" }}>{data.checkOutLocation || "-"}</span>
     ),
     cellStyle: { display: "flex", alignItems: "center" },
   },
   {
-    headerName:  "Last Out",
-    field:       "punchOut",
-    width:       100,
-    headerClass: "ag-header-custom",
+    headerName: "Last Out", field: "punchOut", width: 100, headerClass: "ag-header-custom",
     cellRenderer: ({ data }) => (
-      <span className="cell-text-primary" style={{ fontSize: "13px" }}>
-        {data.punchOut || "-"}
-      </span>
+      <span style={{ fontSize: "13px", color: "var(--cell-primary)" }}>{data.punchOut || "-"}</span>
     ),
     cellStyle: { display: "flex", alignItems: "center" },
   },
   {
-    headerName:  "Status",
-    field:       "status",
-    width:       150,
-    pinned:      "right",
-    headerClass: "ag-header-custom",
+    headerName: "Status", field: "status", width: 150, pinned: "right", headerClass: "ag-header-custom",
     cellRenderer: ({ data }) => {
-      let styleConfig = STATUS_STYLE_MAP[String(data.statusCode)] || null;
-
-      if (!styleConfig) {
-        const statusLower = (data.status || "").toLowerCase();
-        if      (statusLower.includes("punch in")   || statusLower.includes("present"))  styleConfig = STATUS_STYLE_MAP["1"];
-        else if (statusLower.includes("punch out"))                                       styleConfig = STATUS_STYLE_MAP["2"];
-        else if (statusLower.includes("early"))                                           styleConfig = STATUS_STYLE_MAP["3"];
-        else if (statusLower.includes("late"))                                            styleConfig = STATUS_STYLE_MAP["4"];
-        else if (statusLower.includes("absent")     || statusLower.includes("no punch")) styleConfig = STATUS_STYLE_MAP["6"];
-        else if (statusLower.includes("no shift"))                                        styleConfig = STATUS_STYLE_MAP["5"];
-        else if (statusLower.includes("week off")   || statusLower.includes("weekoff"))  styleConfig = STATUS_STYLE_MAP["7"];
-        else if (statusLower.includes("holiday"))                                         styleConfig = STATUS_STYLE_MAP["8"];
-        else if (statusLower.includes("half day")   || statusLower.includes("halfday"))  styleConfig = STATUS_STYLE_MAP["10"];
-        else if (statusLower.includes("no att"))                                          styleConfig = STATUS_STYLE_MAP["11"];
-        else                                                                              styleConfig = STATUS_STYLE_MAP["0"];
-      }
-
+      const style = resolveStatusStyle(data.statusCode, data.status);
       return (
         <div
           style={{
-            display:         "inline-flex",
-            alignItems:      "center",
-            justifyContent:  "center",
-            height:          "30px",
-            borderRadius:    "6px",
-            padding:         "0 14px",
-            fontSize:        "12px",
-            fontWeight:      "600",
-            cursor:          "pointer",
-            minWidth:        "90px",
-            maxWidth:        "130px",
-            whiteSpace:      "nowrap",
-            backgroundColor: styleConfig.bg,
-            color:           styleConfig.color,
-            border:          "none",
-            letterSpacing:   "0.3px",
-            boxShadow:       `0 2px 6px ${styleConfig.bg}55`,
+            display: "inline-flex", alignItems: "center", justifyContent: "center",
+            height: "30px", borderRadius: "6px", padding: "0 14px",
+            fontSize: "12px", fontWeight: "600", cursor: "pointer",
+            minWidth: "90px", maxWidth: "130px", whiteSpace: "nowrap",
+            backgroundColor: style.bg, color: style.color,
+            border: "none", letterSpacing: "0.3px",
+            boxShadow: `0 2px 6px ${style.bg}55`,
           }}
           onClick={() => handleNavigate(data.status)}
         >
@@ -251,47 +202,63 @@ const getThemeColors = () => {
   };
 };
 
+/* ═══════════════════════════════════════════════════
+   COMPONENT
+═══════════════════════════════════════════════════ */
 const LiveAttendance = () => {
   const navigate    = useNavigate();
   const dispatch    = useDispatch();
   const gridRef     = useRef(null);
   const dropdownRef = useRef(null);
 
-  const user = JSON.parse(localStorage.getItem("user_data")) || {};
+  // Keep a ref to current filters so the polling interval always reads fresh values
+  // without needing to be recreated every time filters change.
+  const filtersRef = useRef({ branchId: "", shiftId: "", departId: "" });
+
+  const user = useMemo(() => JSON.parse(localStorage.getItem("user_data")) || {}, []);
 
   const branchState         = useSelector((s) => s.branch);
   const departState         = useSelector((s) => s.department);
   const shiftState          = useSelector((s) => s.shift);
   const liveAttendanceState = useSelector((s) => s.liveAttendance);
-  const liveAttPath         = liveAttendancePath;
 
-  const [gridApi,            setGridApi]            = useState(null);
-  const [showExportMenu,     setShowExportMenu]      = useState(false);
-  const [branch,             setBranch]              = useState([]);
-  const [shift,              setShift]               = useState([]);
-  const [attendanceSummary,  setAttendanceSummary]   = useState({});
-  const [staffList,          setStaffList]           = useState([]);
-  const [totalStaffCount,    setTotalStaffCount]     = useState("");
-  const [departmentList,     setDepartmentList]      = useState([]);
-  const [filterEmployeeList, setFilterEmployeeList]  = useState([]);
-  const [searchQuery,        setSearchQuery]         = useState("");
-  const [themeColors,        setThemeColors]         = useState(getThemeColors());
+  const [gridApi,           setGridApi]           = useState(null);
+  const [showExportMenu,    setShowExportMenu]     = useState(false);
+  const [branch,            setBranch]             = useState([]);
+  const [shift,             setShift]              = useState([]);
+  const [departmentList,    setDepartmentList]     = useState([]);
 
-  const [state, setState] = useState({ branchId: "", shiftId: "", departId: "" });
+  // ── The three "card" values — kept in a single object so one setState
+  //    always updates all three atomically (no half-rendered state).
+  const [summaryData, setSummaryData] = useState({
+    attendanceSummary: {},
+    totalStaffCount:   "",
+  });
 
+  const [staffList,         setStaffList]         = useState([]);
+  const [rawList,           setRawList]           = useState([]); // unfiltered master list
+  const [searchQuery,       setSearchQuery]       = useState("");
+  const [themeColors,       setThemeColors]       = useState(getThemeColors());
+  const [filters,           setFilters]           = useState({ branchId: "", shiftId: "", departId: "" });
+
+  /* Keep filtersRef in sync so polling closure always reads latest values */
+  useEffect(() => { filtersRef.current = filters; }, [filters]);
+
+  /* Theme observer */
   useEffect(() => {
     const observer = new MutationObserver(() => setThemeColors(getThemeColors()));
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     return () => observer.disconnect();
   }, []);
 
+  /* Close export menu on outside click */
   useEffect(() => {
-    const handleClickOutside = (e) => {
+    const h = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target))
         setShowExportMenu(false);
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("mousedown", h);
+    return () => document.removeEventListener("mousedown", h);
   }, []);
 
   const onGridReady = (params) => {
@@ -299,108 +266,139 @@ const LiveAttendance = () => {
     gridRef.current = params.api;
   };
 
-  const getData = useCallback(() => {
+  /* Fetch dropdown data once */
+  const loadDropdowns = useCallback(() => {
     dispatch(fetchBranchData(user.user_id));
     dispatch(fetchDepartmentData(user.user_id));
     dispatch(fetchData(user.user_id));
   }, [dispatch, user.user_id]);
 
+  useEffect(() => { loadDropdowns(); }, [loadDropdowns]);
+
+  /* Handle dropdown slice responses */
   useEffect(() => {
-    if (branchState.brnGetSuccess)   { setBranch(branchState.brnGetData);           dispatch(initBranchState()); }
-    if (departState.depGetSuccess)   { setDepartmentList(departState.depGetData);    dispatch(initDepartState()); }
-    if (shiftState.shiftGetSuccess)  { setShift(shiftState.shiftGetData);            dispatch(initShiftState());  }
+    if (branchState.brnGetSuccess)  { setBranch(branchState.brnGetData);        dispatch(initBranchState()); }
+    if (departState.depGetSuccess)  { setDepartmentList(departState.depGetData); dispatch(initDepartState()); }
+    if (shiftState.shiftGetSuccess) { setShift(shiftState.shiftGetData);         dispatch(initShiftState());  }
   }, [branchState.brnGetSuccess, departState.depGetSuccess, shiftState.shiftGetSuccess]); // eslint-disable-line
+
+  /* Core fetch — reads from filtersRef so it's stable and never stale */
+  const fetchLive = useCallback(() => {
+    const { branchId, shiftId, departId } = filtersRef.current;
+    dispatch(fetchLiveAttData({
+      path: liveAttendancePath,
+      data: { userId: user.user_id, branchId, shiftId, departmentId: departId },
+    }));
+  }, [dispatch, user.user_id]);
+
+  /* Initial fetch + polling every 100 s */
+  useEffect(() => {
+    fetchLive();
+    const interval = setInterval(fetchLive, 100_000);
+    return () => clearInterval(interval);
+  }, [fetchLive]);
+
+  /* ── KEY FIX: handle live attendance response ──
+     Always update summaryData + rawList atomically.
+     Apply current search filter on top so cards AND table stay in sync. */
+  useEffect(() => {
+    if (liveAttendanceState.liveAttGetSuccess) {
+      const d = liveAttendanceState.liveAttGetData?.data || {};
+      const liveData       = d.liveAttendanceData   || [];
+      const totalCount     = d.totalStaffCount      ?? "";
+      const summary        = d.attendanceSummary    || {};
+
+      // Update cards ALWAYS (even when a search is active)
+      setSummaryData({ attendanceSummary: summary, totalStaffCount: totalCount });
+
+      // Store raw unfiltered list
+      setRawList(liveData);
+
+      // Apply active search on freshly received data
+      setStaffList(
+        searchQuery
+          ? liveData.filter(
+              (v) =>
+                v.staffName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                v.employeeId?.toLowerCase().includes(searchQuery.toLowerCase())
+            )
+          : liveData
+      );
+
+      // Re-fetch dropdowns to keep selects fresh
+      loadDropdowns();
+      dispatch(initLiveAttState());
+    }
+
+    if (liveAttendanceState.liveAttGetError) {
+      setSummaryData({ attendanceSummary: {}, totalStaffCount: "" });
+      setRawList([]);
+      setStaffList([]);
+      dispatch(initLiveAttState());
+    }
+  }, [liveAttendanceState]); // eslint-disable-line
+
+  /* ── Filter handlers ── */
+  const handleFilterChange = ({ target: { name, value } }) => {
+    const next = { ...filtersRef.current, [name]: value };
+    filtersRef.current = next; // update ref immediately so fetchLive picks it up
+    setFilters(next);
+    dispatch(fetchLiveAttData({
+      path: liveAttendancePath,
+      data: { userId: user.user_id, branchId: next.branchId, shiftId: next.shiftId, departmentId: next.departId },
+    }));
+  };
+
+  const handleSearch = (val) => {
+    setSearchQuery(val);
+    setStaffList(
+      val
+        ? rawList.filter(
+            (v) =>
+              v.staffName?.toLowerCase().includes(val.toLowerCase()) ||
+              v.employeeId?.toLowerCase().includes(val.toLowerCase())
+          )
+        : rawList
+    );
+  };
+
+  const clearFilter = () => {
+    const reset = { branchId: "", shiftId: "", departId: "" };
+    filtersRef.current = reset;
+    setFilters(reset);
+    setSearchQuery("");
+    dispatch(fetchLiveAttData({
+      path: liveAttendancePath,
+      data: { userId: user.user_id, branchId: "", shiftId: "", departmentId: "" },
+    }));
+  };
+
+  /* Navigation */
+  const handleNavigate = useCallback((status) => {
+    if (status === "No AttendanceSettings") navigate("/attendance-setting");
+  }, [navigate]);
 
   const showImage = useCallback((url) => {
     if (!url) return;
-    const link = document.createElement("a");
-    link.href = url; link.target = "blank_"; link.click();
+    const a = document.createElement("a");
+    a.href = url; a.target = "_blank"; a.click();
   }, []);
-
-  const handleNavigate = useCallback((data) => {
-    if (data === "No AttendanceSettings") navigate("/attendance-setting");
-  }, [navigate]);
 
   const columnDefs = useMemo(
     () => buildColumnDefs(handleNavigate, showImage),
     [handleNavigate, showImage]
   );
 
-  const getLiveAttendance = useCallback((branchId, shiftId, departmentId) => {
-    dispatch(fetchLiveAttData({
-      path: liveAttPath,
-      data: { userId: user.user_id, branchId, shiftId, departmentId },
-    }));
-  }, [dispatch, liveAttPath, user.user_id]);
-
-  useEffect(() => {
-    getLiveAttendance(state.branchId, state.shiftId, state.departId);
-    const interval = setInterval(() => {
-      getLiveAttendance(state.branchId, state.shiftId, state.departId);
-    }, 100000);
-    return () => clearInterval(interval);
-  }, []); // eslint-disable-line
-
-  useEffect(() => {
-    if (liveAttendanceState.liveAttGetSuccess) {
-      const d = liveAttendanceState.liveAttGetData.data;
-      if (searchQuery) {
-        searchEmployees(searchQuery, d.liveAttendanceData);
-      } else {
-        setTotalStaffCount(d.totalStaffCount);
-        setStaffList(d.liveAttendanceData);
-        setAttendanceSummary(d.attendanceSummary);
-        setFilterEmployeeList(d.liveAttendanceData);
-        getData();
-      }
-      dispatch(initLiveAttState());
-    }
-    if (liveAttendanceState.liveAttGetError) {
-      setTotalStaffCount(""); setStaffList([]); setAttendanceSummary({}); setFilterEmployeeList([]);
-      dispatch(initLiveAttState());
-    }
-  }, [liveAttendanceState]); // eslint-disable-line
-
-  const paginationPageSize         = 10;
-  const paginationPageSizeSelector = [10, 20, 50, 100];
-
-  const handleChange = ({ target: { name, value } }) => {
-    setState((prev) => ({ ...prev, [name]: value }));
-    getLiveAttendance(
-      name === "branchId" ? value : state.branchId,
-      name === "shiftId"  ? value : state.shiftId,
-      name === "departId" ? value : state.departId
-    );
-  };
-
-  const searchEmployees = (val, dataList) => {
-    setSearchQuery(val);
-    const filtered = dataList?.filter(
-      (v) =>
-        v.staffName?.toLowerCase().includes(val.toLowerCase()) ||
-        v.employeeId?.toLowerCase().includes(val.toLowerCase())
-    ) || [];
-    setStaffList(filtered);
-    setFilterEmployeeList(dataList);
-  };
-
-  const clearFilter = () => {
-    getLiveAttendance("", "", "");
-    setSearchQuery("");
-    setState({ branchId: "", shiftId: "", departId: "" });
-  };
-
-  const exportColumns = ["employeeId","staffName","designation","branchName","checkInLocation","punchIn","checkOutLocation","punchOut","status"];
+  /* ── Export helpers ── */
+  const exportCols    = ["employeeId","staffName","designation","branchName","checkInLocation","punchIn","checkOutLocation","punchOut","status"];
   const exportHeaders = ["Employee ID","Staff Name","Designation","Branch","Check In Location","First In","Check Out Location","Last Out","Status"];
 
   const exportCSV = () => {
     setShowExportMenu(false);
-    const rows = [exportHeaders.join(",")];
-    staffList.forEach((row) => rows.push(exportColumns.map((col) => `"${row[col] ?? ""}"`).join(",")));
+    const rows = [exportHeaders.join(","), ...staffList.map((r) => exportCols.map((c) => `"${r[c] ?? ""}"`).join(","))];
     const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
     const url  = URL.createObjectURL(blob);
-    const a    = document.createElement("a");
-    a.href = url; a.download = `Live_Attendance_${new Date().toLocaleDateString()}.csv`; a.click();
+    Object.assign(document.createElement("a"), { href: url, download: `Live_Attendance_${new Date().toLocaleDateString()}.csv` }).click();
     URL.revokeObjectURL(url);
   };
 
@@ -408,29 +406,23 @@ const LiveAttendance = () => {
     setShowExportMenu(false);
     try {
       const XLSX = await import("https://cdn.sheetjs.com/xlsx-0.20.1/package/xlsx.mjs");
-      const wsData = [exportHeaders, ...staffList.map((row) => exportColumns.map((col) => row[col] ?? ""))];
-      const ws = XLSX.utils.aoa_to_sheet(wsData);
-      const wb = XLSX.utils.book_new();
+      const ws   = XLSX.utils.aoa_to_sheet([exportHeaders, ...staffList.map((r) => exportCols.map((c) => r[c] ?? ""))]);
+      const wb   = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Live Attendance");
       XLSX.writeFile(wb, `Live_Attendance_${new Date().toLocaleDateString()}.xlsx`);
     } catch {
-      const rows = [exportHeaders.join("\t")];
-      staffList.forEach((row) => rows.push(exportColumns.map((col) => row[col] ?? "").join("\t")));
+      const rows = [exportHeaders.join("\t"), ...staffList.map((r) => exportCols.map((c) => r[c] ?? "").join("\t"))];
       const blob = new Blob([rows.join("\n")], { type: "application/vnd.ms-excel" });
       const url  = URL.createObjectURL(blob);
-      const a    = document.createElement("a");
-      a.href = url; a.download = `Live_Attendance_${new Date().toLocaleDateString()}.xls`; a.click();
+      Object.assign(document.createElement("a"), { href: url, download: `Live_Attendance_${new Date().toLocaleDateString()}.xls` }).click();
       URL.revokeObjectURL(url);
     }
   };
 
   const exportPDF = () => {
     setShowExportMenu(false);
-    const printWindow = window.open("", "_blank");
-    const tableRows = staffList.map((row) =>
-      `<tr>${exportColumns.map((col) => `<td>${row[col] ?? "-"}</td>`).join("")}</tr>`
-    ).join("");
-    printWindow.document.write(`
+    const win = window.open("", "_blank");
+    win.document.write(`
       <html><head><title>Live Attendance</title>
         <style>
           body{font-family:Arial,sans-serif;font-size:11px;margin:20px}
@@ -445,16 +437,19 @@ const LiveAttendance = () => {
         <h2>Live Attendance Report — ${new Date().toLocaleDateString()}</h2>
         <table>
           <thead><tr>${exportHeaders.map((h) => `<th>${h}</th>`).join("")}</tr></thead>
-          <tbody>${tableRows}</tbody>
+          <tbody>${staffList.map((r) => `<tr>${exportCols.map((c) => `<td>${r[c] ?? "-"}</td>`).join("")}</tr>`).join("")}</tbody>
         </table>
         <div class="footer">Generated on ${new Date().toLocaleString()}</div>
       </body></html>
     `);
-    printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => { printWindow.print(); printWindow.close(); }, 500);
+    win.document.close();
+    win.focus();
+    setTimeout(() => { win.print(); win.close(); }, 500);
   };
 
+  const hasActiveFilter = searchQuery || filters.shiftId || filters.departId || filters.branchId;
+
+  /* ── Dropdown style helper ── */
   const dropdownItemStyle = {
     display: "flex", alignItems: "center", gap: "10px",
     width: "100%", padding: "11px 16px", border: "none",
@@ -463,34 +458,47 @@ const LiveAttendance = () => {
     textAlign: "left", transition: "background 0.15s",
   };
 
-  // ── RENDER ─────────────────────────────────────────────────────────────────
+  /* ══════════════════════════════════════════════════
+     RENDER
+  ══════════════════════════════════════════════════ */
   return (
-    /*
-     * KEY FIX: The outer wrapper uses a flex-column layout that fills the
-     * available viewport height. The grid gets `flex: 1` so it grows to fill
-     * the remaining space between the filters and the pagination bar.
-     * The pagination bar is a STICKY footer — it never scrolls away even when
-     * the grid is scrolled horizontally or the page content is tall.
-     */
     <div
       className="live-attendance-container"
       style={{
-        display:       "flex",
-        flexDirection: "column",
-        height:        "calc(100vh - 80px)", /* adjust 80px to match your top nav height */
-        overflow:      "hidden",
-        maxWidth:      "100%",
-        padding:       "0 0 0 0",
+        display: "flex", flexDirection: "column",
+        height: "calc(100vh - 80px)",
+        overflow: "hidden", maxWidth: "100%",
       }}
     >
-
-      {/* ── Summary Cards ── */}
+      {/* ── Summary Cards ──
+          summaryData is now always updated from the latest API response,
+          regardless of search state. */}
       <div className="d-flex align-items-center justify-content-between mt-2" style={{ flexShrink: 0 }}>
-        <AttendanceSummary color="green-bg-1"    label="Present Employees" value={attendanceSummary.PunchIn || 0}            total={totalStaffCount} />
-        <AttendanceSummary color="red-bg-1"      label="Absent Employees"  value={attendanceSummary.Absent || 0}             total={totalStaffCount} />
-        <AttendanceSummary color="lavender-bg-1" label="Half Day"          value={0}                                         total={totalStaffCount} />
-        <AttendanceSummary color="blue-bg-1"     label="Late Clock In"     value={attendanceSummary["Late Checkin"] || 0}    total={totalStaffCount} />
-        <AttendanceSummary color="orange-bg-1"   label="Early Clock Out"   value={attendanceSummary["Early Checkout"] || 0} total={totalStaffCount} />
+        <AttendanceSummary
+          color="green-bg-1"    label="Present Employees"
+          value={summaryData.attendanceSummary?.PunchIn        ?? 0}
+          total={summaryData.totalStaffCount}
+        />
+        <AttendanceSummary
+          color="red-bg-1"      label="Absent Employees"
+          value={summaryData.attendanceSummary?.Absent         ?? 0}
+          total={summaryData.totalStaffCount}
+        />
+        <AttendanceSummary
+          color="lavender-bg-1" label="Half Day"
+          value={summaryData.attendanceSummary?.HalfDay        ?? 0}
+          total={summaryData.totalStaffCount}
+        />
+        <AttendanceSummary
+          color="blue-bg-1"     label="Late Clock In"
+          value={summaryData.attendanceSummary?.["Late Checkin"]    ?? 0}
+          total={summaryData.totalStaffCount}
+        />
+        <AttendanceSummary
+          color="orange-bg-1"   label="Early Clock Out"
+          value={summaryData.attendanceSummary?.["Early Checkout"]  ?? 0}
+          total={summaryData.totalStaffCount}
+        />
       </div>
 
       {/* ── Filter Row ── */}
@@ -499,41 +507,34 @@ const LiveAttendance = () => {
           <Form.Control
             placeholder="Search by Employee Name & ID"
             value={searchQuery}
-            onChange={(e) => searchEmployees(e.target.value, filterEmployeeList)}
+            onChange={(e) => handleSearch(e.target.value)}
             className="universal-input-search"
             style={{ width: "250px" }}
           />
-          <Form.Select name="branchId" value={state.branchId} onChange={handleChange} className="universal-input-one" style={{ width: "200px" }}>
+          <Form.Select name="branchId" value={filters.branchId} onChange={handleFilterChange} className="universal-input-one" style={{ width: "200px" }}>
             <option value="">Select Branches</option>
-            {branch.map((row, idx) => <option value={row.branchId} key={idx}>{row.branch_name}</option>)}
+            {branch.map((r, i) => <option value={r.branchId} key={i}>{r.branch_name}</option>)}
           </Form.Select>
-          <Form.Select name="shiftId" value={state.shiftId} onChange={handleChange} className="universal-input-one" style={{ width: "200px" }}>
+          <Form.Select name="shiftId" value={filters.shiftId} onChange={handleFilterChange} className="universal-input-one" style={{ width: "200px" }}>
             <option value="">Select Shifts</option>
-            {shift.map((row, idx) => <option value={row.shiftId} key={idx}>{row.shiftName}</option>)}
+            {shift.map((r, i) => <option value={r.shiftId} key={i}>{r.shiftName}</option>)}
           </Form.Select>
-          <Form.Select name="departId" value={state.departId} onChange={handleChange} className="universal-input-one" style={{ width: "200px" }}>
+          <Form.Select name="departId" value={filters.departId} onChange={handleFilterChange} className="universal-input-one" style={{ width: "200px" }}>
             <option value="">Select Department</option>
-            {departmentList.map((row, idx) => <option value={row.departmentId} key={idx}>{row.department_name}</option>)}
+            {departmentList.map((r, i) => <option value={r.departmentId} key={i}>{r.department_name}</option>)}
           </Form.Select>
-          <Form.Group>
-            {(searchQuery || state.shiftId || state.departId || state.branchId) && (
+          {hasActiveFilter && (
+            <Form.Group>
               <button type="button" className="clear" onClick={clearFilter}><MdClear /> Clear</button>
-            )}
-          </Form.Group>
+            </Form.Group>
+          )}
         </Form>
       </div>
 
-      {/* ── AG Grid — grows to fill remaining space ── */}
+      {/* ── AG Grid ── */}
       <div
         className="ag-theme-quartz custom-grid mt-3"
-        style={{
-          flex:       "1 1 0",   /* takes all remaining vertical space */
-          minHeight:  0,          /* required: lets flex shrink below content size */
-          width:      "100%",
-          overflow:   "hidden",
-          boxSizing:  "border-box",
-          height:     "100%",
-        }}
+        style={{ flex: "1 1 0", minHeight: 0, width: "100%", overflow: "hidden", boxSizing: "border-box" }}
       >
         {liveAttendanceState.liveAttGetLoading ? (
           <TableSkeleton />
@@ -545,8 +546,8 @@ const LiveAttendance = () => {
             rowHeight={52}
             headerHeight={44}
             pagination={true}
-            paginationPageSize={paginationPageSize}
-            paginationPageSizeSelector={paginationPageSizeSelector}
+            paginationPageSize={10}
+            paginationPageSizeSelector={[10, 20, 50, 100]}
             onGridReady={onGridReady}
             domLayout="normal"
             suppressHorizontalScroll={false}
@@ -555,28 +556,22 @@ const LiveAttendance = () => {
             enableCellTextSelection={true}
             ensureDomOrder={true}
             defaultColDef={{
-              cellStyle:        { display: "flex", alignItems: "center" },
-              resizable:        true,
-              sortable:         true,
-              minWidth:         80,
-              wrapHeaderText:   false,
-              autoHeaderHeight: false,
+              cellStyle: { display: "flex", alignItems: "center" },
+              resizable: true, sortable: true, minWidth: 80,
+              wrapHeaderText: false, autoHeaderHeight: false,
             }}
           />
         )}
       </div>
 
-      {/* ── Pagination + Download Report — always pinned to bottom ── */}
+      {/* ── Pagination + Export ── */}
       <div
         className="d-flex align-items-center justify-content-between custom-pagination"
         style={{
-          flexShrink:    0,        /* never shrink — always visible */
-          paddingTop:    "8px",
-          paddingBottom: "8px",
-          background:    "var(--bg-page, inherit)",  /* matches page background so it looks clean */
-          borderTop:     "1px solid var(--border, #e5e7eb)",
-          position:      "relative", /* keeps dropdown z-index stacking correct */
-          zIndex:        10,
+          flexShrink: 0, paddingTop: "8px", paddingBottom: "8px",
+          background: "var(--bg-page, inherit)",
+          borderTop: "1px solid var(--border, #e5e7eb)",
+          position: "relative", zIndex: 10,
         }}
       >
         {gridApi && <CustomPagination gridApi={gridApi} />}
@@ -584,7 +579,7 @@ const LiveAttendance = () => {
         <div ref={dropdownRef} style={{ position: "relative" }}>
           <button
             type="button"
-            onClick={() => setShowExportMenu((prev) => !prev)}
+            onClick={() => setShowExportMenu((p) => !p)}
             style={{
               display: "flex", alignItems: "center", gap: "8px",
               padding: "10px 24px", borderRadius: "8px", border: "none",
@@ -599,20 +594,14 @@ const LiveAttendance = () => {
           </button>
 
           {showExportMenu && (
-            <div
-              style={{
-                position: "absolute",
-                bottom:   "110%",   /* opens upward — above the pagination bar */
-                right:    0,
-                backgroundColor: themeColors.bgDropdown,
-                borderRadius:    "10px",
-                boxShadow:       themeColors.isDark ? "0 4px 20px rgba(0,0,0,0.5)" : "0 4px 20px rgba(0,0,0,0.15)",
-                border:          `1px solid ${themeColors.borderDefault}`,
-                overflow:        "hidden",
-                minWidth:        "185px",
-                zIndex:          1000,
-              }}
-            >
+            <div style={{
+              position: "absolute", bottom: "110%", right: 0,
+              backgroundColor: themeColors.bgDropdown,
+              borderRadius: "10px",
+              boxShadow: themeColors.isDark ? "0 4px 20px rgba(0,0,0,0.5)" : "0 4px 20px rgba(0,0,0,0.15)",
+              border: `1px solid ${themeColors.borderDefault}`,
+              overflow: "hidden", minWidth: "185px", zIndex: 1000,
+            }}>
               <button type="button" onClick={exportExcel} style={dropdownItemStyle}
                 onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = themeColors.bgDropdownHover)}
                 onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = themeColors.bgDropdown)}>
