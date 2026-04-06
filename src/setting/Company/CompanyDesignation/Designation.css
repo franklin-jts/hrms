@@ -830,3 +830,40 @@ textarea.is-invalid {
 [data-theme="light"] .flex-space-between span {
   color: #1A1A2E !important;
 }
+
+
+
+/* Find and replace these hardcoded colors: */
+
+.sidebar-header__badge {
+  background: linear-gradient(135deg, var(--primary), #7c3aed);  /* ← */
+}
+
+.set-att-btn {
+  background: linear-gradient(135deg, var(--primary), #7c3aed);  /* ← */
+  box-shadow: 0 4px 16px rgba(124,58,237,0.35);
+}
+
+.att-panel__update-btn--ready {
+  background: var(--primary);       /* ← */
+  border-color: var(--primary);     /* ← */
+}
+
+.att-panel__update-btn--ready:hover {
+  background: var(--primary-hover); /* ← */
+  border-color: var(--primary-hover);
+}
+
+.att-panel__time-input:focus {
+  border-color: var(--primary);     /* ← */
+}
+
+
+
+
+
+
+
+
+
+
