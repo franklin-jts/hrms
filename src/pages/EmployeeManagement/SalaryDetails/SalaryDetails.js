@@ -22,7 +22,11 @@ import {
   saveUpdateSalary,
 } from "../../../redux/slices/salarySlice";
 import { getPayrollModuleList } from "../../../redux/slices/payrollSlice";
-import { ToastContainer, toast } from "react-toastify";
+
+// ✅ REMOVED: import { ToastContainer, toast } from "react-toastify";
+// ✅ ADDED: use global toast instead
+import { useGlobalToast } from "../../../stopOldToastGlobally"; 
+
 import Switch from "@mui/material/Switch";
 import { AgGridReact } from "ag-grid-react";
 
@@ -45,7 +49,7 @@ import {
   getCapitalizeWord,
   downloadPdf,
   base64Conversion,
-  convertToBase64
+  convertToBase64,
 } from "../../../services/commonServices";
 
 import Widgets from "../../../components/Widgets";
@@ -60,12 +64,13 @@ import { isNull } from "lodash";
 const SalaryDetails = ({ userDetails, commonState }) => {
   const user = JSON.parse(localStorage.getItem("user_data")) || {};
   const dispatch = useDispatch();
+  const toast = useGlobalToast(); // ✅ Use global toast hook
+
   const commonStore = useSelector((state) => state.common);
   const payrollListStore = useSelector((state) => state.payroll);
   const salaryStore = useSelector((state) => state.salary);
   const [salaryDetails, setSalaryDetails] = useState(null);
   const [attendanceDbList, setAttendanceDbList] = useState([]);
-
   const [companyState, setCompanyState] = useState({});
 
   const [state, setState] = useState({
@@ -74,7 +79,7 @@ const SalaryDetails = ({ userDetails, commonState }) => {
     payrollModelId: "",
     payrollType: "monthly",
     grossPayAmount: "",
-    grossMonthlyOrYearly: "0", // 0 - Monthly 1-Yearly
+    grossMonthlyOrYearly: "0",
     data: {},
     dearnessName: "",
     dearnessMonthlyAmount: "",
@@ -85,7 +90,6 @@ const SalaryDetails = ({ userDetails, commonState }) => {
 
   const contentRef = useRef();
   const [errorMessage, setErrorMessage] = useState("");
-
   const [earningAllowance, setEarningAllowance] = useState([]);
   const [newAllowance, setNewAllowance] = useState([]);
   const [maxMonth, setMaxMonth] = useState("");
@@ -96,13 +100,6 @@ const SalaryDetails = ({ userDetails, commonState }) => {
   });
 
   const [logoBase64, setLogoBase64] = useState(null);
-
-  // useEffect(() => {
-  //   const getFile = async () => {
-  //     let f = await convertToBase64(user.company_logo)
-  //   }
-  //   getFile()
-  // }, []);
 
   useEffect(() => {
     const date = new Date();
@@ -121,7 +118,6 @@ const SalaryDetails = ({ userDetails, commonState }) => {
 
     if (dd != null) {
       const dt = userDetails[0].salaryDetails.payrollMonthYear.split("-");
-      // setMaxMonth(dt[0] + "-" + dt[1]);
       setState((pre) => ({
         ...pre,
         month: dt[0] + "-" + dt[1],
@@ -130,6 +126,7 @@ const SalaryDetails = ({ userDetails, commonState }) => {
         payrollType: userDetails[0].salaryDetails.payrollType,
         grossMonthlyOrYearly: userDetails[0].salaryDetails.grossMonthlyOrYearly,
       }));
+
       const data = {
         path: calculatePayrollPath,
         data: {
@@ -137,13 +134,11 @@ const SalaryDetails = ({ userDetails, commonState }) => {
           staffId: userDetails[0].staffId,
           payrollModelId: userDetails[0].salaryDetails.payrollModelId,
           grossPayAmount: userDetails[0].salaryDetails.grossAmount,
-          grossMonthlyOrYearly:
-            userDetails[0].salaryDetails.grossMonthlyOrYearly,
+          grossMonthlyOrYearly: userDetails[0].salaryDetails.grossMonthlyOrYearly,
           payrollType: userDetails[0].salaryDetails.payrollType,
           payrollDate: userDetails[0].salaryDetails.payrollMonthYear,
         },
       };
-
       dispatch(commonSaveData(data));
 
       const dataOne = {
@@ -153,13 +148,11 @@ const SalaryDetails = ({ userDetails, commonState }) => {
           staffId: userDetails[0].staffId,
           payrollModelId: userDetails[0].salaryDetails.payrollModelId,
           grossPayAmount: userDetails[0].salaryDetails.grossAmount,
-          grossMonthlyOrYearly:
-            userDetails[0].salaryDetails.grossMonthlyOrYearly,
+          grossMonthlyOrYearly: userDetails[0].salaryDetails.grossMonthlyOrYearly,
           payrollType: userDetails[0].salaryDetails.payrollType,
           payrollDate: userDetails[0].salaryDetails.payrollMonthYear,
         },
       };
-
       dispatch(commonSaveDataOne(dataOne));
     }
   }, []);
@@ -174,14 +167,7 @@ const SalaryDetails = ({ userDetails, commonState }) => {
   }, []);
 
   const handleMonth = (e) => {
-    setState((pre) => ({
-      ...pre,
-      month: e.target.value,
-    }));
-    setState((pre) => ({
-      ...pre,
-      data: {},
-    }));
+    setState((pre) => ({ ...pre, month: e.target.value, data: {} }));
     const data = {
       path: calculatePayrollPath,
       data: {
@@ -189,7 +175,7 @@ const SalaryDetails = ({ userDetails, commonState }) => {
         staffId: userDetails[0].staffId,
         payrollModelId: state.payrollModelId,
         grossPayAmount: state.grossPayAmount,
-        grossMonthlyOrYearly: state.grossMonthlyOrYearly, // 0 - Monthly 1-Yearly
+        grossMonthlyOrYearly: state.grossMonthlyOrYearly,
         payrollType: state.payrollType,
         payrollDate: e.target.value,
       },
@@ -198,14 +184,7 @@ const SalaryDetails = ({ userDetails, commonState }) => {
   };
 
   const handleSalaryType = (e) => {
-    setState((pre) => ({
-      ...pre,
-      payrollType: e.target.value,
-    }));
-    setState((pre) => ({
-      ...pre,
-      data: {},
-    }));
+    setState((pre) => ({ ...pre, payrollType: e.target.value, data: {} }));
     if (state.grossPayAmount && state.payrollModelId) {
       const data = {
         path: calculatePayrollPath,
@@ -227,22 +206,12 @@ const SalaryDetails = ({ userDetails, commonState }) => {
         ${!state.payrollModelId && !state.ctc ? "and" : ""} 
         ${!state.ctc ? " gross amount" : ""} first to proceed`
       );
-      setTimeout(() => {
-        setErrorMessage("");
-      }, 3000);
-      // toast.error("Please select Salary Structure and CTC first to proceed");
+      setTimeout(() => setErrorMessage(""), 3000);
     }
   };
 
   const handleSalaryStructure = (e) => {
-    setState((pre) => ({
-      ...pre,
-      payrollModelId: e.target.value,
-    }));
-    setState((pre) => ({
-      ...pre,
-      data: {},
-    }));
+    setState((pre) => ({ ...pre, payrollModelId: e.target.value, data: {} }));
     if (state.grossPayAmount && state.payrollType) {
       const data = {
         path: calculatePayrollPath,
@@ -262,24 +231,14 @@ const SalaryDetails = ({ userDetails, commonState }) => {
       setErrorMessage(
         `Please select ${!state.payrollType ? "Salary Type" : ""}  
         ${!state.payrollType && !state.ctc ? "and" : ""} 
-         ${!state.ctc ? " CTC" : ""} first to proceed`
+        ${!state.ctc ? " CTC" : ""} first to proceed`
       );
-      setTimeout(() => {
-        setErrorMessage("");
-      }, 3000);
-      // toast.error("Please select Salary Type and CTC first to proceed");
+      setTimeout(() => setErrorMessage(""), 3000);
     }
   };
 
   const handleGrossPayAmount = (e) => {
-    setState((pre) => ({
-      ...pre,
-      grossPayAmount: e.target.value,
-    }));
-    setState((pre) => ({
-      ...pre,
-      data: {},
-    }));
+    setState((pre) => ({ ...pre, grossPayAmount: e.target.value, data: {} }));
     if (e.target.value.length > 3) {
       if (state.payrollModelId && state.payrollType) {
         const data = {
@@ -299,35 +258,16 @@ const SalaryDetails = ({ userDetails, commonState }) => {
       } else {
         setErrorMessage(
           `Please select ${!state.payrollType ? "Salary Type" : ""} 
-         ${!state.payrollModelId && !state.payrollType ? "and" : ""} 
-          
+          ${!state.payrollModelId && !state.payrollType ? "and" : ""} 
           ${!state.payrollModelId ? " Salary Structure" : ""} first to proceed`
         );
-        setTimeout(() => {
-          setErrorMessage("");
-        }, 3000);
-        // toast.error(
-        //   "Please select Salary Type and Salary Structure first to proceed"
-        // );
+        setTimeout(() => setErrorMessage(""), 3000);
       }
     }
   };
 
   const handleGrossMonthlyOrYearlyChange = (e) => {
-    // setState((pre) => ({
-    //   ...pre,
-    //   grossMonthlyOrYearly: e.target.checked ? "1" : "0",
-    // }));
-
-    setState((pre) => ({
-      ...pre,
-      grossMonthlyOrYearly: e.target.value,
-    }));
-
-    setState((pre) => ({
-      ...pre,
-      data: {},
-    }));
+    setState((pre) => ({ ...pre, grossMonthlyOrYearly: e.target.value, data: {} }));
     if (state.payrollModelId && state.payrollType) {
       const data = {
         path: calculatePayrollPath,
@@ -346,15 +286,10 @@ const SalaryDetails = ({ userDetails, commonState }) => {
     } else {
       setErrorMessage(
         `Please select ${!state.payrollType ? "Salary Type" : ""} 
-         ${!state.payrollModelId && !state.payrollType ? "and" : ""} 
-          ${!state.payrollModelId ? " Salary Structure" : ""} first to proceed`
+        ${!state.payrollModelId && !state.payrollType ? "and" : ""} 
+        ${!state.payrollModelId ? " Salary Structure" : ""} first to proceed`
       );
-      setTimeout(() => {
-        setErrorMessage("");
-      }, 3000);
-      // toast.error(
-      //   "Please select Salary Type and Salary Structure first to proceed"
-      // );
+      setTimeout(() => setErrorMessage(""), 3000);
     }
   };
 
@@ -368,60 +303,15 @@ const SalaryDetails = ({ userDetails, commonState }) => {
         payrollList: payrollListStore.payrollModListData || [],
       }));
     }
-    if (payrollListStore.payrollModListError) {
-    }
 
     if (commonStore.commonGetSuccess) {
       setCompanyState(commonStore.commonGetData);
-
-      // if (state.data && state.data.salaryOutput) {
-      //   const slipData = [
-      //     {
-      //       month: state.month,
-      //       amount: state.data?.salaryOutput?.netSalary,
-      //       extra: 1200,
-      //       deduction: 500,
-      //       paid: 1200,
-      //       paymentDate: state.month,
-      //       transaction_id: "-",
-      //       status: 1,
-      //       paySlip: (
-      //         <SalarySlip
-      //           mainData={state.data?.salaryOutput}
-      //           userDetails={userDetails}
-      //           month={state.month}
-      //           companyDetails={commonStore.commonGetData}
-      //           earnedSalary={earnedSalary}
-      //         />
-      //       ),
-      //       fileName: "Salary Slip",
-      //     },
-      //     {
-      //       month: state.month,
-      //       amount: 333,
-      //       extra: 1200,
-      //       deduction: 500,
-      //       paid: 1200,
-      //       paymentDate: state.month,
-      //       transaction_id: "-",
-      //       status: 1,
-      //       paySlip: (
-      //         <WageSlip
-      //           mainData={state.data}
-      //           userDetails={userDetails}
-      //           month={state.month}
-      //           companyDetails={commonStore.commonGetData}
-      //           earnedSalary={earnedSalary}
-      //         />
-      //       ),
-      //       fileName: "Wage Slip",
-      //     },
-      //   ];
-      //   setAttendanceDbList(slipData);
-      // }
+      dispatch(initCommonState()); // ✅ Reset so no auto toast triggers
     }
+
     if (commonStore.commonGetError) {
       setCompanyState({});
+      dispatch(initCommonState()); // ✅ Reset on error too
     }
 
     if (commonStore.commonSuccessOne) {
@@ -429,35 +319,14 @@ const SalaryDetails = ({ userDetails, commonState }) => {
     }
 
     if (commonStore.commonSuccess) {
-      setState((pre) => ({
-        ...pre,
-        data: commonStore.commonData,
-      }));
-      console.log(commonStore.commonData)
+      setState((pre) => ({ ...pre, data: commonStore.commonData }));
+
       setTimeout(() => {
         getCompanyRecords();
       }, 1000);
 
       setErrorMessage("");
-      // const earningsArray = commonStore.commonData?.allowanceList?.map(
-      //   (val, idx) => {
-      //     const keys = Object.keys(val)[0];
-      //     const calcArr = val[keys].split("|");
-      //     return {
-      //       id:
-      //         keys === "Special Allowance"
-      //           ? 1
-      //           : keys === "Dearness Allowance"
-      //           ? 2
-      //           : keys === "Other Allowance"
-      //           ? 3
-      //           : 4,
-      //       head: keys,
-      //       calculation: calcArr[0],
-      //       calculationType: calcArr[1],
-      //     };
-      //   }
-      // );
+
       const earningsArray =
         commonStore.commonData?.salaryOutput.allowanceList?.filter(
           (item) =>
@@ -478,41 +347,26 @@ const SalaryDetails = ({ userDetails, commonState }) => {
         }));
       }
 
-      // const newAllowanceArray = commonStore.commonData?.newAllowanceList?.map(
-      //   (val, idx) => {
-      //     const keys = Object.keys(val)[0];
-      //     const calcArr = val[keys].split("|");
-      //     return {
-      //       id: idx + 1,
-      //       head: keys,
-      //       calculation: calcArr[0],
-      //       calculationType: calcArr[1],
-      //     };
-      //   }
-      // );
+      setNewAllowance(commonStore.commonData?.salaryOutput?.newAllowanceList || []);
+      dispatch(initCommonState());
+    }
 
-      setNewAllowance(
-        commonStore.commonData?.salaryOutput?.newAllowanceList || []
-      );
-      dispatch(initCommonState());
-    }
     if (commonStore.commonError) {
-      // toast.error(commonStore.commonMessage);
       setErrorMessage(commonStore.commonMessage);
-      setTimeout(() => {
-        setErrorMessage("");
-      }, 5000);
-      setState((pre) => ({
-        ...pre,
-        data: {},
-      }));
+      setTimeout(() => setErrorMessage(""), 5000);
+      setState((pre) => ({ ...pre, data: {} }));
       dispatch(initCommonState());
     }
+
+    // ✅ Only show toast when user clicks Save/Update button
     if (salaryStore.salarySuccess) {
-      if (salaryStore.salarySuccess) {
-        toast.success(salaryStore.salaryMessage);
-        dispatch(initSalaryState());
-      }
+      toast.success("Salary details updated successfully!"); // ✅ Shows modal toast
+      dispatch(initSalaryState());
+    }
+
+    if (salaryStore.salaryError) {
+      toast.error(salaryStore.salaryMessage || "Failed to update salary details."); // ✅ Shows modal toast
+      dispatch(initSalaryState());
     }
   }, [dispatch, commonStore, payrollListStore, salaryStore]);
 
@@ -574,39 +428,14 @@ const SalaryDetails = ({ userDetails, commonState }) => {
   }, [earnedSalary, state.data, companyState]);
 
   const [earnings, setEarnings] = useState([
-    {
-      id: "basic1",
-      head: "Basic",
-      calculation: "basic",
-      amount: 0,
-    },
-
-    {
-      id: "hra1",
-      head: "HRA",
-      calculation: "hra",
-      amount: 0,
-    },
-
-    {
-      id: "dearness1",
-      head: "Dearness Allowance",
-      calculation: "dearness",
-      amount: 0,
-    },
+    { id: "basic1", head: "Basic", calculation: "basic", amount: 0 },
+    { id: "hra1", head: "HRA", calculation: "hra", amount: 0 },
+    { id: "dearness1", head: "Dearness Allowance", calculation: "dearness", amount: 0 },
   ]);
 
   const addEarningField = (e) => {
     const { value, label } = e;
-    setEarnings([
-      ...earnings,
-      {
-        id: value,
-        head: label,
-        calculation: "",
-        amount: 0,
-      },
-    ]);
+    setEarnings([...earnings, { id: value, head: label, calculation: "", amount: 0 }]);
   };
 
   const removeEarningFields = (e, index) => {
@@ -624,17 +453,10 @@ const SalaryDetails = ({ userDetails, commonState }) => {
   };
 
   const [deductions, setDeductions] = useState([]);
+
   const addDeductionsField = (e) => {
     const { value, label } = e;
-    setDeductions([
-      ...deductions,
-      {
-        id: value,
-        head: label,
-        calculation: "",
-        amount: 0,
-      },
-    ]);
+    setDeductions([...deductions, { id: value, head: label, calculation: "", amount: 0 }]);
   };
 
   const removeDeductionsFields = (e, index) => {
@@ -651,6 +473,7 @@ const SalaryDetails = ({ userDetails, commonState }) => {
     setDeductions(list);
   };
 
+  // ✅ Only dispatches — toast fires in useEffect on salaryStore.salarySuccess
   const savePayrollEmployee = () => {
     if (Object.keys(state.data).length) {
       const data = {
@@ -667,9 +490,9 @@ const SalaryDetails = ({ userDetails, commonState }) => {
           ctcAmount: state.data?.salaryOutput.costToCompany,
         },
       };
-      dispatch(saveUpdateSalary(data));
+      dispatch(saveUpdateSalary(data)); // ✅ No toast here
     } else {
-      toast.error("Please select salary detail first");
+      toast.error("Please select salary detail first"); // ✅ Shows modal toast
     }
   };
 
@@ -678,30 +501,25 @@ const SalaryDetails = ({ userDetails, commonState }) => {
     const table = contentRef.current;
     const doc = new jsPDF();
     doc.text("Salary Details", 14, 10);
-
     autoTable(doc, {
       html: table,
       startY: 20,
       theme: "grid",
       headStyles: { fillColor: [0, 100, 0] },
       styles: { fontSize: 10 },
-
       margin: { left: 20, right: 20 },
-
       didParseCell: function (data) {
         if (typeof data.cell.raw === "string") {
           const centerAlignedRows = [
             "Employee Contributions (B)",
             "Employer Contributions (C)",
           ];
-
           if (centerAlignedRows.includes(data.cell.raw.trim())) {
             data.cell.styles.halign = "center";
           }
         }
       },
     });
-
     doc.save("SalaryDetails.pdf");
   };
 
@@ -716,78 +534,47 @@ const SalaryDetails = ({ userDetails, commonState }) => {
     () => [
       {
         headerName: "Month",
-        cellRenderer: (rowData) => {
-          return rowData.data.month;
-        },
+        cellRenderer: (rowData) => rowData.data.month,
         pinned: "left",
         width: "100px",
       },
       {
         headerName: "Salary Amount",
-        cellRenderer: (rowData) => {
-          return <span>{rowData.data.amount}</span>;
-        },
+        cellRenderer: (rowData) => <span>{rowData.data.amount}</span>,
         width: "120px",
       },
       {
         headerName: "Extra",
-        cellRenderer: (rowData) => {
-          return <span>{rowData.data.extra}</span>;
-        },
+        cellRenderer: (rowData) => <span>{rowData.data.extra}</span>,
         width: "100px",
       },
-
-      {
-        headerName: "Deduction",
-        field: "deduction",
-        width: "100px",
-      },
-      {
-        headerName: "Paid Amount",
-        field: "paid",
-        width: "100px",
-      },
-      {
-        headerName: "Payment Date",
-        field: "paymentDate",
-        width: "100px",
-      },
-      {
-        headerName: "Transaction ID",
-        field: "transaction_id",
-        width: "180px",
-      },
-      {
-        headerName: "Status",
-        field: "status",
-        width: "100px",
-      },
+      { headerName: "Deduction", field: "deduction", width: "100px" },
+      { headerName: "Paid Amount", field: "paid", width: "100px" },
+      { headerName: "Payment Date", field: "paymentDate", width: "100px" },
+      { headerName: "Transaction ID", field: "transaction_id", width: "180px" },
+      { headerName: "Status", field: "status", width: "100px" },
       {
         headerName: "Pay Slip",
         width: "180px",
         pinned: "right",
-        cellRenderer: (rowData) => {
-          return (
-            <PDFDownloadLink
-              document={rowData.data.paySlip}
-              fileName={`${rowData.data.fileName}_${rowData.data.month}.pdf`}
-              style={{
-                textDecoration: "none",
-                padding: "8px",
-                color: "#883ffdff",
-                backgroundColor: "transparent",
-                borderRadius: 4,
-                width: "170px",
-              }}
-            >
-              {({ loading }) => {
-                return loading
-                  ? "Generating PDF..."
-                  : `Download ${rowData.data.fileName}`;
-              }}
-            </PDFDownloadLink>
-          );
-        },
+        cellRenderer: (rowData) => (
+          <PDFDownloadLink
+            document={rowData.data.paySlip}
+            fileName={`${rowData.data.fileName}_${rowData.data.month}.pdf`}
+            style={{
+              textDecoration: "none",
+              padding: "8px",
+              color: "#883ffdff",
+              backgroundColor: "transparent",
+              borderRadius: 4,
+              width: "170px",
+            }}
+          >
+            {({ loading }) =>
+              loading ? "Generating PDF..." : `Download ${rowData.data.fileName}`
+            }
+          </PDFDownloadLink>
+        ),
       },
     ],
     []
@@ -818,21 +605,11 @@ const SalaryDetails = ({ userDetails, commonState }) => {
     );
   };
 
-
-
-
-
   return (
     <div className="salary-details-container">
-
       <div className="mb-3">
         <Widgets
-          icon={
-            <WidgetsIcon
-              icon={<CgFileDocument />}
-              title="Current Salary Summary"
-            />
-          }
+          icon={<WidgetsIcon icon={<CgFileDocument />} title="Current Salary Summary" />}
           body={
             <Row>
               <Col sm="6">
@@ -840,13 +617,10 @@ const SalaryDetails = ({ userDetails, commonState }) => {
                   <span className="color-gray">CTC Yearly</span>
                   <span className="color-white">
                     &#8377;{" "}
-                    {parseFloat(
-                      state.data?.salaryOutput?.costToCompany
-                    ).toFixed(2)}
+                    {parseFloat(state.data?.salaryOutput?.costToCompany).toFixed(2)}
                   </span>
                 </div>
               </Col>
-
               <Col sm="6">
                 <div className="uni-flex-space-between">
                   <span className="color-gray">Monthly Gross Salary</span>
@@ -855,7 +629,6 @@ const SalaryDetails = ({ userDetails, commonState }) => {
                   </span>
                 </div>
               </Col>
-
               <Col sm="6">
                 <div className="uni-flex-space-between">
                   <span className="color-gray">Net Pay</span>
@@ -865,7 +638,6 @@ const SalaryDetails = ({ userDetails, commonState }) => {
                   </span>
                 </div>
               </Col>
-
               <Col sm="6">
                 <div className="uni-flex-space-between">
                   <span className="color-gray">Pay Cycle</span>
@@ -874,14 +646,12 @@ const SalaryDetails = ({ userDetails, commonState }) => {
                   </span>
                 </div>
               </Col>
-
               <Col sm="6">
                 <div className="uni-flex-space-between">
                   <span className="color-gray">Payment Mode</span>
                   <span className="color-white">Bank Transfer</span>
                 </div>
               </Col>
-
               <Col sm="6">
                 <div className="uni-flex-space-between">
                   <span className="color-gray">Bank A/C Number</span>
@@ -894,15 +664,10 @@ const SalaryDetails = ({ userDetails, commonState }) => {
           }
         />
       </div>
-      {/* ----------------------------------------------- */}
+
       <div className="mb-3">
         <Widgets
-          icon={
-            <WidgetsIcon
-              icon={<CgFileDocument />}
-              title="Current Salary Summary"
-            />
-          }
+          icon={<WidgetsIcon icon={<CgFileDocument />} title="Current Salary Summary" />}
           button={
             HasPermission("Salary details", "edit") && (
               <WidgetsButton
@@ -919,9 +684,7 @@ const SalaryDetails = ({ userDetails, commonState }) => {
                 <Row>
                   <Col sm="3">
                     <Form.Group>
-                      <Form.Label className="color-gray">
-                        Effective Month of Change
-                      </Form.Label>
+                      <Form.Label className="color-gray">Effective Month of Change</Form.Label>
                       <Form.Control
                         type="month"
                         name="month"
@@ -934,9 +697,7 @@ const SalaryDetails = ({ userDetails, commonState }) => {
                   </Col>
                   <Col sm="2">
                     <Form.Group>
-                      <Form.Label className="color-gray">
-                        Salary Type
-                      </Form.Label>
+                      <Form.Label className="color-gray">Salary Type</Form.Label>
                       <Form.Select
                         name="payrollType"
                         value={state.payrollType}
@@ -945,18 +706,14 @@ const SalaryDetails = ({ userDetails, commonState }) => {
                         style={{ color: "white" }}
                       >
                         <option value="">Select Salary Type</option>
-                        <option value="monthly" selected>
-                          Per Month
-                        </option>
+                        <option value="monthly">Per Month</option>
                         <option value="weekly">Per Week</option>
                       </Form.Select>
                     </Form.Group>
                   </Col>
                   <Col sm="3">
                     <Form.Group>
-                      <Form.Label className="color-gray">
-                        Salary Structure
-                      </Form.Label>
+                      <Form.Label className="color-gray">Salary Structure</Form.Label>
                       <Form.Select
                         name="payrollModelId"
                         value={state.payrollModelId}
@@ -965,23 +722,17 @@ const SalaryDetails = ({ userDetails, commonState }) => {
                         style={{ color: "white" }}
                       >
                         <option value="">Select Salary Structure</option>
-                        {state.payrollList?.map((val, idx) => {
-                          return (
-                            <option value={val.payrollModelId} key={idx}>
-                              {val.payrollModelName}
-                            </option>
-                          );
-                        })}
+                        {state.payrollList?.map((val, idx) => (
+                          <option value={val.payrollModelId} key={idx}>
+                            {val.payrollModelName}
+                          </option>
+                        ))}
                       </Form.Select>
                     </Form.Group>
                   </Col>
-
                   <Col sm="2">
                     <Form.Group>
-                      <Form.Label className="color-gray">
-                        Gross Amount
-                      </Form.Label>
-
+                      <Form.Label className="color-gray">Gross Amount</Form.Label>
                       <Form.Control
                         type="number"
                         name="grossPayAmount"
@@ -993,20 +744,10 @@ const SalaryDetails = ({ userDetails, commonState }) => {
                       />
                     </Form.Group>
                   </Col>
-
                   <Col sm="2">
                     <Form.Group>
                       <Form.Label className="color-gray">Type</Form.Label>
                       <div style={{ display: "flex", alignItems: "center" }}>
-                        {/* <Switch
-                        name="grossMonthlyOrYearly"
-                        checked={state.grossMonthlyOrYearly == "1"}
-                        onChange={handleGrossMonthlyOrYearlyChange}
-                        inputProps={{ "aria-label": "controlled" }}
-                        label=""
-                      />
-                      <span style={{ fontSize: "14px" }}>Monthly/Yearly</span> */}
-
                         <Form.Select
                           name="grossMonthlyOrYearly"
                           value={state.grossMonthlyOrYearly}
@@ -1036,9 +777,7 @@ const SalaryDetails = ({ userDetails, commonState }) => {
                         }}
                       >
                         <div>
-                          <Form.Label className="color-gray">
-                            Net Salary
-                          </Form.Label>
+                          <Form.Label className="color-gray">Net Salary</Form.Label>
                           <Form.Control
                             type="number"
                             value={state.data?.salaryOutput.netSalary}
@@ -1048,7 +787,7 @@ const SalaryDetails = ({ userDetails, commonState }) => {
                           />
                         </div>
                         <div>
-                          <Form.Label className="color-gray"> CTC</Form.Label>
+                          <Form.Label className="color-gray">CTC</Form.Label>
                           <Form.Control
                             type="number"
                             value={state.data?.salaryOutput.costToCompany}
@@ -1062,15 +801,14 @@ const SalaryDetails = ({ userDetails, commonState }) => {
                   </Col>
                 </Row>
               </div>
+
               <div
                 className="universal-bg-color mt-3"
                 style={{ padding: "10px", borderRadius: "12px" }}
               >
                 <div
                   className="page-body mt-3"
-                  style={{
-                    height: state.data?.grossPayAmount ? "100%" : "57dvh",
-                  }}
+                  style={{ height: state.data?.grossPayAmount ? "100%" : "57dvh" }}
                 >
                   {state.data?.grossPayAmount ? (
                     <Row>
@@ -1088,88 +826,59 @@ const SalaryDetails = ({ userDetails, commonState }) => {
                             <tr>
                               <td>BASIC</td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.basicPay
-                                ).toFixed()}
+                                {parseFloat(state.data?.salaryOutput.basicPay).toFixed()}
                               </td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.basicPayYearly
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.basicPayYearly).toFixed(2)}
                               </td>
                             </tr>
-
                             {state.dearnessName && (
                               <tr>
                                 <td>{state.dearnessName}</td>
                                 <td style={{ textAlign: "right" }}>
-                                  {parseFloat(
-                                    state.dearnessMonthlyAmount
-                                  ).toFixed(2)}
+                                  {parseFloat(state.dearnessMonthlyAmount).toFixed(2)}
                                 </td>
                                 <td style={{ textAlign: "right" }}>
-                                  {parseFloat(
-                                    state.dearnessYearlyAmount
-                                  ).toFixed(2)}
+                                  {parseFloat(state.dearnessYearlyAmount).toFixed(2)}
                                 </td>
                               </tr>
                             )}
-
                             <tr>
                               <td>HRA</td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.hraPay
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.hraPay).toFixed(2)}
                               </td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.hraPayYearly
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.hraPayYearly).toFixed(2)}
                               </td>
                             </tr>
-
-                            {earningAllowance?.map((val, idx) => {
-                              return (
-                                <tr key={idx}>
-                                  <td>{val.name}</td>
-                                  <td style={{ textAlign: "right" }}>
-                                    {parseFloat(val.monthlyAmount).toFixed(2)}
-                                  </td>
-                                  <td style={{ textAlign: "right" }}>
-                                    {parseFloat(val.yearlyAmount).toFixed(2)}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-
+                            {earningAllowance?.map((val, idx) => (
+                              <tr key={idx}>
+                                <td>{val.name}</td>
+                                <td style={{ textAlign: "right" }}>
+                                  {parseFloat(val.monthlyAmount).toFixed(2)}
+                                </td>
+                                <td style={{ textAlign: "right" }}>
+                                  {parseFloat(val.yearlyAmount).toFixed(2)}
+                                </td>
+                              </tr>
+                            ))}
                             <tr>
                               <td>Other Allowance</td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.otherAllowances
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.otherAllowances).toFixed(2)}
                               </td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.otherAllowancesYearly
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.otherAllowancesYearly).toFixed(2)}
                               </td>
                             </tr>
-
                             <tr>
-                              <td>
-                                <strong>Gross Salary (A)</strong>
+                              <td><strong>Gross Salary (A)</strong></td>
+                              <td style={{ textAlign: "right" }}>
+                                {parseFloat(state.data?.salaryOutput.grossSalary).toFixed(2)}
                               </td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.grossSalary
-                                ).toFixed(2)}
-                              </td>
-                              <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.grossSalaryYearly
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.grossSalaryYearly).toFixed(2)}
                               </td>
                             </tr>
                           </tbody>
@@ -1188,123 +897,74 @@ const SalaryDetails = ({ userDetails, commonState }) => {
                           </thead>
                           <tbody>
                             <tr>
-                              <td>
-                                {state.data?.salaryOutput.employeePFText}
+                              <td>{state.data?.salaryOutput.employeePFText}</td>
+                              <td style={{ textAlign: "right" }}>
+                                {parseFloat(state.data?.salaryOutput.employeePf).toFixed(2)}
                               </td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.employeePf
-                                ).toFixed(2)}
-                              </td>
-                              <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.employeePfYearly
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.employeePfYearly).toFixed(2)}
                               </td>
                             </tr>
                             <tr>
                               <td>ESI (0.75% on Gross)</td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.employeeEsi
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.employeeEsi).toFixed(2)}
                               </td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.employeeEsiYearly
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.employeeEsiYearly).toFixed(2)}
                               </td>
                             </tr>
                             <tr>
                               <td>Professional Tax</td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.professionalTax
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.professionalTax).toFixed(2)}
                               </td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.professionalTaxYearly
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.professionalTaxYearly).toFixed(2)}
                               </td>
                             </tr>
                             <tr>
                               <td>LWF</td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.lwfAmount
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.lwfAmount).toFixed(2)}
                               </td>
                               <td style={{ textAlign: "right" }}>{"0.00"}</td>
                             </tr>
                             <tr>
-                              <td>
-                                <strong>Total Deduction </strong>
-                              </td>
+                              <td><strong>Total Deduction</strong></td>
                               <td style={{ textAlign: "right" }}>
                                 {(
-                                  parseFloat(
-                                    state.data?.salaryOutput.employeePf
-                                  ) +
-                                  parseFloat(
-                                    state.data?.salaryOutput.employeeEsi
-                                  ) +
-                                  parseFloat(
-                                    state.data?.salaryOutput.lwfAmount
-                                  ) +
-                                  parseFloat(
-                                    state.data?.salaryOutput.professionalTax
-                                  )
+                                  parseFloat(state.data?.salaryOutput.employeePf) +
+                                  parseFloat(state.data?.salaryOutput.employeeEsi) +
+                                  parseFloat(state.data?.salaryOutput.lwfAmount) +
+                                  parseFloat(state.data?.salaryOutput.professionalTax)
                                 ).toFixed(2)}
                               </td>
                               <td style={{ textAlign: "right" }}>
                                 {(
-                                  parseFloat(
-                                    state.data?.salaryOutput.employeePfYearly
-                                  ) +
-                                  parseFloat(
-                                    state.data?.salaryOutput.employeeEsiYearly
-                                  ) +
-                                  parseFloat(
-                                    state.data?.salaryOutput.lwfAmountYearly
-                                  ) +
-                                  parseFloat(
-                                    state.data?.salaryOutput
-                                      .professionalTaxYearly
-                                  )
+                                  parseFloat(state.data?.salaryOutput.employeePfYearly) +
+                                  parseFloat(state.data?.salaryOutput.employeeEsiYearly) +
+                                  parseFloat(state.data?.salaryOutput.lwfAmountYearly) +
+                                  parseFloat(state.data?.salaryOutput.professionalTaxYearly)
                                 ).toFixed(2)}
                               </td>
                             </tr>
                             <tr>
-                              <td>
-                                <strong>Net Salary</strong>
+                              <td><strong>Net Salary</strong></td>
+                              <td style={{ textAlign: "right" }}>
+                                {parseFloat(state.data?.salaryOutput.netSalary).toFixed(2)}
                               </td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.netSalary
-                                ).toFixed(2)}
-                              </td>
-                              <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.netSalaryYearly
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.netSalaryYearly).toFixed(2)}
                               </td>
                             </tr>
                             <tr>
-                              <td>
-                                <strong>Total Employee Contribution</strong>
+                              <td><strong>Total Employee Contribution</strong></td>
+                              <td style={{ textAlign: "right" }}>
+                                {parseFloat(state.data?.salaryOutput.totalEmployeeContributions).toFixed(2)}
                               </td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput
-                                    .totalEmployeeContributions
-                                ).toFixed(2)}
-                              </td>
-                              <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput
-                                    .totalEmployeeContributionsYearly
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.totalEmployeeContributionsYearly).toFixed(2)}
                               </td>
                             </tr>
                           </tbody>
@@ -1326,148 +986,93 @@ const SalaryDetails = ({ userDetails, commonState }) => {
                               <td>
                                 PF (
                                 {state.data?.salaryOutput.employerEdli > 0 ||
-                                  state.data?.salaryOutput.adminCharges > 0
+                                state.data?.salaryOutput.adminCharges > 0
                                   ? "13%"
                                   : "12%"}
                                 on Basic
-                                {state.data?.salaryOutput.employerEdli > 0 &&
-                                  " + EDLI"}
-                                {state.data?.salaryOutput.adminCharges > 0 &&
-                                  " + Admin Charges"}
+                                {state.data?.salaryOutput.employerEdli > 0 && " + EDLI"}
+                                {state.data?.salaryOutput.adminCharges > 0 && " + Admin Charges"}
                                 )
                               </td>
                               <td style={{ textAlign: "right" }}>
                                 {(
-                                  parseFloat(
-                                    state.data?.salaryOutput.employerPf
-                                  ) +
-                                  parseFloat(
-                                    state.data?.salaryOutput.employerEdli
-                                  ) +
-                                  parseFloat(
-                                    state.data?.salaryOutput.adminCharges
-                                  )
+                                  parseFloat(state.data?.salaryOutput.employerPf) +
+                                  parseFloat(state.data?.salaryOutput.employerEdli) +
+                                  parseFloat(state.data?.salaryOutput.adminCharges)
                                 ).toFixed(2)}
                               </td>
                               <td style={{ textAlign: "right" }}>
                                 {(
-                                  parseFloat(
-                                    state.data?.salaryOutput.employerPfYearly
-                                  ) +
-                                  parseFloat(
-                                    state.data?.salaryOutput.employerEdliYearly
-                                  ) +
-                                  parseFloat(
-                                    state.data?.salaryOutput.adminChargesYearly
-                                  )
+                                  parseFloat(state.data?.salaryOutput.employerPfYearly) +
+                                  parseFloat(state.data?.salaryOutput.employerEdliYearly) +
+                                  parseFloat(state.data?.salaryOutput.adminChargesYearly)
                                 ).toFixed(2)}
                               </td>
                             </tr>
-
                             <tr>
                               <td>ESI (3.25% on Gross)</td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.employerEsi
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.employerEsi).toFixed(2)}
                               </td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.employerEsiYearly
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.employerEsiYearly).toFixed(2)}
                               </td>
                             </tr>
-
                             <tr>
                               <td>LWF</td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.employerLwfAmount
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.employerLwfAmount).toFixed(2)}
                               </td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput
-                                    .employerLwfAmountYearly
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.employerLwfAmountYearly).toFixed(2)}
                               </td>
                             </tr>
-
-                            {newAllowance?.map((val, idx) => {
-                              return (
-                                <tr key={idx}>
-                                  <td>{val.name}</td>
-                                  <td style={{ textAlign: "right" }}>
-                                    {parseFloat(val.monthlyAmount).toFixed(2)}
-                                  </td>
-                                  <td style={{ textAlign: "right" }}>
-                                    {parseFloat(val.yearlyAmount).toFixed(2)}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-
+                            {newAllowance?.map((val, idx) => (
+                              <tr key={idx}>
+                                <td>{val.name}</td>
+                                <td style={{ textAlign: "right" }}>
+                                  {parseFloat(val.monthlyAmount).toFixed(2)}
+                                </td>
+                                <td style={{ textAlign: "right" }}>
+                                  {parseFloat(val.yearlyAmount).toFixed(2)}
+                                </td>
+                              </tr>
+                            ))}
                             <tr>
-                              <td>
-                                <strong>Total Employer Contribution</strong>
+                              <td><strong>Total Employer Contribution</strong></td>
+                              <td style={{ textAlign: "right" }}>
+                                {parseFloat(state.data?.salaryOutput.totalEmployerContributions).toFixed(2)}
                               </td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput
-                                    .totalEmployerContributions
-                                ).toFixed(2)}
-                              </td>
-                              <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput
-                                    .totalEmployerContributionsYearly
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.totalEmployerContributionsYearly).toFixed(2)}
                               </td>
                             </tr>
-
                             <tr>
-                              <td>
-                                <strong> Total CTC A+C</strong>
-                              </td>
+                              <td><strong>Total CTC A+C</strong></td>
                               <td style={{ textAlign: "right" }}>
                                 <strong>
                                   {(
-                                    parseFloat(
-                                      state.data?.salaryOutput.grossSalary
-                                    ) +
-                                    parseFloat(
-                                      state.data?.salaryOutput
-                                        .totalEmployerContributions
-                                    )
+                                    parseFloat(state.data?.salaryOutput.grossSalary) +
+                                    parseFloat(state.data?.salaryOutput.totalEmployerContributions)
                                   ).toFixed(2)}
                                 </strong>
                               </td>
                               <td style={{ textAlign: "right" }}>
                                 <strong>
                                   {(
-                                    parseFloat(
-                                      state.data?.salaryOutput.grossSalaryYearly
-                                    ) +
-                                    parseFloat(
-                                      state.data?.salaryOutput
-                                        .totalEmployerContributionsYearly
-                                    )
+                                    parseFloat(state.data?.salaryOutput.grossSalaryYearly) +
+                                    parseFloat(state.data?.salaryOutput.totalEmployerContributionsYearly)
                                   ).toFixed(2)}
                                 </strong>
                               </td>
                             </tr>
-
                             <tr>
                               <td>Total CTC</td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.costToCompany
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.costToCompany).toFixed(2)}
                               </td>
                               <td style={{ textAlign: "right" }}>
-                                {parseFloat(
-                                  state.data?.salaryOutput.costToCompanyYearly
-                                ).toFixed(2)}
+                                {parseFloat(state.data?.salaryOutput.costToCompanyYearly).toFixed(2)}
                               </td>
                             </tr>
                           </tbody>
@@ -1486,10 +1091,7 @@ const SalaryDetails = ({ userDetails, commonState }) => {
                       >
                         No Records
                       </h3>
-
-                      <p style={{ color: "red", marginTop: "20px" }}>
-                        {errorMessage}
-                      </p>
+                      <p style={{ color: "red", marginTop: "20px" }}>{errorMessage}</p>
                     </center>
                   )}
                 </div>
@@ -1498,23 +1100,12 @@ const SalaryDetails = ({ userDetails, commonState }) => {
           }
         />
       </div>
+
       <div className="mb-3">
         <Widgets
-          icon={
-            <WidgetsIcon
-              icon={<CgFileDocument />}
-              title="Salary Details"
-            />
-          }
+          icon={<WidgetsIcon icon={<CgFileDocument />} title="Salary Details" />}
           button={
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "flex-start",
-                gap: "10px",
-              }}
-            >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-start", gap: "10px" }}>
               <WidgetsButton
                 type="month"
                 onClick={handleMonth}
@@ -1535,12 +1126,7 @@ const SalaryDetails = ({ userDetails, commonState }) => {
           body={
             <div
               className="ag-theme-quartz custom-grid mt-3"
-              style={{
-                position: "relative",
-                height: "480px",
-                width: "calc(100% - 10px)",
-                zIndex: "0",
-              }}
+              style={{ position: "relative", height: "480px", width: "calc(100% - 10px)", zIndex: "0" }}
             >
               <AgGridReact
                 rowData={Array.isArray(attendanceDbList) ? attendanceDbList : []}
@@ -1555,11 +1141,7 @@ const SalaryDetails = ({ userDetails, commonState }) => {
         />
       </div>
 
-      <ToastContainer
-        position="top-right"
-        autoClose={2000}
-        className="toast-custom"
-      />
+      {/* ✅ REMOVED: <ToastContainer /> — global toast handles everything now */}
     </div>
   );
 };
