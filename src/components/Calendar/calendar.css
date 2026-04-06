@@ -1,157 +1,270 @@
-/* Calendar background & styling */
+/* ============================================================
+   CALENDAR WRAPPER
+   ============================================================ */
 .calendar-wrapper {
-    background: linear-gradient(145deg, #8660F808, #E4DBFF08);
-    padding: 20px;
-    border-radius: 16px;
-    color: white;
-    height: 100%;
-  }
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
 
-  .react-calendar {
-    background: transparent !important;
-    border: none !important;
-    width: 100% !important;
-    height: 90% !important;
-  }
+/* ============================================================
+   REACT CALENDAR BASE
+   ============================================================ */
+.react-calendar {
+  background: transparent !important;
+  border: none !important;
+  width: 100% !important;
+  font-family: var(--font) !important;
+  padding: 16px !important;
+}
 
-  .react-calendar__viewContainer {
-    height: 90% !important;
-  }
+.react-calendar__viewContainer {
+  height: auto !important;
+}
 
-  .react-calendar .react-calendar__viewContainer .react-calendar__month-view {
-    height: 100% !important;
-  }
-  .react-calendar__month-view__days {
-    height: 250px !important;
-  }
-  
-  .react-calendar__navigation {
-    background: transparent !important;
-  }
-  
-  .react-calendar__month-view__weekdays {
-    background: transparent !important;
-  }
+.react-calendar .react-calendar__viewContainer .react-calendar__month-view {
+  height: auto !important;
+}
 
-  .react-calendar__month-view__weekdays__weekday {
-    text-decoration: none !important;
-  }
+.react-calendar__month-view__days {
+  height: auto !important;
+  min-height: 240px !important;
+}
 
-  .react-calendar__month-view__weekdays__weekday abbr {
-    text-decoration: none !important;
-    border: none !important;
-    color: rgb(153, 152, 152) !important;
-  }
-  
-  .react-calendar__tile {
-    background: transparent !important;
-    color: var(--primary-text-color) !important;       /* Make all date numbers white */
-    font-weight: 400 !important;
-    font-size: 14px !important;
-    width: 30px !important;
-    height: 50px !important;
-  }
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+.react-calendar__navigation {
+  background: transparent !important;
+  margin-bottom: 8px !important;
+  display: flex !important;
+  align-items: center !important;
+}
 
-  .react-calendar__tile--active {
-    /* padding: 6px !important;  */
-    width: 30px !important;
-    height: 50px !important;
-    border: none !important; 
-    border-radius: 12px !important; 
-    background-image: linear-gradient(to right, #8660f8, #ded3ff) !important; 
-    color: #fff !important; 
-  }
+.react-calendar__navigation button {
+  color: var(--text-primary) !important;
+  font-family: var(--font) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  background: transparent !important;
+  border-radius: var(--radius-default) !important;
+  transition: background 0.15s, color 0.15s !important;
+  min-width: 36px !important;
+}
 
- /* White for current visible month */
+.react-calendar__navigation button:hover {
+  background: rgba(134, 96, 248, 0.10) !important;
+  color: var(--primary) !important;
+}
+
+.react-calendar__navigation button:focus {
+  background: transparent !important;
+}
+
+.react-calendar__navigation button:disabled {
+  background: transparent !important;
+  opacity: 0.35 !important;
+}
+
+.react-calendar__navigation__arrow {
+  font-size: 1.6rem !important;
+  color: var(--text-primary) !important;
+}
+
+/* ============================================================
+   WEEKDAY HEADERS
+   ============================================================ */
+.react-calendar__month-view__weekdays {
+  background: transparent !important;
+  margin-bottom: 4px !important;
+}
+
+.react-calendar__month-view__weekdays__weekday {
+  text-align: center !important;
+  padding: 6px 0 !important;
+}
+
+.react-calendar__month-view__weekdays__weekday abbr {
+  text-decoration: none !important;
+  border: none !important;
+  color: var(--text-muted) !important;
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
+/* ============================================================
+   TILES (DATE CELLS)
+   ============================================================ */
+.react-calendar__tile {
+  background: transparent !important;
+  color: var(--text-primary) !important;
+  font-family: var(--font) !important;
+  font-weight: 400 !important;
+  font-size: 13px !important;
+  height: 46px !important;
+  border-radius: var(--radius-default) !important;
+  position: relative !important;
+  transition: background 0.15s !important;
+}
+
+.react-calendar__tile:hover {
+  background: rgba(134, 96, 248, 0.10) !important;
+  color: var(--primary) !important;
+}
+
+/* Today */
+.react-calendar__tile--now {
+  background: rgba(134, 96, 248, 0.18) !important;
+  color: var(--primary) !important;
+  font-weight: 700 !important;
+}
+
+/* Selected / Active */
+.react-calendar__tile--active,
+.react-calendar__tile--active:hover {
+  background: linear-gradient(135deg, #8660f8, #ded3ff) !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+  border-radius: 12px !important;
+  border: none !important;
+}
+
+/* Current month dates */
 .highlight-current-month {
-    color: var(--primary-text-color);
-  }
-  
-  /* Gray for other months' dates */
-  .highlight-other-month {
-    color: gray !important;
-  }
+  color: var(--text-primary) !important;
+}
 
-  .react-calendar__navigation button {
-    color: var(--primary-text-color) !important;
-  }
+/* Other month dates */
+.highlight-other-month {
+  color: var(--text-muted) !important;
+  opacity: 0.4 !important;
+}
 
-  .react-calendar__navigation button:hover {
-    background-color: transparent !important;
-  }
+/* Weekend red tint */
+.react-calendar__month-view__days__day--weekend.highlight-current-month {
+  color: #EF4444 !important;
+}
 
-  .react-calendar__navigation button:focus {
-    background-color: transparent !important;
-  }
+/* Keep selected weekend white */
+.react-calendar__tile--active.react-calendar__month-view__days__day--weekend {
+  color: #fff !important;
+}
 
+/* ============================================================
+   STATUS TILE COLOURS (dot-1 … dot-6)
+   ============================================================ */
+.react-calendar__tile.dot-1.highlight-current-month {
+  background: rgba(34,  197, 94,  0.15) !important;  /* present  */
+}
+.react-calendar__tile.dot-2.highlight-current-month {
+  background: rgba(239, 68,  68,  0.15) !important;  /* absent   */
+}
+.react-calendar__tile.dot-3.highlight-current-month {
+  background: rgba(245, 158, 11,  0.15) !important;  /* half day */
+}
+.react-calendar__tile.dot-4.highlight-current-month {
+  background: rgba(168, 85,  247, 0.15) !important;  /* double   */
+}
+.react-calendar__tile.dot-5.highlight-current-month {
+  background: rgba(6,   182, 212, 0.15) !important;  /* holiday  */
+}
+.react-calendar__tile.dot-6.highlight-current-month {
+  background: rgba(59,  130, 246, 0.15) !important;  /* week off */
+}
 
-  .react-calendar__navigation__arrow {
-    font-size: 2.6rem !important; /* 👈 Increase arrow icon size */
-    color: var(--primary-text-color) !important;
-  }
- 
-  /* Legend */
-  .legend {
-    display: flex;
-    justify-content: space-between;
-    font-size: 12px;
-    margin-top: 15px;
-  }
+/* Small dot indicator at bottom of each status tile */
+.react-calendar__tile.dot-1.highlight-current-month::after,
+.react-calendar__tile.dot-2.highlight-current-month::after,
+.react-calendar__tile.dot-3.highlight-current-month::after,
+.react-calendar__tile.dot-4.highlight-current-month::after,
+.react-calendar__tile.dot-5.highlight-current-month::after,
+.react-calendar__tile.dot-6.highlight-current-month::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
 
-  .legend-in {
-    color: var(--primary-text-color);
-  }
-  
-  .legend .dot {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    margin: 0 5px;
-  }
-  
-  .legend .dot.present { background-color: #00c853; }
-  .legend .dot.absent { background-color: #ff1744; }
-  .legend .dot.halfday { background-color: #ffab00; }
-  .legend .dot.double { background-color: #7c4dff; }
-  .legend .dot.holiday { background-color: #4deaff; }
-  .legend .dot.weekoff { background-color: blue; }
-  /* Marked Days */
-  .legend .dot.react-calendar__tile.dot-1 {
-    color: #00c853 !important;
-  }
+.react-calendar__tile.dot-1.highlight-current-month::after { background: #22C55E; }
+.react-calendar__tile.dot-2.highlight-current-month::after { background: #EF4444; }
+.react-calendar__tile.dot-3.highlight-current-month::after { background: #F59E0B; }
+.react-calendar__tile.dot-4.highlight-current-month::after { background: #A855F7; }
+.react-calendar__tile.dot-5.highlight-current-month::after { background: #06B6D4; }
+.react-calendar__tile.dot-6.highlight-current-month::after { background: #3B82F6; }
 
-  .present { background-color: #00c853; }
-  .absent { background-color: #ff1744; }
-  .halfday { background-color: #ffab00; }
-  .double { background-color: #7c4dff; }
-  .holiday { background-color: #4deaff; }
-  .weekoff { background-color: blue; }
-  
-  /* Marked Days */
-  .legend .dot.react-calendar__tile.dot-1 {
-    color: #00c853 !important;
-  }
-  
-  .react-calendar__tile.dot-2 {
-    color: #ff1744!important;
-  }
-  
-  .react-calendar__tile.dot-3 {
-    color: #ffab00!important;
-  }
-  
-  .react-calendar__tile.dot-double {
-    color: #7c4dff !important;
-  }
-  
-  .react-calendar__tile.dot-5 {
-    color: #4deaff !important;
-  }
- 
-   .react-calendar__tile.dot-4 {
-    color: blue  !important;
-  }
+/* ============================================================
+   LEGEND — THE CORE FIX
+   ============================================================ */
+.legend {
+  display: flex !important;
+  flex-direction: row !important;    /* horizontal — was missing before */
+  flex-wrap: wrap !important;        /* wraps on small screens          */
+  gap: 8px 16px !important;
+  padding: 12px 16px !important;
+  border-top: 1px solid var(--border) !important;
+  background: var(--bg-card) !important;
+  margin: 0 !important;
+  /* Remove justify-content: space-between — that caused the weird spacing */
+}
 
-  
-  
+.legend-in {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--text-muted) !important;
+  white-space: nowrap !important;
+}
+
+/* Legend colour dots */
+.legend .dot {
+  display: inline-block !important;
+  width: 9px !important;
+  height: 9px !important;
+  border-radius: 50% !important;
+  flex-shrink: 0 !important;
+  margin: 0 !important;             /* reset old margin: 0 5px */
+}
+
+.legend .dot.present  { background-color: #22C55E !important; }
+.legend .dot.absent   { background-color: #EF4444 !important; }
+.legend .dot.halfday  { background-color: #F59E0B !important; }
+.legend .dot.double   { background-color: #A855F7 !important; }
+.legend .dot.holiday  { background-color: #06B6D4 !important; }
+.legend .dot.weekoff  { background-color: #3B82F6 !important; }
+
+/* ============================================================
+   LIGHT MODE
+   ============================================================ */
+[data-theme="light"] .calendar-wrapper {
+  background: #FFFFFF;
+  border-color: #E0E0F0;
+}
+
+[data-theme="light"] .react-calendar__tile {
+  color: #1A1A2E !important;
+}
+
+[data-theme="light"] .react-calendar__month-view__days__day--weekend.highlight-current-month {
+  color: #EF4444 !important;
+}
+
+[data-theme="light"] .react-calendar__tile--active {
+  color: #fff !important;
+}
+
+[data-theme="light"] .legend {
+  background: #FFFFFF !important;
+  border-top-color: #E0E0F0 !important;
+}
