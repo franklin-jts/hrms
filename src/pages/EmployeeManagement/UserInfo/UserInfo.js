@@ -426,7 +426,7 @@ const UserInfo = () => {
                     onChange={handleActiveInactiveChange}
                   >
                     <option value="1">Active</option>
-                    <option value="0">InActive</option>
+                    {/* <option value="0">InActive</option> */}
                   </select>
                 </div>
               </div>
