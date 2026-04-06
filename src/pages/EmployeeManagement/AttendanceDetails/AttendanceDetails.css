@@ -1,95 +1,378 @@
-.AttendanceDetails{
-    /* border: 1px solid red; */
-    
+/* ============================================================
+   ATTENDANCE DETAILS — Page Shell
+   ============================================================ */
+.AttendanceDetails {
+  /* border: 1px solid red; */
 }
-.AttendanceDetails>p {
+
+.AttendanceDetails > p {
   padding: 20px;
   font-size: 18px;
 }
-.AttendanceDetails-heading{
-    display: flex;
-    justify-content: space-between;
-    padding: 10px;
-    background-color: #fff;
-    align-items: center;
-    width: 97%;
-    margin: auto;
-}
-.AttendanceDetails-tap{
-    display: flex;
-    gap: 10px;
-    font-size: 19px;
-}
-.AttendanceDetails-tap>p{
-    padding: 10px;
-    cursor: pointer;
-}
-.AttendanceDetails-body{
-    /* padding: 10px; */
-    background-color: #fff;
-    width: 97%;
-    margin:0 auto;
+
+.AttendanceDetails-heading {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px;
+  background-color: #fff;
+  align-items: center;
+  width: 97%;
+  margin: auto;
 }
 
-.AttendanceRules{
-    margin: 20px;
+.AttendanceDetails-tap {
+  display: flex;
+  gap: 10px;
+  font-size: 19px;
 }
-.AttendanceRules-tap{
-    border: 1px solid rgb(190, 190, 190);
-border-bottom: none;
-    padding: 15px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    cursor: pointer;
+
+.AttendanceDetails-tap > p {
+  padding: 10px;
+  cursor: pointer;
 }
+
+.AttendanceDetails-body {
+  background-color: #fff;
+  width: 97%;
+  margin: 0 auto;
+}
+
+/* ============================================================
+   ATTENDANCE RULES
+   ============================================================ */
+.AttendanceRules {
+  margin: 20px;
+}
+
+.AttendanceRules-tap {
+  border: 1px solid rgb(190, 190, 190);
+  border-bottom: none;
+  padding: 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+}
+
 .AttendanceRules-tap:first-child {
-    border-top-left-radius: 7px;
-    border-top-right-radius: 7px;
+  border-top-left-radius: 7px;
+  border-top-right-radius: 7px;
 }
+
 .AttendanceRules-tap:last-child {
-    border-bottom-left-radius: 7px;
-    border-bottom-right-radius: 7px;
-    border-bottom: 1px solid rgb(190, 190, 190);;
-}
-.AttendanceRules-tap>p{
-    display: flex;
-    font-weight: 500;
-    gap: 10px;
-    font-size: 18px;
+  border-bottom-left-radius: 7px;
+  border-bottom-right-radius: 7px;
+  border-bottom: 1px solid rgb(190, 190, 190);
 }
 
-.AttendanceRules-tap>button{
-    border: 1px solid rgb(180, 179, 179);
-    background-color:rgba(229, 229, 229, 0.159);
-    font-size: 16px;
-    padding: 7px;
-}
-/* .AttendanceRules-tap:hover{
-    background-color: rgba(157, 211, 242, 0.084);
-} */
-.MarkAttendanceform-radio{
-    font-weight: 500;
-    border: 1px solid rgb(156, 156, 156);
-    border-radius: 7px;
-    padding: 10px;
-    margin-top: 10px;
-    display: flex;
-    gap: 10px;
-    
-}
-.MarkAttendanceform-radio-card{
-    display: flex;
-    gap: 10px;
-}
-.Biometric{
-    display: block;
-}
-#Biometric_il{
-    display: inline-block;
-    text-decoration: underline;
-    color: rgb(76, 139, 201);
-    font-weight: 500;
-    margin-left: 30px;
+.AttendanceRules-tap > p {
+  display: flex;
+  font-weight: 500;
+  gap: 10px;
+  font-size: 18px;
 }
 
+.AttendanceRules-tap > button {
+  border: 1px solid rgb(180, 179, 179);
+  background-color: rgba(229, 229, 229, 0.159);
+  font-size: 16px;
+  padding: 7px;
+}
+
+/* ============================================================
+   MARK ATTENDANCE FORM
+   ============================================================ */
+.MarkAttendanceform-radio {
+  font-weight: 500;
+  border: 1px solid rgb(156, 156, 156);
+  border-radius: 7px;
+  padding: 10px;
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+}
+
+.MarkAttendanceform-radio-card {
+  display: flex;
+  gap: 10px;
+}
+
+.Biometric {
+  display: block;
+}
+
+#Biometric_il {
+  display: inline-block;
+  text-decoration: underline;
+  color: rgb(76, 139, 201);
+  font-weight: 500;
+  margin-left: 30px;
+}
+
+/* ============================================================
+   INFO CARD — Stat Cards Row
+   ============================================================ */
+.info-card-wrapper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.info-card {
+  flex: 1 1 180px;
+  min-width: 160px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.info-card:hover {
+  border-color: var(--primary);
+  box-shadow: 0 4px 20px rgba(134, 96, 248, 0.12);
+}
+
+.info-card__title {
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.info-card__value {
+  font-family: var(--font);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.info-card__icon {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(134, 96, 248, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+  font-size: 15px;
+}
+
+[data-theme="light"] .info-card          { background: #FFFFFF; border-color: #E0E0F0; }
+[data-theme="light"] .info-card:hover    { border-color: var(--primary); box-shadow: 0 4px 20px rgba(108,99,255,0.10); }
+[data-theme="light"] .info-card__icon   { background: rgba(108,99,255,0.10); color: var(--primary); }
+
+/* ============================================================
+   CALENDAR WIDGET — Fix legend overflow
+   ============================================================ */
+.att-calendar-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Push legend inside the card — not outside */
+.att-calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+}
+
+.att-calendar-legend__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.att-calendar-legend__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.att-calendar-legend__dot--present       { background: #22C55E; }
+.att-calendar-legend__dot--absent        { background: #EF4444; }
+.att-calendar-legend__dot--half          { background: #F59E0B; }
+.att-calendar-legend__dot--double        { background: #A855F7; }
+.att-calendar-legend__dot--holiday       { background: #06B6D4; }
+.att-calendar-legend__dot--weekoff       { background: #3B82F6; }
+
+/* ============================================================
+   CHECK-IN/OUT RIGHT PANEL
+   ============================================================ */
+.att-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100%;
+}
+
+/* Date header row */
+.att-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.att-panel__date {
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Save button */
+.att-panel__save-btn {
+  font-family: var(--font) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #fff !important;
+  background: var(--primary) !important;
+  border: none !important;
+  border-radius: var(--radius-default) !important;
+  padding: 8px 20px !important;
+  cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.att-panel__save-btn:hover {
+  background: var(--primary-hover) !important;
+  box-shadow: 0 4px 16px rgba(134, 96, 248, 0.3) !important;
+}
+
+/* Time inputs row */
+.att-panel__time-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Stat boxes row (Total Hours / Status / Negative / Overtime) */
+.att-panel__stats-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Individual stat box */
+.att-panel__stat-box {
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-default);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.att-panel__stat-label {
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.att-panel__stat-value {
+  font-family: var(--font);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Status badge colours */
+.att-panel__stat-value--present  { color: #22C55E; }
+.att-panel__stat-value--absent   { color: #EF4444; }
+.att-panel__stat-value--half     { color: #F59E0B; }
+.att-panel__stat-value--holiday  { color: #06B6D4; }
+.att-panel__stat-value--weekoff  { color: #3B82F6; }
+
+/* Reason / Notes textarea */
+.att-panel__notes-box {
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-default);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.att-panel__notes-label {
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.att-panel__notes-input {
+  font-family: var(--font) !important;
+  font-size: 13px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--text-primary) !important;
+  resize: none;
+  flex: 1;
+  min-height: 60px;
+  outline: none;
+  padding: 0 !important;
+}
+
+.att-panel__notes-input::placeholder {
+  color: var(--input-placeholder);
+}
+
+/* Time input field */
+.att-panel__time-input {
+  font-family: var(--font) !important;
+  font-size: 13px !important;
+  background: var(--input-bg) !important;
+  color: var(--input-color) !important;
+  border: 1px solid var(--input-border) !important;
+  border-radius: var(--radius-default) !important;
+  padding: 8px 12px !important;
+  width: 100%;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.att-panel__time-input:focus {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px var(--input-focus-shadow) !important;
+  outline: none !important;
+}
+
+/* Light mode */
+[data-theme="light"] .att-panel {
+  background: #FFFFFF;
+  border-color: #E0E0F0;
+}
+
+[data-theme="light"] .att-panel__stat-box,
+[data-theme="light"] .att-panel__notes-box {
+  background: #F5F7FA;
+  border-color: #E0E0F0;
+}
