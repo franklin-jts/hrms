@@ -18,11 +18,25 @@ import InfoIcon from "@mui/icons-material/Info";
 import { toast as normalToast } from "react-toastify";
 
 /* ======================================================
+   BLOCKED AUTO MESSAGES - Add any message you want to block
+====================================================== */
+const BLOCKED_AUTO_MESSAGES = [
+  "data retrieved successfully",
+  "attendance data retrieved successfully",
+  "fetched successfully",
+  "loaded successfully",
+  "get successfully",
+  "record retrieved",
+  "records retrieved",
+  "data fetched",
+];
+
+/* ======================================================
    GLOBAL FLAG + ROOT SETUP
 ====================================================== */
 if (typeof window !== "undefined") {
   if (window.__USE_CUSTOM_TOAST === undefined) {
-    window.__USE_CUSTOM_TOAST = true; // default
+    window.__USE_CUSTOM_TOAST = true;
   }
 
   if (!document.getElementById("global-toast-root")) {
@@ -40,10 +54,10 @@ const GlobalToastContext = createContext(null);
 // SAFE hook - won't throw error
 export const useGlobalToast = () => {
   const ctx = useContext(GlobalToastContext);
-  
+
   if (!ctx) {
     console.warn("⚠️ Toast provider not found, using window.toast fallback");
-    
+
     return {
       success: (msg) => {
         if (window.toast?.success) {
@@ -80,7 +94,7 @@ export const useGlobalToast = () => {
       },
     };
   }
-  
+
   return ctx;
 };
 
@@ -107,9 +121,9 @@ const ToastMessage = ({ message, type, title, onClose, isDarkMode }) => {
 
   // Add CSS animations
   useEffect(() => {
-    if (!document.getElementById('toast-animations')) {
-      const style = document.createElement('style');
-      style.id = 'toast-animations';
+    if (!document.getElementById("toast-animations")) {
+      const style = document.createElement("style");
+      style.id = "toast-animations";
       style.textContent = `
         @keyframes toastIn {
           from { opacity: 0; transform: translateY(-20px) scale(0.95); }
@@ -143,7 +157,9 @@ const ToastMessage = ({ message, type, title, onClose, isDarkMode }) => {
           width: 420,
           padding: 32,
           borderRadius: 20,
-          background: isDarkMode ? "#1f1f1f" : "#ffffff",
+          background: isDarkMode
+            ? "rgb(51, 50, 50)"
+            : "rgba(255, 255, 255, 1)",
           color: isDarkMode ? "#ffffff94" : "#000",
           textAlign: "center",
         }}
@@ -166,7 +182,7 @@ const ToastMessage = ({ message, type, title, onClose, isDarkMode }) => {
 
         <h3 style={{ marginBottom: 8 }}>{title}</h3>
         <p style={{ margin: 0 }}>{message}</p>
-        
+
         <button
           onClick={onClose}
           style={{
@@ -196,7 +212,8 @@ export const GlobalToastProvider = ({ children }) => {
   const timeoutRef = useRef(null);
 
   const themeStore = useSelector((state) => state.theme);
-  const isDarkMode = themeStore?.theme === "dark" || themeStore?.theme === undefined;
+  const isDarkMode =
+    themeStore?.theme === "dark" || themeStore?.theme === undefined;
 
   // Clear current toast
   const clearToast = () => {
@@ -208,43 +225,62 @@ export const GlobalToastProvider = ({ children }) => {
   };
 
   // Show new toast (automatically clears old one)
-  const showToast = (message, type = "success", title = type.charAt(0).toUpperCase() + type.slice(1)) => {
+  const showToast = (
+    message,
+    type = "success",
+    title = type.charAt(0).toUpperCase() + type.slice(1),
+    delay = 0
+  ) => {
+    // ✅ Block all automated GET/fetch success messages
+    const isBlocked = BLOCKED_AUTO_MESSAGES.some((blocked) =>
+      message?.toLowerCase().includes(blocked)
+    );
+
+    if (isBlocked) {
+      console.warn("🚫 Blocked auto toast:", message);
+      return; // Stop here — don't show the toast
+    }
+
     const useCustom = window.__USE_CUSTOM_TOAST === true;
 
-    // Use react-toastify if custom is disabled
     if (!useCustom) {
-      normalToast.dismiss(); // Clear old toast
-      normalToast[type](message);
+      normalToast.dismiss();
+      setTimeout(() => {
+        normalToast[type](message);
+      }, delay);
       return;
     }
 
-    // CUSTOM TOAST: Clear previous toast immediately
+    // Clear old toast
     clearToast();
 
-    // Set new toast
     const toastId = Date.now();
-    setCurrentToast({ id: toastId, message, type, title });
 
-    // Auto dismiss after 3 seconds
-    timeoutRef.current = setTimeout(() => {
-      clearToast();
-    }, 3000);
+    // Delay showing toast if needed
+    setTimeout(() => {
+      setCurrentToast({ id: toastId, message, type, title });
+
+      // Auto close after 3 sec
+      timeoutRef.current = setTimeout(() => {
+        clearToast();
+      }, 3000);
+    }, delay);
   };
 
   // Toast methods with auto-clear
   const toastMethods = {
-    success: (msg) => showToast(msg, "success", "Success"),
-    error: (msg) => showToast(msg, "error", "Error"),
-    warning: (msg) => showToast(msg, "warning", "Warning"),
-    info: (msg) => showToast(msg, "info", "Info"),
+    success: (msg, delay) => showToast(msg, "success", "Success", delay),
+    error: (msg, delay) => showToast(msg, "error", "Error", delay),
+    warning: (msg, delay) => showToast(msg, "warning", "Warning", delay),
+    info: (msg, delay) => showToast(msg, "info", "Info", delay),
     dismiss: clearToast,
   };
 
   // Set globally
   useEffect(() => {
     window.toast = toastMethods;
-    console.log("✅ Global Toast Ready - Auto clears old toast");
-    
+    console.log("✅ Global Toast Ready");
+
     // Cleanup
     return () => {
       if (timeoutRef.current) {
@@ -253,11 +289,8 @@ export const GlobalToastProvider = ({ children }) => {
     };
   }, []);
 
-  // Context value
-  const toastContextValue = toastMethods;
-
   return (
-    <GlobalToastContext.Provider value={toastContextValue}>
+    <GlobalToastContext.Provider value={toastMethods}>
       {children}
       {currentToast && (
         <ToastMessage
