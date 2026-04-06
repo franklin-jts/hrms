@@ -322,11 +322,33 @@ const MonthlyAttendance = () => {
     });
     dispatch(commonSaveData({
       path: editAbsentAsPresentAttendancePath,
-      data: { userId: user?.user_id, staffId, attendanceType: editAttValue, clockIn, clockOut, absentDates },
+      data: {
+        userId: user?.user_id,
+        staffId,
+        attendanceType: editAttValue,
+        // ✅ Only send clockIn/clockOut if NOT absent
+        clockIn: editAttValue !== "2" ? clockIn : "",
+        clockOut: editAttValue !== "2" ? clockOut : "",
+        absentDates,
+      },
     }));
   };
 
-  const closePanel = () => { setShowAttendanceType(false); setEditAttValue(""); setClockIn(""); setClockOut(""); };
+  // ✅ Reset clock fields when attendance type changes to Absent
+  const handleAttTypeChange = (val) => {
+    setEditAttValue(val);
+    if (val === "2") {
+      setClockIn("");
+      setClockOut("");
+    }
+  };
+
+  const closePanel = () => {
+    setShowAttendanceType(false);
+    setEditAttValue("");
+    setClockIn("");
+    setClockOut("");
+  };
 
   const filteredWeeks = activeFilter === "all"
     ? weeks
@@ -377,10 +399,6 @@ const MonthlyAttendance = () => {
             )}
 
             <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
-              {/* <button className="icon-btn" onClick={() => setIsDark((p) => !p)} title="Toggle theme">
-                {isDark ? <MdOutlineLightMode size={18} /> : <MdOutlineDarkMode size={18} />}
-              </button> */}
-
               <div ref={filterRef} style={{ position: "relative" }}>
                 <button
                   className={`filter-btn ${activeFilter !== "all" ? "filter-btn--active" : ""}`}
@@ -548,7 +566,7 @@ const MonthlyAttendance = () => {
           {ATT_TYPES.map(({ val, label, color }) => (
             <button
               key={val}
-              onClick={() => setEditAttValue(val)}
+              onClick={() => handleAttTypeChange(val)}  
               className={`att-type-chip ${editAttValue === val ? "att-type-chip--active" : ""}`}
               style={{ "--chip-color": color }}
             >
@@ -560,29 +578,34 @@ const MonthlyAttendance = () => {
           ))}
         </div>
 
-        <div className="att-panel__divider" />
-        <div className="att-panel__section-label">Time (Optional)</div>
-        <div className="att-panel__time-row">
-          <div className="att-panel__time-field">
-            <label className="att-panel__time-label">Clock In</label>
-            <input
-              type="time"
-              className="att-panel__time-input"
-              value={clockIn}
-              onChange={(e) => setClockIn(e.target.value)}
-            />
-          </div>
-          <span className="att-panel__time-arrow">→</span>
-          <div className="att-panel__time-field">
-            <label className="att-panel__time-label">Clock Out</label>
-            <input
-              type="time"
-              className="att-panel__time-input"
-              value={clockOut}
-              onChange={(e) => setClockOut(e.target.value)}
-            />
-          </div>
-        </div>
+        {/* ✅ FIX 1: Hide Clock In / Out when Absent ("2") is selected */}
+        {editAttValue !== "2" && (
+          <>
+            <div className="att-panel__divider" />
+            <div className="att-panel__section-label">Time (Optional)</div>
+            <div className="att-panel__time-row">
+              <div className="att-panel__time-field">
+                <label className="att-panel__time-label">Clock In</label>
+                <input
+                  type="time"
+                  className="att-panel__time-input"
+                  value={clockIn}
+                  onChange={(e) => setClockIn(e.target.value)}
+                />
+              </div>
+              <span className="att-panel__time-arrow">→</span>
+              <div className="att-panel__time-field">
+                <label className="att-panel__time-label">Clock Out</label>
+                <input
+                  type="time"
+                  className="att-panel__time-input"
+                  value={clockOut}
+                  onChange={(e) => setClockOut(e.target.value)}
+                />
+              </div>
+            </div>
+          </>
+        )}
 
         <div className="att-panel__footer">
           <button
@@ -600,38 +623,37 @@ const MonthlyAttendance = () => {
       ══════════════════════════════════ */}
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+.ma-root--dark {
+  --bg-base:        #0c0a1a;
+  --bg-panel:       #19152C;
+  --bg-surface:     #100D1B;
+  --bg-card:        #19152C;
+  --bg-card-hover:  #131022;
+  --border:         #2D2A45;
+  --border-strong:  #3D3A58;
+  --text-primary:   #E3E2EB;
+  --text-secondary: #9998A2;
+  --text-muted:     #5c5882;
+  --shadow:         rgba(0,0,0,0.5);
+  --overlay:        rgba(0,0,0,0.7);
+  --scrollbar:      #2D2A45;
+}
 
-        .ma-root--dark {
-          --bg-base:        #0c0a1a;
-          --bg-panel:       #110f22;
-          --bg-surface:     #181530;
-          --bg-card:        #1c1a33;
-          --bg-card-hover:  #211e3a;
-          --border:         rgba(255,255,255,0.07);
-          --border-strong:  rgba(255,255,255,0.14);
-          --text-primary:   #e8e6f8;
-          --text-secondary: #9490b8;
-          --text-muted:     #5c5882;
-          --shadow:         rgba(0,0,0,0.5);
-          --overlay:        rgba(0,0,0,0.7);
-          --scrollbar:      rgba(255,255,255,0.15);
-        }
-
-        .ma-root--light {
-          --bg-base:        #f3f2ff;
-          --bg-panel:       #ffffff;
-          --bg-surface:     #faf9ff;
-          --bg-card:        #ffffff;
-          --bg-card-hover:  #f0eeff;
-          --border:         rgba(0,0,0,0.07);
-          --border-strong:  rgba(0,0,0,0.14);
-          --text-primary:   #1a1733;
-          --text-secondary: #5a5880;
-          --text-muted:     #9996c0;
-          --shadow:         rgba(100,90,200,0.12);
-          --overlay:        rgba(20,15,60,0.5);
-          --scrollbar:      rgba(0,0,0,0.15);
-        }
+.ma-root--light {
+  --bg-base:        #F5F7FA;
+  --bg-panel:       #FFFFFF;
+  --bg-surface:     #F8FAFF;
+  --bg-card:        #FFFFFF;
+  --bg-card-hover:  #FFFFFF;
+  --border:         #E0E0F0;
+  --border-strong:  #E0E0F0;
+  --text-primary:   #1A1A2E;
+  --text-secondary: #6B6B8A;
+  --text-muted:     #9996c0;
+  --shadow:         rgba(100,90,200,0.12);
+  --overlay:        rgba(20,15,60,0.5);
+  --scrollbar:      #E0E0F0;
+}
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -865,16 +887,20 @@ const MonthlyAttendance = () => {
         .day-card--mounted { opacity: 1; animation: cardPop 0.25s ease both; }
         .day-card:hover:not(.day-card--empty) {
           transform: translateY(-3px);
-          box-shadow: 0 6px 18px var(--shadow), 0 0 0 1px var(--card-color, #888);
-          border-color: var(--card-color, var(--border-strong));
+          /* ✅ FIX 2: light border glow on hover/check using card color at low opacity */
+          box-shadow: 0 6px 18px var(--shadow), 0 0 0 1px color-mix(in srgb, var(--card-color, #888) 40%, transparent);
+          border-color: color-mix(in srgb, var(--card-color, var(--border-strong)) 50%, transparent);
           background: var(--bg-card-hover);
           z-index: 2;
         }
         .day-card--selected {
           transform: translateY(-2px) !important;
-          border-color: var(--card-color) !important;
-          border-width: 2px !important;
-          box-shadow: 0 4px 20px color-mix(in srgb, var(--card-glow) 35%, transparent) !important;
+          /* ✅ FIX 2: soft light border when day is selected (checked) */
+          border-color: color-mix(in srgb, var(--card-color) 55%, transparent) !important;
+          border-width: 1.5px !important;
+          box-shadow:
+            0 0 0 2px color-mix(in srgb, var(--card-color) 20%, transparent),
+            0 4px 20px color-mix(in srgb, var(--card-glow) 25%, transparent) !important;
         }
         .day-card--hidden { opacity: 0.15 !important; pointer-events: none; }
         .day-card--empty { pointer-events: none; opacity: 0.25; border-style: dashed; }
@@ -888,15 +914,15 @@ const MonthlyAttendance = () => {
           animation: rippleAnim 0.6s ease-out forwards;
           pointer-events: none; opacity: 0.6;
         }
-       .day-card__accent {
-  position: absolute; top: 0; left: 0; right: 0;
-  height: 3px; border-radius: 12px 12px 0 0;
-  opacity: 0;  /* ← add this */
-  transition: opacity 0.2s ease;  /* ← add this */
-}
-  .day-card--selected .day-card__accent {
-  opacity: 1;
-}
+        .day-card__accent {
+          position: absolute; top: 0; left: 0; right: 0;
+          height: 3px; border-radius: 12px 12px 0 0;
+          opacity: 0;
+          transition: opacity 0.2s ease;
+        }
+        .day-card--selected .day-card__accent {
+          opacity: 1;
+        }
         .day-card__glow {
           position: absolute; inset: 0;
           pointer-events: none; border-radius: 12px;
@@ -1018,7 +1044,6 @@ const MonthlyAttendance = () => {
            RIGHT SLIDE PANEL (Edit Attendance)
         ════════════════════════════════════ */
 
-        /* Overlay */
         .panel-overlay {
           position: fixed; inset: 0;
           background: var(--overlay);
@@ -1027,7 +1052,6 @@ const MonthlyAttendance = () => {
           animation: overlayIn 0.25s ease both;
         }
 
-        /* Panel */
         .att-panel {
           position: fixed;
           top: 60px; right: 0; bottom: 0;
@@ -1045,7 +1069,6 @@ const MonthlyAttendance = () => {
           transform: translateX(0);
         }
 
-        /* Top bar */
         .att-panel__topbar {
           display: flex;
           align-items: center;
@@ -1091,17 +1114,15 @@ const MonthlyAttendance = () => {
           flex-shrink: 0;
         }
 
-        /* Section label */
         .att-panel__section-label {
           font-size: 10px;
           text-transform: uppercase;
           letter-spacing: 0.6px;
-          color: var(--text-muted);
+          color: var(--text-primary);
           padding: 14px 18px 6px;
           flex-shrink: 0;
         }
 
-        /* Dates scroll area */
         .att-panel__dates-scroll {
           display: flex;
           flex-wrap: wrap;
@@ -1127,7 +1148,6 @@ const MonthlyAttendance = () => {
           border-radius: 50%; flex-shrink: 0;
         }
 
-        /* Divider */
         .att-panel__divider {
           height: 1px;
           background: var(--border);
@@ -1135,7 +1155,6 @@ const MonthlyAttendance = () => {
           flex-shrink: 0;
         }
 
-        /* Attendance type grid */
         .att-type-grid {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
@@ -1181,7 +1200,6 @@ const MonthlyAttendance = () => {
           color: var(--chip-color);
         }
 
-        /* Footer */
         .att-panel__footer {
           padding: 16px 18px;
           border-top: 1px solid var(--border);
@@ -1213,7 +1231,6 @@ const MonthlyAttendance = () => {
           transform: translateY(-1px);
         }
 
-
         /* ─── Clock In / Out ─── */
         .att-panel__time-row {
           display: flex;
@@ -1232,25 +1249,24 @@ const MonthlyAttendance = () => {
           font-size: 10px;
           text-transform: uppercase;
           letter-spacing: 0.5px;
-          color: var(--text-muted);
+          color: var(--text-primary);
           font-weight: 600;
         }
 
-
         /* ─── Regularized Badge ─── */
-.day-card__reg-badge {
-  position: absolute;
-  top: 5px; left: 5px;
-  width: 14px; height: 14px;
-  background: linear-gradient(135deg, #f59e0b, #d97706);
-  color: #fff;
-  font-size: 7px; font-weight: 800;
-  border-radius: 3px;
-  display: flex; align-items: center; justify-content: center;
-  letter-spacing: 0px;
-  z-index: 2;
-  box-shadow: 0 1px 4px rgba(245,158,11,0.4);
-}
+        .day-card__reg-badge {
+          position: absolute;
+          top: 5px; left: 5px;
+          width: 14px; height: 14px;
+          background: linear-gradient(135deg, #f59e0b, #d97706);
+          color: #fff;
+          font-size: 7px; font-weight: 800;
+          border-radius: 3px;
+          display: flex; align-items: center; justify-content: center;
+          letter-spacing: 0px;
+          z-index: 2;
+          box-shadow: 0 1px 4px rgba(245,158,11,0.4);
+        }
         .att-panel__time-input {
           width: 100%;
           padding: 10px 12px;
