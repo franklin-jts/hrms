@@ -32,8 +32,6 @@ import {
   insertLeaveMainPath,
   getStaffLeaveListPath,
   assignLeaveEmployee,
-  getLeavePath,
-  getModuleLeaveList,
 } from "../../services/config";
 import Widgets from "../../components/Widgets";
 import WidgetsIcon from "../../components/Widgets/icon";
@@ -41,37 +39,39 @@ import { HasPermission } from "../../services/hasPermission";
 import AssignEmployee from "../../components/AssignEmployee";
 import { useToast } from "../../CustomToast/ToastContext.js";
 
-// ─── Normalizer & Helpers ─────────────────────────────────────────────────────
-const normalizeLeave = (l) => ({
-  leaveId:                  String(l?.leaveId                  ?? l?.leave_id                  ?? ""),
-  leaveName:                String(l?.leaveName                ?? l?.leave_name                ?? "Unnamed"),
-  leaveBalance:             String(l?.leaveBalance             ?? l?.leave_balance             ?? "0"),
-  leaveCarryforward:        String(l?.leaveCarryforward        ?? l?.leave_carryforward        ?? "0"),
-  allowMaxLeaveCarryForward:String(l?.allowMaxLeaveCarryForward?? l?.allow_max_leave_carry_forward ?? "0"),
-  allLeaveCarryForward:     String(l?.allLeaveCarryForward     ?? l?.all_leave_carry_forward   ?? "0"),
-  leaveEncashment:          String(l?.leaveEncashment          ?? l?.leave_encashment          ?? "0"),
-  allowMaxLeaveEncashment:  String(l?.allowMaxLeaveEncashment  ?? l?.allow_max_leave_encashment ?? "0"),
-  allLeaveEncashment:       String(l?.allLeaveEncashment       ?? l?.all_leave_encashment      ?? "0"),
-});
-
-const extractLeaves = (rawData) => {
-  if (!rawData) return [];
-  const data = rawData?.data ?? rawData;
-  for (const key of ["leaves", "leaveModule", "leaveList"]) {
-    if (Array.isArray(data?.[key])    && data[key].length    > 0) return data[key];
-    if (Array.isArray(rawData?.[key]) && rawData[key].length > 0) return rawData[key];
-  }
-  if (Array.isArray(data)    && data.length    > 0) return data;
-  if (Array.isArray(rawData) && rawData.length > 0) return rawData;
-  return [];
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+const MONTHS = [
+  "January","February","March","April","May","June",
+  "July","August","September","October","November","December",
+];
+const getFullMonthName = (m) => {
+  const n = parseInt(m);
+  return !m || isNaN(n) || n < 1 || n > 12 ? "" : MONTHS[n - 1];
 };
 
-const getTotalBalance      = (leaves) => leaves.reduce((s, l) => s + (parseInt(l.leaveBalance)      || 0), 0);
-const getTotalCarryForward = (leaves) => leaves.reduce((s, l) => s + (parseInt(l.leaveCarryforward) || 0), 0);
-const hasEncashment        = (leaves) => leaves.some((l) => parseInt(l.leaveEncashment) > 0 || l.allLeaveEncashment === "1");
 
-const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-const getFullMonthName = (m) => { const n = parseInt(m); return (!m||isNaN(n)||n<1||n>12)?"":MONTHS[n-1]; };
+const buildStatsFromApiList = (list) => {
+  const stats  = {};
+  const counts = {};
+  (list || []).forEach((m) => {
+    const d = m.leaveData || {};
+    stats[m.moduleId] = {
+      loading:          false,
+      periodFrom:       d.periodFrom       || "",
+      periodTo:         d.periodTo         || "",
+      leaveTypesLabel:  d.leaveTypes       || "",
+      totalDays:        d.totalDays        ?? 0,
+      casualLeave:      d.casualLeave,
+      sickLeave:        d.sickLeave,
+      otherLeaves:      d.otherLeaves,
+      carryForward:     d.carryForward     === "1",
+      encashmentEnabled:d.leaveEncashment  === "1",
+    };
+    // ✅ Extract staffCount (assigned employee count) from the API
+    counts[m.moduleId] = d.staffCount ?? 0;
+  });
+  return { stats, counts };
+};
 
 // ─── Theme ────────────────────────────────────────────────────────────────────
 const buildTheme = (isDark) => ({
@@ -119,7 +119,7 @@ const buildTheme = (isDark) => ({
   shimmerColor:    isDark ? "rgba(255,255,255,0.04)" : "rgba(108,99,255,0.03)",
 });
 
-// ─── Static styles (flicker-free) ────────────────────────────────────────────
+// ─── Static styles ────────────────────────────────────────────────────────────
 const STATIC_STYLES = `
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
 .lm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;max-width:1600px;margin:0 auto}
@@ -150,7 +150,6 @@ const STATIC_STYLES = `
 .MuiDialog-root{position:fixed!important;z-index:1300!important}
 .MuiBackdrop-root{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important}
 .SettingBody{position:relative!important;z-index:1!important}
-.lm-cf-pill{display:inline-flex;align-items:center;gap:2px;font-family:'Outfit',sans-serif;font-size:10px;font-weight:600;padding:1px 5px;border-radius:3px;white-space:nowrap;flex-shrink:0}
 .lm-meta-strip{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px;border-bottom-width:1px;border-bottom-style:solid}
 .lm-meta-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:5px;font-family:'Outfit',sans-serif;font-size:11px;font-weight:600;border-width:1px;border-style:solid}
 `;
@@ -191,182 +190,174 @@ const useThemeStyles = (isDark) => {
 };
 
 // ─── SkeletonCard ─────────────────────────────────────────────────────────────
-// FLICKER FIX: defined at module level so React never destroys+remounts it.
-// When it lived inside useMemo inside LeaveModule, every t.gradient change gave
-// it a new reference — React treated it as a different component type and
-// unmounted the old one, causing the full card to flash blank then re-appear.
 const SkeletonCard = React.memo(({ gradient }) => (
-  <div className="lm-card" style={{ minHeight:"290px" }}>
-    <div style={{ height:"3px",background:gradient }} />
-    <div style={{ padding:"14px",display:"flex",flexDirection:"column",gap:"10px" }}>
-      <div className="lm-skel" style={{ width:"36px",height:"36px",borderRadius:"9px" }} />
-      <div className="lm-skel" style={{ width:"60%",height:"13px" }} />
-      <div className="lm-skel" style={{ width:"40%",height:"11px" }} />
-      <div className="lm-skel" style={{ width:"100%",height:"44px",borderRadius:"8px" }} />
-      <div className="lm-skel" style={{ width:"100%",height:"80px",borderRadius:"8px" }} />
-      <div style={{ display:"flex",gap:"6px" }}>
-        {[1,2,3].map((i) => <div key={i} className="lm-skel" style={{ flex:1,height:"30px",borderRadius:"6px" }} />)}
+  <div className="lm-card" style={{ minHeight: "290px" }}>
+    <div style={{ height: "3px", background: gradient }} />
+    <div style={{ padding: "14px", display: "flex", flexDirection: "column", gap: "10px" }}>
+      <div className="lm-skel" style={{ width: "36px", height: "36px", borderRadius: "9px" }} />
+      <div className="lm-skel" style={{ width: "60%", height: "13px" }} />
+      <div className="lm-skel" style={{ width: "40%", height: "11px" }} />
+      <div className="lm-skel" style={{ width: "100%", height: "44px", borderRadius: "8px" }} />
+      <div className="lm-skel" style={{ width: "100%", height: "80px", borderRadius: "8px" }} />
+      <div style={{ display: "flex", gap: "6px" }}>
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="lm-skel" style={{ flex: 1, height: "30px", borderRadius: "6px" }} />
+        ))}
       </div>
     </div>
   </div>
 ));
 
 // ─── ModuleCard ───────────────────────────────────────────────────────────────
-// FLICKER FIX: defined at module level so its identity is always stable.
-// Previously defined inside useMemo — every time moduleStats or assignedCounts
-// state changed, the memo recomputed a new component constructor, causing React
-// to unmount every card in the grid and remount it from scratch (full flicker).
-// Now it's a stable external component; only its props change on data updates,
-// so React reconciles in-place with zero unmount/remount.
+// Uses data already present in leaveData from the single /getLeaveMain API call.
+// No secondary fetches needed.
 const ModuleCard = React.memo(({ module, stats, assignedCount, t, onAssign, onDelete }) => {
   if (!stats || stats.loading) return <SkeletonCard gradient={t.gradient} />;
 
-  const fromMonth     = getFullMonthName(stats.periodFrom || module.periodFrom || module.period_from);
-  const toMonth       = getFullMonthName(stats.periodTo   || module.periodTo   || module.period_to);
-  const types         = stats.leaveTypes      || [];
-  const totalCF       = stats.totalCarryForward ?? 0;
-  const encashEnabled = stats.encashmentEnabled ?? false;
+  const fromMonth       = getFullMonthName(stats.periodFrom);
+  const toMonth         = getFullMonthName(stats.periodTo);
+  const carryForward    = stats.carryForward;
+  const encashEnabled   = stats.encashmentEnabled;
+  const leaveTypesLabel = stats.leaveTypesLabel || "";
+  const totalDays       = stats.totalDays || 0;
+  const casualLeave     = stats.casualLeave;
+  const sickLeave       = stats.sickLeave;
+  const otherLeaves     = stats.otherLeaves;
+
+  // Build leave rows from what's available in leaveData
+  const leaveRows = [
+    casualLeave  != null && { label: "Casual Leave",  value: casualLeave },
+    sickLeave    != null && { label: "Sick Leave",    value: sickLeave },
+    otherLeaves  != null && { label: "Other Leaves",  value: otherLeaves },
+  ].filter(Boolean);
 
   return (
     <div className="lm-card lm-in">
       <div className="lm-shimmer" />
-      <div style={{ height:"3px",background:t.gradient }} />
+      <div style={{ height: "3px", background: t.gradient }} />
 
       {/* Header */}
-      <div className="lm-sep" style={{ padding:"12px 14px 10px" }}>
-        <div style={{ width:"36px",height:"36px",borderRadius:"9px",background:t.gradient,display:"flex",alignItems:"center",justifyContent:"center",boxShadow:t.primaryShadow,marginBottom:"9px" }}>
-          <TbCalendarStats style={{ fontSize:"17px",color:"#fff" }} />
+      <div className="lm-sep" style={{ padding: "12px 14px 10px" }}>
+        <div
+          style={{
+            width: "36px", height: "36px", borderRadius: "9px",
+            background: t.gradient, display: "flex", alignItems: "center",
+            justifyContent: "center", boxShadow: t.primaryShadow, marginBottom: "9px",
+          }}
+        >
+          <TbCalendarStats style={{ fontSize: "17px", color: "#fff" }} />
         </div>
-        <p style={{ margin:"0 0 7px",fontFamily:"'Outfit',sans-serif",fontSize:"13px",fontWeight:600,color:t.textPrimary,lineHeight:1.3 }}>
+        <p style={{ margin: "0 0 7px", fontFamily: "'Outfit',sans-serif", fontSize: "13px", fontWeight: 600, color: t.textPrimary, lineHeight: 1.3 }}>
           {module.moduleName || module.name || "Unnamed Module"}
         </p>
         {fromMonth && toMonth ? (
-          <span style={{ display:"inline-flex",alignItems:"center",gap:"3px",padding:"3px 8px",borderRadius:"5px",background:t.infoBg,border:`1px solid ${t.infoBrd}`,fontFamily:"'Outfit',sans-serif",fontSize:"11px",fontWeight:600,color:t.info }}>
-            <MdOutlineCalendarMonth style={{ fontSize:"11px" }} />{fromMonth} – {toMonth}
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "3px", padding: "3px 8px", borderRadius: "5px", background: t.infoBg, border: `1px solid ${t.infoBrd}`, fontFamily: "'Outfit',sans-serif", fontSize: "11px", fontWeight: 600, color: t.info }}>
+            <MdOutlineCalendarMonth style={{ fontSize: "11px" }} />{fromMonth} – {toMonth}
           </span>
         ) : (
-          <span style={{ display:"inline-flex",alignItems:"center",gap:"3px",padding:"3px 8px",borderRadius:"5px",background:t.warningBg,border:`1px solid ${t.warningBrd}`,fontFamily:"'Outfit',sans-serif",fontSize:"11px",fontWeight:600,color:t.warning }}>
-            <IoTimeOutline style={{ fontSize:"11px" }} />Period Not Set
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "3px", padding: "3px 8px", borderRadius: "5px", background: t.warningBg, border: `1px solid ${t.warningBrd}`, fontFamily: "'Outfit',sans-serif", fontSize: "11px", fontWeight: 600, color: t.warning }}>
+            <IoTimeOutline style={{ fontSize: "11px" }} />Period Not Set
           </span>
         )}
       </div>
 
       {/* Stats row */}
-      <div className="lm-sep" style={{ padding:"10px 14px",display:"grid",gridTemplateColumns:"1fr auto",gap:"10px",alignItems:"center" }}>
+      <div className="lm-sep" style={{ padding: "10px 14px", display: "grid", gridTemplateColumns: "1fr auto", gap: "10px", alignItems: "center" }}>
         <div>
-          <p style={{ margin:"0 0 2px",fontFamily:"'Outfit',sans-serif",fontSize:"10px",fontWeight:500,color:t.textMuted,textTransform:"uppercase",letterSpacing:"0.5px" }}>Leave Types</p>
-          <div style={{ display:"flex",alignItems:"baseline",gap:"4px" }}>
-            <span style={{ fontFamily:"'Outfit',sans-serif",fontSize:"22px",fontWeight:700,color:t.primary }}>{types.length}</span>
-            <span style={{ fontFamily:"'Outfit',sans-serif",fontSize:"11px",fontWeight:400,color:t.textMuted }}>types</span>
+          <p style={{ margin: "0 0 2px", fontFamily: "'Outfit',sans-serif", fontSize: "10px", fontWeight: 500, color: t.textMuted, textTransform: "uppercase", letterSpacing: "0.5px" }}>Leave Types</p>
+          <div style={{ display: "flex", alignItems: "baseline", gap: "4px" }}>
+            <span style={{ fontFamily: "'Outfit',sans-serif", fontSize: "22px", fontWeight: 700, color: t.primary }}>
+              {leaveTypesLabel || "—"}
+            </span>
+            {totalDays > 0 && (
+              <span style={{ fontFamily: "'Outfit',sans-serif", fontSize: "11px", fontWeight: 400, color: t.textMuted }}>
+                · {totalDays}d total
+              </span>
+            )}
           </div>
         </div>
-        <div style={{ padding:"7px 14px",borderRadius:"8px",background:t.successBg,border:`1px solid ${t.successBrd}`,textAlign:"center",minWidth:"70px" }}>
-          <div style={{ display:"flex",alignItems:"center",justifyContent:"center",gap:"3px",marginBottom:"1px" }}>
-            <HiOutlineUserGroup style={{ fontSize:"10px",color:t.success }} />
-            <p style={{ margin:0,fontFamily:"'Outfit',sans-serif",fontSize:"10px",fontWeight:500,color:t.textMuted,textTransform:"uppercase",letterSpacing:"0.5px" }}>Assigned</p>
+        <div style={{ padding: "7px 14px", borderRadius: "8px", background: t.successBg, border: `1px solid ${t.successBrd}`, textAlign: "center", minWidth: "70px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "3px", marginBottom: "1px" }}>
+            <HiOutlineUserGroup style={{ fontSize: "10px", color: t.success }} />
+            <p style={{ margin: 0, fontFamily: "'Outfit',sans-serif", fontSize: "10px", fontWeight: 500, color: t.textMuted, textTransform: "uppercase", letterSpacing: "0.5px" }}>Assigned</p>
           </div>
-          <div style={{ fontFamily:"'Outfit',sans-serif",fontSize:"20px",fontWeight:700,color:t.success,lineHeight:1 }}>{assignedCount}</div>
+          <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: "20px", fontWeight: 700, color: t.success, lineHeight: 1 }}>
+            {assignedCount}
+          </div>
         </div>
       </div>
 
       {/* Carry-forward & Encashment meta strip */}
-      {(totalCF > 0 || encashEnabled) && (
-        <div className="lm-meta-strip" style={{ borderBottomColor:t.border }}>
-          {totalCF > 0 && (
-            <span className="lm-meta-chip" style={{ background:t.carryBg,borderColor:t.carryBrd,color:t.carry }}>
-              <TbRefreshAlert style={{ fontSize:"12px" }} />CF: {totalCF}d
+      {(carryForward || encashEnabled) && (
+        <div className="lm-meta-strip" style={{ borderBottomColor: t.border }}>
+          {carryForward && (
+            <span className="lm-meta-chip" style={{ background: t.carryBg, borderColor: t.carryBrd, color: t.carry }}>
+              <TbRefreshAlert style={{ fontSize: "12px" }} />Carry Forward On
             </span>
           )}
           {encashEnabled && (
-            <span className="lm-meta-chip" style={{ background:t.encashBg,borderColor:t.encashBrd,color:t.encash }}>
-              <MdOutlineMonetizationOn style={{ fontSize:"12px" }} />Encashment On
+            <span className="lm-meta-chip" style={{ background: t.encashBg, borderColor: t.encashBrd, color: t.encash }}>
+              <MdOutlineMonetizationOn style={{ fontSize: "12px" }} />Encashment On
             </span>
           )}
         </div>
       )}
 
       {/* Leave breakdown rows */}
-      <div className="lm-sep" style={{ padding:"10px 14px" }}>
-        <div style={{ display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"7px" }}>
-          <div style={{ display:"flex",alignItems:"center",gap:"5px" }}>
-            <div style={{ width:"3px",height:"10px",background:t.gradient,borderRadius:"2px" }} />
-            <span style={{ fontFamily:"'Outfit',sans-serif",fontSize:"10px",fontWeight:500,color:t.textMuted,textTransform:"uppercase",letterSpacing:"0.5px" }}>Leave Breakdown</span>
+      <div className="lm-sep" style={{ padding: "10px 14px" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "7px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+            <div style={{ width: "3px", height: "10px", background: t.gradient, borderRadius: "2px" }} />
+            <span style={{ fontFamily: "'Outfit',sans-serif", fontSize: "10px", fontWeight: 500, color: t.textMuted, textTransform: "uppercase", letterSpacing: "0.5px" }}>Leave Breakdown</span>
           </div>
-          {types.length > 0 && (
-            <span style={{ fontFamily:"'Outfit',sans-serif",fontSize:"10px",fontWeight:600,color:t.primary,padding:"2px 7px",borderRadius:"4px",background:t.typeBadgeBg }}>
-              {types.length} type{types.length !== 1 ? "s" : ""}
-            </span>
-          )}
         </div>
-        {types.length > 0 ? (
-          <div className="lm-scroll" style={{ maxHeight:"120px",overflowY:"auto",paddingRight:"2px" }}>
-            {types.slice(0,5).map((leave, idx) => {
-              const cf     = parseInt(leave.leaveCarryforward) || 0;
-              const encash = parseInt(leave.leaveEncashment)   || 0;
-              const maxCF  = parseInt(leave.allowMaxLeaveCarryForward) || 0;
-              return (
-                <div key={leave.leaveId || idx} className="lm-type-row" style={{ flexDirection:"column",alignItems:"stretch",gap:"3px" }}>
-                  <div style={{ display:"flex",justifyContent:"space-between",alignItems:"center" }}>
-                    <span style={{ fontFamily:"'Outfit',sans-serif",fontSize:"11px",fontWeight:500,color:t.textPrimary,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:"140px" }}>
-                      {leave.leaveName}
-                    </span>
-                    <span style={{ fontFamily:"'Outfit',sans-serif",fontSize:"11px",fontWeight:700,color:t.primary,padding:"1px 7px",borderRadius:"4px",background:t.typeBadgeBg,whiteSpace:"nowrap",flexShrink:0 }}>
-                      {leave.leaveBalance}d
-                    </span>
-                  </div>
-                  {(cf > 0 || encash > 0) && (
-                    <div style={{ display:"flex",gap:"4px",flexWrap:"wrap" }}>
-                      {cf > 0 && (
-                        <span className="lm-cf-pill" style={{ background:t.carryBg,border:`1px solid ${t.carryBrd}`,color:t.carry }}
-                          title={maxCF > 0 ? `Max carry: ${maxCF}d` : "Carry-forward enabled"}>
-                          <TbRefreshAlert style={{ fontSize:"9px" }} />
-                          CF {cf}d{maxCF > 0 ? ` / max ${maxCF}d` : ""}
-                        </span>
-                      )}
-                      {encash > 0 && (
-                        <span className="lm-cf-pill" style={{ background:t.encashBg,border:`1px solid ${t.encashBrd}`,color:t.encash }}
-                          title="Encashment enabled">
-                          <MdOutlineMonetizationOn style={{ fontSize:"9px" }} />
-                          Enc {encash}d
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-            {types.length > 5 && (
-              <p style={{ fontFamily:"'Outfit',sans-serif",fontSize:"11px",color:t.textMuted,textAlign:"center",margin:"4px 0 0",paddingTop:"4px",borderTop:`1px dashed ${t.border}` }}>
-                +{types.length - 5} more types
-              </p>
-            )}
+        {leaveRows.length > 0 ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+            {leaveRows.map((row, idx) => (
+              <div key={idx} className="lm-type-row">
+                <span style={{ fontFamily: "'Outfit',sans-serif", fontSize: "11px", fontWeight: 500, color: t.textPrimary }}>
+                  {row.label}
+                </span>
+                <span style={{ fontFamily: "'Outfit',sans-serif", fontSize: "11px", fontWeight: 700, color: t.primary, padding: "1px 7px", borderRadius: "4px", background: t.typeBadgeBg }}>
+                  {row.value}d
+                </span>
+              </div>
+            ))}
           </div>
         ) : (
-          <div style={{ padding:"10px 8px",textAlign:"center",borderRadius:"6px",background:t.emptyBg,border:`1px dashed ${t.border}` }}>
-            <span style={{ fontFamily:"'Outfit',sans-serif",fontSize:"11px",color:t.textMuted,fontStyle:"italic" }}>No leave types configured yet</span>
+          <div style={{ padding: "10px 8px", textAlign: "center", borderRadius: "6px", background: t.emptyBg, border: `1px dashed ${t.border}` }}>
+            <span style={{ fontFamily: "'Outfit',sans-serif", fontSize: "11px", color: t.textMuted, fontStyle: "italic" }}>
+              No leave types configured yet
+            </span>
           </div>
         )}
       </div>
 
       {/* Action buttons */}
-      <div style={{ padding:"10px 12px 12px",display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"6px" }}>
-        {HasPermission("Leave Settings","create") && (
-          <button className="lm-btn" style={{ background:"linear-gradient(135deg,#22C55E,#16A34A)",boxShadow:t.successShadow }}
-            onClick={(e) => { e.stopPropagation(); onAssign(module); }}>
-            <PiUserCheck style={{ fontSize:"14px" }} /><span>Assign</span>
+      <div style={{ padding: "10px 12px 12px", display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "6px" }}>
+        {HasPermission("Leave Settings", "create") && (
+          <button
+            className="lm-btn"
+            style={{ background: "linear-gradient(135deg,#22C55E,#16A34A)", boxShadow: t.successShadow }}
+            onClick={(e) => { e.stopPropagation(); onAssign(module); }}
+          >
+            <PiUserCheck style={{ fontSize: "14px" }} /><span>Assign</span>
           </button>
         )}
-        {HasPermission("Leave Settings","edit") && (
+        {HasPermission("Leave Settings", "edit") && (
           <Link to={`/leave-attendance/${module.moduleId}`} className="lm-btn-link" onClick={(e) => e.stopPropagation()}>
-            <button className="lm-btn" style={{ width:"100%",background:t.gradient,boxShadow:t.primaryShadow }}>
-              <PiPencilSimpleLineBold style={{ fontSize:"14px" }} /><span>Edit</span>
+            <button className="lm-btn" style={{ width: "100%", background: t.gradient, boxShadow: t.primaryShadow }}>
+              <PiPencilSimpleLineBold style={{ fontSize: "14px" }} /><span>Edit</span>
             </button>
           </Link>
         )}
-        {HasPermission("Leave Settings","delete") && (
-          <button className="lm-btn" style={{ background:"linear-gradient(135deg,#EF4444,#DC2626)",boxShadow:t.dangerShadow }}
-            onClick={(e) => { e.stopPropagation(); onDelete(module.moduleId); }}>
-            <RiDeleteBinLine style={{ fontSize:"14px" }} /><span>Delete</span>
+        {HasPermission("Leave Settings", "delete") && (
+          <button
+            className="lm-btn"
+            style={{ background: "linear-gradient(135deg,#EF4444,#DC2626)", boxShadow: t.dangerShadow }}
+            onClick={(e) => { e.stopPropagation(); onDelete(module.moduleId); }}
+          >
+            <RiDeleteBinLine style={{ fontSize: "14px" }} /><span>Delete</span>
           </button>
         )}
       </div>
@@ -377,11 +368,13 @@ const ModuleCard = React.memo(({ module, stats, assignedCount, t, onAssign, onDe
 // ─── AddCard ──────────────────────────────────────────────────────────────────
 const AddCard = React.memo(({ t, onClick }) => (
   <div className="lm-add-card" onClick={onClick}>
-    <div style={{ width:"48px",height:"48px",borderRadius:"50%",background:t.gradient,display:"flex",alignItems:"center",justifyContent:"center",marginBottom:"12px",boxShadow:t.primaryShadow }}>
-      <AddIcon style={{ fontSize:"22px",color:"#fff" }} />
+    <div style={{ width: "48px", height: "48px", borderRadius: "50%", background: t.gradient, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "12px", boxShadow: t.primaryShadow }}>
+      <AddIcon style={{ fontSize: "22px", color: "#fff" }} />
     </div>
-    <p style={{ margin:"0 0 5px",fontFamily:"'Outfit',sans-serif",fontSize:"13px",fontWeight:600,color:t.textPrimary }}>Create New Module</p>
-    <p style={{ margin:0,fontFamily:"'Outfit',sans-serif",fontSize:"11px",color:t.textMuted,textAlign:"center",maxWidth:"150px",lineHeight:1.5 }}>Set up a new leave management module</p>
+    <p style={{ margin: "0 0 5px", fontFamily: "'Outfit',sans-serif", fontSize: "13px", fontWeight: 600, color: t.textPrimary }}>Create New Module</p>
+    <p style={{ margin: 0, fontFamily: "'Outfit',sans-serif", fontSize: "11px", color: t.textMuted, textAlign: "center", maxWidth: "150px", lineHeight: 1.5 }}>
+      Set up a new leave management module
+    </p>
   </div>
 ));
 
@@ -420,97 +413,34 @@ const LeaveModule = () => {
   const [outletName, setOutletName]                 = useState("");
   const [filterState, setFilterState]               = useState({ branchId: "", departmentId: "" });
   const [isAssigning, setIsAssigning]               = useState(false);
-  const [moduleStats, setModuleStats]               = useState({});
-  const [assignedCounts, setAssignedCounts]         = useState({});
+
+  // moduleStats: derived directly from leaveData in the API response — no extra fetches
+  const [moduleStats, setModuleStats]       = useState({});
+  // assignedCounts: updated locally after assign; starts at 0 (no count API needed on load)
+  const [assignedCounts, setAssignedCounts] = useState({});
 
   // ── Refs ────────────────────────────────────────────────────────────────────
-  const requestPurposeRef   = useRef("employeeList");
-  const fetchQueueRef       = useRef([]);
-  const isFetchingRef       = useRef(false);
-  const currentFetchRef     = useRef(null);
-  const pendingOpRef        = useRef(null);
-  const assignCountQueueRef = useRef([]);
-  const countFetchModuleRef = useRef(null);
-  const assignedCountsRef   = useRef({});
+  // Only one ref needed now — to track pending save/delete/assign operations
+  const pendingOpRef = useRef(null);
+
+  // Track previous filter to avoid redundant employee-list fetches
+  const prevFilterRef = useRef({ branchId: "", departmentId: "" });
 
   const isSelectAll = selectedUsers?.length === employeeList?.length && employeeList?.length > 0;
 
-  const btnCancel  = useMemo(() => ({ fontFamily:"'Outfit',sans-serif",fontSize:"12px",fontWeight:600,borderRadius:"8px",cursor:"pointer",padding:"8px 20px",background:"transparent",border:`1px solid ${t.border}`,color:t.textPrimary }), [t]);
-  const btnPrimary = useMemo(() => ({ fontFamily:"'Outfit',sans-serif",fontSize:"12px",fontWeight:600,borderRadius:"8px",cursor:"pointer",padding:"8px 20px",border:"none",background:t.gradient,color:"#fff",boxShadow:t.primaryShadow }), [t]);
-  const btnDanger  = useMemo(() => ({ fontFamily:"'Outfit',sans-serif",fontSize:"12px",fontWeight:600,borderRadius:"8px",cursor:"pointer",padding:"8px 20px",border:"none",background:"linear-gradient(135deg,#EF4444,#DC2626)",color:"#fff",boxShadow:t.dangerShadow }), [t]);
-  const dlgPaper   = useMemo(() => ({ backgroundColor:t.bgCard,border:`1px solid ${t.border}`,borderRadius:"12px",color:t.textPrimary,fontFamily:"'Outfit',sans-serif",boxShadow:t.dialogShadow }), [t]);
+  const btnCancel  = useMemo(() => ({ fontFamily: "'Outfit',sans-serif", fontSize: "12px", fontWeight: 600, borderRadius: "8px", cursor: "pointer", padding: "8px 20px", background: "transparent", border: `1px solid ${t.border}`, color: t.textPrimary }), [t]);
+  const btnPrimary = useMemo(() => ({ fontFamily: "'Outfit',sans-serif", fontSize: "12px", fontWeight: 600, borderRadius: "8px", cursor: "pointer", padding: "8px 20px", border: "none", background: t.gradient, color: "#fff", boxShadow: t.primaryShadow }), [t]);
+  const btnDanger  = useMemo(() => ({ fontFamily: "'Outfit',sans-serif", fontSize: "12px", fontWeight: 600, borderRadius: "8px", cursor: "pointer", padding: "8px 20px", border: "none", background: "linear-gradient(135deg,#EF4444,#DC2626)", color: "#fff", boxShadow: t.dangerShadow }), [t]);
+  const dlgPaper   = useMemo(() => ({ backgroundColor: t.bgCard, border: `1px solid ${t.border}`, borderRadius: "12px", color: t.textPrimary, fontFamily: "'Outfit',sans-serif", boxShadow: t.dialogShadow }), [t]);
 
-  // ── Atomic count helper ─────────────────────────────────────────────────────
+  // ── Helpers ─────────────────────────────────────────────────────────────────
+
+  // Update assigned count locally — no API call needed
   const setCount = useCallback((moduleId, count) => {
-    assignedCountsRef.current = { ...assignedCountsRef.current, [moduleId]: count };
     setAssignedCounts((prev) => ({ ...prev, [moduleId]: count }));
   }, []);
 
-  // ── Module fetch queue ──────────────────────────────────────────────────────
-  const fetchNextModule = useCallback(() => {
-    if (isFetchingRef.current || fetchQueueRef.current.length === 0) return;
-    const moduleId = fetchQueueRef.current.shift();
-    currentFetchRef.current   = moduleId;
-    isFetchingRef.current     = true;
-    requestPurposeRef.current = "moduleLeaves";
-    dispatch(commonGetData(`${getLeavePath}${moduleId}`));
-  }, [dispatch]);
-
-  const processCountQueue = useCallback(() => {
-    if (assignCountQueueRef.current.length === 0) return;
-    const moduleId = assignCountQueueRef.current.shift();
-    countFetchModuleRef.current = moduleId;
-    requestPurposeRef.current   = "countFetch";
-    dispatch(commonGetData(getStaffLeaveListPath(user.user_id, moduleId, "", "")));
-  }, [dispatch, user.user_id]);
-
-  const refreshModuleStats = useCallback((list) => {
-    if (!list || list.length === 0) return;
-    setModuleStats((prev) => {
-      const next = { ...prev };
-      list.forEach((m) => { next[m.moduleId] = { ...(next[m.moduleId] || {}), loading: true }; });
-      return next;
-    });
-    fetchQueueRef.current       = list.map((m) => m.moduleId);
-    isFetchingRef.current       = false;
-    currentFetchRef.current     = null;
-    assignCountQueueRef.current = [];
-    fetchNextModule();
-  }, [fetchNextModule]);
-
-  // ── Handlers ───────────────────────────────────────────────────────────────
-  const handleDeleteClose = useCallback(() => { setShowDelete(false); setDeleteId(null); }, []);
-  const handleDelete      = useCallback((id) => { setDeleteId(id); setShowDelete(true); }, []);
-
-  const handleDeleteSubmit = useCallback(() => {
-    if (!deleteId) { toast.error("Module ID is missing"); return; }
-    pendingOpRef.current = "delete";
-    dispatch(commonSaveData({ path: deleteLeaveMainPath, data: { userId: user.user_id, leaveId: deleteId } }));
-  }, [dispatch, deleteId, user.user_id, toast]);
-
-  const handleCreateClose = useCallback(() => { setShowCreate(false); setModuleName(""); }, []);
-  const handleCreateOpen  = useCallback(() => setShowCreate(true), []);
-
-  const handleAssignClose = useCallback(() => {
-    setShowAssign(false);
-    setSelectedUsers([]);
-    setSelectedUsersList([]);
-    setEmployeeList([]);
-    setFilterEmployeeList([]);
-    setSearchQuery("");
-    setFilterState({ branchId:"", departmentId:"" });
-    set_leave_id("");
-    setOutletName("");
-  }, []);
-  const handleAssignOpen = useCallback(() => setShowAssign(true), []);
-
-  const createLeaveModule = useCallback((e) => {
-    e.preventDefault();
-    if (!moduleName.trim()) { toast.error("Please enter a module name"); return; }
-    pendingOpRef.current = "create";
-    dispatch(commonSaveData({ path: insertLeaveMainPath, data: { userId: user.user_id, moduleName } }));
-    setIsSave(true);
-  }, [moduleName, dispatch, user.user_id, toast]);
+  // ── Data fetching ────────────────────────────────────────────────────────────
 
   const getLeaveModuleList = useCallback(() => {
     dispatch(commonGetDataFourth(`${getLeaveMain}${user.user_id}`));
@@ -520,28 +450,68 @@ const LeaveModule = () => {
 
   const getEmployeeList = useCallback((leaveId) => {
     if (!leaveId) return;
-    requestPurposeRef.current = "employeeList";
     dispatch(commonGetData(getStaffLeaveListPath(user.user_id, leaveId, filterState.branchId, filterState.departmentId)));
   }, [user.user_id, filterState.branchId, filterState.departmentId, dispatch]);
 
-  const handleAssignId = useCallback((data) => {
+  // ── Handlers ─────────────────────────────────────────────────────────────────
+
+  const handleDeleteClose  = useCallback(() => { setShowDelete(false); setDeleteId(null); }, []);
+  const handleDelete       = useCallback((id) => { setDeleteId(id); setShowDelete(true); }, []);
+  const handleCreateClose  = useCallback(() => { setShowCreate(false); setModuleName(""); }, []);
+  const handleCreateOpen   = useCallback(() => setShowCreate(true), []);
+
+  const handleAssignClose = useCallback(() => {
+    setShowAssign(false);
     setSelectedUsers([]);
     setSelectedUsersList([]);
     setEmployeeList([]);
     setFilterEmployeeList([]);
     setSearchQuery("");
-    setFilterState({ branchId:"", departmentId:"" });
-    set_leave_id(data.moduleId);
-    setOutletName(data.moduleName);
-    getEmployeeList(data.moduleId);
+    setFilterState({ branchId: "", departmentId: "" });
+    prevFilterRef.current = { branchId: "", departmentId: "" };
+    set_leave_id("");
+    setOutletName("");
+  }, []);
+
+  const handleAssign = useCallback((moduleData) => {
+    setSelectedUsers([]);
+    setSelectedUsersList([]);
+    setEmployeeList([]);
+    setFilterEmployeeList([]);
+    setSearchQuery("");
+    setFilterState({ branchId: "", departmentId: "" });
+    prevFilterRef.current = { branchId: "", departmentId: "" };
+    set_leave_id(moduleData.moduleId);
+    setOutletName(moduleData.moduleName);
+    getEmployeeList(moduleData.moduleId);
+    setShowAssign(true);
   }, [getEmployeeList]);
 
-  // FLICKER FIX: single combined handler so ModuleCard only receives one stable
-  // callback prop instead of two — fewer prop identity changes = fewer re-renders
-  const handleAssign = useCallback((moduleData) => {
-    handleAssignId(moduleData);
-    handleAssignOpen();
-  }, [handleAssignId, handleAssignOpen]);
+  const handleDeleteSubmit = useCallback(() => {
+    if (!deleteId) { toast.error("Module ID is missing"); return; }
+    pendingOpRef.current = "delete";
+    dispatch(commonSaveData({ path: deleteLeaveMainPath, data: { userId: user.user_id, leaveId: deleteId } }));
+  }, [dispatch, deleteId, user.user_id, toast]);
+
+  const createLeaveModule = useCallback((e) => {
+    e.preventDefault();
+    if (!moduleName.trim()) { toast.error("Please enter a module name"); return; }
+    pendingOpRef.current = "create";
+    dispatch(commonSaveData({ path: insertLeaveMainPath, data: { userId: user.user_id, moduleName } }));
+    setIsSave(true);
+  }, [moduleName, dispatch, user.user_id, toast]);
+
+  const handleAssignSubmit = useCallback((e) => {
+    e.preventDefault();
+    if (!selectedUsers?.length) { toast.error("Please select at least one employee"); return; }
+    if (!leave_id) { toast.error("Module ID is missing"); return; }
+    pendingOpRef.current = "assign";
+    setIsAssigning(true);
+    dispatch(commonSaveData({
+      path: assignLeaveEmployee,
+      data: { userId: user.user_id, staffId: selectedUsers.join(","), moduleId: leave_id },
+    }));
+  }, [selectedUsers, dispatch, user.user_id, leave_id, toast]);
 
   const selectUser = useCallback((event, userId, userObj) => {
     const checked = event.target.checked;
@@ -550,23 +520,38 @@ const LeaveModule = () => {
   }, []);
 
   const SelectAll = useCallback((event) => {
-    if (event.target.checked) { setSelectedUsers(employeeList.map((r) => r.staffId)); setSelectedUsersList([...employeeList]); }
-    else { setSelectedUsers([]); setSelectedUsersList([]); }
+    if (event.target.checked) {
+      setSelectedUsers(employeeList.map((r) => r.staffId));
+      setSelectedUsersList([...employeeList]);
+    } else {
+      setSelectedUsers([]);
+      setSelectedUsersList([]);
+    }
   }, [employeeList]);
 
-  const handleAssignSubmit = useCallback((e) => {
-    e.preventDefault();
-    if (!selectedUsers?.length) { toast.error("Please select at least one employee"); return; }
-    if (!leave_id) { toast.error("Module ID is missing"); return; }
-    pendingOpRef.current = "assign";
-    setIsAssigning(true);
-    dispatch(commonSaveData({ path: assignLeaveEmployee, data: { userId: user.user_id, staffId: selectedUsers.join(','), moduleId: leave_id } }));
-  }, [selectedUsers, dispatch, user.user_id, leave_id, toast]);
-
-  const handleInputChange = useCallback(({ target: { name, value } }) => setFilterState((p) => ({ ...p, [name]: value })), []);
+  const handleInputChange = useCallback(({ target: { name, value } }) => {
+    setFilterState((p) => ({ ...p, [name]: value }));
+  }, []);
 
   // ── Init ────────────────────────────────────────────────────────────────────
   useEffect(() => { getLeaveModuleList(); }, [getLeaveModuleList]);
+
+  // ── Module list received ────────────────────────────────────────────────────
+  // Builds stats directly from leaveData in the response — ZERO secondary API calls.
+  useEffect(() => {
+    if (!commonStore.commonGetFourthSuccess) return;
+    const list = commonStore.commonGetFourthData || [];
+    setModuleList(list);
+    const { stats, counts } = buildStatsFromApiList(list);
+    setModuleStats(stats);
+    // Only initialise counts for modules not already tracked (preserves post-assign counts)
+    setAssignedCounts((prev) => {
+      const next = { ...counts };
+      Object.keys(prev).forEach((id) => { if (prev[id] !== 0) next[id] = prev[id]; });
+      return next;
+    });
+    dispatch(initCommonState());
+  }, [commonStore.commonGetFourthSuccess, commonStore.commonGetFourthData, dispatch]);
 
   // ── Save / Error handler ────────────────────────────────────────────────────
   useEffect(() => {
@@ -574,21 +559,36 @@ const LeaveModule = () => {
       const op = pendingOpRef.current;
       pendingOpRef.current = null;
       toast.success(commonStore.commonMessage);
+
       if (op === "delete") {
-        setShowDelete(false); setDeleteId(null);
-        getLeaveModuleList(); dispatch(initCommonState()); return;
+        setShowDelete(false);
+        setDeleteId(null);
+        getLeaveModuleList();
+        dispatch(initCommonState());
+        return;
       }
+
       if (op === "assign") {
-        setIsAssigning(false); setShowAssign(false);
+        setIsAssigning(false);
+        setShowAssign(false);
+        // Update count locally — no need to re-fetch the whole list
         if (leave_id) setCount(leave_id, selectedUsers.length);
-        setSelectedUsers([]); setSelectedUsersList([]);
-        setSearchQuery(""); setFilterState({ branchId:"", departmentId:"" });
+        setSelectedUsers([]);
+        setSelectedUsersList([]);
+        setSearchQuery("");
+        setFilterState({ branchId: "", departmentId: "" });
+        prevFilterRef.current = { branchId: "", departmentId: "" };
+        dispatch(initCommonState());
+        return; // skip getLeaveModuleList — count already updated locally
       }
-      getLeaveModuleList();
+
+      // create
       handleCreateClose();
       if (op === "create" && isSave) {
         setIsSave(false);
         navigate(`/leave-attendance/${commonStore.commonData?.id}`);
+      } else {
+        getLeaveModuleList();
       }
       dispatch(initCommonState());
     }
@@ -601,9 +601,12 @@ const LeaveModule = () => {
         msg.includes("Leave Module Deleted successfully") ||
         msg.includes("Failed to update staff status") ||
         msg.includes("Leave Module not found for the given userId");
+
       if (isDeleteOutcome) {
         toast.success("Leave Module deleted successfully");
-        setShowDelete(false); setDeleteId(null); getLeaveModuleList();
+        setShowDelete(false);
+        setDeleteId(null);
+        getLeaveModuleList();
       } else {
         toast.error(msg || "Something went wrong");
       }
@@ -614,98 +617,47 @@ const LeaveModule = () => {
 
     if (departmentStore.depGetSuccess) { setDepartmentList(departmentStore.depGetData); dispatch(initDepartState()); }
     if (branchStore.brnGetSuccess)     { setBranchList(branchStore.brnGetData);         dispatch(initBranchState()); }
-  }, [commonStore, departmentStore, branchStore, dispatch, getLeaveModuleList, isSave, navigate, toast, handleCreateClose, leave_id, selectedUsers, setCount]);
+  }, [
+    commonStore, departmentStore, branchStore,
+    dispatch, getLeaveModuleList, isSave, navigate,
+    toast, handleCreateClose, leave_id, selectedUsers, setCount,
+  ]);
 
-  // ── Module list received ────────────────────────────────────────────────────
-  useEffect(() => {
-    if (!commonStore.commonGetFourthSuccess) return;
-    const list = commonStore.commonGetFourthData || [];
-    setModuleList(list);
-    dispatch(initCommonState());
-    if (list.length > 0) refreshModuleStats(list);
-  }, [commonStore.commonGetFourthSuccess, commonStore.commonGetFourthData, dispatch, refreshModuleStats]);
-
-  // ── GET response router ─────────────────────────────────────────────────────
+  // ── Employee list response ──────────────────────────────────────────────────
+  // commonGetData is now ONLY used for the employee list (assign dialog).
+  // The old moduleLeaves / countFetch branches are gone.
   useEffect(() => {
     if (!commonStore.commonGetSuccess) return;
+    const data = commonStore.commonGetData || [];
+    setEmployeeList(data);
+    setFilterEmployeeList(data);
+    const assigned = data.filter((v) => v.leaveAssignedStatus === "1" || v.leaveAssignedStatus === 1);
+    setSelectedUsers(assigned.map((s) => s.staffId));
+    setSelectedUsersList(assigned);
+    dispatch(initCommonState());
+  }, [commonStore.commonGetSuccess, commonStore.commonGetData, dispatch]);
 
-    // Capture purpose before any side-effect can overwrite it
-    const purpose = requestPurposeRef.current;
-    const rawData = commonStore.commonGetData;
-
-    if (purpose === "moduleLeaves") {
-      const moduleId = currentFetchRef.current;
-      isFetchingRef.current = false;
-
-      if (moduleId) {
-        const data              = rawData?.data ?? rawData;
-        const leaveTypes        = extractLeaves(rawData).map(normalizeLeave);
-        const totalBalance      = getTotalBalance(leaveTypes);
-        const totalCarryForward = getTotalCarryForward(leaveTypes);
-        const encashmentEnabled = hasEncashment(leaveTypes);
-        const periodFrom        = String(data?.periodFrom ?? data?.period_from ?? "");
-        const periodTo          = String(data?.periodTo   ?? data?.period_to   ?? "");
-
-        const rawCount =
-          data?.assignedCount        ??
-          data?.assigned_count       ??
-          data?.assignedEmployees    ??
-          data?.employee_count       ??
-          data?.staffCount           ??
-          data?.staff_count          ??
-          rawData?.assignedCount     ??
-          rawData?.assigned_count    ??
-          rawData?.assignedEmployees ??
-          rawData?.staffCount        ?? null;
-
-        if (rawCount !== null) {
-          setCount(moduleId, parseInt(rawCount) || 0);
-        } else if (assignedCountsRef.current[moduleId] === undefined) {
-          assignCountQueueRef.current.push(moduleId);
-        }
-
-        setModuleStats((prev) => ({
-          ...prev,
-          [moduleId]: { loading:false, leaveTypes, totalBalance, totalCarryForward, encashmentEnabled, periodFrom, periodTo },
-        }));
-      }
-
-      dispatch(initCommonState());
-      if (fetchQueueRef.current.length > 0) setTimeout(fetchNextModule, 0);
-      else setTimeout(processCountQueue, 0);
-
-    } else if (purpose === "countFetch") {
-      const moduleId = countFetchModuleRef.current;
-      countFetchModuleRef.current = null;
-      const data = rawData || [];
-      const arr  = Array.isArray(data) ? data : (data?.data ?? data?.list ?? data?.employees ?? []);
-      if (moduleId && Array.isArray(arr)) {
-        const count = arr.filter((e) => e.leaveAssignedStatus === "1" || e.leaveAssignedStatus === 1).length;
-        setCount(moduleId, count);
-      }
-      dispatch(initCommonState());
-      setTimeout(processCountQueue, 0);
-
-    } else {
-      const data = rawData || [];
-      setEmployeeList(data);
-      setFilterEmployeeList(data);
-      const assigned = data.filter((v) => v.leaveAssignedStatus === "1" || v.leaveAssignedStatus === 1);
-      setSelectedUsers(assigned.map((s) => s.staffId));
-      setSelectedUsersList(assigned);
-      dispatch(initCommonState());
-    }
-  }, [commonStore.commonGetSuccess, commonStore.commonGetData, dispatch, fetchNextModule, processCountQueue, setCount]);
-
-  // ── Filter / Search ─────────────────────────────────────────────────────────
+  // ── Filter change → refetch employee list (only when assign dialog is open) ─
   useEffect(() => {
-    if (leave_id && showAssign) getEmployeeList(leave_id);
-  }, [filterState.branchId, filterState.departmentId, leave_id, showAssign, getEmployeeList]);
+    if (!showAssign || !leave_id) return;
+    // Skip if filter didn't actually change
+    if (
+      prevFilterRef.current.branchId     === filterState.branchId &&
+      prevFilterRef.current.departmentId === filterState.departmentId
+    ) return;
+    prevFilterRef.current = { ...filterState };
+    getEmployeeList(leave_id);
+  }, [filterState, leave_id, showAssign, getEmployeeList]);
 
+  // ── Search filter (client-side, no API call) ────────────────────────────────
   useEffect(() => {
     if (searchQuery && filterEmployeeList.length > 0) {
       const q = searchQuery.toLowerCase();
-      setEmployeeList(filterEmployeeList.filter((v) => v.full_name?.toLowerCase().includes(q) || v.employee_id?.toLowerCase().includes(q)));
+      setEmployeeList(
+        filterEmployeeList.filter(
+          (v) => v.full_name?.toLowerCase().includes(q) || v.employee_id?.toLowerCase().includes(q)
+        )
+      );
     } else {
       setEmployeeList(filterEmployeeList);
     }
@@ -716,60 +668,76 @@ const LeaveModule = () => {
       <ToastContainer position="top-right" autoClose={2000} />
 
       <AssignEmployee
-        isOpen={showAssign} closeOpenDialog={handleAssignClose} submitData={handleAssignSubmit}
-        isSelectAll={isSelectAll} SelectAll={SelectAll} selectedUsersList={selectedUsersList}
-        employeeList={employeeList} selectedUsers={selectedUsers} selectUser={selectUser}
-        branchList={branchList} departmentList={departmentList} state={filterState}
-        handleInputChange={handleInputChange} getData={getEmployeeList}
-        searchQuery={searchQuery} searchEmployees={(val) => setSearchQuery(val)}
-        outletName={outletName} dataList={filterEmployeeList} isLoading={isAssigning}
+        isOpen={showAssign}
+        closeOpenDialog={handleAssignClose}
+        submitData={handleAssignSubmit}
+        isSelectAll={isSelectAll}
+        SelectAll={SelectAll}
+        selectedUsersList={selectedUsersList}
+        employeeList={employeeList}
+        selectedUsers={selectedUsers}
+        selectUser={selectUser}
+        branchList={branchList}
+        departmentList={departmentList}
+        state={filterState}
+        handleInputChange={handleInputChange}
+        getData={getEmployeeList}
+        searchQuery={searchQuery}
+        searchEmployees={(val) => setSearchQuery(val)}
+        outletName={outletName}
+        dataList={filterEmployeeList}
+        isLoading={isAssigning}
       />
 
       {/* Create Dialog */}
-      <Dialog open={showCreate} onClose={handleCreateClose} maxWidth="xs" fullWidth className="lm-dialog" PaperProps={{ style:dlgPaper }}>
-        <DialogTitle style={{ backgroundColor:t.bgCard,borderBottom:`1px solid ${t.border}`,padding:"14px 18px",display:"flex",alignItems:"center",gap:"10px" }}>
-          <div style={{ width:"30px",height:"30px",borderRadius:"7px",background:t.gradient,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,boxShadow:t.primaryShadow }}>
-            <AddIcon style={{ color:"#fff",fontSize:"16px" }} />
+      <Dialog open={showCreate} onClose={handleCreateClose} maxWidth="xs" fullWidth className="lm-dialog" PaperProps={{ style: dlgPaper }}>
+        <DialogTitle style={{ backgroundColor: t.bgCard, borderBottom: `1px solid ${t.border}`, padding: "14px 18px", display: "flex", alignItems: "center", gap: "10px" }}>
+          <div style={{ width: "30px", height: "30px", borderRadius: "7px", background: t.gradient, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, boxShadow: t.primaryShadow }}>
+            <AddIcon style={{ color: "#fff", fontSize: "16px" }} />
           </div>
-          <span style={{ fontFamily:"'Outfit',sans-serif",fontSize:"14px",fontWeight:600,color:t.textPrimary,flex:1 }}>Create Leave Module</span>
-          <button onClick={handleCreateClose} style={{ background:"transparent",border:"none",cursor:"pointer",color:t.textMuted,fontSize:"18px",lineHeight:1,padding:"2px 6px",borderRadius:"6px" }}>✕</button>
+          <span style={{ fontFamily: "'Outfit',sans-serif", fontSize: "14px", fontWeight: 600, color: t.textPrimary, flex: 1 }}>Create Leave Module</span>
+          <button onClick={handleCreateClose} style={{ background: "transparent", border: "none", cursor: "pointer", color: t.textMuted, fontSize: "18px", lineHeight: 1, padding: "2px 6px", borderRadius: "6px" }}>✕</button>
         </DialogTitle>
-        <DialogContent style={{ backgroundColor:t.bgCard,padding:"16px 18px" }}>
-          <p style={{ fontFamily:"'Outfit',sans-serif",fontSize:"11px",fontWeight:500,color:t.textMuted,marginBottom:"6px",textTransform:"uppercase",letterSpacing:"0.5px" }}>
-            Module Name <span style={{ color:t.danger }}>*</span>
+        <DialogContent style={{ backgroundColor: t.bgCard, padding: "16px 18px" }}>
+          <p style={{ fontFamily: "'Outfit',sans-serif", fontSize: "11px", fontWeight: 500, color: t.textMuted, marginBottom: "6px", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+            Module Name <span style={{ color: t.danger }}>*</span>
           </p>
-          <Form.Control type="text" placeholder="e.g. Annual Leave 2025" value={moduleName}
+          <Form.Control
+            type="text"
+            placeholder="e.g. Annual Leave 2025"
+            value={moduleName}
             onChange={(e) => setModuleName(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") createLeaveModule(e); }} />
-          <p style={{ fontFamily:"'Outfit',sans-serif",fontSize:"11px",color:t.textMuted,margin:"8px 0 0",lineHeight:1.5 }}>
+            onKeyDown={(e) => { if (e.key === "Enter") createLeaveModule(e); }}
+          />
+          <p style={{ fontFamily: "'Outfit',sans-serif", fontSize: "11px", color: t.textMuted, margin: "8px 0 0", lineHeight: 1.5 }}>
             After creating, you'll be taken to the module settings page to configure leave types and periods.
           </p>
         </DialogContent>
-        <DialogActions style={{ backgroundColor:t.bgCard,borderTop:`1px solid ${t.border}`,padding:"12px 18px",justifyContent:"flex-end",gap:"10px" }}>
+        <DialogActions style={{ backgroundColor: t.bgCard, borderTop: `1px solid ${t.border}`, padding: "12px 18px", justifyContent: "flex-end", gap: "10px" }}>
           <button style={btnCancel} onClick={handleCreateClose}>Cancel</button>
           <button style={btnPrimary} onClick={createLeaveModule}>Create Module</button>
         </DialogActions>
       </Dialog>
 
       {/* Delete Dialog */}
-      <Dialog open={showDelete} onClose={handleDeleteClose} maxWidth="xs" fullWidth PaperProps={{ style:dlgPaper }}>
-        <DialogTitle style={{ backgroundColor:t.bgCard,borderBottom:`1px solid ${t.border}`,padding:"14px 18px",display:"flex",alignItems:"center",gap:"10px" }}>
-          <div style={{ width:"30px",height:"30px",borderRadius:"7px",background:t.dangerBg,border:`1px solid ${t.dangerBrd}`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0 }}>
-            <RiDeleteBinLine style={{ color:t.danger,fontSize:"15px" }} />
+      <Dialog open={showDelete} onClose={handleDeleteClose} maxWidth="xs" fullWidth PaperProps={{ style: dlgPaper }}>
+        <DialogTitle style={{ backgroundColor: t.bgCard, borderBottom: `1px solid ${t.border}`, padding: "14px 18px", display: "flex", alignItems: "center", gap: "10px" }}>
+          <div style={{ width: "30px", height: "30px", borderRadius: "7px", background: t.dangerBg, border: `1px solid ${t.dangerBrd}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <RiDeleteBinLine style={{ color: t.danger, fontSize: "15px" }} />
           </div>
-          <span style={{ fontFamily:"'Outfit',sans-serif",fontSize:"14px",fontWeight:600,color:t.textPrimary,flex:1 }}>Delete Leave Module</span>
-          <button onClick={handleDeleteClose} style={{ background:"transparent",border:"none",cursor:"pointer",color:t.textMuted,fontSize:"18px",lineHeight:1,padding:"2px 6px",borderRadius:"6px" }}>✕</button>
+          <span style={{ fontFamily: "'Outfit',sans-serif", fontSize: "14px", fontWeight: 600, color: t.textPrimary, flex: 1 }}>Delete Leave Module</span>
+          <button onClick={handleDeleteClose} style={{ background: "transparent", border: "none", cursor: "pointer", color: t.textMuted, fontSize: "18px", lineHeight: 1, padding: "2px 6px", borderRadius: "6px" }}>✕</button>
         </DialogTitle>
-        <DialogContent style={{ backgroundColor:t.bgCard,padding:"16px 18px" }}>
-          <p style={{ fontFamily:"'Outfit',sans-serif",fontSize:"12px",lineHeight:1.7,color:t.textPrimary,margin:"0 0 12px" }}>
+        <DialogContent style={{ backgroundColor: t.bgCard, padding: "16px 18px" }}>
+          <p style={{ fontFamily: "'Outfit',sans-serif", fontSize: "12px", lineHeight: 1.7, color: t.textPrimary, margin: "0 0 12px" }}>
             Are you sure you want to delete this leave module? This action will permanently remove all associated data and cannot be undone.
           </p>
-          <div style={{ padding:"10px 12px",borderRadius:"7px",background:t.dangerBg,border:`1px solid ${t.dangerBrd}`,display:"flex",alignItems:"center",gap:"10px" }}>
-            <span style={{ fontSize:"14px",flexShrink:0 }}>⚠️</span>
-            <span style={{ fontFamily:"'Outfit',sans-serif",fontSize:"12px",color:t.textMuted }}>This will affect all employees assigned to this module.</span>
+          <div style={{ padding: "10px 12px", borderRadius: "7px", background: t.dangerBg, border: `1px solid ${t.dangerBrd}`, display: "flex", alignItems: "center", gap: "10px" }}>
+            <span style={{ fontSize: "14px", flexShrink: 0 }}>⚠️</span>
+            <span style={{ fontFamily: "'Outfit',sans-serif", fontSize: "12px", color: t.textMuted }}>This will affect all employees assigned to this module.</span>
           </div>
         </DialogContent>
-        <DialogActions style={{ backgroundColor:t.bgCard,borderTop:`1px solid ${t.border}`,padding:"12px 18px",justifyContent:"flex-end",gap:"10px" }}>
+        <DialogActions style={{ backgroundColor: t.bgCard, borderTop: `1px solid ${t.border}`, padding: "12px 18px", justifyContent: "flex-end", gap: "10px" }}>
           <button style={btnCancel} onClick={handleDeleteClose}>Cancel</button>
           <button style={btnDanger} onClick={handleDeleteSubmit}>Delete Module</button>
         </DialogActions>
@@ -779,12 +747,29 @@ const LeaveModule = () => {
       <div className="SettingBody">
         <div className="SettingBody-card mt-3">
           <Widgets
-            icon={<WidgetsIcon icon={<Link to="/setting/" className="icon-color"><ArrowBackIcon /></Link>} title="Leave Module" />}
-            button={HasPermission("Leave Settings","create") && (
-              <ButtonCom type="button" class_name="universal-btn border-radius-8px" text="Create Leave Module" url_or_onclick={handleCreateOpen} icon={<AddIcon />} width="" />
-            )}
+            icon={
+              <WidgetsIcon
+                icon={<Link to="/setting/" className="icon-color"><ArrowBackIcon /></Link>}
+                title="Leave Module"
+              />
+            }
+            button={
+              HasPermission("Leave Settings", "create") && (
+                <ButtonCom
+                  type="button"
+                  class_name="universal-btn border-radius-8px"
+                  text="Create Leave Module"
+                  url_or_onclick={handleCreateOpen}
+                  icon={<AddIcon />}
+                  width=""
+                />
+              )
+            }
             body={
-              <div className="lm-scroll" style={{ padding:"20px 18px",backgroundColor:t.bgPage,minHeight:"calc(100vh - 200px)",overflowY:"auto" }}>
+              <div
+                className="lm-scroll"
+                style={{ padding: "20px 18px", backgroundColor: t.bgPage, minHeight: "calc(100vh - 200px)", overflowY: "auto" }}
+              >
                 <div className="lm-grid">
                   {Array.isArray(moduleList) && moduleList.length > 0
                     ? moduleList.map((module, idx) => (
@@ -799,17 +784,17 @@ const LeaveModule = () => {
                         />
                       ))
                     : (
-                        <div style={{ gridColumn:"1/-1",textAlign:"center",padding:"60px 20px" }}>
-                          <div style={{ width:"56px",height:"56px",margin:"0 auto 14px",borderRadius:"50%",background:t.gradient,opacity:0.4,display:"flex",alignItems:"center",justifyContent:"center" }}>
-                            <TbCalendarStats style={{ fontSize:"28px",color:"#fff" }} />
+                        <div style={{ gridColumn: "1/-1", textAlign: "center", padding: "60px 20px" }}>
+                          <div style={{ width: "56px", height: "56px", margin: "0 auto 14px", borderRadius: "50%", background: t.gradient, opacity: 0.4, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                            <TbCalendarStats style={{ fontSize: "28px", color: "#fff" }} />
                           </div>
-                          <p style={{ fontFamily:"'Outfit',sans-serif",fontSize:"13px",color:t.textMuted,margin:0 }}>
+                          <p style={{ fontFamily: "'Outfit',sans-serif", fontSize: "13px", color: t.textMuted, margin: 0 }}>
                             No leave modules found. Click "Create Leave Module" to add one.
                           </p>
                         </div>
                       )
                   }
-                  {HasPermission("Leave Settings","create") && (
+                  {HasPermission("Leave Settings", "create") && (
                     <AddCard t={t} onClick={handleCreateOpen} />
                   )}
                 </div>
