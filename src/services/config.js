@@ -1,3 +1,9 @@
+export const uploadEmployeePayslipsPath = "admin/uploadEmployeePayslips";
+export const getEmployeePayslipsPath    = (userId) => `admin/getEmployeePayslips?userId=${userId}`;
+
+
+
+
 //toast flas globally
 export const featureFlags = {
   useNewToastSystem: false, // Start with OLD system, migrate to NEW

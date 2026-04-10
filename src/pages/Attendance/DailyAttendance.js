@@ -6,8 +6,9 @@ import { AgGridReact } from "ag-grid-react";
 import { useNavigate } from "react-router-dom";
 import DatePicker from "react-datepicker";
 import ButtonCom from "../../components/button/button";
-import { ToastContainer, toast } from "react-toastify";
+// import { ToastContainer, toast } from "react-toastify";
 import Dropdown from "react-bootstrap/Dropdown";
+import { useGlobalToast } from '../../stopOldToastGlobally.js';
 import { RxCross2 } from "react-icons/rx";
 import { MdClear } from 'react-icons/md';
 import Button from "@mui/material/Button";
@@ -505,6 +506,7 @@ const buildColumnDefs = (handleShowAttendance, showImage) => [
 // MAIN COMPONENT
 // ============================================
 const DailyAttendance = () => {
+  const customToast = useGlobalToast(); 
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const user = JSON.parse(localStorage.getItem("user_data")) || null;
@@ -706,7 +708,7 @@ const DailyAttendance = () => {
     }
 
     if (commonStore.commonSuccess) {
-      toast.success(commonStore.commonMessage);
+    customToast.success(commonStore.commonMessage || "Saved successfully");
       setEditAttValue("");
       setEditLeaveValue("");
       setAttendanceType({});
@@ -719,7 +721,7 @@ const DailyAttendance = () => {
     }
 
     if (commonStore.commonError) {
-      toast.error(commonStore.commonMessage);
+customToast.error(commonStore.commonMessage || "Something went wrong");
       setShowAttendanceType(false);
       setOpen(false);
       setSelectedTime("");
@@ -777,7 +779,7 @@ const DailyAttendance = () => {
   };
 
   const handleAddTimeChange = () => {
-    if (!selectedTime) { toast.error("Please select a time"); return; }
+    if (!selectedTime) { customToast.error("Please select a time"); return; }
     if (editPunchIn) {
       savePunchTime(editPunchIn, selectedTime);
     } else {
@@ -806,8 +808,9 @@ const DailyAttendance = () => {
         getAttendanceFormattedData(dailyAttendance),
         `${currentDate}_attendance.csv`
       );
+      customToast.success("Attendance report downloaded successfully!");
     } else {
-      toast.error("No data for download the report.");
+     customToast.warning("No data to export");
     }
   };
 
@@ -824,7 +827,7 @@ const DailyAttendance = () => {
       const day = String(d.getDate()).padStart(2, '0');
       setCurrentDate(`${year}-${month}-${day}`);
     } else {
-      toast.error("Invalid date selected");
+     customToast.error("Invalid date selected");
     }
   };
 
@@ -964,11 +967,8 @@ const DailyAttendance = () => {
       }
     `}</style>
       <div className="mt-0">
-        <ToastContainer
-          position="top-right"
-          autoClose={2000}
-          className="toast-custom"
-        />
+       
+       
 
         {/* Summary Cards */}
         <div className="d-flex align-items-center justify-content-start gap-2 mt-2">

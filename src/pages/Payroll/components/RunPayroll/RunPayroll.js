@@ -21,7 +21,8 @@ import { RxTimer } from "react-icons/rx";
 import { RxCross2 } from "react-icons/rx";
 import { CiWallet } from "react-icons/ci";
 import { Link, useLocation } from "react-router-dom";
-import { ToastContainer, toast } from "react-toastify";
+// 
+import { useGlobalToast } from "../../../../stopOldToastGlobally";
 
 import Widgets from "../../../../components/Widgets/index";
 
@@ -92,6 +93,7 @@ const paginationPageSizeSelector = [10, 20, 50, 100];
 // ----------------------------------------------------
 
 const RunPayroll = () => {
+  const customToast = useGlobalToast();
   const location = useLocation();
 
   const user = JSON.parse(localStorage.getItem("user_data")) || {};
@@ -543,7 +545,7 @@ const RunPayroll = () => {
     if (commonStore.commonSuccess) {
       getIndividualPaymentHistory(state.selectedDate);
       getDifferentTypeData();
-      toast.success(commonStore.commonMessage);
+      customToast.success(commonStore.commonMessage);
       dispatch(initCommonState());
       setIsFirstView(true);
       setIsSavePayment(false);
@@ -573,7 +575,7 @@ const RunPayroll = () => {
       }
     }
     if (commonStore.commonError) {
-      toast.error(commonStore.commonMessage);
+      customToast.error(commonStore.commonMessage);
       dispatch(initCommonState());
       setIsSavePayment(false);
     }
@@ -791,12 +793,12 @@ const RunPayroll = () => {
         `${getCurrentDate()}_payment.csv`
       );
     } else {
-      toast.error("No data for download the report.");
+      customToast.error("No data for download the report.");
     }
   };
 
   const finalizeRecord = () => {
-    toast.error("Please Finalize First.");
+    customToast.error("Please Finalize First.");
   };
 
   // -----------------------------------------
@@ -2616,11 +2618,7 @@ const RunPayroll = () => {
         </Modal.Footer>
       </Modal>
 
-      <ToastContainer
-        position="top-right"
-        autoClose={2000}
-        className="toast-custom"
-      />
+   
     </div>
   );
 };

@@ -28,8 +28,9 @@ import {
 import { HasPermission } from "../../../services/hasPermission";
 import TableSkeleton from "../../../components/table/TableSkeleton.js";
 import { MdClear } from 'react-icons/md';
-import { toast } from "react-toastify";
+import { useGlobalToast } from '../../../stopOldToastGlobally.js';
 import * as XLSX from "xlsx";
+
 
 // ============================================================
 // ATTENDANCE DOWNLOAD HEADERS (exact order from document)
@@ -74,7 +75,6 @@ const mapAttendanceRow = (item, index) => {
   }
   return base;
 };
-
 // Excel column widths
 const ATTENDANCE_COL_WIDTHS = [
   { wch: 6 }, { wch: 14 }, { wch: 24 }, { wch: 18 }, { wch: 20 },
@@ -104,6 +104,7 @@ const AttendanceList = ({
   designationList,
   departmentList
 }) => {
+ const customToast = useGlobalToast();
   const [usersList, setUsersList] = useState([]);
   const [filteredUsersList, setFilteredUsersList] = useState([]);
   const [filterUser, setFilterUser] = useState("");
@@ -290,7 +291,7 @@ const AttendanceList = ({
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    toast.success("CSV downloaded successfully!");
+    customToast.success("CSV downloaded successfully!");
   };
 
   // ── Excel Download ──
@@ -305,13 +306,13 @@ const AttendanceList = ({
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Attendance Details");
     XLSX.writeFile(wb, `Attendance_Details_${getCurrentDate()}.xlsx`);
-    toast.success("Excel downloaded successfully!");
+    customToast.success("Excel downloaded successfully!");
   };
 
   // ── Main download handler (replaces old downloadBulkData) ──
   const downloadBulkData = () => {
     if (!filteredUsersList || filteredUsersList.length === 0) {
-      toast.warning("No data to export");
+      customToast.warning("No data to export");
       return;
     }
     // Default to CSV (same as original behaviour)

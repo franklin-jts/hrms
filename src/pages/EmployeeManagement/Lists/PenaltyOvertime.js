@@ -1,6 +1,6 @@
 import "./style.css";
 import { useEffect, useState, useCallback } from "react";
-
+import { useGlobalToast } from '../../../stopOldToastGlobally.js';
 import { AgGridReact } from "ag-grid-react";
 import { Link } from "react-router-dom";
 import Button from "@mui/material/Button";
@@ -57,6 +57,7 @@ const PenaltyOvertime = ({
   designationList,
   departmentList
 }) => {
+  const customToast = useGlobalToast();
   const roleStore = useSelector((state) => state.roles);
   const empStore = useSelector((state) => state.employee);
 
@@ -598,10 +599,16 @@ const PenaltyOvertime = ({
   };
 
   const downloadBulkData = () => {
+    if (!filteredUsersList || filteredUsersList.length === 0) {
+    customToast.warning("No data to export");  // ✅
+    return;
+  }
+
     downloadCSV(
       getEmployeeFormattedDataOne(filteredUsersList, 5),
       `${getCurrentDate()}_Permission_Detail.csv`
     );
+    customToast.success("Permission details downloaded successfully!");
   };
 
   const paginationPageSize = 10;

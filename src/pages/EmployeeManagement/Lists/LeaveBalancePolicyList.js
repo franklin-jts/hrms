@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import debounce from "lodash/debounce";
 import { Col, Row, Form } from "react-bootstrap";
 import Widgets from "../../../components/Widgets";
+import { useGlobalToast } from '../../../stopOldToastGlobally.js';
 import {
   commonGetData,
   commonSaveData,
@@ -37,9 +38,11 @@ import * as XLSX from "xlsx";
 // Row 2: | Sl No | Emp ID | Name | Dept | Desig | Branch | L1 | L2 | L3 | L1 | L2 | L3 |
 // Row 3+: data
 // ============================================================
-const downloadLeaveExcel = (dataList) => {
-  if (!dataList || dataList.length === 0) return;
-
+const downloadLeaveExcel = (dataList, customToast) => {
+  if (!dataList || dataList.length === 0) {
+    customToast?.warning("No data to export");  // ✅ only when empty
+    return;
+  }
   const today = new Date().toLocaleDateString("en-GB"); // DD/MM/YYYY
 
   // ── Step 1: Collect unique leave type names ──
@@ -69,10 +72,6 @@ const downloadLeaveExcel = (dataList) => {
   const leaveCount = leaveTypes.length;
 
   // ── Step 2: Build worksheet rows ──
-
-  // ROW 1 — Group headers (empty cells for fixed cols, then group labels)
-  // We'll fill blanks for fixed cols, then "Leave Policy", blanks for its span,
-  // then "Utilised Leaves as on {date}", blanks for its span
   const row1 = [
     "", "", "", "", "", "",                          // fixed cols (will be merged vertically in row 1+2)
     "Leave Policy", ...Array(leaveCount - 1).fill(""),  // Leave Policy group
@@ -95,11 +94,11 @@ const downloadLeaveExcel = (dataList) => {
   const dataRows = dataList.map((item, index) => {
     const base = [
       index + 1,
-      item.employeeId    || item.employee_id   || "-",
-      item.name          || item.full_name      || "-",
-      item.departmentName || item.department    || "-",
-      item.job_title     || item.designation    || "-",
-      item.branchName    || item.branch         || "-",
+      item.employeeId || item.employee_id || "-",
+      item.name || item.full_name || "-",
+      item.departmentName || item.department || "-",
+      item.job_title || item.designation || "-",
+      item.branchName || item.branch || "-",
     ];
 
     // Allocated values
@@ -172,6 +171,7 @@ const downloadLeaveExcel = (dataList) => {
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Leave Balance");
   XLSX.writeFile(wb, `${getCurrentDate()}_Leave_Balance_Policy_Detail.xlsx`);
+  customToast?.success("Leave balance details downloaded successfully!");
 };
 
 const LeaveBalancePolicyList = ({
@@ -182,6 +182,7 @@ const LeaveBalancePolicyList = ({
   designationList,
   departmentList
 }) => {
+  const customToast = useGlobalToast();
   const [usersList, setUsersList] = useState([]);
   const [filteredUsersList, setFilteredUsersList] = useState([]);
   const [filterUser, setFilterUser] = useState("");
@@ -420,10 +421,13 @@ const LeaveBalancePolicyList = ({
   };
 
   // ── Updated download: Excel with 2-row merged header ──
-  const downloadBulkData = () => {
-    if (!filteredUsersList || filteredUsersList.length === 0) return;
-    downloadLeaveExcel(filteredUsersList);
-  };
+ const downloadBulkData = () => {
+  if (!filteredUsersList || filteredUsersList.length === 0) {
+    customToast.warning("No data to export");  // ✅
+    return;
+  }
+  downloadLeaveExcel(filteredUsersList, customToast);  // ✅ pass customToast
+};
 
   const paginationPageSize = 10;
   const paginationPageSizeSelector = [10, 20, 50, 100];

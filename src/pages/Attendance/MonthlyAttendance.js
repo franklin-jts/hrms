@@ -10,7 +10,7 @@ import { MdClear } from "react-icons/md";
 import Dropdown from "react-bootstrap/Dropdown";
 
 import ButtonCom from "../../components/button/button";
-import { ToastContainer, toast } from "react-toastify";
+import { useGlobalToast } from '../../stopOldToastGlobally.js';
 import TableSkeleton from "../../components/table/TableSkeleton.js";
 
 import Button from "@mui/material/Button";
@@ -75,6 +75,7 @@ import { HasPermission } from "../../services/hasPermission";
 import Form_22 from "../../components/Excel/Form_22.js";
 
 const MonthlyAttendance = () => {
+  const customToast = useGlobalToast();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const tomorrow = dayjs().add(1, "day");
@@ -226,6 +227,7 @@ const MonthlyAttendance = () => {
     }
 
     if (commonStore.commonSuccess) {
+      customToast.success("Attendance updated successfully");
       setEditAttValue("");
       setAttendanceType({});
       setShowAttendanceType(false);
@@ -233,6 +235,7 @@ const MonthlyAttendance = () => {
       dispatch(initCommonState());
     }
     if (commonStore.commonError) {
+        customToast.error(commonStore.commonMessage || "Something went wrong"); 
       setShowAttendanceType(false);
       dispatch(initCommonState());
     }
@@ -525,6 +528,10 @@ const MonthlyAttendance = () => {
     setFileFormat("");
   };
   const handleDownloadAction = (formType) => {
+     if (!dailyAttendance || dailyAttendance.length === 0) {
+    customToast.warning("No data to export");  // ✅
+    return;
+  }
     setFormType(formType);
     handleDownloadOpen();
   };
@@ -572,7 +579,7 @@ const MonthlyAttendance = () => {
         } else if (fileFormat === "csv") {
           downloadForm22Excel(headerData, initDateArray, formDownloadDate, "csv");
         } else {
-          toast.info("This feature is not available for now. It will be coming soon.");
+          customToast.info("This feature is not available for now. It will be coming soon.");
         }
         setValidated(false);
       }
@@ -583,7 +590,7 @@ const MonthlyAttendance = () => {
       } else if (fileFormat === "csv") {
         downloadCSV(trackerDataFormat(data), `Attendance_Tracker_Report_${formDownloadDate}.csv`);
       } else {
-        toast.info("This feature is not available for now. It will be coming soon.");
+        customToast.info("This feature is not available for now. It will be coming soon.");
       }
     }
   };
@@ -620,11 +627,7 @@ const MonthlyAttendance = () => {
     <div className="mt-4">
       {/* ✅ Hidden <Link> removed — navigation now handled by useNavigate above */}
 
-      <ToastContainer
-        position="top-right"
-        autoClose={2000}
-        className="toast-custom"
-      />
+      
 
       {/* ── Filter Bar ── */}
       <Form className="d-flex align-items-center justify-content-start gap-3 mt-2">

@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import debounce from "lodash/debounce";
 import { Col, Row, Form } from "react-bootstrap";
 import Widgets from "../../../components/Widgets";
+import { useGlobalToast } from '../../../stopOldToastGlobally.js';
 import {
   commonGetData,
   commonSaveData,
@@ -149,6 +150,7 @@ const buildCSV = (rows) => {
 };
 
 const SalaryList = ({ dispatch, user, state, branchList, designationList, departmentList }) => {
+  const customToast = useGlobalToast();
   const [usersList, setUsersList] = useState([]);
   const [filteredUsersList, setFilteredUsersList] = useState([]);
   const [filterUser, setFilterUser] = useState("");
@@ -713,6 +715,7 @@ const SalaryList = ({ dispatch, user, state, branchList, designationList, depart
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+    customToast.success("Salary details downloaded successfully!");
   };
 
   const paginationPageSize = 10;

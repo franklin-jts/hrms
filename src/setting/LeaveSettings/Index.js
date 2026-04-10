@@ -64,10 +64,11 @@ const buildStatsFromApiList = (list) => {
       casualLeave:      d.casualLeave,
       sickLeave:        d.sickLeave,
       otherLeaves:      d.otherLeaves,
-      carryForward:     d.carryForward     === "1",
+      // FIX: Check for combined rules instead of old carry forward flag
+      // If combinedPolicy exists and is "1", that means combined rules are enabled
+      carryForward:     d.combinedPolicy === "1",  // ← Changed this line
       encashmentEnabled:d.leaveEncashment  === "1",
     };
-    // ✅ Extract staffCount (assigned employee count) from the API
     counts[m.moduleId] = d.staffCount ?? 0;
   });
   return { stats, counts };
@@ -288,20 +289,21 @@ const ModuleCard = React.memo(({ module, stats, assignedCount, t, onAssign, onDe
       </div>
 
       {/* Carry-forward & Encashment meta strip */}
-      {(carryForward || encashEnabled) && (
-        <div className="lm-meta-strip" style={{ borderBottomColor: t.border }}>
-          {carryForward && (
-            <span className="lm-meta-chip" style={{ background: t.carryBg, borderColor: t.carryBrd, color: t.carry }}>
-              <TbRefreshAlert style={{ fontSize: "12px" }} />Carry Forward On
-            </span>
-          )}
-          {encashEnabled && (
-            <span className="lm-meta-chip" style={{ background: t.encashBg, borderColor: t.encashBrd, color: t.encash }}>
-              <MdOutlineMonetizationOn style={{ fontSize: "12px" }} />Encashment On
-            </span>
-          )}
-        </div>
-      )}
+  
+{/* {(carryForward || encashEnabled) && (
+  <div className="lm-meta-strip" style={{ borderBottomColor: t.border }}>
+    {carryForward && (
+      <span className="lm-meta-chip" style={{ background: t.carryBg, borderColor: t.carryBrd, color: t.carry }}>
+        <TbRefreshAlert style={{ fontSize: "12px" }} />Combined Rules On
+      </span>
+    )}
+    {encashEnabled && (
+      <span className="lm-meta-chip" style={{ background: t.encashBg, borderColor: t.encashBrd, color: t.encash }}>
+        <MdOutlineMonetizationOn style={{ fontSize: "12px" }} />Encashment On
+      </span>
+    )}
+  </div>
+)} */}
 
       {/* Leave breakdown rows */}
       <div className="lm-sep" style={{ padding: "10px 14px" }}>

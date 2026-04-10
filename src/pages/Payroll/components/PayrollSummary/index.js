@@ -26,9 +26,10 @@ import {
 import { calculateEarnedSalaryPath } from "../../../../services/config";
 import { useDispatch, useSelector } from "react-redux";
 import { HasPermission } from "../../../../services/hasPermission";
-import { toast } from "react-toastify";
+import { useGlobalToast } from '../../../../stopOldToastGlobally.js';
 
 const PayrollSummary = () => {
+   const customToast = useGlobalToast();
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
@@ -150,7 +151,7 @@ const PayrollSummary = () => {
     }
 
     if (commonStore.commonError) {
-      toast.error(commonStore.commonMessage || "Failed to load payroll summary");
+      customToast.error(commonStore.commonMessage || "Failed to load payroll summary");
       dispatch(initCommonState());
     }
   }, [commonStore, dispatch]);

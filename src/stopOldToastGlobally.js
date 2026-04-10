@@ -231,15 +231,13 @@ export const GlobalToastProvider = ({ children }) => {
     title = type.charAt(0).toUpperCase() + type.slice(1),
     delay = 0
   ) => {
+       console.log("🔔 Toast called:", { message, type }); 
     // ✅ Block all automated GET/fetch success messages
     const isBlocked = BLOCKED_AUTO_MESSAGES.some((blocked) =>
       message?.toLowerCase().includes(blocked)
     );
 
-    if (isBlocked) {
-      console.warn("🚫 Blocked auto toast:", message);
-      return; // Stop here — don't show the toast
-    }
+    
 
     const useCustom = window.__USE_CUSTOM_TOAST === true;
 

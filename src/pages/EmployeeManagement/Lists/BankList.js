@@ -19,6 +19,7 @@ import {
   getEmployeeBankListPath,
   deactivateEmployeePath,
 } from "../../../services/config";
+import { useGlobalToast } from '../../../stopOldToastGlobally.js';
 import CustomPagination from "../../../components/CustomPagination";
 import { IoEyeOutline } from "react-icons/io5";
 import { PiPencilSimpleLineBold } from "react-icons/pi";
@@ -99,6 +100,7 @@ const buildCSV = (rows) => {
 };
 
 const BankList = ({ dispatch, user, state, branchList, designationList, departmentList }) => {
+   const customToast = useGlobalToast(); 
   const [usersList, setUsersList] = useState([]);
   const [filteredUsersList, setFilteredUsersList] = useState([]);
   const [filterUser, setFilterUser] = useState("");
@@ -375,21 +377,25 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
     handleSearch(value, usersList);
   };
 
-  const downloadBulkData = () => {
-    if (!filteredUsersList || filteredUsersList.length === 0) return;
+const downloadBulkData = () => {
+  if (!filteredUsersList || filteredUsersList.length === 0) {
+    customToast.warning("No data to export");  // ✅ ADD THIS
+    return;
+  }
 
-    const rows = filteredUsersList.map((item, idx) => mapBankRow(item, idx));
-    const csv  = buildCSV(rows);
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url  = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `${getCurrentDate()}_Bank_Detail.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
+  const rows = filteredUsersList.map((item, idx) => mapBankRow(item, idx));
+  const csv  = buildCSV(rows);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url  = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.setAttribute("download", `${getCurrentDate()}_Bank_Detail.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+  customToast.success("Bank details downloaded successfully!");  // ✅ ADD THIS
+};
 
   const paginationPageSize = 10;
 

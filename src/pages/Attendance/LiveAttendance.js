@@ -6,6 +6,7 @@ import { AgGridReact } from "ag-grid-react";
 import { MdClear } from "react-icons/md";
 import { RiFileExcel2Line } from "react-icons/ri";
 import { FaFileCsv, FaFilePdf, FaDownload, FaChevronUp } from "react-icons/fa";
+import { useGlobalToast } from '../../stopOldToastGlobally.js';
 import {
   getInitials,
   getInitialColor,
@@ -207,6 +208,7 @@ const getThemeColors = () => {
 ═══════════════════════════════════════════════════ */
 const LiveAttendance = () => {
   const navigate    = useNavigate();
+  const customToast = useGlobalToast(); 
   const dispatch    = useDispatch();
   const gridRef     = useRef(null);
   const dropdownRef = useRef(null);
@@ -395,15 +397,26 @@ const LiveAttendance = () => {
 
   const exportCSV = () => {
     setShowExportMenu(false);
+   
+  if (!staffList || staffList.length === 0) {
+    customToast.warning("No data to export");  // ✅
+    return;
+  }
+
     const rows = [exportHeaders.join(","), ...staffList.map((r) => exportCols.map((c) => `"${r[c] ?? ""}"`).join(","))];
     const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
     const url  = URL.createObjectURL(blob);
     Object.assign(document.createElement("a"), { href: url, download: `Live_Attendance_${new Date().toLocaleDateString()}.csv` }).click();
     URL.revokeObjectURL(url);
+    customToast.success("CSV downloaded successfully!");
   };
 
   const exportExcel = async () => {
     setShowExportMenu(false);
+     if (!staffList || staffList.length === 0) {
+    customToast.warning("No data to export");  // ✅
+    return;
+  }
     try {
       const XLSX = await import("https://cdn.sheetjs.com/xlsx-0.20.1/package/xlsx.mjs");
       const ws   = XLSX.utils.aoa_to_sheet([exportHeaders, ...staffList.map((r) => exportCols.map((c) => r[c] ?? ""))]);
@@ -416,11 +429,16 @@ const LiveAttendance = () => {
       const url  = URL.createObjectURL(blob);
       Object.assign(document.createElement("a"), { href: url, download: `Live_Attendance_${new Date().toLocaleDateString()}.xls` }).click();
       URL.revokeObjectURL(url);
+      customToast.success("Excel downloaded successfully!");
     }
   };
 
   const exportPDF = () => {
     setShowExportMenu(false);
+      if (!staffList || staffList.length === 0) {
+    customToast.warning("No data to export");  // ✅
+    return;
+  }
     const win = window.open("", "_blank");
     win.document.write(`
       <html><head><title>Live Attendance</title>
@@ -445,6 +463,7 @@ const LiveAttendance = () => {
     win.document.close();
     win.focus();
     setTimeout(() => { win.print(); win.close(); }, 500);
+      customToast.success("PDF exported successfully!"); 
   };
 
   const hasActiveFilter = searchQuery || filters.shiftId || filters.departId || filters.branchId;
