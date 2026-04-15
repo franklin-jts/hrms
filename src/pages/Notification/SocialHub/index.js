@@ -22,6 +22,7 @@ const Index = () => {
   const socialHubStore = useSelect("announce")
 
   const [activeTab, setActiveTab] = useState("");
+  const [collapsed, setCollapsed] = useState(false)   // ✅ lift collapse state here
   const [socialData, setSocialData] = useState([]);
   const [trendingTags, setTrendingTags] = useState([]);
   const [mostEngaged, setMostEngaged] = useState([]);
@@ -30,7 +31,6 @@ const Index = () => {
   const [connectWith, setConnectWith] = useState([])
   const [serachHubs, setSerachHubs] = useState('')
 
-  // Get template list functions are here ------------------
   const getTemplateList = useCallback(() => {
     const formData = {
       path: recentDraftListPath,
@@ -51,72 +51,103 @@ const Index = () => {
     }
   }, [socialHubStore])
 
+const handleActiveTab = (item) => {
+  setActiveTab(item)
+  // ✅ Auto-collapse sidebar when switching to system request tabs
+  const systemTabs = ["leave", "offsite", "regularisation", "halfDay"]
+  if (systemTabs.includes(item)) {
+    setCollapsed(true)
+  } else {
+    setCollapsed(false)
+  }
+}
 
-  // Handle tab selections ----------------------------------
-  const handleActiveTab = (item) => {
-    setActiveTab(item)
-  }
-  // Handle search social hubs ------------------------------
-  const navigateToAddAnnouncement = () => {
-    navigate("/add-announcement")
-  }
+  const navigateToAddAnnouncement = () => { navigate("/add-announcement") }
+
+  const isSystemTab = activeTab === "leave" || activeTab === "offsite" || activeTab === "regularisation" || activeTab === "halfDay"
 
   return (
-    <div className='section-sosial-hub'
-      style={{
-        marginTop: activeTab == "leave" || activeTab == "offsite" || activeTab == "regularisation" || activeTab == "halfDay" ?
-          "-20px" : "-40px"
-      }}
+    <div
+      className='section-sosial-hub'
+      style={{ marginTop: isSystemTab ? "-20px" : "-40px" }}
     >
+      {/* ── Header ─────────────────────────────────────────── */}
       <div className='social-hub-header'>
         <h3 className='hub-title color-white font-weight-200'>Employee Social Hub</h3>
-        {
-          activeTab == "leave" || activeTab == "offsite" || activeTab == "regularisation" || activeTab == "halfDay" ? <div></div> :
-
-            <>
-              <div className='hub-search-container'>
-                <input value={serachHubs} placeholder='Search posts, tags or people' className='universal-input' />
-                <Search class_name={"search-icon"} />
-              </div>
-
-              <div className='notification-panel'>
-                <span> <Bell class_name='color-white icon' /> </span>
-                <span> <Comments class_name='color-white icon' /> </span>
-                <span> <Settings class_name='color-white icon' /> </span>
-                <button
-                  type="button"
-                  className="universal-btn border-radius-8px"
-                  onClick={navigateToAddAnnouncement}
-                ><Plus /> Add Announcement</button>
-              </div>
-            </>
-
-        }
-
+        {!isSystemTab && (
+          <>
+            <div className='hub-search-container'>
+              <input
+                value={serachHubs}
+                placeholder='Search posts, tags or people'
+                className='universal-input'
+              />
+              <Search class_name={"search-icon"} />
+            </div>
+            <div className='notification-panel'>
+              <span><Bell class_name='color-white icon' /></span>
+              <span><Comments class_name='color-white icon' /></span>
+              <span><Settings class_name='color-white icon' /></span>
+              <button
+                type="button"
+                className="universal-btn border-radius-8px"
+                onClick={navigateToAddAnnouncement}
+              >
+                <Plus /> Add Announcement
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
-      <Row>
-        <Col sm="3" className='padding-10'>
-          <LeftBar activeTab={activeTab} handleActiveTab={handleActiveTab} />
-        </Col>
-        {
-          activeTab == "leave" || activeTab == "offsite" || activeTab == "regularisation" || activeTab == "halfDay" ?
-            <Col sm="9">
-              <OriginalNotification active_tab={activeTab} />
-            </Col>
-            : <>
-              <Col sm="6" className='padding-10'>
+      {/* ── Body — flex row so sidebar collapse auto-fills ── */}
+      <div style={{ display: "flex", width: "100%", alignItems: "flex-start" }}>
+
+        {/* Sidebar — controls its own width via collapsed state */}
+        <LeftBar
+          activeTab={activeTab}
+          handleActiveTab={handleActiveTab}
+          collapsed={collapsed}
+          setCollapsed={setCollapsed}
+        />
+
+        {/* Content area — grows to fill remaining space */}
+        <div style={{
+          flex: 1,
+          minWidth: 0,           // prevents flex overflow
+          transition: "all 0.3s ease",
+          overflow: "hidden",
+        }}>
+          {isSystemTab ? (
+  <div style={{ padding: "0 10px", width: "100%" }}>  {/* ✅ add width: "100%" */}
+    <OriginalNotification active_tab={activeTab} />
+  </div>
+) : (
+            <div style={{ display: "flex", gap: "10px", padding: "0 10px" }}>
+
+              {/* Main feed — takes up flexible space */}
+              <div style={{ flex: 1, minWidth: 0 }}>
                 {Array.isArray(socialData) && socialData.length > 0 && (
                   <MainContent socialData={socialData} />
                 )}
+              </div>
 
-              </Col>
-              <Col sm="3" className='padding-10'>
-                <RightBar handleActiveTab={handleActiveTab} trendingTags={trendingTags} mostEngaged={mostEngaged} upcomingEvents={upcomingEvents} yourActivity={yourActivity} connectWith={connectWith} />
-              </Col>
-            </>
-        }
-      </Row>
+              {/* Right bar — fixed width */}
+              <div style={{ width: "260px", flexShrink: 0 }}>
+                <RightBar
+                  handleActiveTab={handleActiveTab}
+                  trendingTags={trendingTags}
+                  mostEngaged={mostEngaged}
+                  upcomingEvents={upcomingEvents}
+                  yourActivity={yourActivity}
+                  connectWith={connectWith}
+                />
+              </div>
+
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   )
 }
