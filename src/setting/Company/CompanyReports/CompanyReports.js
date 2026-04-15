@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { HiOutlineDocumentReport } from "react-icons/hi";
+import GeneratePayslip from "../../settingBody/GeneratePayslip/GeneratePayslip"; // adjust path as needed
 
 import { ToastContainer, toast } from "react-toastify";
 import { useDispatch, useSelector } from "react-redux";
@@ -47,7 +48,7 @@ import { HasPermission } from "../../../services/hasPermission";
 
 const paginationPageSize = 10;
 const paginationPageSizeSelector = [10, 20, 50, 100];
-const ManagementTab = ["Attendance", "Payroll", "Notes", "Employee List"];
+const ManagementTab = ["Attendance", "Payroll", "Notes", "Employee List", "Payslip"];
 
 const CompanyReports = () => {
   const location = useLocation();
@@ -83,7 +84,7 @@ const CompanyReports = () => {
     borderColor: "",
     textColor: "",
   });
-  
+
   useEffect(() => {
     // DOM se value client-side pe le rahe hain
     setCssVars({
@@ -97,8 +98,8 @@ const CompanyReports = () => {
       position: "relative",
       top: "6px",
       borderBottom: `2px solid ${cssVars.borderColor}`,
-         fontSize: "13px",           // ← add this
-    fontFamily: "'Outfit'",
+      fontSize: "13px",           // ← add this
+      fontFamily: "'Outfit'",
 
       color: cssVars.textColor,
     }),
@@ -112,8 +113,8 @@ const CompanyReports = () => {
     () => ({
       color: themeStore.theme == "light" ? "#484747b2" : "#fff",
       position: "relative",
-             fontSize: "13px",           // ← add this
-    fontFamily: "'Outfit'",
+      fontSize: "13px",           // ← add this
+      fontFamily: "'Outfit'",
       top: "6px",
     }),
     [cssVars]
@@ -332,131 +333,129 @@ const CompanyReports = () => {
                 ))}
               </div>
 
-              <form>
-                <div
-                  className="CompanyReports-input"
-                  style={{ width: "220px" }}
-                >
-                  <label>Report Type</label>
-                  <select
-                    value={state.reportType}
-                    onChange={(e) =>
-                      handleInputChange("reportType", e.target.value)
-                    }
-                    className="dropdown universal-input"
-                  >
-                    <option value="">Select Report Type</option>
-                    {filteredReportTypes.map((row, idx) => (
-                      <option value={row.report_name} key={idx}>
-                        {row.report_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="CompanyReports-input">
-                  <label>Select Branch</label>
-                  <select
-                    value={state.branchIdName}
-                    onChange={(e) => handleBranchChange(e.target.value)}
-                    className="dropdown universal-input"
-                  >
-                    <option value="">Select Branch</option>
-                    {state.branchList.map((row, idx) => (
-                      <option
-                        key={idx}
-                        value={`${row.branchId}|${row.branch_name}`}
+              {state.highlightTap !== 4 && (
+                <>
+                  <form>
+                    <div className="CompanyReports-input" style={{ width: "220px" }}>
+                      <label>Report Type</label>
+                      <select
+                        value={state.reportType}
+                        onChange={(e) => handleInputChange("reportType", e.target.value)}
+                        className="dropdown universal-input"
                       >
-                        {row.branch_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                        <option value="">Select Report Type</option>
+                        {filteredReportTypes.map((row, idx) => (
+                          <option value={row.report_name} key={idx}>{row.report_name}</option>
+                        ))}
+                      </select>
+                    </div>
 
-                <div className="CompanyReports-input">
-                  <label>Select Department</label>
-                  <select
-                    value={state.departmentId}
-                    onChange={(e) =>
-                      handleInputChange("departmentId", e.target.value)
-                    }
-                    className="dropdown universal-input"
-                  >
-                    <option value="">Select Department</option>
-                    {state.departmentList.map((row, idx) => (
-                      <option
-                        key={idx}
-                        value={`${row.departmentId}|${row.department_name}`}
+                    <div className="CompanyReports-input">
+                      <label>Select Branch</label>
+                      <select
+                        value={state.branchIdName}
+                        onChange={(e) => handleBranchChange(e.target.value)}
+                        className="dropdown universal-input"
                       >
-                        {row.department_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {state.highlightTap !== 3 && (
-                  <>
-                    <div className="CompanyReports-input">
-                      <label>From Date</label>
-                      <input
-                        type="date"
-                        value={state.fromDate}
-                        onChange={(e) =>
-                          handleInputChange("fromDate", e.target.value)
-                        }
-                        className="universal-input"
-                      />
+                        <option value="">Select Branch</option>
+                        {state.branchList.map((row, idx) => (
+                          <option key={idx} value={`${row.branchId}|${row.branch_name}`}>{row.branch_name}</option>
+                        ))}
+                      </select>
                     </div>
+
                     <div className="CompanyReports-input">
-                      <label>To Date</label>
-                      <input
-                        type="date"
-                        value={state.toDate}
-                        onChange={(e) =>
-                          handleInputChange("toDate", e.target.value)
-                        }
-                        className="universal-input"
-                      />
+                      <label>Select Department</label>
+                      <select
+                        value={state.departmentId}
+                        onChange={(e) => handleInputChange("departmentId", e.target.value)}
+                        className="dropdown universal-input"
+                      >
+                        <option value="">Select Department</option>
+                        {state.departmentList.map((row, idx) => (
+                          <option key={idx} value={`${row.departmentId}|${row.department_name}`}>{row.department_name}</option>
+                        ))}
+                      </select>
                     </div>
-                  </>
-                )}
 
-                <div className="CompanyReports-input">
-                  <label>Format</label>
-                  <input
-                    value={state.highlightTap === 3 ? "pdf" : "csv"}
-                    readOnly
-                    className="universal-input"
-                  />
-                  <div id="ReportType-checkbox">
-                    <input type="checkbox" checked={isPayrollAttendance} onChange={handlePayrollAttendance} />
-                    <label className="color-gray">Payroll Attendance</label>
-                  </div>
+                    {state.highlightTap !== 3 && (
+                      <>
+                        <div className="CompanyReports-input">
+                          <label>From Date</label>
+                          <input type="date" value={state.fromDate}
+                            onChange={(e) => handleInputChange("fromDate", e.target.value)}
+                            className="universal-input" />
+                        </div>
+                        <div className="CompanyReports-input">
+                          <label>To Date</label>
+                          <input type="date" value={state.toDate}
+                            onChange={(e) => handleInputChange("toDate", e.target.value)}
+                            className="universal-input" />
+                        </div>
+                      </>
+                    )}
+
+                    <div className="CompanyReports-input">
+                      <label>Format</label>
+                      <input value={state.highlightTap === 3 ? "pdf" : "csv"} readOnly className="universal-input" />
+                      <div id="ReportType-checkbox">
+                        <input type="checkbox" checked={isPayrollAttendance} onChange={handlePayrollAttendance} />
+                        <label className="color-gray">Payroll Attendance</label>
+                      </div>
+                    </div>
+                  </form>
+
+                  {/* <div className="CompanyReports-btn">
+                    {HasPermission("Reports", "export") && (
+                      <div style={{ width: "200px", marginLeft: "20px" }}>
+                        <button type="button" className="universal-btn" onClick={submitReportAndGenerateCsv}>
+                          Generate Reports
+                        </button>
+                      </div>
+                    )}
+                    <p style={{ textAlign: "center" }}>
+                      Some reports might take time to generate. Once these are done,
+                      <br />
+                      you can download all the report generate from the list below.
+                    </p>
+                  </div> */}
+                </>
+              )}
+
+       {state.highlightTap !== 4 && (
+                <div className="CompanyReports-btn">
+                  {HasPermission("Reports", "export") && (
+                    <div style={{ width: "200px", marginLeft: "20px" }}>
+                      <button
+                        type="button"
+                        className="universal-btn"
+                        onClick={submitReportAndGenerateCsv}
+                      >
+                        Generate Reports
+                      </button>
+                    </div>
+                  )}
+                  <p style={{ textAlign: "center" }}>
+                    Some reports might take time to generate. Once these are done,
+                    <br />
+                    you can download all the report generate from the list below.
+                  </p>
                 </div>
-              </form>
-
-              <div className="CompanyReports-btn">
-                {HasPermission("Reports", "export") && (
-                  <div style={{ width: "200px", marginLeft: "20px" }}>
-                    <button
-                      type="button"
-                      className="universal-btn"
-                      onClick={submitReportAndGenerateCsv}
-                    >
-                      Generate Reports
-                    </button>
-                  </div>
-                )}
-
-                <p style={{ textAlign: "center" }}>
-                  Some reports might take time to generate. Once these are done,
-                  <br />
-                  you can download all the report generate from the list below.
-                </p>
-              </div>
+              )}
             </div>
 
-            <ReportsTable reportList={state.reportList} />
+            {state.highlightTap === 4 ? (
+              <div style={{
+                width: "100%",
+                minHeight: "80vh",
+                overflow: "auto",
+                marginTop: "10px"
+              }}>
+                <GeneratePayslip />
+              </div>
+            ) : (
+              <ReportsTable reportList={state.reportList} />
+            )}
           </div>
         }
       />
@@ -465,14 +464,14 @@ const CompanyReports = () => {
 };
 
 const ReportsTable = ({ reportList }) => {
- const downloadCSVFile = (fileUrl) => {
-  const link = document.createElement("a");
-  link.href = fileUrl;
-  link.download = "report.csv";
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-};
+  const downloadCSVFile = (fileUrl) => {
+    const link = document.createElement("a");
+    link.href = fileUrl;
+    link.download = "report.csv";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   const [gridApi, setGridApi] = useState(null);
 
