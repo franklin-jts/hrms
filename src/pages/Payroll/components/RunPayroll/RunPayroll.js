@@ -808,18 +808,20 @@ const RunPayroll = () => {
       style={{ backgroundColor: "transparent" }}
       onClick={hideDropdown}
     >
-      <div className="run-payroll-header">
-        <Link
-          to="/payroll#run-payroll"
-          style={{
-            textDecoration: "none",
-          }}
-          className="color-white"
-        >
-          <ArrowBack style={{ cursor: "pointer" }} className="color-white" />
-          Employee Salary
-        </Link>
-      </div>
+     <div 
+  onClick={() => window.location.href = "/payroll"}
+  style={{ 
+    textDecoration: "none", 
+    cursor: "pointer",
+    display: "flex",
+    alignItems: "center",
+    gap: "8px"
+  }}
+  className="color-white"
+>
+  <ArrowBack style={{ cursor: "pointer" }} className="color-white" />
+  Employee Salary
+</div>
       <div className="run-payroll-body">
         {/* ---------------------------------- */}
         <div className="run-payroll-body-header">
