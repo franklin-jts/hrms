@@ -234,6 +234,7 @@ export const getBreakStaffListPath = (userId, breakId, branchId, departmentId) =
 }
 export const assignEmployeeBreakPath = "admin/assignEmployeeBreak"
 
+export const getGovernmentHolidayListPath = "admin/getGovernmentHolidayList";
 export const getHolidayMainPath = "admin/getHolidayMain?userId=";
 export const deleteHolidayMainPath = "admin/deleteHolidayMain";
 export const getStaffHolidayListPath = (user_id, id, branchId, departmentId) => {
@@ -243,7 +244,7 @@ export const insertHolidayMainPath = `admin/insertHolidayMain`;
 
 export const getMyHolidayListPath = "admin/getMyHolidayList?holidayId=";
 export const createMyHolidayPath = `admin/createMyHoliday`;
-export const updateMyHolidayPath = "admin/updateMyHoliday";
+export const updateMyHolidayPath = "/api/admin/updateMyHoliday";
 export const deleteMyHolidayPath = "admin/deleteMyHoliday";
 export const assignHolidayEmployeePath = "admin/assignHolidayEmployee";
 
