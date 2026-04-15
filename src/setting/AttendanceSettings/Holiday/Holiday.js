@@ -1,5 +1,5 @@
 import "./Holiday.css";
-import { useCallback, useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { Link, useParams } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import Dialog from "@mui/material/Dialog";
@@ -14,15 +14,11 @@ import Modal from "react-bootstrap/Modal";
 import { ToastContainer } from "react-toastify";
 import { AgGridReact } from "ag-grid-react";
 import { useDispatch, useSelector } from "react-redux";
-import Holidays from "date-holidays";
 import {
   commonSaveData,
-  commonGetData,
   initCommonState,
 } from "../../../redux/slices/commonSlice";
 import {
-  getMyHolidayListPath,
-  createMyHolidayPath,
   deleteMyHolidayPath,
   updateMyHolidayPath,
 } from "../../../services/config";
@@ -50,33 +46,125 @@ const MONTH_OPTIONS = [
   { value: "12", label: "December" },
 ];
 
-// ─── Load India public holidays only ─────────────────────────────────────────
-const loadGovtHolidays = (year) => {
+const EXTERNAL_HOLIDAY_API =
+  "https://internaltestinghrms.sktexus.com/api/getGovernmentHolidayList";
+
+const GET_MY_HOLIDAY_LIST_API =
+  "https://internaltestinghrms.sktexus.com/api/admin/getMyHolidayList";
+
+const API_BASE_URL = "https://internaltestinghrms.sktexus.com";
+
+const safeToast = (toastFn, message, defaultMsg) => {
+  if (!toastFn) return;
+  const safeMessage =
+    typeof message === "string" ? message : defaultMsg || "Operation completed";
+  toastFn(safeMessage);
+};
+
+const escapeForSQL = (str) => {
+  if (!str) return "";
+  return str.replace(/'/g, "\\'");
+};
+
+const directPost = async (path, payload) => {
+  const token =
+    localStorage.getItem("token") ||
+    sessionStorage.getItem("token") ||
+    "";
+
+  let apiPath = path;
+  if (!path.startsWith("http") && !path.startsWith("/api")) {
+    apiPath = `/api${path}`;
+  }
+
+  const url = path.startsWith("http") ? path : `${API_BASE_URL}${apiPath}`;
+
+  console.log("📡 Request URL:", url);
+  console.log("📦 Request Payload:", JSON.stringify(payload, null, 2));
+
   try {
-    const hd = new Holidays("IN");
-    const raw = hd.getHolidays(parseInt(year));
-    if (!raw || raw.length === 0) return [];
-    return raw
-      .filter((h) => h.type === "public")
-      .map((h) => ({
-        holidayName: h.name,
-        holidayDate: h.date.split(" ")[0],
-        isGovt: true,
-        isSaved: false,
-      }))
-      .sort((a, b) => a.holidayDate.localeCompare(b.holidayDate));
-  } catch {
-    return [];
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const errorText = await res.text();
+      console.error("❌ HTTP Error:", res.status, errorText);
+      throw new Error(`HTTP ${res.status}: ${errorText}`);
+    }
+
+    const data = await res.json();
+    console.log("✅ Response:", data);
+    return data;
+  } catch (error) {
+    console.error("❌ Request failed:", error);
+    throw error;
+  }
+};
+
+const directGet = async (url, params = {}) => {
+  const token =
+    localStorage.getItem("token") ||
+    sessionStorage.getItem("token") ||
+    "";
+
+  const queryString = new URLSearchParams(params).toString();
+  const fullUrl = `${url}${queryString ? `?${queryString}` : ''}`;
+
+  console.log("📡 GET Request URL:", fullUrl);
+
+  try {
+    const res = await fetch(fullUrl, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+
+    if (!res.ok) {
+      const errorText = await res.text();
+      console.error("❌ HTTP Error:", res.status, errorText);
+      throw new Error(`HTTP ${res.status}: ${errorText}`);
+    }
+
+    const data = await res.json();
+    console.log("✅ GET Response:", data);
+    return data;
+  } catch (error) {
+    console.error("❌ GET Request failed:", error);
+    throw error;
   }
 };
 
 // ─── Toggle Switch Component ─────────────────────────────────────────────────
-const ToggleSwitch = ({ isEnabled, isDisabled, label, color, onChange, showStatus = true }) => (
-  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "3px" }}>
+const ToggleSwitch = ({
+  isEnabled,
+  isDisabled,
+  label,
+  color,
+  onChange,
+  showStatus = true,
+}) => (
+  <div
+    style={{
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      gap: "3px",
+    }}
+  >
     <div
       onClick={() => !isDisabled && onChange(!isEnabled)}
       style={{
-        width: "40px", height: "22px", borderRadius: "11px",
+        width: "40px",
+        height: "22px",
+        borderRadius: "11px",
         backgroundColor: isEnabled ? color : isDisabled ? "#1a1d2e" : "#2a2d3e",
         position: "relative",
         cursor: isDisabled ? "not-allowed" : "pointer",
@@ -86,9 +174,12 @@ const ToggleSwitch = ({ isEnabled, isDisabled, label, color, onChange, showStatu
     >
       <div
         style={{
-          position: "absolute", top: "3px",
+          position: "absolute",
+          top: "3px",
           left: isEnabled ? "21px" : "3px",
-          width: "16px", height: "16px", borderRadius: "50%",
+          width: "16px",
+          height: "16px",
+          borderRadius: "50%",
           backgroundColor: "#fff",
           transition: "left 0.25s",
           boxShadow: "0 1px 4px rgba(0,0,0,0.3)",
@@ -98,7 +189,10 @@ const ToggleSwitch = ({ isEnabled, isDisabled, label, color, onChange, showStatu
     {showStatus && (
       <span
         style={{
-          fontSize: "9px", fontWeight: "700", letterSpacing: "0.06em", textTransform: "uppercase",
+          fontSize: "9px",
+          fontWeight: "700",
+          letterSpacing: "0.06em",
+          textTransform: "uppercase",
           color: isDisabled ? "#3a3d4e" : isEnabled ? color : "#6b7280",
         }}
       >
@@ -115,12 +209,13 @@ const Holiday = () => {
   const dispatch = useDispatch();
   const commonState = useSelector((s) => s.common);
   const toast = useGlobalToast();
-  const user = JSON.parse(localStorage.getItem("user_data")) || {};
 
-  const [savedList, setSavedList] = useState([]);
+  const [holidayList, setHolidayList] = useState([]);
   const [mergedList, setMergedList] = useState([]);
   const [selectedYear, setSelectedYear] = useState(CURRENT_YEAR);
   const [selectedMonth, setSelectedMonth] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [updatingKeys, setUpdatingKeys] = useState(new Set());
 
   const [open, setOpen] = useState(false);
   const [validated, setValidated] = useState(false);
@@ -128,11 +223,10 @@ const Holiday = () => {
   const [showDel, setShowDel] = useState(false);
   const [delId, setDelId] = useState(null);
   const [gridApi, setGridApi] = useState(null);
-  const [pendingToggleAction, setPendingToggleAction] = useState(null);
-
   const [isModalSaving, setIsModalSaving] = useState(false);
 
-  // 🔧 REMOVED userId from emptyHoliday
+  const initialFetchDone = useRef(false);
+
   const emptyHoliday = {
     moduleId,
     holiday_name: "",
@@ -142,174 +236,209 @@ const Holiday = () => {
   };
   const [holiday, setHoliday] = useState(emptyHoliday);
 
-  // Fetch saved list
-  const fetchHolidayList = useCallback(() => {
-    dispatch(commonGetData(`${getMyHolidayListPath}${params.id}`));
-  }, [dispatch, params.id]);
+  const getRowKey = (h) =>
+    `${h.holidayDate || ""}_${(h.holidayName || "").replace(/\s+/g, "_")}`;
 
+  // ── Fetch holidays from getMyHolidayList API (pass holidayId as moduleId) ──
+  const fetchHolidayList = useCallback(async () => {
+    setLoading(true);
+    try {
+      // Fetch saved holidays using getMyHolidayList with holidayId = moduleId
+      const savedData = await directGet(GET_MY_HOLIDAY_LIST_API, { holidayId: moduleId });
+      console.log("📊 Saved holidays from getMyHolidayList:", savedData);
+
+      let holidays = [];
+      if (savedData && savedData.code === 200 && savedData.status === true && Array.isArray(savedData.data)) {
+        holidays = savedData.data.map((h) => ({
+          holidayId: h.holidayId ? parseInt(h.holidayId) : undefined,
+          holidayName: h.holidayName,
+          holidayDate: h.holidayDate,
+          holidayType: h.holidayType || "",
+          rhStatus: h.rh_status || "0",
+          leaveStatus: h.leave_status || "0",
+        }));
+      }
+
+      setHolidayList(holidays);
+    } catch (error) {
+      console.error("Fetch error:", error);
+      safeToast(toast.error, "Failed to load holidays", "Failed to load holidays");
+      setHolidayList([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [moduleId, toast]);
+
+  // ── Initial fetch — only once ──
   useEffect(() => {
-    fetchHolidayList();
+    if (!initialFetchDone.current) {
+      initialFetchDone.current = true;
+      fetchHolidayList();
+    }
   }, [fetchHolidayList]);
 
-  useEffect(() => {
-    if (commonState.commonGetSuccess) {
-      const data = Array.isArray(commonState.commonGetData) ? commonState.commonGetData : [];
-      setSavedList(data);
+  // ── Apply year and month filter on frontend ──
+  const filteredList = useMemo(() => {
+    let filtered = [...holidayList];
+
+    if (selectedYear) {
+      filtered = filtered.filter((item) => {
+        if (!item.holidayDate) return false;
+        return item.holidayDate.substring(0, 4) === selectedYear.toString();
+      });
     }
-  }, [commonState.commonGetSuccess]);
-
-  // Merge + Month Filter
-  useEffect(() => {
-    const govtHolidays = loadGovtHolidays(selectedYear);
-
-    const savedByDate = {};
-    savedList.forEach((s) => {
-      const dateKey = s.holidayDate || s.holiday_date;
-      if (dateKey) {
-        savedByDate[dateKey] = {
-          ...s,
-          holidayName: s.holidayName || s.holiday_name,
-          holidayDate: dateKey,
-          rhStatus: s.rh_status || s.rhStatus || "0",
-          leaveStatus: s.leave_status || s.leaveStatus || "0",
-          isGovt: true,
-          isSaved: true,
-          holidayId: s.holidayId || s.holiday_id,
-        };
-      }
-    });
-
-    const govtDates = new Set(govtHolidays.map((g) => g.holidayDate));
-    let govtMerged = govtHolidays.map((g) => savedByDate[g.holidayDate] || g);
 
     if (selectedMonth) {
-      govtMerged = govtMerged.filter((item) => {
+      filtered = filtered.filter((item) => {
         if (!item.holidayDate) return false;
         return item.holidayDate.substring(5, 7) === selectedMonth;
       });
     }
 
-    const customSaved = savedList
-      .filter((s) => {
-        const date = s.holidayDate || s.holiday_date;
-        return date && !govtDates.has(date);
-      })
-      .map((s) => ({
-        ...s,
-        holidayName: s.holidayName || s.holiday_name,
-        holidayDate: s.holidayDate || s.holiday_date,
-        rhStatus: s.rh_status || s.rhStatus || "0",
-        leaveStatus: s.leave_status || s.leaveStatus || "0",
-        isGovt: false,
-        isSaved: true,
-        holidayId: s.holidayId || s.holiday_id,
-      }));
+    return filtered;
+  }, [holidayList, selectedYear, selectedMonth]);
 
-    let filteredCustom = customSaved;
-    if (selectedMonth) {
-      filteredCustom = customSaved.filter((item) => {
-        if (!item.holidayDate) return false;
-        return item.holidayDate.substring(5, 7) === selectedMonth;
+  useEffect(() => {
+    setMergedList(filteredList);
+  }, [filteredList]);
+
+  // ─── Save holiday status using updateMyHolidayPath ───
+  const saveHolidayStatus = useCallback(
+    async (row, rhStatus, leaveStatus) => {
+      const holidayId = row.holidayId;
+
+      const holidayDataItem = {
+        moduleId: moduleId,
+        holiday_name: escapeForSQL(row.holidayName),
+        holiday_date: row.holidayDate,
+        leave_status: leaveStatus,
+        rh_status: rhStatus,
+      };
+
+      if (holidayId) {
+        holidayDataItem.holidayId = parseInt(holidayId);
+        console.log("🔄 UPDATE existing holiday with ID:", holidayId);
+      } else {
+        console.log("✨ CREATE new holiday");
+      }
+
+      const payload = { holidayData: [holidayDataItem] };
+      console.log("SAVE payload →", JSON.stringify(payload, null, 2));
+
+      try {
+        const result = await directPost(updateMyHolidayPath, payload);
+        console.log("SAVE response →", result);
+
+        if (result.code === 200 && result.status !== "false") {
+          safeToast(toast.success, result.message || "Holiday saved successfully", "Holiday saved");
+          return { success: true };
+        } else {
+          safeToast(toast.error, result.message || "Failed to save holiday", "Failed to save");
+          return { success: false };
+        }
+      } catch (err) {
+        console.error("SAVE error:", err);
+        safeToast(toast.error, "Failed to save holiday", "Failed to save");
+        return { success: false };
+      }
+    },
+    [moduleId, toast]
+  );
+
+  // ── RH Toggle Handler ──
+  const handleRHToggle = useCallback(
+    async (row, newVal) => {
+      const rowKey = getRowKey(row);
+      if (updatingKeys.has(rowKey)) return;
+
+      const newRhStatus = newVal ? "1" : "0";
+      const newLeaveStatus = "0";
+
+      setUpdatingKeys((prev) => new Set(prev).add(rowKey));
+
+      // Optimistic update
+      setHolidayList((prev) =>
+        prev.map((item) =>
+          item.holidayId === row.holidayId
+            ? { ...item, rhStatus: newRhStatus, leaveStatus: newLeaveStatus }
+            : item
+        )
+      );
+
+      const { success } = await saveHolidayStatus(row, newRhStatus, newLeaveStatus);
+
+      if (!success) {
+        // Revert on failure
+        setHolidayList((prev) =>
+          prev.map((item) =>
+            item.holidayId === row.holidayId
+              ? { ...item, rhStatus: row.rhStatus, leaveStatus: row.leaveStatus }
+              : item
+          )
+        );
+      }
+
+      setUpdatingKeys((prev) => {
+        const s = new Set(prev);
+        s.delete(rowKey);
+        return s;
       });
-    }
+    },
+    [saveHolidayStatus, updatingKeys]
+  );
 
-    const merged = [...govtMerged, ...filteredCustom].sort((a, b) =>
-      (a.holidayDate || "").localeCompare(b.holidayDate || "")
-    );
+  // ── Leave Toggle Handler ──
+  const handleLeaveToggle = useCallback(
+    async (row, newVal) => {
+      const rowKey = getRowKey(row);
+      if (updatingKeys.has(rowKey)) return;
 
-    setMergedList(merged);
-  }, [savedList, selectedYear, selectedMonth]);
+      const newLeaveStatus = newVal ? "1" : "0";
+      const newRhStatus = "0";
 
-  // 🔧 UPDATED: Removed userId from create request
-  const handleSaveGovtHolidayWithStatus = useCallback((row, rhStatus, leaveStatus) => {
-    const toggleData = {
-      moduleId,
-      holiday_name: row.holidayName,
-      holiday_date: row.holidayDate,
-      rh_status: rhStatus,
-      leave_status: leaveStatus,
-    };
-    
-    dispatch(commonSaveData({
-      path: createMyHolidayPath,
-      data: toggleData,
-    }));
-    
-    setPendingToggleAction({
-      holidayDate: row.holidayDate,
-      rhStatus: rhStatus,
-      leaveStatus: leaveStatus
-    });
-  }, [dispatch, moduleId]);
+      setUpdatingKeys((prev) => new Set(prev).add(rowKey));
 
-  // 🔧 UPDATED: Removed userId from update request
-  const handleRHToggle = useCallback((row, newVal) => {
-    const newRhStatus = newVal ? "1" : "0";
-    const newLeaveStatus = "0";
-    
-    const updatedSavedList = savedList.map(item => {
-      const itemDate = item.holidayDate || item.holiday_date;
-      if (itemDate === row.holidayDate && (item.holidayId === row.holidayId)) {
-        return {
-          ...item,
-          rh_status: newRhStatus,
-          leave_status: newLeaveStatus
-        };
+      // Optimistic update
+      setHolidayList((prev) =>
+        prev.map((item) =>
+          item.holidayId === row.holidayId
+            ? { ...item, leaveStatus: newLeaveStatus, rhStatus: newRhStatus }
+            : item
+        )
+      );
+
+      const { success } = await saveHolidayStatus(row, newRhStatus, newLeaveStatus);
+
+      if (!success) {
+        // Revert on failure
+        setHolidayList((prev) =>
+          prev.map((item) =>
+            item.holidayId === row.holidayId
+              ? { ...item, leaveStatus: row.leaveStatus, rhStatus: row.rhStatus }
+              : item
+          )
+        );
       }
-      return item;
-    });
-    setSavedList(updatedSavedList);
-    
-    dispatch(commonSaveData({
-      path: updateMyHolidayPath,
-      data: {
-        moduleId,
-        holidayId: row.holidayId,
-        holiday_name: row.holidayName,
-        holiday_date: row.holidayDate,
-        rh_status: newRhStatus,
-        leave_status: newLeaveStatus,
-      },
-    }));
-  }, [dispatch, moduleId, savedList]);
 
-  // 🔧 UPDATED: Removed userId from update request
-  const handleLeaveToggle = useCallback((row, newVal) => {
-    const newLeaveStatus = newVal ? "1" : "0";
-    const newRhStatus = "0";
-    
-    const updatedSavedList = savedList.map(item => {
-      const itemDate = item.holidayDate || item.holiday_date;
-      if (itemDate === row.holidayDate && (item.holidayId === row.holidayId)) {
-        return {
-          ...item,
-          rh_status: newRhStatus,
-          leave_status: newLeaveStatus
-        };
-      }
-      return item;
-    });
-    setSavedList(updatedSavedList);
-    
-    dispatch(commonSaveData({
-      path: updateMyHolidayPath,
-      data: {
-        moduleId,
-        holidayId: row.holidayId,
-        holiday_name: row.holidayName,
-        holiday_date: row.holidayDate,
-        rh_status: newRhStatus,
-        leave_status: newLeaveStatus,
-      },
-    }));
-  }, [dispatch, moduleId, savedList]);
+      setUpdatingKeys((prev) => {
+        const s = new Set(prev);
+        s.delete(rowKey);
+        return s;
+      });
+    },
+    [saveHolidayStatus, updatingKeys]
+  );
 
-  // ── SUCCESS / ERROR ───────────────────────────────────────────────────────
+  // ── SUCCESS / ERROR Handling (for DELETE via Redux) ──
   useEffect(() => {
     if (commonState.commonSuccess) {
-      toast.success(commonState.commonMessage);
+      const successMsg =
+        typeof commonState.commonMessage === "string"
+          ? commonState.commonMessage
+          : "Operation successful";
+      safeToast(toast.success, successMsg, "Operation successful");
       dispatch(initCommonState());
-      
+
       if (isModalSaving) {
         setOpen(false);
         setHoliday(emptyHoliday);
@@ -317,41 +446,88 @@ const Holiday = () => {
         setIsEdit(false);
         setIsModalSaving(false);
       }
-      
-      setTimeout(fetchHolidayList, 100);
+
+      setTimeout(() => fetchHolidayList(), 500);
     }
+
     if (commonState.commonError) {
-      toast.error(commonState.commonMessage);
+      const errorMsg =
+        typeof commonState.commonMessage === "string"
+          ? commonState.commonMessage
+          : "Something went wrong";
+      safeToast(toast.error, errorMsg, "Something went wrong");
       dispatch(initCommonState());
       setIsModalSaving(false);
-      
-      fetchHolidayList();
     }
-  }, [commonState.commonSuccess, commonState.commonError, toast, dispatch, fetchHolidayList, isModalSaving, emptyHoliday]);
+  }, [
+    commonState.commonSuccess,
+    commonState.commonError,
+    commonState.commonMessage,
+    toast,
+    dispatch,
+    fetchHolidayList,
+    isModalSaving,
+  ]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setHoliday((p) => ({ ...p, [name]: value }));
   };
 
-  // ── Add submit ────────────────────────────────────────────────────────────
-  const handleSubmit = (e) => {
+  // ── Add Custom Holiday ──
+  const handleSubmit = async (e) => {
     const form = e.currentTarget;
     e.preventDefault();
     e.stopPropagation();
+
     if (form.checkValidity() === false) {
       setValidated(true);
       return;
     }
+
     setIsModalSaving(true);
-    dispatch(commonSaveData({ path: createMyHolidayPath, data: holiday }));
+
+    const newHoliday = {
+      holidayName: holiday.holiday_name,
+      holidayDate: holiday.holiday_date,
+      holidayId: null,
+    };
+
+    const { success } = await saveHolidayStatus(newHoliday, holiday.rh_status, holiday.leave_status);
+
+    if (success) {
+      await fetchHolidayList();
+      setOpen(false);
+      setHoliday(emptyHoliday);
+      setValidated(false);
+      setIsEdit(false);
+    }
+
+    setIsModalSaving(false);
   };
 
-  // ── Edit submit ───────────────────────────────────────────────────────────
-  const handleEditSubmit = (e) => {
+  // ── Edit Holiday Submit ──
+  const handleEditSubmit = async (e) => {
     e.preventDefault();
     setIsModalSaving(true);
-    dispatch(commonSaveData({ path: updateMyHolidayPath, data: holiday }));
+
+    const editRow = {
+      holidayName: holiday.holiday_name,
+      holidayDate: holiday.holiday_date,
+      holidayId: holiday.holidayId,
+    };
+
+    const { success } = await saveHolidayStatus(editRow, holiday.rh_status, holiday.leave_status);
+
+    if (success) {
+      await fetchHolidayList();
+      setOpen(false);
+      setHoliday(emptyHoliday);
+      setValidated(false);
+      setIsEdit(false);
+    }
+
+    setIsModalSaving(false);
   };
 
   const handleClickOpen = () => {
@@ -369,7 +545,6 @@ const Holiday = () => {
     setIsModalSaving(false);
   };
 
-  // 🔧 UPDATED: Removed userId from edit
   const handleEdit = (row) => {
     setIsEdit(true);
     setHoliday({
@@ -388,203 +563,348 @@ const Holiday = () => {
     setShowDel(true);
   };
 
-  // 🔧 UPDATED: Removed userId from delete request
-  const handleDeleteSubmit = () => {
-    dispatch(commonSaveData({ path: deleteMyHolidayPath, data: { holidayId: delId } }));
+  // ── DELETE ──────────────────────────────────────────────────────────────────
+  const handleDeleteSubmit = async () => {
     setShowDel(false);
+
+    const payload = { holidayId: parseInt(delId) };
+    console.log("DELETE payload →", JSON.stringify(payload, null, 2));
+
+    try {
+      const result = await directPost(deleteMyHolidayPath, payload);
+      console.log("DELETE response →", result);
+
+      if (result.code === 200 && result.status !== "false") {
+        safeToast(toast.success, result.message || "Holiday deleted", "Holiday deleted");
+        await fetchHolidayList();
+      } else {
+        safeToast(toast.error, result.message || "Delete failed", "Delete failed");
+      }
+    } catch (err) {
+      console.error("DELETE error:", err);
+      safeToast(toast.error, "Delete failed", "Delete failed");
+    }
   };
 
   const preSubmit = () => document.querySelector("#submitForm")?.click();
 
-  const columnDefs = useMemo(() => [
-    {
-      headerName: "S.No",
-      width: 70,
-      valueGetter: (p) => p.node.rowIndex + 1,
-      cellStyle: { display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "600" },
-      headerClass: "text-center",
-      sortable: false,
-      filter: false,
-      suppressMovable: true,
-      pinned: "left",
-    },
-    {
-      headerName: "Month",
-      width: 180,
-      cellStyle: { display: "flex", alignItems: "center", justifyContent: "center" },
-      headerClass: "text-center",
-      valueGetter: (p) => {
-        if (!p.data.holidayDate) return "-";
-        return new Date(p.data.holidayDate + "T00:00:00").toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  const selectedCount = mergedList.filter((item) => {
+    const leaveOn = item.leaveStatus === "1" || item.leaveStatus === 1;
+    return leaveOn;
+  }).length;
+
+  const columnDefs = useMemo(
+    () => [
+      {
+        headerName: "S.No",
+        width: 70,
+        valueGetter: (p) => p.node.rowIndex + 1,
+        cellStyle: {
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontWeight: "600",
+        },
+        headerClass: "text-center",
+        sortable: false,
+        filter: false,
+        suppressMovable: true,
+        pinned: "left",
       },
-    },
-    {
-      headerName: "Date",
-      field: "holidayDate",
-      width: 120,
-      cellStyle: { display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "600" },
-      headerClass: "text-center",
-      cellRenderer: (p) => {
-        if (!p.value) return "-";
-        return new Date(p.value + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" });
+      {
+        headerName: "Month",
+        width: 180,
+        cellStyle: {
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        headerClass: "text-center",
+        valueGetter: (p) => {
+          if (!p.data.holidayDate) return "-";
+          return new Date(
+            p.data.holidayDate + "T00:00:00"
+          ).toLocaleDateString("en-IN", {
+            month: "long",
+            year: "numeric",
+          });
+        },
       },
-    },
-    {
-      headerName: "Day",
-      width: 130,
-      cellStyle: { display: "flex", alignItems: "center", justifyContent: "center" },
-      headerClass: "text-center",
-      valueGetter: (p) => {
-        if (!p.data.holidayDate) return "-";
-        return new Date(p.data.holidayDate + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long" });
+      {
+        headerName: "Date",
+        field: "holidayDate",
+        width: 120,
+        cellStyle: {
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontWeight: "600",
+        },
+        headerClass: "text-center",
+        cellRenderer: (p) => {
+          if (!p.value) return "-";
+          return new Date(p.value + "T00:00:00").toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+          });
+        },
       },
-    },
-    {
-      headerName: "Holiday Name",
-      field: "holidayName",
-      flex: 2,
-      minWidth: 250,
-      cellStyle: { display: "flex", alignItems: "center", paddingLeft: "16px", fontWeight: "600" },
-      headerClass: "text-left",
-      cellRenderer: (p) => <span>{p.value}</span>,
-    },
-    {
-      headerName: "Restricted Holiday",
-      width: 160,
-      cellStyle: { display: "flex", alignItems: "center", justifyContent: "center" },
-      headerClass: "text-center",
-      sortable: false,
-      filter: false,
-      cellRenderer: (p) => {
-        const rhOn = p.data.rhStatus === "1" || p.data.rhStatus === 1;
-        const leaveOn = p.data.leaveStatus === "1" || p.data.leaveStatus === 1;
-        const isDisabled = !rhOn && leaveOn;
-        
-        return (
-          <div style={{ textAlign: "center" }}>
-            <ToggleSwitch
-              isEnabled={rhOn}
-              isDisabled={isDisabled}
-              label={rhOn ? "Enabled" : "Disabled"}
-              color="#f59e0b"
-              onChange={(newVal) => {
-                if (!p.data.isSaved) {
-                  handleSaveGovtHolidayWithStatus(p.data, newVal ? "1" : "0", "0");
-                } else {
-                  handleRHToggle(p.data, newVal);
-                }
-              }}
-              showStatus={true}
-            />
-          </div>
-        );
+      {
+        headerName: "Day",
+        width: 130,
+        cellStyle: {
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        headerClass: "text-center",
+        valueGetter: (p) => {
+          if (!p.data.holidayDate) return "-";
+          return new Date(
+            p.data.holidayDate + "T00:00:00"
+          ).toLocaleDateString("en-IN", { weekday: "long" });
+        },
       },
-    },
-    {
-      headerName: "Leave",
-      width: 140,
-      cellStyle: { display: "flex", alignItems: "center", justifyContent: "center" },
-      headerClass: "text-center",
-      sortable: false,
-      filter: false,
-      cellRenderer: (p) => {
-        const rhOn = p.data.rhStatus === "1" || p.data.rhStatus === 1;
-        const leaveOn = p.data.leaveStatus === "1" || p.data.leaveStatus === 1;
-        const isDisabled = !leaveOn && rhOn;
-        
-        return (
-          <div style={{ textAlign: "center" }}>
-            <ToggleSwitch
-              isEnabled={leaveOn}
-              isDisabled={isDisabled}
-              label={leaveOn ? "Applicable" : "Not Applicable"}
-              color="#2ecc71"
-              onChange={(newVal) => {
-                if (!p.data.isSaved) {
-                  handleSaveGovtHolidayWithStatus(p.data, "0", newVal ? "1" : "0");
-                } else {
-                  handleLeaveToggle(p.data, newVal);
-                }
-              }}
-              showStatus={true}
-            />
-          </div>
-        );
+      {
+        headerName: "Holiday Name",
+        field: "holidayName",
+        flex: 2,
+        minWidth: 250,
+        cellStyle: {
+          display: "flex",
+          alignItems: "center",
+          paddingLeft: "16px",
+          fontWeight: "600",
+        },
+        headerClass: "text-left",
+        cellRenderer: (p) => <span>{p.value}</span>,
       },
-    },
-  ], [handleSaveGovtHolidayWithStatus, handleRHToggle, handleLeaveToggle]);
+      {
+        headerName: "Restricted Holiday",
+        width: 160,
+        cellStyle: {
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        headerClass: "text-center",
+        sortable: false,
+        filter: false,
+        cellRenderer: (p) => {
+          const rhOn = p.data.rhStatus === "1" || p.data.rhStatus === 1;
+          const leaveOn = p.data.leaveStatus === "1" || p.data.leaveStatus === 1;
+          const isDisabled = !rhOn && leaveOn;
+          const rowKey = getRowKey(p.data);
+          const isBusy = updatingKeys.has(rowKey);
+
+          return (
+            <div style={{ textAlign: "center" }}>
+              <ToggleSwitch
+                isEnabled={rhOn}
+                isDisabled={isDisabled || isBusy}
+                label={rhOn ? "Enabled" : "Disabled"}
+                color="#f59e0b"
+                onChange={(newVal) => handleRHToggle(p.data, newVal)}
+                showStatus={true}
+              />
+            </div>
+          );
+        },
+      },
+      {
+        headerName: "Leave",
+        width: 140,
+        cellStyle: {
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        headerClass: "text-center",
+        sortable: false,
+        filter: false,
+        cellRenderer: (p) => {
+          const rhOn = p.data.rhStatus === "1" || p.data.rhStatus === 1;
+          const leaveOn = p.data.leaveStatus === "1" || p.data.leaveStatus === 1;
+          const isDisabled = !leaveOn && rhOn;
+          const rowKey = getRowKey(p.data);
+          const isBusy = updatingKeys.has(rowKey);
+
+          return (
+            <div style={{ textAlign: "center" }}>
+              <ToggleSwitch
+                isEnabled={leaveOn}
+                isDisabled={isDisabled || isBusy}
+                label={leaveOn ? "Applicable" : "Not Applicable"}
+                color="#2ecc71"
+                onChange={(newVal) => handleLeaveToggle(p.data, newVal)}
+                showStatus={true}
+              />
+            </div>
+          );
+        },
+      },
+    ],
+    [handleRHToggle, handleLeaveToggle, updatingKeys]
+  );
 
   const paginationPageSize = 20;
   const paginationPageSizeSelector = [20, 50, 100];
 
-  const savedCount = mergedList.filter((r) => r.isSaved).length;
+  if (loading && holidayList.length === 0) {
+    return (
+      <div className="SettingBody">
+        <div className="SettingBody-card mt-3">
+          <div style={{ textAlign: "center", padding: "50px", color: "#e2e8f0" }}>
+            Loading holidays...
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="SettingBody">
-      {/* Delete Modal */}
       <Modal show={showDel} onHide={() => setShowDel(false)} backdrop="static">
         <Modal.Header closeButton>
           <Modal.Title className="color-white">Delete Holiday</Modal.Title>
         </Modal.Header>
         <Modal.Body>Are you sure you want to delete this holiday?</Modal.Body>
         <Modal.Footer>
-          <Button style={{ backgroundColor: "gray", color: "#fff", height: "30px", fontSize: "13px", marginRight: "6px" }} onClick={() => setShowDel(false)}>
+          <Button
+            style={{
+              backgroundColor: "gray",
+              color: "#fff",
+              height: "30px",
+              fontSize: "13px",
+              marginRight: "6px",
+            }}
+            onClick={() => setShowDel(false)}
+          >
             Cancel
           </Button>
-          <Button style={{ backgroundColor: "red", color: "#fff", height: "30px", fontSize: "13px" }} onClick={handleDeleteSubmit}>
+          <Button
+            style={{
+              backgroundColor: "red",
+              color: "#fff",
+              height: "30px",
+              fontSize: "13px",
+            }}
+            onClick={handleDeleteSubmit}
+          >
             Delete
           </Button>
         </Modal.Footer>
       </Modal>
 
-      <ToastContainer position="top-right" autoClose={2000} className="toast-custom" />
+      <ToastContainer
+        position="top-right"
+        autoClose={2000}
+        className="toast-custom"
+      />
 
-      {/* Main Table */}
       <div className="SettingBody-card mt-3">
-        <div className="Branches-body" style={{ borderRadius: "7px", width: "100%", backgroundColor: "transparent" }}>
-          <div className="Branches-table" style={{ width: "100%", marginTop: "-20px" }}>
+        <div
+          className="Branches-body"
+          style={{
+            borderRadius: "7px",
+            width: "100%",
+            backgroundColor: "transparent",
+          }}
+        >
+          <div
+            className="Branches-table"
+            style={{ width: "100%", marginTop: "-20px" }}
+          >
             <Widgets
               icon={
                 <WidgetsIcon
-                  icon={<Link to="/holiday-module" className="icon-color"><ArrowBackIcon /></Link>}
+                  icon={
+                    <Link to="/holiday-module" className="icon-color">
+                      <ArrowBackIcon />
+                    </Link>
+                  }
                   title="Holiday List"
                 />
               }
               body={
                 <>
-                  {/* Top Controls */}
-                  <div style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    flexWrap: "wrap",
-                    gap: "12px",
-                    padding: "8px 4px 12px",
-                    borderBottom: "1px solid #2a2d3e",
-                    marginBottom: "12px",
-                  }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      flexWrap: "wrap",
+                      gap: "12px",
+                      padding: "8px 4px 12px",
+                      borderBottom: "1px solid #2a2d3e",
+                      marginBottom: "12px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "10px",
+                        flexWrap: "wrap",
+                      }}
+                    >
                       <Form.Select
                         value={selectedYear}
-                        onChange={(e) => setSelectedYear(Number(e.target.value))}
-                        style={{ width: "110px", backgroundColor: "#1a1d2e", color: "#e2e8f0", border: "1px solid #2a2d3e", borderRadius: "8px" }}
+                        onChange={(e) =>
+                          setSelectedYear(Number(e.target.value))
+                        }
+                        style={{
+                          width: "110px",
+                          backgroundColor: "#1a1d2e",
+                          color: "#e2e8f0",
+                          border: "1px solid #2a2d3e",
+                          borderRadius: "8px",
+                        }}
                       >
-                        {YEAR_OPTIONS.map((yr) => <option key={yr} value={yr}>{yr}</option>)}
+                        {YEAR_OPTIONS.map((yr) => (
+                          <option key={yr} value={yr}>
+                            {yr}
+                          </option>
+                        ))}
                       </Form.Select>
 
                       <Form.Select
                         value={selectedMonth}
                         onChange={(e) => setSelectedMonth(e.target.value)}
-                        style={{ width: "140px", backgroundColor: "#1a1d2e", color: "#e2e8f0", border: "1px solid #2a2d3e", borderRadius: "8px" }}
+                        style={{
+                          width: "140px",
+                          backgroundColor: "#1a1d2e",
+                          color: "#e2e8f0",
+                          border: "1px solid #2a2d3e",
+                          borderRadius: "8px",
+                        }}
                       >
                         {MONTH_OPTIONS.map((m) => (
-                          <option key={m.value} value={m.value}>{m.label}</option>
+                          <option key={m.value} value={m.value}>
+                            {m.label}
+                          </option>
                         ))}
                       </Form.Select>
 
-                      <span style={{ fontSize: "11px", color: "#2ecc71", background: "rgba(46,204,113,0.08)", border: "1px solid rgba(46,204,113,0.25)", borderRadius: "20px", padding: "3px 10px", fontWeight: "600" }}>
-                        {savedCount} Selected
+                      <span
+                        style={{
+                          fontSize: "11px",
+                          color: "#2ecc71",
+                          background: "rgba(46,204,113,0.08)",
+                          border: "1px solid rgba(46,204,113,0.25)",
+                          borderRadius: "20px",
+                          padding: "3px 10px",
+                          fontWeight: "600",
+                        }}
+                      >
+                        {selectedCount} Selected
                       </span>
+                      {loading && (
+                        <span style={{ fontSize: "11px", color: "#94a3b8" }}>
+                          Loading...
+                        </span>
+                      )}
                     </div>
 
                     <ButtonCom
@@ -597,8 +917,14 @@ const Holiday = () => {
                     />
                   </div>
 
-                  {/* AG Grid */}
-                  <div className="ag-theme-quartz custom-grid" style={{ width: "100%", "--ag-header-height": "50px", "--ag-row-height": "52px" }}>
+                  <div
+                    className="ag-theme-quartz custom-grid"
+                    style={{
+                      width: "100%",
+                      "--ag-header-height": "50px",
+                      "--ag-row-height": "52px",
+                    }}
+                  >
                     <AgGridReact
                       rowData={mergedList}
                       columnDefs={columnDefs}
@@ -610,11 +936,18 @@ const Holiday = () => {
                       headerHeight={50}
                       rowHeight={52}
                       suppressCellFocus={true}
-                      defaultColDef={{ resizable: true, sortable: true, filter: true }}
+                      defaultColDef={{
+                        resizable: true,
+                        sortable: true,
+                        filter: true,
+                      }}
                       onFirstDataRendered={(p) => p.api.sizeColumnsToFit()}
                       getRowStyle={(p) => {
-                        if (!p.data?.isSaved) {
-                          return { background: "rgba(108,71,255,0.04)", borderLeft: "3px solid rgba(108,71,255,0.3)" };
+                        if (!p.data?.holidayId) {
+                          return {
+                            background: "rgba(108,71,255,0.04)",
+                            borderLeft: "3px solid rgba(108,71,255,0.3)",
+                          };
                         }
                         return null;
                       }}
@@ -631,24 +964,40 @@ const Holiday = () => {
         </div>
       </div>
 
-      {/* Add/Edit Modal */}
-      <Dialog fullWidth maxWidth="sm" open={open} onClose={handleClose} disableEscapeKeyDown>
+      <Dialog
+        fullWidth
+        maxWidth="sm"
+        open={open}
+        onClose={handleClose}
+        disableEscapeKeyDown
+      >
         <DialogTitle className="dialog-title">
           <div className="dialog-title-icon">
-            <span className="close-icon" onClick={handleClose}>X</span>
-            <span className="title">{isEdit ? "Edit Holiday" : "Add Custom Holiday"}</span>
+            <span className="close-icon" onClick={handleClose}>
+              X
+            </span>
+            <span className="title">
+              {isEdit ? "Edit Holiday" : "Add Custom Holiday"}
+            </span>
           </div>
           <button className="universal-btn" onClick={preSubmit}>
             {isEdit ? "Update" : "Add"}
           </button>
         </DialogTitle>
 
-        <Form noValidate validated={validated} onSubmit={isEdit ? handleEditSubmit : handleSubmit}>
+        <Form
+          noValidate
+          validated={validated}
+          onSubmit={isEdit ? handleEditSubmit : handleSubmit}
+        >
           <DialogContent>
             <Row>
               <Col sm="12">
                 <Form.Group className="mb-3">
-                  <Form.Label className="color-white">Holiday Name <span style={{ color: "#ff4444" }}>*</span></Form.Label>
+                  <Form.Label className="color-white">
+                    Holiday Name{" "}
+                    <span style={{ color: "#ff4444" }}>*</span>
+                  </Form.Label>
                   <Form.Control
                     type="text"
                     name="holiday_name"
@@ -662,7 +1011,10 @@ const Holiday = () => {
               </Col>
               <Col sm="12">
                 <Form.Group className="mb-3">
-                  <Form.Label className="color-white">Holiday Date <span style={{ color: "#ff4444" }}>*</span></Form.Label>
+                  <Form.Label className="color-white">
+                    Holiday Date{" "}
+                    <span style={{ color: "#ff4444" }}>*</span>
+                  </Form.Label>
                   <Form.Control
                     type="date"
                     name="holiday_date"
@@ -676,7 +1028,13 @@ const Holiday = () => {
             </Row>
           </DialogContent>
           <DialogActions>
-            <Button type="submit" id="submitForm" style={{ display: "none" }}>Save</Button>
+            <Button
+              type="submit"
+              id="submitForm"
+              style={{ display: "none" }}
+            >
+              Save
+            </Button>
           </DialogActions>
         </Form>
       </Dialog>
