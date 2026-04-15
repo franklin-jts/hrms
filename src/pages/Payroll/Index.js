@@ -91,16 +91,23 @@ const Payroll = () => {
   const [shift, setShift] = useState([]);
 
   // ✅ Strip hash from URL and set first permitted tab on mount
-  useEffect(() => {
-    if (window.location.hash) {
-      window.history.replaceState(null, "", window.location.pathname);
-    }
-    const firstAccessible = tabs.find((item) => item.isAccess === true);
-    if (firstAccessible) {
-      setActiveTab(firstAccessible.path);
-    }
-  }, []);
+useEffect(() => {
+  const savedTab = sessionStorage.getItem("payrollTab");
+  sessionStorage.removeItem("payrollTab");
 
+  if (savedTab) {
+    const matchedTab = tabs.find((item) => item.path === savedTab && item.isAccess === true);
+    if (matchedTab) {
+      setActiveTab(matchedTab.path);
+      return;
+    }
+  }
+
+  const firstAccessible = tabs.find((item) => item.isAccess === true);
+  if (firstAccessible) {
+    setActiveTab(firstAccessible.path);
+  }
+}, []);
   // useEffect(() => {
   //   if (branchState.brnGetSuccess) {
   //     setBranch(branchState.brnGetData);
