@@ -47,12 +47,12 @@ const MONTH_OPTIONS = [
 ];
 
 const EXTERNAL_HOLIDAY_API =
-  "https://internaltestinghrms.sktexus.com/api/getGovernmentHolidayList";
+  "https://seeknow.in/hrmsapi/api/getGovernmentHolidayList";
 
 const GET_MY_HOLIDAY_LIST_API =
-  "https://internaltestinghrms.sktexus.com/api/admin/getMyHolidayList";
+  "https://seeknow.in/hrmsapi/api/admin/getMyHolidayList";
 
-const API_BASE_URL = "https://internaltestinghrms.sktexus.com";
+const API_BASE_URL = "https://https://seeknow.in";
 
 const safeToast = (toastFn, message, defaultMsg) => {
   if (!toastFn) return;

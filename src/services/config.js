@@ -174,7 +174,7 @@ export const saveTDSGeneralRulePath = "admin/saveTDSGeneralRule"
 
 export const getTDSValidationRulePath = "admin/getTDSValidationRule?userId="
 
-export const getTDSRecentActivityPath = "https://internaltestinghrms.sktexus.com/api/admin/getTDSRecentActivity"
+export const getTDSRecentActivityPath = "https://seeknow.in/hrmsapi/api/admin/getTDSRecentActivity"
 export const saveTDSValidationRulePath = "admin/saveTDSValidationRule"
 
 export const getNotificationRulePath = "admin/getNotificationRule?userId="

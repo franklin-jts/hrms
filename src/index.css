@@ -1574,7 +1574,7 @@ option {
 .page-body {
   position: relative;
   background-color: transparent;
-  border-radius: 7px;
+  border-radius: 5px;
   height: 100%;
   /* height: calc(100vh - 90px); */
   width: 100%;

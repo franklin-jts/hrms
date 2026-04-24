@@ -39,7 +39,7 @@ import Widgets from "../../../components/Widgets";
 import WidgetsIcon from "../../../components/Widgets/icon";
 import { HasPermission } from "../../../services/hasPermission";
 
-const API_BASE_URL = "https://internaltestinghrms.sktexus.com";
+const API_BASE_URL = "https://seeknow.in/hrmsapi";
 const GET_MY_HOLIDAY_LIST_API = `${API_BASE_URL}/api/admin/getMyHolidayList`;
 
 // ─── Inline styles ────────────────────────────────────────────────────────────

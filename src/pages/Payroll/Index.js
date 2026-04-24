@@ -1,19 +1,14 @@
 import "./style.css";
 import { useState, useEffect, useCallback } from "react";
 
-import {
-  fetchBranchData,
-  initBranchState,
-} from "../../redux/slices/branchSlice";
-import {
-  fetchDepartmentData,
-  initDepartState,
-} from "../../redux/slices/departmentSlice";
-import { fetchData, initShiftState } from "../../redux/slices/shiftsSlice";
 
-import { useDispatch, useSelector } from "react-redux";
+import { fetchBranchData } from "../../redux/slices/branchSlice";
+import { fetchDepartmentData } from "../../redux/slices/departmentSlice";
+import { fetchData } from "../../redux/slices/shiftsSlice";
 
-// Child Components ------------------------------
+import { useDispatch } from "react-redux";
+
+// Child Components
 import PayrollConfigurationList from "./components/PayrollConfigurationList";
 import PayrollConfiguration from "./components/PayrollConfiguration";
 import PayrollSummary from "./components/PayrollSummary/index";
@@ -23,16 +18,259 @@ import Incentive from "./components/Incentive/index.js";
 import Reimbursement from "./components/Reimbursement/index.js";
 import PaymentHistory from "./components/PaymentHistory/index.js";
 import TDS from "./components/TDS/index.js";
+import AttendanceInput from "../Payroll/AttendanceInput1/index.js";
 import { HasPermission } from "../../services/hasPermission.js";
 
+// ─── Icon map ────────────────────────────────────────────────────────────────
+const TAB_ICONS = {
+  "payroll-summary":        "fa-chart-pie",
+  "run-payroll":            "fa-play-circle",
+  "attendance-input":       "fa-calendar-check",
+  "advance":                "fa-money-bill-wave",
+  "reimbursement":          "fa-receipt",
+  "tds":                    "fa-file-invoice-dollar",
+  "payment-history":        "fa-clock-rotate-left",
+  "payroll-configurations": "fa-sliders",
+};
+
+// ─── Side Nav ────────────────────────────────────────────────────────────────
+const PayrollSideNav = ({ tabs, activeTab, onTabChange }) => {
+  const [expanded, setExpanded] = useState(false);
+
+  const COLLAPSED_W = 56;
+  const EXPANDED_W  = 224;
+
+  return (
+    <aside
+      onMouseEnter={() => setExpanded(true)}
+      onMouseLeave={() => setExpanded(false)}
+      style={{
+        width:    expanded ? EXPANDED_W : COLLAPSED_W,
+        minWidth: expanded ? EXPANDED_W : COLLAPSED_W,
+        height: "100%",
+        background: "var(--bg-card, #0f0b24)",
+        borderRight: "1px solid var(--border, rgba(169,163,201,0.12))",
+        display: "flex",
+        flexDirection: "column",
+        transition: "width 0.25s cubic-bezier(0.4,0,0.2,1), min-width 0.25s cubic-bezier(0.4,0,0.2,1)",
+        overflow: "hidden",
+        flexShrink: 0,
+        zIndex: 10,
+      }}
+    >
+
+      {/* ── Header: logo icon + "Payroll" title ── */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          padding: "0 13px",
+          height: 56,
+          borderBottom: "1px solid var(--border, rgba(169,163,201,0.12))",
+          flexShrink: 0,
+          overflow: "hidden",
+          whiteSpace: "nowrap",
+        }}
+      >
+        {/* Logo mark */}
+        <div
+          style={{
+            width: 30,
+            height: 30,
+            borderRadius: 8,
+            background: "linear-gradient(135deg, #8660F8 0%, #5b3fd4 100%)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+            boxShadow: "0 0 10px rgba(134,96,248,0.4)",
+          }}
+        >
+          <i className="fa-solid fa-indian-rupee-sign" style={{ color: "#fff", fontSize: 13 }} />
+        </div>
+
+        {/* Title fades in on hover */}
+        <div
+          style={{
+            opacity: expanded ? 1 : 0,
+            transform: expanded ? "translateX(0)" : "translateX(-8px)",
+            transition: "opacity 0.2s ease, transform 0.2s ease",
+            pointerEvents: "none",
+          }}
+        >
+          <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary, #fff)", lineHeight: 1.2 }}>
+            Payroll
+          </div>
+          <div style={{ fontSize: 10, color: "var(--text-muted, #9B97B2)", lineHeight: 1.2 }}>
+            {new Date().toLocaleString("default", { month: "long" })} {new Date().getFullYear()}
+          </div>
+        </div>
+      </div>
+
+      {/* ── Nav Items ── */}
+      <nav
+        style={{
+          padding: "10px 8px",
+          flex: 1,
+          overflowY: "auto",
+          overflowX: "hidden",
+        }}
+      >
+        {tabs
+          .filter((t) => t.isAccess)
+          .map((tab) => {
+            const isActive = activeTab === tab.path;
+            const icon = TAB_ICONS[tab.path] || "fa-circle";
+
+            return (
+              <div
+                key={tab.path}
+                onClick={() => onTabChange(tab.path)}
+                title={!expanded ? tab.tab : ""}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 10,
+                  padding: "9px 10px",
+                  borderRadius: 10,
+                  cursor: "pointer",
+                  marginBottom: 3,
+                  background: isActive ? "rgba(134,96,248,0.15)" : "transparent",
+                  border:     isActive ? "1px solid rgba(134,96,248,0.3)" : "1px solid transparent",
+                  transition: "all 0.15s ease",
+                  position: "relative",
+                  whiteSpace: "nowrap",
+                  userSelect: "none",
+                }}
+                onMouseEnter={(e) => {
+                  if (!isActive) {
+                    e.currentTarget.style.background = "rgba(134,96,248,0.07)";
+                    e.currentTarget.style.border = "1px solid rgba(134,96,248,0.15)";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isActive) {
+                    e.currentTarget.style.background = "transparent";
+                    e.currentTarget.style.border = "1px solid transparent";
+                  }
+                }}
+              >
+                {/* Active left bar */}
+                {isActive && (
+                  <div
+                    style={{
+                      position: "absolute",
+                      left: 0,
+                      top: "18%",
+                      bottom: "18%",
+                      width: 3,
+                      borderRadius: "0 3px 3px 0",
+                      background: "var(--primary, #8660F8)",
+                      boxShadow: "0 0 8px rgba(134,96,248,0.7)",
+                    }}
+                  />
+                )}
+
+                {/* Icon box */}
+                <div
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: 8,
+                    background: isActive
+                      ? "rgba(134,96,248,0.22)"
+                      : "rgba(169,163,201,0.07)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                    transition: "background 0.15s",
+                  }}
+                >
+                  <i
+                    className={`fa-solid ${icon}`}
+                    style={{
+                      fontSize: 13,
+                      color: isActive
+                        ? "var(--primary, #8660F8)"
+                        : "var(--text-muted, #9B97B2)",
+                      transition: "color 0.15s",
+                    }}
+                  />
+                </div>
+
+                {/* Label slides in on hover */}
+                <span
+                  style={{
+                    fontSize: 13,
+                    fontWeight: isActive ? 600 : 500,
+                    color: isActive
+                      ? "var(--text-primary, #fff)"
+                      : "var(--text-muted, #9B97B2)",
+                    opacity: expanded ? 1 : 0,
+                    transform: expanded ? "translateX(0)" : "translateX(-6px)",
+                    transition: "opacity 0.2s ease, transform 0.2s ease, color 0.15s",
+                    pointerEvents: "none",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {tab.tab}
+                </span>
+              </div>
+            );
+          })}
+      </nav>
+
+      {/* ── Bottom: active period badge ── */}
+      <div
+        style={{
+          padding: "12px 8px",
+          borderTop: "1px solid var(--border, rgba(169,163,201,0.12))",
+          flexShrink: 0,
+          overflow: "hidden",
+        }}
+      >
+        <div
+          style={{
+            background: "rgba(134,96,248,0.1)",
+            border: "1px solid rgba(134,96,248,0.22)",
+            borderRadius: 8,
+            padding: "8px 10px",
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            whiteSpace: "nowrap",
+          }}
+        >
+          <i
+            className="fa-solid fa-calendar-days"
+            style={{ color: "var(--primary, #8660F8)", fontSize: 13, flexShrink: 0 }}
+          />
+          <span
+            style={{
+              fontSize: 11,
+              fontWeight: 600,
+              color: "var(--text-primary, #fff)",
+              opacity: expanded ? 1 : 0,
+              transform: expanded ? "translateX(0)" : "translateX(-6px)",
+              transition: "opacity 0.2s ease, transform 0.2s ease",
+              pointerEvents: "none",
+            }}
+          >
+            {new Date().toLocaleString("default", { month: "short" })} {new Date().getFullYear()}
+          </span>
+        </div>
+      </div>
+    </aside>
+  );
+};
+
+// ─── Main Payroll Component ───────────────────────────────────────────────────
 const Payroll = () => {
   const dispatch = useDispatch();
-
-  const user = JSON.parse(localStorage.getItem("user_data")) || {}
-
-  const branchState = useSelector((state) => state.branch);
-  const departState = useSelector((state) => state.department);
-  const shiftState = useSelector((state) => state.shift);
+  const user = JSON.parse(localStorage.getItem("user_data")) || {};
 
   const getData = useCallback(() => {
     dispatch(fetchBranchData(user.user_id));
@@ -41,147 +279,74 @@ const Payroll = () => {
   }, []);
 
   const tabs = [
-    {
-      tab: "Payroll Summary",
-      path: "payroll-summary",
-      isAccess: HasPermission("Payroll Summary", "view"),
-    },
-    {
-      tab: "Run Payroll",
-      path: "run-payroll",
-      isAccess: HasPermission("Run Payroll", "view"),
-    },
-    {
-      tab: "Advance",
-      path: "advance",
-      isAccess: HasPermission("Advance", "view"),
-    },
-    {
-      tab: "Incentive",
-      path: "incentive",
-      isAccess: HasPermission("Incentive", "view"),
-    },
-    {
-      tab: "Reimbursement",
-      path: "reimbursement",
-      isAccess: HasPermission("Reimbursement", "view"),
-    },
-    {
-      tab: "TDS",
-      path: "tds",
-      isAccess: HasPermission("TDS", "view"),
-    },
-    {
-      tab: "Payment History",
-      path: "payment-history",
-      isAccess: HasPermission("Payment History", "view"),
-    },
-    {
-      tab: "Payroll Configuration",
-      path: "payroll-configurations",
-      isAccess: HasPermission("Payroll Configurations", "view"),
-    },
+    { tab: "Payroll Summary",       path: "payroll-summary",        isAccess: HasPermission("Payroll Summary", "view")        },
+    { tab: "Run Payroll",           path: "run-payroll",            isAccess: HasPermission("Run Payroll", "view")            },
+    { tab: "Attendance Input",      path: "attendance-input",       isAccess: HasPermission("Attendance Input", "view")       },
+    { tab: "Advance & Incentive",   path: "advance",                isAccess: HasPermission("Advance", "view")                },
+    { tab: "Reimbursement",         path: "reimbursement",          isAccess: HasPermission("Reimbursement", "view")          },
+    { tab: "TDS",                   path: "tds",                    isAccess: HasPermission("TDS", "view")                    },
+    { tab: "Payment History",       path: "payment-history",        isAccess: HasPermission("Payment History", "view")        },
+    { tab: "Payroll Configuration", path: "payroll-configurations", isAccess: HasPermission("Payroll Configurations", "view") },
   ];
 
-  const [activeTab, setActiveTab] = useState("");
+  const [activeTab, setActiveTab]   = useState("");
   const [activeList, setActiveList] = useState(true);
 
-  const [branch, setBranch] = useState([]);
-  const [depart, setDepart] = useState([]);
-  const [shift, setShift] = useState([]);
+  useEffect(() => {
+    const savedTab = sessionStorage.getItem("payrollTab");
+    sessionStorage.removeItem("payrollTab");
 
-  // ✅ Strip hash from URL and set first permitted tab on mount
-useEffect(() => {
-  const savedTab = sessionStorage.getItem("payrollTab");
-  sessionStorage.removeItem("payrollTab");
-
-  if (savedTab) {
-    const matchedTab = tabs.find((item) => item.path === savedTab && item.isAccess === true);
-    if (matchedTab) {
-      setActiveTab(matchedTab.path);
-      return;
+    if (savedTab) {
+      const match = tabs.find((t) => t.path === savedTab && t.isAccess);
+      if (match) { setActiveTab(match.path); return; }
     }
-  }
 
-  const firstAccessible = tabs.find((item) => item.isAccess === true);
-  if (firstAccessible) {
-    setActiveTab(firstAccessible.path);
-  }
-}, []);
-  // useEffect(() => {
-  //   if (branchState.brnGetSuccess) {
-  //     setBranch(branchState.brnGetData);
-  //     dispatch(initBranchState());
-  //   }
-
-  //   if (departState.depGetSuccess) {
-  //     setDepart(departState.depGetData);
-  //     dispatch(initDepartState());
-  //   }
-
-  //   if (shiftState.shiftGetSuccess) {
-  //     setShift(shiftState.shiftGetData);
-  //     dispatch(initShiftState());
-  //   }
-  // }, [
-  //   branchState.brnGetSuccess,
-  //   departState.depGetSuccess,
-  //   shiftState.shiftGetSuccess,
-  // ]);
-
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = date.toLocaleString("default", { month: "long" });
-
-  const activateTab = (data) => {
-    setActiveTab(data.path);
-  };
+    const first = tabs.find((t) => t.isAccess);
+    if (first) setActiveTab(first.path);
+  }, []);
 
   return (
-    <>
-      <div className="tab-container payroll-header">
-        {tabs.map((row, idx) => {
-          return (
-            row.isAccess && (
-              <div
-                className={
-                  activeTab === row.path ? `payroll-tab active` : `payroll-tab`
-                }
-                onClick={() => {
-                  activateTab(row);
-                }}
-                key={idx}
-              >
-                {row.tab}
-              </div>
-            )
-          );
-        })}
-      </div>
+    <div
+      style={{
+        display: "flex",
+        height: "100%",
+        minHeight: 0,
+        overflow: "hidden",
+      }}
+    >
+      {/* Side Nav */}
+      <PayrollSideNav
+        tabs={tabs}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+      />
 
-      <div className="page-body mt-5">
-        {activeTab == "payroll-configurations" && (
-          <div>
-            {activeList ? (
-              <PayrollConfigurationList onChange={setActiveList} />
-            ) : (
-              <PayrollConfiguration onChange={setActiveList} />
-            )}
-          </div>
+      {/* Page Content */}
+      <div
+        className="page-body"
+        style={{
+          flex: 1,
+          minWidth: 0,
+          overflowY: "auto",
+          overflowX: "hidden",
+        }}
+      >
+        {activeTab === "payroll-configurations" && (
+          activeList
+            ? <PayrollConfigurationList onChange={setActiveList} />
+            : <PayrollConfiguration onChange={setActiveList} />
         )}
-
-        {activeTab == "payroll-summary" && <PayrollSummary />}
-        {activeTab == "run-payroll" && <RunPayroll />}
-        {activeTab == "advance" && <Advance />}
-        {activeTab == "incentive" && <Incentive />}
-        {activeTab == "reimbursement" && <Reimbursement />}
-        {activeTab == "tds" && <TDS />}
-        {activeTab == "payment-history" && <PaymentHistory />}
+        {activeTab === "payroll-summary"   && <PayrollSummary />}
+        {activeTab === "run-payroll"       && <RunPayroll />}
+        {activeTab === "attendance-input"  && <AttendanceInput />}
+        {activeTab === "advance"           && <Advance />}
+        {activeTab === "incentive"         && <Incentive />}
+        {activeTab === "reimbursement"     && <Reimbursement />}
+        {activeTab === "tds"               && <TDS />}
+        {activeTab === "payment-history"   && <PaymentHistory />}
       </div>
-    </>
+    </div>
   );
 };
 
 export default Payroll;
-
-

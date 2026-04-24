@@ -8,6 +8,10 @@ import "chart.js/auto";
 import { Toast } from 'react-bootstrap';
 import "ag-grid-community/styles/ag-grid.css";
 import "ag-grid-community/styles/ag-theme-quartz.css";
+import ClaimDetails from '../src/pages/Payroll/components/Reimbursement/ClaimDetails';
+// import Reimbursement from '../src/pages/Payroll/components/Reimbursement/Reimbursement';
+
+import PolicyLimits from "../src/pages/Payroll/components/Reimbursement/policylimit";
 
 // At the top of App.js, add the import
 import GeneratePayslip from './setting/settingBody/GeneratePayslip/GeneratePayslip';
@@ -121,6 +125,9 @@ function App() {
                   )
                 )}
               </Route>
+      <Route path="/policy-limits" element={<PolicyLimits />} />
+      <Route path="/claim-details" element={<ClaimDetails />} />
+
               <Route path="/generate-payslip" element={<GeneratePayslip />} />
               {/* ---------- ONBOARDING ROUTES ---------- */}
               <Route>

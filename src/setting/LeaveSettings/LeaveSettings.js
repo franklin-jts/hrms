@@ -1656,174 +1656,140 @@ const LeaveSettings = () => {
                 </SpecialLeaveCard>
 
                 {/* ── Maternity Leave ──────────────────────────────────────────── */}
-                <SpecialLeaveCard
-                  title="Maternity Leave"
-                  subtitle="Automatically applied for female employees"
-                  badge="♀ Female Only"
-                  badgeColor={{ bg: isDark ? "rgba(236,72,153,0.18)" : "rgba(236,72,153,0.1)", text: "#db2777" }}
-                  enabled={maternityEnabled}
-                  onToggle={(e) => setMaternityEnabled(e.target.checked)}
-                  cardBackground={cardBackground} innerBackground={innerBackground}
-                  borderColor={borderColor} textColor={textColor}
-                  mutedTextColor={mutedTextColor} accentColor={accentColor} isDark={isDark}
-                >
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "16px", marginBottom: "4px" }}>
-                    <FieldRow label="Leave duration (weeks)" mutedTextColor={mutedTextColor}>
-                      <SmallNumInput value={maternityDurationWeeks} onChange={setMaternityDurationWeeks} {...snProps} />
-                    </FieldRow>
-                    <FieldRow label="Applied for no. of children" mutedTextColor={mutedTextColor}>
-                      <SmallNumInput value={maternityNumChildren} onChange={setMaternityNumChildren} {...snProps} />
-                    </FieldRow>
-                    <FieldRow label="Pre-delivery leave (days)" mutedTextColor={mutedTextColor}>
-                      <SmallNumInput value={maternityPreDelivery} onChange={setMaternityPreDelivery} {...snProps} />
-                    </FieldRow>
-                    <FieldRow label="Paid / unpaid" mutedTextColor={mutedTextColor}>
-                      <SmallSelect
-                        value={maternityPaidStatus} onChange={setMaternityPaidStatus}
-                        options={[{ value: "paid", label: "Paid" }, { value: "unpaid", label: "Unpaid" }]}
-                        {...snProps}
-                      />
-                    </FieldRow>
-                    <FieldRow label="Salary basis" mutedTextColor={mutedTextColor}>
-                      <SmallSelect
-                        value={maternitySalaryBasis}
-                        onChange={handleMaternitySalaryBasisChange}
-                        options={[
-                          { value: "full_pay",  label: "Full pay" },
-                          { value: "basic_pay", label: "Basic pay" },
-                          { value: "custom",    label: "Custom" },
-                        ]}
-                        {...snProps}
-                      />
-                      {/* Show chips + edit button when custom is selected */}
-                      {maternitySalaryBasis === "custom" && (
-                        <div style={{ marginTop: "8px" }}>
-                          {maternityCustomPay.length > 0 ? (
-                            <CustomSalaryChips
-                              components={maternityCustomPay}
-                              accentColor={accentColor}
-                              isDark={isDark}
-                              onEdit={() => openCustomModal("maternity")}
-                            />
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => openCustomModal("maternity")}
-                              style={{
-                                fontSize: "0.78rem", padding: "5px 12px",
-                                borderRadius: "8px", border: `1.5px dashed ${accentColor}`,
-                                background: "transparent", color: accentColor,
-                                cursor: "pointer", fontWeight: 600,
-                                display: "flex", alignItems: "center", gap: "4px",
-                              }}
-                            >
-                              <span style={{ fontSize: "14px" }}>+</span> Configure components
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </FieldRow>
-                  </div>
+             {/* ── Maternity Leave ──────────────────────────────────────────── */}
+<SpecialLeaveCard
+  title="Maternity Leave"
+  subtitle="Automatically applied for female employees"
+  badge="♀ Female Only"
+  badgeColor={{ bg: isDark ? "rgba(236,72,153,0.18)" : "rgba(236,72,153,0.1)", text: "#db2777" }}
+  enabled={maternityEnabled}
+  onToggle={(e) => setMaternityEnabled(e.target.checked)}
+  cardBackground={cardBackground} innerBackground={innerBackground}
+  borderColor={borderColor} textColor={textColor}
+  mutedTextColor={mutedTextColor} accentColor={accentColor} isDark={isDark}
+>
+  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "16px", marginBottom: "4px" }}>
+    <FieldRow label="Leave duration (weeks)" mutedTextColor={mutedTextColor}>
+      <SmallNumInput value={maternityDurationWeeks} onChange={setMaternityDurationWeeks} {...snProps} />
+    </FieldRow>
+    <FieldRow label="Applied for no. of children" mutedTextColor={mutedTextColor}>
+      <SmallNumInput value={maternityNumChildren} onChange={setMaternityNumChildren} {...snProps} />
+    </FieldRow>
+    <FieldRow label="Pre-delivery leave (days)" mutedTextColor={mutedTextColor}>
+      <SmallNumInput value={maternityPreDelivery} onChange={setMaternityPreDelivery} {...snProps} />
+    </FieldRow>
+    
+    {/* Salary Info Row - Replaces paid/salary fields */}
+    <div style={{ gridColumn: "span 1" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+        <span style={{ color: mutedTextColor, fontSize: "0.75rem", fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.5px" }}>
+          Salary during leave
+        </span>
+        <div style={{ 
+          display: "inline-flex", alignItems: "center", gap: "6px",
+          background: isDark ? "rgba(139,92,246,0.12)" : "rgba(124,58,237,0.08)",
+          padding: "4px 10px", borderRadius: "20px",
+          border: `1px solid ${accentColor}33`
+        }}>
+          <span style={{ fontSize: "0.9rem" }}>💰</span>
+          <span style={{ color: accentColor, fontSize: "0.75rem", fontWeight: 500 }}>Payroll Managed</span>
+          <div style={{ 
+            cursor: "help", position: "relative", display: "inline-flex",
+            background: isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.05)",
+            borderRadius: "50%", width: "16px", height: "16px", alignItems: "center", justifyContent: "center"
+          }} title="Salary during maternity leave is calculated based on payroll configuration and company policy">
+            <span style={{ fontSize: "0.7rem" }}>ⓘ</span>
+          </div>
+        </div>
+      </div>
+      <div style={{ color: mutedTextColor, fontSize: "0.7rem", marginTop: "4px" }}>
+        As per company payroll policy
+      </div>
+    </div>
+  </div>
 
-                  <SectionDivider label="Leave rules" borderColor={borderColor} mutedTextColor={mutedTextColor} />
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "0" }}>
-                    <ToggleRow label="Post delivery auto allocation" value={maternityPostAutoAlloc}    onChange={setMaternityPostAutoAlloc}    {...trProps} />
-                    <ToggleRow label="Carry forward allowed"        value={maternityCarryForward}     onChange={setMaternityCarryForward}     {...trProps} />
-                    <ToggleRow label="Encashment allowed"           value={maternityEncashment}       onChange={setMaternityEncashment}       {...trProps} />
-                    <ToggleRow label="Leave clubbing allowed"       value={maternityClubbingAllowed}  onChange={setMaternityClubbingAllowed}  {...trProps} />
-                  </div>
+  <SectionDivider label="Leave rules" borderColor={borderColor} mutedTextColor={mutedTextColor} />
+  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "0" }}>
+    <ToggleRow label="Post delivery auto allocation" value={maternityPostAutoAlloc}    onChange={setMaternityPostAutoAlloc}    {...trProps} />
+    <ToggleRow label="Carry forward allowed"        value={maternityCarryForward}     onChange={setMaternityCarryForward}     {...trProps} />
+    <ToggleRow label="Encashment allowed"           value={maternityEncashment}       onChange={setMaternityEncashment}       {...trProps} />
+    <ToggleRow label="Leave clubbing allowed"       value={maternityClubbingAllowed}  onChange={setMaternityClubbingAllowed}  {...trProps} />
+  </div>
 
-                  <SectionDivider label="Documentation" borderColor={borderColor} mutedTextColor={mutedTextColor} />
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "0" }}>
-                    <ToggleRow label="Medical certificate required" value={maternityMedCertRequired}  onChange={setMaternityMedCertRequired}  {...trProps} />
-                    <ToggleRow label="Document upload mandatory"   value={maternityDocUpload}         onChange={setMaternityDocUpload}        {...trProps} />
-                    <ToggleRow label="Approval required"           value={maternityApprovalRequired}  onChange={setMaternityApprovalRequired} {...trProps} />
-                  </div>
-                </SpecialLeaveCard>
+  <SectionDivider label="Documentation" borderColor={borderColor} mutedTextColor={mutedTextColor} />
+  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "0" }}>
+    <ToggleRow label="Medical certificate required" value={maternityMedCertRequired}  onChange={setMaternityMedCertRequired}  {...trProps} />
+    <ToggleRow label="Document upload mandatory"   value={maternityDocUpload}         onChange={setMaternityDocUpload}        {...trProps} />
+    <ToggleRow label="Approval required"           value={maternityApprovalRequired}  onChange={setMaternityApprovalRequired} {...trProps} />
+  </div>
+</SpecialLeaveCard>
 
                 {/* ── Paternity Leave ──────────────────────────────────────────── */}
-                <SpecialLeaveCard
-                  title="Paternity Leave"
-                  subtitle="Applicable for male employees"
-                  badge="♂ Male Only"
-                  badgeColor={{ bg: isDark ? "rgba(59,130,246,0.18)" : "rgba(59,130,246,0.1)", text: "#2563eb" }}
-                  enabled={paternityEnabled}
-                  onToggle={(e) => setPaternityEnabled(e.target.checked)}
-                  cardBackground={cardBackground} innerBackground={innerBackground}
-                  borderColor={borderColor} textColor={textColor}
-                  mutedTextColor={mutedTextColor} accentColor={accentColor} isDark={isDark}
-                >
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "16px", marginBottom: "4px" }}>
-                    <FieldRow label="Total leaves (days)" mutedTextColor={mutedTextColor}>
-                      <SmallNumInput value={paternityTotalDays} onChange={setPaternityTotalDays} {...snProps} />
-                    </FieldRow>
-                    <FieldRow label="Usage window (days after childbirth)" mutedTextColor={mutedTextColor}>
-                      <SmallNumInput value={paternityUsageWindow} onChange={setPaternityUsageWindow} {...snProps} />
-                    </FieldRow>
-                    <FieldRow label="Paid / unpaid" mutedTextColor={mutedTextColor}>
-                      <SmallSelect
-                        value={paternityPaidStatus} onChange={setPaternityPaidStatus}
-                        options={[{ value: "paid", label: "Paid" }, { value: "unpaid", label: "Unpaid" }]}
-                        {...snProps}
-                      />
-                    </FieldRow>
-                    <FieldRow label="Salary basis" mutedTextColor={mutedTextColor}>
-                      <SmallSelect
-                        value={paternitySalaryBasis}
-                        onChange={handlePaternitySalaryBasisChange}
-                        options={[
-                          { value: "full_pay",  label: "Full pay" },
-                          { value: "basic_pay", label: "Basic pay" },
-                          { value: "custom",    label: "Custom" },
-                        ]}
-                        {...snProps}
-                      />
-                      {/* Show chips + edit button when custom is selected */}
-                      {paternitySalaryBasis === "custom" && (
-                        <div style={{ marginTop: "8px" }}>
-                          {paternityCustomPay.length > 0 ? (
-                            <CustomSalaryChips
-                              components={paternityCustomPay}
-                              accentColor={accentColor}
-                              isDark={isDark}
-                              onEdit={() => openCustomModal("paternity")}
-                            />
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => openCustomModal("paternity")}
-                              style={{
-                                fontSize: "0.78rem", padding: "5px 12px",
-                                borderRadius: "8px", border: `1.5px dashed ${accentColor}`,
-                                background: "transparent", color: accentColor,
-                                cursor: "pointer", fontWeight: 600,
-                                display: "flex", alignItems: "center", gap: "4px",
-                              }}
-                            >
-                              <span style={{ fontSize: "14px" }}>+</span> Configure components
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </FieldRow>
-                  </div>
+            {/* ── Paternity Leave ──────────────────────────────────────────── */}
+<SpecialLeaveCard
+  title="Paternity Leave"
+  subtitle="Applicable for male employees"
+  badge="♂ Male Only"
+  badgeColor={{ bg: isDark ? "rgba(59,130,246,0.18)" : "rgba(59,130,246,0.1)", text: "#2563eb" }}
+  enabled={paternityEnabled}
+  onToggle={(e) => setPaternityEnabled(e.target.checked)}
+  cardBackground={cardBackground} innerBackground={innerBackground}
+  borderColor={borderColor} textColor={textColor}
+  mutedTextColor={mutedTextColor} accentColor={accentColor} isDark={isDark}
+>
+  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "16px", marginBottom: "4px" }}>
+    <FieldRow label="Total leaves (days)" mutedTextColor={mutedTextColor}>
+      <SmallNumInput value={paternityTotalDays} onChange={setPaternityTotalDays} {...snProps} />
+    </FieldRow>
+    <FieldRow label="Usage window (days after childbirth)" mutedTextColor={mutedTextColor}>
+      <SmallNumInput value={paternityUsageWindow} onChange={setPaternityUsageWindow} {...snProps} />
+    </FieldRow>
+    
+    {/* Salary Info Row - Replaces paid/salary fields */}
+    <div style={{ gridColumn: "span 1" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+        <span style={{ color: mutedTextColor, fontSize: "0.75rem", fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.5px" }}>
+          Salary during leave
+        </span>
+        <div style={{ 
+          display: "inline-flex", alignItems: "center", gap: "6px",
+          background: isDark ? "rgba(139,92,246,0.12)" : "rgba(124,58,237,0.08)",
+          padding: "4px 10px", borderRadius: "20px",
+          border: `1px solid ${accentColor}33`
+        }}>
+          <span style={{ fontSize: "0.9rem" }}>💰</span>
+          <span style={{ color: accentColor, fontSize: "0.75rem", fontWeight: 500 }}>Payroll Managed</span>
+          <div style={{ 
+            cursor: "help", position: "relative", display: "inline-flex",
+            background: isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.05)",
+            borderRadius: "50%", width: "16px", height: "16px", alignItems: "center", justifyContent: "center"
+          }} title="Salary during paternity leave is calculated based on payroll configuration and company policy">
+            <span style={{ fontSize: "0.7rem" }}>ⓘ</span>
+          </div>
+        </div>
+      </div>
+      <div style={{ color: mutedTextColor, fontSize: "0.7rem", marginTop: "4px" }}>
+        As per company payroll policy
+      </div>
+    </div>
+  </div>
 
-                  <SectionDivider label="Leave rules" borderColor={borderColor} mutedTextColor={mutedTextColor} />
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "0" }}>
-                    <ToggleRow label="Continuous leave required" value={paternityContinuousRequired} onChange={setPaternityContinuousRequired} {...trProps} />
-                    <ToggleRow label="Split leave allowed"       value={paternitySplitAllowed}       onChange={setPaternitySplitAllowed}       {...trProps} />
-                    <ToggleRow label="Carry forward allowed"     value={paternityCarryForward}       onChange={setPaternityCarryForward}       {...trProps} />
-                    <ToggleRow label="Encashment allowed"        value={paternityEncashment}         onChange={setPaternityEncashment}         {...trProps} />
-                    <ToggleRow label="Leave clubbing allowed"    value={paternityClubbingAllowed}    onChange={setPaternityClubbingAllowed}    {...trProps} />
-                  </div>
+  <SectionDivider label="Leave rules" borderColor={borderColor} mutedTextColor={mutedTextColor} />
+  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "0" }}>
+    <ToggleRow label="Continuous leave required" value={paternityContinuousRequired} onChange={setPaternityContinuousRequired} {...trProps} />
+    <ToggleRow label="Split leave allowed"       value={paternitySplitAllowed}       onChange={setPaternitySplitAllowed}       {...trProps} />
+    <ToggleRow label="Carry forward allowed"     value={paternityCarryForward}       onChange={setPaternityCarryForward}       {...trProps} />
+    <ToggleRow label="Encashment allowed"        value={paternityEncashment}         onChange={setPaternityEncashment}         {...trProps} />
+    <ToggleRow label="Leave clubbing allowed"    value={paternityClubbingAllowed}    onChange={setPaternityClubbingAllowed}    {...trProps} />
+  </div>
 
-                  <SectionDivider label="Documentation" borderColor={borderColor} mutedTextColor={mutedTextColor} />
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "0" }}>
-                    <ToggleRow label="Medical certificate required" value={paternityMedCertRequired}  onChange={setPaternityMedCertRequired}  {...trProps} />
-                    <ToggleRow label="Document upload mandatory"    value={paternityDocUpload}         onChange={setPaternityDocUpload}        {...trProps} />
-                    <ToggleRow label="Approval required"            value={paternityApprovalRequired}  onChange={setPaternityApprovalRequired} {...trProps} />
-                  </div>
-                </SpecialLeaveCard>
+  <SectionDivider label="Documentation" borderColor={borderColor} mutedTextColor={mutedTextColor} />
+  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "0" }}>
+    <ToggleRow label="Medical certificate required" value={paternityMedCertRequired}  onChange={setPaternityMedCertRequired}  {...trProps} />
+    <ToggleRow label="Document upload mandatory"    value={paternityDocUpload}         onChange={setPaternityDocUpload}        {...trProps} />
+    <ToggleRow label="Approval required"            value={paternityApprovalRequired}  onChange={setPaternityApprovalRequired} {...trProps} />
+  </div>
+</SpecialLeaveCard>
 
               </div>
 

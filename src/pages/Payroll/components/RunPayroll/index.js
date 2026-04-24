@@ -1,1708 +1,751 @@
-import "../../style.css";
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { Col, Form, Row, InputGroup } from "react-bootstrap";
-import ButtonCom from "../../../../components/button/button";
-import { useNavigate } from "react-router-dom";
-import { AgGridReact } from "ag-grid-react";
-import DatePicker from "react-datepicker";
-import { LuCalendarDays } from "react-icons/lu";
-import { CiMenuKebab } from "react-icons/ci";
-import { MdOutlineFileDownload } from "react-icons/md";
-import { MdClear } from 'react-icons/md';
-import { RxCross2 } from "react-icons/rx";
-import { LiaRupeeSignSolid } from "react-icons/lia";
-import TableSkeleton from "../../../../components/table/TableSkeleton.js";
-import Tooltip from "@mui/material/Tooltip";
-import Zoom from "@mui/material/Zoom";
-import { ToastContainer, toast } from "react-toastify";
-import Dropdown from "react-bootstrap/Dropdown";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-
-import { FiInfo } from "react-icons/fi";
-
-import SalaryDetails from "../../../EmployeeManagement/SalaryDetails/SalaryDetails.js";
-import AddCtc from "../AddCtc.js";
-
-import {
-  getCapitalizeWord,
-  getInitials,
-  getInitialColor,
-  generateForm22Doc,
-  csvDataWithNestedObject,
-  downloadAsPdf,
-  exportToExcel,
-  downloadCSV,
-  formattedRunPayrollSalarySlip,
-  formatIndianAmountType
-} from "../../../../services/commonServices.js";
-import CustomPagination from "../../../../components/CustomPagination";
-
-import {
-  fetchBranchData,
-  initBranchState,
-} from "../../../../redux/slices/branchSlice";
-import {
-  fetchDepartmentData,
-  initDepartState,
-} from "../../../../redux/slices/departmentSlice";
-import {
-  fetchData,
-  initShiftState,
-} from "../../../../redux/slices/shiftsSlice";
-
+import React, { useState, useEffect, useRef } from "react";
+import { ArrowBack } from "@mui/icons-material";
+import { Button, Form } from "react-bootstrap";
+import { useLocation } from "react-router-dom";
+import { useGlobalToast } from "../../../../stopOldToastGlobally";
+import Widgets from "../../../../components/Widgets/index";
+import { getCapitalizeWord, getInitials, getInitialColor, getCurrentDate, downloadCSV } from "../../../../services/commonServices";
+import { HasPermission } from "../../../../services/hasPermission";
 import { useDispatch, useSelector } from "react-redux";
-import { Height } from "@mui/icons-material";
-
-import {
-  getRunPayrollEmployeePath,
-  calculateEarnedSalaryPath,
-  savePaymentHistoryPath,
-  saveFinalizePayrollPath,
-  getPayrollModelListPath,
-} from "../../../../services/config.js";
-import {
-  commonSaveData,
-  commonSaveDataOne,
-  initCommonState,
-  commonGetData,
-} from "../../../../redux/slices/commonSlice.js";
-
-import Widgets from "../../../../components/Widgets/index.js";
-
-import { HasPermission } from "../../../../services/hasPermission.js";
-
-const paginationPageSize = 10;
-const paginationPageSizeSelector = [10, 20, 50, 100];
+import { commonSaveData, initCommonState } from "../../../../redux/slices/commonSlice";
 
 const RunPayroll = () => {
-  const navigate = useNavigate();
+  const customToast = useGlobalToast();
+  const location = useLocation();
   const dispatch = useDispatch();
-
-  const user = JSON.parse(localStorage.getItem("user_data")) || {};
-
-  const branchState = useSelector((state) => state.branch);
-  const departState = useSelector((state) => state.department);
-  const shiftState = useSelector((state) => state.shift);
   const commonStore = useSelector((state) => state.common);
 
-  const [runPayrollList, setRunPayrollList] = useState([]);
-  const [runPayrollListOne, setRunPayrollListOne] = useState([]);
-  const [branch, setBranch] = useState([]);
-  const [depart, setDepart] = useState([]);
-  const [shift, setShift] = useState([]);
-  const [models, setModels] = useState([]);
-  const [startDate, setStartDate] = useState(null);
-  const [endDate, setEndDate] = useState(null);
+  const queryParams = new URLSearchParams(location.search);
+  const staffName = queryParams.get("staffName");
+  const staffId = queryParams.get("staffId");
 
-  const [addCtc, setAddCtc] = useState({});
-  const [addAllowance, setAddAllowance] = useState([]);
-  const [addNewAllowance, setAddNewAllowance] = useState([]);
-  const [salaryCtc, setSalaryCtc] = useState({});
+  const [selectedMonth, setSelectedMonth] = useState("October 2023");
+  const [selectedBranch, setSelectedBranch] = useState("All Branches");
+  const [selectedDepartment, setSelectedDepartment] = useState("All Departments");
+  const [selectedType, setSelectedType] = useState("All Types");
+  const [selectedPayPeriod, setSelectedPayPeriod] = useState("Monthly");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedEmployees, setSelectedEmployees] = useState([]);
+  const [showPostRun, setShowPostRun] = useState(false);
 
-  const [isActive, setIsActive] = useState(false);
-  const [isAddCtcActive, setIsAddCtcActive] = useState(false);
-  const [staffName, setStaffName] = useState(null);
-  const [staffId, setStaffId] = useState(null);
-  const [searchQuery, setSearchQuery] = useState("");
+  // KPI Data
+  const kpiData = [
+    { icon: "fa-solid fa-wallet", iconColor: "var(--primary)", glow: "rgba(134,96,248,0.12)", label: "Total Payroll", badge: "↑ 2.4%", bc: "status-chip-success", value: "₹1,24,50,000", sub: "vs ₹1,21,58,000 last month" },
+    { icon: "fa-solid fa-money-bill-trend-up", iconColor: "var(--color-success)", glow: "rgba(74,222,128,0.10)", label: "Total Gross", badge: "↑ 1.8%", bc: "status-chip-success", value: "₹1,84,20,000", sub: "Before deductions" },
+    { icon: "fa-solid fa-hand-holding-dollar", iconColor: "#22d3ee", glow: "rgba(34,211,238,0.10)", label: "Total Net", badge: "↑ 2.1%", bc: "status-chip-success", value: "₹1,48,50,780", sub: "After all deductions" },
+    { icon: "fa-solid fa-users", iconColor: "var(--color-warning)", glow: "rgba(245,158,11,0.10)", label: "Employees", badge: "+12", bc: "status-chip-success", value: "842", sub: "Ready for processing" },
+    { icon: "fa-solid fa-building-columns", iconColor: "var(--color-success)", glow: "rgba(74,222,128,0.10)", label: "Statutory", badge: "— 0.0%", bc: "status-chip-accent", value: "₹35,69,220", sub: "Taxes, PF, ESI" },
+    { icon: "fa-solid fa-triangle-exclamation", iconColor: "var(--color-danger)", glow: "rgba(239,68,68,0.10)", label: "Exceptions", badge: "↓ 3", bc: "status-chip-error", value: "14", sub: "Requires review" },
+  ];
 
-  const date_1 = new Date();
-  const year_1 = date_1.getFullYear();
-  const month_1 = String(date_1.getMonth() + 1).padStart(2, "0");
+  // Checklist Data
+  const checklistData = [
+    { title: "Attendance Data Locked", sub: "All timesheets approved and frozen", status: "Complete", type: "success", icon: "fa-solid fa-check" },
+    { title: "Salary Structures Verified", sub: "All employee pay components validated", status: "Complete", type: "success", icon: "fa-solid fa-check" },
+    { title: "Leave & Deductions Applied", sub: "LOP, advances, and loans calculated", status: "Complete", type: "success", icon: "fa-solid fa-check" },
+    { title: "Tax Calculations Updated", sub: "TDS computed based on declarations", status: "Complete", type: "success", icon: "fa-solid fa-check" },
+    { title: "Bank Account Validation", sub: "All payment methods verified", status: "Complete", type: "success", icon: "fa-solid fa-check" },
+    { title: "Exception Resolution", sub: "14 employees require manual review", status: "Review Now", type: "warning", icon: "fa-solid fa-clock", hasButton: true },
+  ];
 
-  const [state, setState] = useState({
-    payrollMonth: "",
-    branchId: "",
-    shiftId: "",
-    modelId: "",
-  });
+  // Exception Data
+  const exceptionData = [
+    { icon: "fa-solid fa-credit-card", color: "var(--color-danger)", bg: "rgba(239,68,68,0.1)", title: "Missing Bank Details", count: "5 employees", type: "error" },
+    { icon: "fa-solid fa-clock", color: "var(--color-warning)", bg: "rgba(245,158,11,0.1)", title: "Timesheet Discrepancy", count: "6 employees", type: "warning" },
+    { icon: "fa-solid fa-file-circle-xmark", color: "var(--color-danger)", bg: "rgba(239,68,68,0.1)", title: "Incomplete Documents", count: "3 employees", type: "error" },
+  ];
 
-  const [startLeavingDate, setStartLeavingDate] = useState(null);
-  const [endLeavingDate, setEndLeavingDate] = useState(null);
-  const [gridApi, setGridApi] = useState(null);
+  // Employee Table Data
 
-  const onGridReady = (params) => {
-    setGridApi(params.api);
-  };
+// Employee Table Data
+const employeeRows = [
+  { avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-4.jpg", name: "Sarah Jenkins", role: "Sr. Developer", id: "ENG-042", dept: "Engineering", basic: "₹55,000", allowances: "₹39,500", gross: "₹94,500", deductions: "-₹21,450", net: "₹73,050", status: "Ready", statusType: "success" },
+  { avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg", name: "Marcus Chen", role: "Account Exec.", id: "SAL-118", dept: "Sales", basic: "₹42,000", allowances: "₹20,000", gross: "₹62,000", deductions: "-₹14,500", net: "₹47,500", status: "Review", statusType: "warning" },
+  { avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-5.jpg", name: "Emma Wilson", role: "Marketing Lead", id: "MKT-089", dept: "Marketing", basic: "₹50,000", allowances: "₹28,000", gross: "₹78,000", deductions: "-₹18,900", net: "₹59,100", status: "Hold", statusType: "error" },
+  { avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-3.jpg", name: "Raj Kumar", role: "Product Mgr", id: "PRD-056", dept: "Product", basic: "₹65,000", allowances: "₹32,000", gross: "₹97,000", deductions: "-₹22,560", net: "₹74,440", status: "Ready", statusType: "success" },
+  { avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-6.jpg", name: "Lisa Anderson", role: "HR Manager", id: "HR-023", dept: "HR", basic: "₹48,000", allowances: "₹24,000", gross: "₹72,000", deductions: "-₹17,280", net: "₹54,720", status: "Ready", statusType: "success" },
+];
+  // Insight Data
+  const insightData = [
+    { icon: "fa-solid fa-bolt", grad: "linear-gradient(135deg, var(--primary), #7c3aed)", shadow: "rgba(134,96,248,0.2)", label: "Avg Processing Time", value: "2.4 hrs", trend: "↓ 18% faster", trendColor: "var(--color-success)" },
+    { icon: "fa-solid fa-trophy", grad: "linear-gradient(135deg, var(--color-success), #16a34a)", shadow: "rgba(74,222,128,0.2)", label: "Compliance Score", value: "98.6%", trend: "✓ Excellent", trendColor: "var(--color-success)" },
+    { icon: "fa-solid fa-coins", grad: "linear-gradient(135deg, var(--color-warning), #ea580c)", shadow: "rgba(245,158,11,0.2)", label: "Overtime Cost", value: "₹42.8L", trend: "↑ +12% MoM", trendColor: "var(--color-warning)" },
+    { icon: "fa-solid fa-percent", grad: "linear-gradient(135deg, #3b82f6, #1d4ed8)", shadow: "rgba(59,130,246,0.2)", label: "Error Rate", value: "0.8%", trend: "↓ -0.3%", trendColor: "var(--color-success)" },
+  ];
 
-  const [maxMonth, setMaxMonth] = useState("");
-
-  const fetchModels = useCallback(() => {
-    dispatch(commonGetData(getPayrollModelListPath + user.user_id));
-  }, [user.user_id, dispatch]);
-
-  useEffect(() => {
-    const date = new Date();
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    setMaxMonth(`${year}-${month}`);
-    setState((prev) => ({
-      ...prev,
-      payrollMonth: `${year}-${month}`,
-    }));
-
-    fetchModels();
-    // Initialize data
-    dispatch(fetchBranchData(user.user_id));
-    dispatch(fetchDepartmentData(user.user_id));
-    dispatch(fetchData(user.user_id));
-
-    // Trigger initial load
-    getRunPayroll(`${year}-${month}`, "", "", "");
-  }, []);
-
-  const getRunPayroll = useCallback((payrollMonth, branchId, shiftId, modelId) => {
-    if (payrollMonth) {
-      const data = {
-        path: calculateEarnedSalaryPath,
-        data: {
-          userId: user.user_id,
-          selectedDate: `${payrollMonth}-01`,
-          branchId: branchId || "",
-          shiftId: shiftId || "",
-          modelId: modelId || "",
-        },
-      };
-      dispatch(commonSaveDataOne(data));
-    }
-  }, [user.user_id, dispatch]);
-
-  const handlePaymentHistory = (date) => {
-    const data = {
-      path: savePaymentHistoryPath,
-      data: {
-        userId: user.user_id,
-        selectedDate: `${date}-01`,
-        branchId: state.branchId || "",
-        shiftId: state.shiftId || "",
-        staffId: "",
-        modelId: state.modelId || "",
-      },
-    };
-    dispatch(commonSaveData(data));
-  };
-
-  const handelChange = ({ target: { name, value } }) => {
-    const updatedState = {
-      ...state,
-      [name]: value,
-    };
-
-    setState(updatedState);
-
-    // Always trigger API call with updated state
-    getRunPayroll(
-      name === "payrollMonth" ? value : updatedState.payrollMonth,
-      name === "branchId" ? value : updatedState.branchId,
-      name === "shiftId" ? value : updatedState.shiftId,
-      name === "modelId" ? value : updatedState.modelId
-    );
-
-    // Also update payment history when month changes
-    if (name === "payrollMonth") {
-      handlePaymentHistory(value);
-    }
-  };
-
-  useEffect(() => {
-    if (branchState.brnGetSuccess) {
-      setBranch(branchState.brnGetData);
-      dispatch(initBranchState());
-    }
-
-    if (departState.depGetSuccess) {
-      setDepart(departState.depGetData);
-      dispatch(initDepartState());
-    }
-
-    if (shiftState.shiftGetSuccess) {
-      setShift(shiftState.shiftGetData);
-      dispatch(initShiftState());
-    }
-
-    // Handle models data from commonGetData
-    if (commonStore.commonGetSuccess && commonStore.commonGetData) {
-      setModels(commonStore.commonGetData || []);
-      dispatch(initCommonState());
-    }
-
-    // Handle run payroll data response
-    if (commonStore.commonSuccessOne) {
-      const staffDetails = commonStore.commonDataOne?.staffDetails || [];
-      if (searchQuery !== "") {
-        searchEmployees(searchQuery, staffDetails);
-      } else {
-        setRunPayrollList(staffDetails);
-        setRunPayrollListOne(staffDetails);
-      }
-      dispatch(initCommonState());
-    }
-
-    // Handle other common states
-    if (commonStore.commonSuccess || commonStore.commonError) {
-      dispatch(initCommonState());
-    }
-  }, [branchState, departState, shiftState, commonStore]);
-
-  const handleClickFromD1 = (id) => {
-    document.getElementById(id).click();
-  };
-
-  const [selectedUsers, setSelectedUsers] = useState([]);
-
-  const selectUser = (event, userId) => {
-    const isChecked = event.target.checked;
-    setSelectedUsers((prevSelected) =>
-      isChecked
-        ? [...prevSelected, userId]
-        : prevSelected.filter((id) => id !== userId)
-    );
-  };
-
-  const toggleSelectAll = (event) => {
-    const isChecked = event.target.checked;
-    if (isChecked) {
-      const allUserIds = runPayrollList.map((row) => row.staffId);
-      setSelectedUsers(allUserIds);
+  const handleSelectAll = (e) => {
+    if (e.target.checked) {
+      setSelectedEmployees(employeeRows.map(emp => emp.id));
     } else {
-      setSelectedUsers([]);
+      setSelectedEmployees([]);
     }
   };
 
-  const isSelectAll =
-    selectedUsers.length === runPayrollList.length && runPayrollList.length > 0;
-
-  const HeaderCheckboxOnly = ({ isSelectAll, toggleSelectAll }) => (
-    <input
-      type="checkbox"
-      checked={isSelectAll}
-      onChange={toggleSelectAll}
-      id="sel-all"
-      className="colored-checkbox"
-    />
-  );
-  const [selectedRowsData, setSelectedRowsData] = useState([]);
-  const gridRef = useRef(null);
-
-  const onSelectionChanged = useCallback(() => {
-    const selectedNodes = gridRef.current.api.getSelectedNodes();
-    const selectedData = selectedNodes.map((node) => node.data);
-    setSelectedRowsData(selectedData);
-  }, []);
-
-  const [isVerifyOrFinalize, setIsVerifyOrFinalize] = useState(false);
-
-  const letsFinalizeSalary = () => {
-    const array = selectedRowsData.map((item) => {
-      return item.staffId;
-    });
-
-    const data = {
-      path: saveFinalizePayrollPath,
-      data: {
-        userId: user.user_id,
-        staffId: array.toString(),
-        selectedDate: state.payrollMonth + "-01",
-        payrollFinalize: "1",
-      },
-    };
-
-    dispatch(commonSaveData(data));
-
-    setIsVerifyOrFinalize(false);
-    setSelectedRowsData([]);
-    setIsFinalizePayroll(false);
-  };
-
-  const [isFinalizePayroll, setIsFinalizePayroll] = useState(false);
-
-  const redirectToRunPayroll = (data) => {
-    if (data.CostToCompany > 0) {
-      navigate(
-        `/run-payroll?user=${user.user_id}&staffName=${data.staffName}&staffId=${data.staffId}&month=${state.payrollMonth}`
-      );
+  const handleEmployeeSelect = (empId) => {
+    if (selectedEmployees.includes(empId)) {
+      setSelectedEmployees(selectedEmployees.filter(id => id !== empId));
     } else {
-      toast.error("Please enable CTS first.");
+      setSelectedEmployees([...selectedEmployees, empId]);
     }
   };
 
-  // Function to format date to DD-MM format
-  const formatDateToDDMM = (dateString) => {
-    if (!dateString) return "";
-    const date = new Date(dateString);
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    return `${day}-${month}`;
+  const handleRunPayroll = () => {
+    setShowPostRun(true);
+    setTimeout(() => {
+      document.getElementById("post-run-actions")?.scrollIntoView({ behavior: "smooth" });
+    }, 100);
   };
 
-  // Function to format full date to DD/MM/YYYY format
-  const formatDateToDDMMYYYY = (dateString) => {
-    if (!dateString) return "";
-    const date = new Date(dateString);
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = date.getFullYear();
-    return `${day}/${month}/${year}`;
-  };
+  return (
+    <div style={{ backgroundColor: "transparent", minHeight: "100vh", fontFamily: "var(--font)" }}>
+      {/* Back Navigation */}
+      <div
+        onClick={() => window.location.href = "/payroll"}
+        style={{
+          textDecoration: "none",
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
+          marginBottom: "20px",
+          padding: "0 20px"
+        }}
+        className="color-white"
+      >
+        {/* <ArrowBack style={{ cursor: "pointer", fontSize: "20px" }} className="color-white" />
+        <span style={{ fontSize: "14px" }}>Back to Payroll</span> */}
+      </div>
 
-  // Function to calculate days between two dates
-  const calculateDaysBetween = (startDate, endDate) => {
-    if (!startDate || !endDate) return 0;
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    const diffTime = Math.abs(end - start);
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1; // +1 to include both start and end dates
-    return diffDays;
-  };
+      <main style={{ maxWidth: 1600, margin: "0 auto", padding: "0 24px 24px", display: "flex", flexDirection: "column", gap: 32 }}>
 
-  const columns = useMemo(
-    () => [
-      {
-        headerName: "",
-        field: "checkbox",
-
-        checkboxSelection: (params) => params.data?.CostToCompany > 0,
-        headerCheckboxSelection: true,
-        headerCheckboxSelectionFilteredOnly: false,
-
-        width: 40,
-        suppressMenu: true,
-        suppressSorting: true,
-        pinned: "left",
-      },
-      {
-        headerName: "SNo",
-        valueGetter: (params) => params.node.rowIndex + 1,
-        width: 60,
-        pinned: "left",
-      },
-
-      {
-        headerName: "Employee ID",
-        field: "employeeId",
-        pinned: "left",
-        width: 120,
-      },
-
-      {
-        headerName: "Name",
-        field: "staffName",
-        filter: true,
-        pinned: "left",
-        width: "350px",
-        cellRenderer: (row) => {
-          return (
-            <span
-              onClick={() => redirectToRunPayroll(row.data)}
-              className="table-link d-flex align-items-center justify-content-start gap-2"
-              style={{ cursor: "pointer" }}
+        {/* Header Section */}
+        <header style={{ display: "flex", flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 24 }}>
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
+              <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "var(--text-primary)" }}>Run Payroll</h1>
+              <span style={{
+                padding: "4px 12px",
+                borderRadius: "9999px",
+                background: "rgba(134,96,248,0.2)",
+                color: "var(--primary)",
+                fontSize: 10,
+                fontWeight: 500,
+                border: "1px solid rgba(134,96,248,0.3)"
+              }}>
+                October 2023
+              </span>
+            </div>
+            <p style={{ fontSize: 14, margin: 0, color: "var(--text-muted)" }}>Process salary for 842 active employees. Review, adjust, and execute payroll run.</p>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <button className="btn-ghost" style={{ padding: "10px 20px" }}>
+              <i className="fa-solid fa-file-import" style={{ marginRight: 8 }} /> Import Adjustments
+            </button>
+            <button className="btn-secondary" style={{ padding: "10px 20px" }}>
+              <i className="fa-solid fa-eye" style={{ marginRight: 8 }} /> Preview Payroll
+            </button>
+            <button
+              className="btn-primary"
+              style={{
+                padding: "12px 28px",
+                animation: "pulse-glow 2s ease-in-out infinite",
+                cursor: "pointer"
+              }}
+              onClick={handleRunPayroll}
             >
+              <i className="fa-solid fa-play" style={{ marginRight: 8 }} /> Run Payroll
+            </button>
+          </div>
+        </header>
+
+        {/* Filter Bar */}
+        <div style={{
+          background: "var(--bg-card)",
+          border: "1px solid var(--border)",
+          borderRadius: 16,
+          padding: 16,
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 14
+        }}>
+          <div style={{ flex: "1 1 200px", position: "relative" }}>
+            <i className="fa-regular fa-calendar" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 13, color: "var(--text-muted)" }} />
+            <select
+              className="universal-input"
+              style={{ paddingLeft: 36, width: "100%" }}
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+            >
+              <option>October 2023</option>
+              <option>September 2023</option>
+              <option>August 2023</option>
+            </select>
+          </div>
+          <div style={{ flex: "1 1 150px", position: "relative" }}>
+            <select
+              className="universal-input"
+              style={{ width: "100%" }}
+              value={selectedBranch}
+              onChange={(e) => setSelectedBranch(e.target.value)}
+            >
+              <option>All Branches</option>
+              <option>New York HQ</option>
+              <option>London Office</option>
+            </select>
+          </div>
+          <div style={{ flex: "1 1 150px", position: "relative" }}>
+            <select
+              className="universal-input"
+              style={{ width: "100%" }}
+              value={selectedDepartment}
+              onChange={(e) => setSelectedDepartment(e.target.value)}
+            >
+              <option>All Departments</option>
+              <option>Engineering</option>
+              <option>Sales</option>
+              <option>Marketing</option>
+            </select>
+          </div>
+          <div style={{ flex: "1 1 150px", position: "relative" }}>
+            <select
+              className="universal-input"
+              style={{ width: "100%" }}
+              value={selectedType}
+              onChange={(e) => setSelectedType(e.target.value)}
+            >
+              <option>All Types</option>
+              <option>Full-Time</option>
+              <option>Contractor</option>
+            </select>
+          </div>
+          <div style={{ flex: "1 1 150px", position: "relative" }}>
+            <select
+              className="universal-input"
+              style={{ width: "100%" }}
+              value={selectedPayPeriod}
+              onChange={(e) => setSelectedPayPeriod(e.target.value)}
+            >
+              <option>Monthly</option>
+              <option>Weekly</option>
+              <option>Bi-weekly</option>
+            </select>
+          </div>
+          <div style={{ flex: "2 1 250px", position: "relative" }}>
+            <i className="fa-solid fa-search" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 13, color: "var(--text-muted)" }} />
+            <input
+              type="text"
+              placeholder="Search by Employee ID or Name"
+              className="universal-input"
+              style={{ paddingLeft: 38, width: "100%" }}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {/* KPI Summary Cards */}
+        <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 18 }}>
+          {kpiData.map((k, i) => (
+            <div
+              key={i}
+              className="glass-card"
+              style={{
+                padding: 18,
+                position: "relative",
+                overflow: "hidden",
+                transition: "all 0.25s ease-in-out",
+                cursor: "pointer",
+                transform: "translateY(0)",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = "translateY(-4px)";
+                e.currentTarget.style.boxShadow = "0 12px 24px rgba(0,0,0,0.15)";
+                e.currentTarget.style.borderColor = "var(--primary)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = "translateY(0)";
+                e.currentTarget.style.boxShadow = "";
+                e.currentTarget.style.borderColor = "";
+              }}
+            >
+              <div style={{
+                position: "absolute",
+                right: -20,
+                top: -20,
+                width: 90,
+                height: 90,
+                background: k.glow,
+                borderRadius: "50%",
+                filter: "blur(22px)",
+                transition: "all 0.3s ease-in-out",
+              }} />
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>
+                  <i className={k.icon} style={{ color: k.iconColor, fontSize: 12 }} /> {k.label}
+                </div>
+                <span className={k.bc} style={{ fontSize: 9, padding: "2px 8px", borderRadius: "9999px" }}>{k.badge}</span>
+              </div>
+              <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.02em", color: "var(--text-primary)" }}>{k.value}</div>
+              <div style={{ fontSize: 10, marginTop: 4, color: "var(--text-muted)" }}>{k.sub}</div>
+            </div>
+          ))}
+        </section>
+
+        {/* Pre-Run Checklist */}
+        <div className="glass-card" style={{ padding: 24 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+            <div>
+              <h3 style={{ fontSize: 16, fontWeight: 600, margin: 0, color: "var(--text-primary)" }}>Pre-Run Checklist</h3>
+              <p style={{ fontSize: 12, margin: "4px 0 0", color: "var(--text-muted)" }}>Mandatory validations before payroll execution</p>
+            </div>
+            <span style={{ fontSize: 12, color: "var(--color-success)", display: "flex", alignItems: "center", gap: 8 }}>
+              <i className="fa-solid fa-check-circle"></i> 5 of 6 Complete
+            </span>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {checklistData.map((item, idx) => (
               <div
+                key={idx}
+                className="glass-elevated"
                 style={{
-                  width: "30px",
-                  height: "30px",
-                  border: "1px solid lightgray",
+                  padding: 16,
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  borderLeft: `4px solid ${item.type === "success" ? "var(--color-success)" : "var(--color-warning)"}`,
+                  transition: "all 0.2s ease"
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                  <div style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: "50%",
+                    background: item.type === "success" ? "rgba(74,222,128,0.1)" : "rgba(245,158,11,0.1)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center"
+                  }}>
+                    <i className={item.icon} style={{ color: item.type === "success" ? "var(--color-success)" : "var(--color-warning)", fontSize: 16 }} />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 500, color: "var(--text-primary)", fontSize: 14 }}>{item.title}</div>
+                    <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{item.sub}</div>
+                  </div>
+                </div>
+                {item.hasButton ? (
+                  <button className="btn-secondary" style={{ fontSize: 12, padding: "6px 16px" }}>{item.status}</button>
+                ) : (
+                  <span className="status-chip-success" style={{ fontSize: 11, padding: "4px 12px" }}>{item.status}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Exception Center */}
+        <div className="glass-card" style={{ padding: 24, borderLeft: "4px solid var(--color-danger)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24 }}>
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
+                <h3 style={{ fontSize: 16, fontWeight: 600, margin: 0, color: "var(--text-primary)" }}>Exception Center</h3>
+                <span style={{
+                  width: 28,
+                  height: 28,
                   borderRadius: "50%",
-                  overflow: "hidden",
+                  background: "rgba(239,68,68,0.2)",
+                  color: "var(--color-danger)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: getInitialColor(row.data.staffName),
-                  color: "white",
-                  fontWeight: "bold",
-                  fontSize: "12px",
-                }}
-              >
-                {getInitials(row.data.staffName)}
+                  fontSize: 12,
+                  fontWeight: 700
+                }}>14</span>
               </div>
-              {getCapitalizeWord(row.data.staffName)}
-            </span>
-          );
-        },
-      },
-      {
-        headerName: "Job title",
-        field: "jobTitle",
-        filter: true,
-        cellRenderer: (row) => {
-          return <span> {row.data.jobTitle ? row.data.jobTitle : "-"} </span>;
-        },
-      },
-      {
-        headerName: "Attendance Cycle",
-        field: "attendanceCycle",
-        width: "130px",
-        filter: true,
-        cellRenderer: (row) => {
-          // Check if salaryCountDays exists and has cycleTypeValue
-          if (row.data.salaryCountDays && row.data.salaryCountDays.cycleTypeValue) {
-            const cycleType = row.data.salaryCountDays.cycleTypeValue;
-            // Format the cycle type for display
-            let displayText = cycleType;
-            if (cycleType === "CalendarMonth") {
-              displayText = "Calendar Month";
-            } else if (cycleType === "FinancialYear") {
-              displayText = "Financial Year";
-            } else if (cycleType === "Custom") {
-              displayText = "Custom Cycle";
-            } else if (cycleType === "Weekly") {
-              displayText = "Weekly";
-            } else if (cycleType === "BiWeekly") {
-              displayText = "Bi-Weekly";
-            } else if (cycleType === "Monthly") {
-              displayText = "Monthly";
-            }
-            return <span>{displayText}</span>;
-          }
-          return <span>-</span>;
-        },
-      },
-      {
-        headerName: "Payroll Finalized",
-        field: "payrollFinalized",
-        wrapHeaderText: true,
-        autoHeaderHeight: true,
-        width: "80px",
-        width: "150",
-        filter: true,
-        cellRenderer: (row) => {
-          return (
-            <span>
-              {row.data.salaryCountDays
-                ? row.data.salaryCountDays.finalizePayrollStaff == "1"
-                  ? "Yes"
-                  : "No"
-                : "No"}
-            </span>
-          );
-        },
-      },
-      {
-        headerName: "CTC",
-        field: "ctc",
-        width: "100px",
-        filter: true,
-        cellRenderer: (row) => {
-          return (
-            <span
-              onClick={() => handleViewCtc(row.data)}
+              <p style={{ fontSize: 12, margin: 0, color: "var(--text-muted)" }}>Issues blocking payroll execution - immediate action required</p>
+            </div>
+            <button className="btn-ghost" style={{ fontSize: 12, border: "1px solid var(--border)", padding: "6px 12px" }}>View All</button>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 16 }}>
+            {exceptionData.map((item, idx) => (
+              <div key={idx} className="glass-elevated" style={{ padding: 16, borderLeft: `2px solid ${item.color}` }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+                  <div style={{ width: 32, height: 32, borderRadius: "50%", background: item.bg, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <i className={item.icon} style={{ color: item.color, fontSize: 14 }} />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 500, color: "var(--text-primary)", fontSize: 13 }}>{item.title}</div>
+                    <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{item.count}</div>
+                  </div>
+                </div>
+                <button className="w-100 btn-secondary" style={{ width: "100%", fontSize: 12, padding: "6px" }}>Review Details</button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Employee Payroll Queue Table */}
+        <div className="glass-card" style={{ overflow: "hidden" }}>
+          <div style={{
+            padding: "20px 24px",
+            borderBottom: "1px solid var(--border)",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 16
+          }}>
+            <div>
+              <h3 style={{ fontSize: 16, fontWeight: 600, margin: 0, color: "var(--text-primary)" }}>Employee Payroll Queue</h3>
+              <p style={{ fontSize: 12, margin: "4px 0 0", color: "var(--text-muted)" }}>Individual salary processing status and controls</p>
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button className="btn-ghost" style={{ fontSize: 13, padding: "6px 14px", border: "1px solid var(--border)" }}>
+                <i className="fa-solid fa-check-double" style={{ marginRight: 8 }} /> Bulk Approve
+              </button>
+              <button className="btn-ghost" style={{ fontSize: 13, padding: "6px 14px", border: "1px solid var(--border)" }}>
+                <i className="fa-solid fa-file-excel" style={{ marginRight: 8 }} /> Export Excel
+              </button>
+              <button className="btn-ghost" style={{ fontSize: 13, padding: "6px 14px", border: "1px solid var(--border)" }}>
+                <i className="fa-solid fa-filter" style={{ marginRight: 8 }} /> Filter
+              </button>
+            </div>
+          </div>
+
+        <div style={{ overflowX: "auto" }}>
+  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, whiteSpace: "nowrap" }}>
+    <thead>
+      <tr style={{ background: "var(--bg-table-hdr)" }}>
+        <th style={{ padding: "10px 12px", width: 40 }}>
+          <input type="checkbox" style={{ width: 14, height: 14 }} onChange={handleSelectAll} checked={selectedEmployees.length === employeeRows.length && employeeRows.length > 0} />
+        </th>
+        <th style={{ padding: "10px 12px", fontWeight: 600, fontSize: 10, textTransform: "uppercase", color: "var(--text-muted)" }}>Employee</th>
+        <th style={{ padding: "10px 12px", fontWeight: 600, fontSize: 10, textTransform: "uppercase", color: "var(--text-muted)" }}>ID & Dept</th>
+        <th style={{ padding: "10px 12px", fontWeight: 600, fontSize: 10, textTransform: "uppercase", color: "var(--text-muted)" }}>Basic</th>
+        <th style={{ padding: "10px 12px", fontWeight: 600, fontSize: 10, textTransform: "uppercase", color: "var(--text-muted)" }}>Allowances</th>
+        <th style={{ padding: "10px 12px", fontWeight: 600, fontSize: 10, textTransform: "uppercase", color: "var(--text-muted)" }}>Gross</th>
+        <th style={{ padding: "10px 12px", fontWeight: 600, fontSize: 10, textTransform: "uppercase", color: "var(--text-muted)" }}>Deductions</th>
+        <th style={{ padding: "10px 12px", fontWeight: 600, fontSize: 10, textTransform: "uppercase", color: "var(--text-muted)" }}>Net</th>
+        <th style={{ padding: "10px 12px", fontWeight: 600, fontSize: 10, textTransform: "uppercase", color: "var(--text-muted)" }}>Status</th>
+        <th style={{ padding: "10px 12px", fontWeight: 600, fontSize: 10, textTransform: "uppercase", color: "var(--text-muted)", textAlign: "right" }}>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {employeeRows.map((row, idx) => (
+        <tr key={idx} style={{ borderBottom: "1px solid var(--border)" }}>
+          <td style={{ padding: "8px 12px" }}>
+            <input type="checkbox" style={{ width: 14, height: 14 }} checked={selectedEmployees.includes(row.id)} onChange={() => handleEmployeeSelect(row.id)} />
+          </td>
+          <td style={{ padding: "8px 12px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <img src={row.avatar} alt={row.name} style={{ width: 32, height: 32, borderRadius: "50%", objectFit: "cover" }} />
+              <div>
+                <div style={{ fontWeight: 500, fontSize: 12 }}>{row.name}</div>
+                <div style={{ fontSize: 10, color: "var(--text-muted)" }}>{row.role}</div>
+              </div>
+            </div>
+           </td>
+          <td style={{ padding: "8px 12px" }}>
+            <div style={{ fontWeight: 500, fontSize: 12 }}>{row.id}</div>
+            <div style={{ fontSize: 10, color: "var(--text-muted)" }}>{row.dept}</div>
+           </td>
+          <td style={{ padding: "8px 12px", fontWeight: 500, fontSize: 12 }}>{row.basic}</td>
+          <td style={{ padding: "8px 12px", color: "var(--color-success)", fontSize: 12 }}>{row.allowances}</td>
+          <td style={{ padding: "8px 12px", fontWeight: 700, fontSize: 12 }}>{row.gross}</td>
+          <td style={{ padding: "8px 12px", color: "var(--color-danger)", fontSize: 12 }}>{row.deductions}</td>
+          <td style={{ padding: "8px 12px", fontWeight: 700, fontSize: 12 }}>{row.net}</td>
+          <td style={{ padding: "8px 12px" }}>
+            <span className={`status-chip-${row.statusType}`} style={{ fontSize: 10, padding: "3px 8px" }}>{row.status}</span>
+           </td>
+          <td style={{ padding: "8px 12px", textAlign: "right" }}>
+            <button className="btn-ghost" style={{ padding: "0 4px" }}><i className="fa-solid fa-eye" style={{ fontSize: 11 }}></i></button>
+            <button className="btn-ghost" style={{ padding: "0 4px" }}><i className="fa-solid fa-pen-to-square" style={{ fontSize: 11 }}></i></button>
+            <button className="btn-ghost" style={{ padding: "0 4px" }}><i className="fa-solid fa-ellipsis-vertical" style={{ fontSize: 11 }}></i></button>
+           </td>
+         </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+          {/* Pagination */}
+          <div style={{
+            padding: "10px 16px",
+            borderTop: "1px solid var(--border)",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            fontSize: 11,
+            color: "var(--text-muted)"
+          }}>
+            <span>Showing 1-5 of 842 employees</span>
+            <div style={{ display: "flex", gap: 4 }}>
+              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--bg-table-hdr)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}><i className="fa-solid fa-chevron-left" style={{ fontSize: 10 }}></i></button>
+              <button className="page-btn active" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--primary)", color: "#fff", border: "none", cursor: "pointer", fontSize: 11 }}>1</button>
+              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--bg-table-hdr)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}>2</button>
+              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--bg-table-hdr)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}>3</button>
+              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--bg-table-hdr)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}>...</button>
+              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--bg-table-hdr)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}>169</button>
+              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--bg-table-hdr)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}><i className="fa-solid fa-chevron-right" style={{ fontSize: 10 }}></i></button>
+            </div>
+          </div>
+        </div>
+
+        {/* Smart Insights */}
+        <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 16 }}>
+          {insightData.map((item, idx) => (
+            <div
+              key={idx}
+              className="glass-card"
               style={{
+                padding: 20,
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 16,
                 cursor: "pointer",
-                color: row.data.CostToCompany > 0 ? "#3498db" : "#e74c3c",
+                transition: "all 0.2s ease"
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = "var(--primary)";
+                e.currentTarget.style.transform = "translateY(-2px)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = "";
+                e.currentTarget.style.transform = "translateY(0)";
               }}
             >
-              {row.data.empStaffDetails != null &&
-                row.data.empStaffDetails != [] ? (
-                formatIndianAmountType(row.data.CostToCompany)
-              ) : (
-                <>
-                  Not Set
-                  <Tooltip
-                    title="Looks like CTC isn't set yet. Add it now!"
-                    placement="top"
-                    slots={{
-                      transition: Zoom,
-                    }}
-                    followCursor
-                    arrow
-                  >
-                    <span>
-                      <FiInfo
-                        className="info-icon"
-                        style={{ fontSize: "14px" }}
-                      />
-                    </span>
-                  </Tooltip>
-                </>
-              )}
-            </span>
-          );
-        },
-      },
-      {
-        headerName: "Payable",
-        field: "payable",
-        width: "80px",
-        filter: true,
-        cellRenderer: (row) => {
-          return <span> {formatIndianAmountType(parseFloat(row.data.payDaysCount).toFixed(2))} </span>;
-        },
-      },
-      {
-        headerName: "Total Salary",
-        wrapHeaderText: true,
-        autoHeaderHeight: true,
-        width: "110px",
-        filter: true,
-        cellRenderer: (row) => {
-          return <span> {formatIndianAmountType(row.data.netSalary)} </span>;
-        },
-      },
-      {
-        headerName: "Paid",
-        field: "paid",
-        width: "80px",
-        filter: true,
-        cellRenderer: (row) => {
-          return (
-            <span>
-              {" "}
-              {row.data.salaryCountDays.paidAmount
-                ? formatIndianAmountType(row.data.salaryCountDays.paidAmount)
-                : "-"}{" "}
-            </span>
-          );
-        },
-      },
-      {
-        headerName: "Pending",
-        field: "pending",
-        width: "110px",
-        filter: true,
-        cellRenderer: (row) => {
-          return (
-            <span>
-              {" "}
-              {row.data.salaryCountDays.paidAmount
-                ? formatIndianAmountType(parseFloat(row.data.CostToCompany)) -
-                formatIndianAmountType(parseFloat(row.data.salaryCountDays.paidAmount))
-                : "-"}{" "}
-            </span>
-          );
-        },
-      },
-      {
-        headerName: "Slip Shared",
-        wrapHeaderText: true,
-        autoHeaderHeight: true,
-        width: "80px",
-        field: "slipShared",
-        filter: true,
-        cellRenderer: (row) => {
-          return (
-            <span> {row.data.slipShared ? row.data.slipShared : "-"} </span>
-          );
-        },
-      },
-      {
-        headerName: "Bank Verified",
-        wrapHeaderText: true,
-        autoHeaderHeight: true,
-        width: "80px",
-        field: "bankUPIVerified",
-        filter: true,
-        cellRenderer: (row) => {
-          return (
-            <span>
-              {row.data.bankUPIVerified ? row.data.bankUPIVerified : "No"}
-            </span>
-          );
-        },
-      },
-    ],
-    [state.payrollMonth]
-  );
-
-  const finalPayColumns = useMemo(
-    () => [
-      {
-        headerName: "Employee ID",
-        cellRenderer: (rowData) => {
-          return (
-            <div>
-              <span>{rowData.data.employeeId}</span>
-            </div>
-          );
-        },
-        filter: true,
-      },
-      {
-        headerName: "Name",
-        cellRenderer: (rowData) => {
-          return (
-            <div>
-              <span>{rowData.data.staffName}</span>
-            </div>
-          );
-        },
-        filter: true,
-      },
-      {
-        headerName: "CTC",
-        cellRenderer: (rowData) => {
-          return (
-            <div>
-              <span>{rowData.data.CostToCompany}</span>
-            </div>
-          );
-        },
-        filter: true,
-      },
-
-      {
-        headerName: "Payable",
-        cellRenderer: (rowData) => {
-          return (
-            <div className="">
-              <span>{rowData.data.netSalary}</span>
-            </div>
-          );
-        },
-        filter: true,
-      },
-
-      {
-        headerName: "Paid",
-        cellRenderer: (rowData) => {
-          return (
-            <div className="">
-              <span>
-                {rowData.data.salaryCountDays
-                  ? rowData.data.salaryCountDays.paidAmount
-                  : 0}
-              </span>
-            </div>
-          );
-        },
-        filter: true,
-      },
-
-      {
-        headerName: "Remaining",
-        cellRenderer: (rowData) => {
-          return (
-            <div className="">
-              <span>
-                {parseFloat(rowData.data.netSalary).toFixed(2) -
-                  (rowData.data.salaryCountDays
-                    ? parseFloat(
-                      rowData.data.salaryCountDays?.paidAmount
-                    ).toFixed(2)
-                    : 0)}
-              </span>
-            </div>
-          );
-        },
-        filter: true,
-      },
-    ],
-    []
-  );
-
-  const filterRecord = ({ target: { checked } }) => {
-    if (checked) {
-      const array = runPayrollListOne.filter((item) => item.status == "Active");
-      setRunPayrollList(array);
-    } else {
-      setRunPayrollList(runPayrollListOne);
-    }
-  };
-
-
-  const searchEmployees = (value, dataList) => {
-    setSearchQuery(value);
-    const filteredEmployees = dataList.filter(
-      (v) =>
-        v.staffName.toLowerCase().includes(value.toLowerCase()) ||
-        (v.employeeId && v.employeeId.toLowerCase().includes(value.toLowerCase()))
-    );
-    setRunPayrollList(filteredEmployees);
-    setRunPayrollListOne(dataList)
-  };
-
-  const resetFilter = () => {
-    setState((prev) => ({
-      ...prev,
-      branchId: "",
-      shiftId: "",
-      modelId: "",
-    }));
-    getRunPayroll(state.payrollMonth, "", "", "");
-    setSearchQuery("");
-    document.querySelector("#filterCheckbox").checked = false;
-  };
-
-  const toggleAddCtc = () => {
-    setIsActive(false);
-    setSalaryCtc({});
-    localStorage.removeItem("ctc-added");
-    setAddCtc({});
-  };
-
-  const [isRemove, setIsRemove] = useState(false);
-
-  const toggleCtc = () => {
-    setStaffId(null);
-    setIsRemove(true);
-    setIsAddCtcActive(false);
-  };
-
-  const handleViewCtc = (data) => {
-    setStaffId(data.staffId);
-    setStaffName(data.staffName);
-    if (data.basicPay) {
-      setAddCtc(data);
-    }
-    const allowanceArr = data.allowanceList?.filter(
-      (item) => item.name != "Other Allowance"
-    );
-    setAddAllowance(allowanceArr);
-
-    const newAllowanceArr = data.newAllowanceList?.filter(
-      (item) => item.name != "Other Allowance"
-    );
-    setAddNewAllowance(newAllowanceArr);
-
-    setIsActive(true);
-  };
-
-  const handleAddCtc = (data) => {
-    setIsActive(false);
-    setIsAddCtcActive(true);
-  };
-
-  const handleSaveSalary = () => {
-    getRunPayroll(state.payrollMonth, state.branchId, state.shiftId, state.modelId);
-    const salaryC = JSON.parse(localStorage.getItem("ctc-added")) || {};
-    setSalaryCtc(salaryC);
-    setIsAddCtcActive(false);
-  };
-
-  const hideSidebar = () => {
-    if (isActive) {
-      setIsActive(false);
-      setAddCtc({});
-    }
-  };
-  const [formType, setFormType] = useState("");
-
-  const [isDownload, setIsDownload] = useState(false);
-  const handleDownloadOpen = () => {
-    setIsDownload(true);
-  };
-  const handleDownloadClose = () => {
-    setIsDownload(false);
-  };
-  const handleDownloadAction = (formType) => {
-    setFormType(formType);
-    handleDownloadOpen();
-  };
-
-  const [fileFormat, setFileFormat] = useState("");
-
-  const downloadFileInFormat = () => {
-    if (fileFormat == "csv") {
-      downloadCSV(
-        formattedRunPayrollSalarySlip(runPayrollList),
-        state.payrollMonth
-      );
-    } else if (fileFormat == "excel") {
-      exportToExcel(
-        formattedRunPayrollSalarySlip(runPayrollList),
-        "run-payroll",
-        `Payroll_Sheet_${state.payrollMonth}`
-      );
-    } else {
-    }
-    handleDownloadClose();
-  };
-
-  const clearFilter = () => {
-    const date = new Date();
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const defaultMonth = `${year}-${month}`;
-
-    setSearchQuery("")
-    setState({
-      payrollMonth: defaultMonth,
-      branchId: "",
-      shiftId: "",
-      departmentId: "",
-      modelId: "",
-    })
-    getRunPayroll(defaultMonth, "", "", "");
-  }
-
-  return (
-    <div
-      style={{
-        position: "fixed",
-        width: "calc(100%)",
-        height: "calc(100vh-76px)",
-        zIndex: "1",
-      }}
-      className="mt-2"
-    >
-      <Widgets
-        body={
-          <Row>
-            <Col sm="12">
-              <div
-                className="d-flex align-items-center justify-content-start gap-3 px-3"
-                style={{ marginTop: "-30px" }}
-              >
-                <Form.Group>
-                  <Form.Control
-                    name="searchQuery"
-                    value={searchQuery}
-                    onChange={(e) => searchEmployees(e.target.value, runPayrollListOne)}
-                    placeholder="Search"
-                    style={{ width: "200px" }}
-                    className="universal-input"
-                  />
-                </Form.Group>
-
-                <Form.Group>
-                  <Form.Control
-                    type="month"
-                    name="payrollMonth"
-                    value={state.payrollMonth}
-                    max={maxMonth}
-                    onChange={handelChange}
-                    className="universal-input"
-                  />
-                </Form.Group>
-                <Form.Group>
-                  <Form.Select
-                    name="modelId"
-                    value={state.modelId}
-                    onChange={handelChange}
-                    className="universal-input"
-                    style={{ width: "220px" }}
-                  >
-                    <option value="">{state.modelId ? "All Models" : "Select Model"}</option>
-                    {models.map((row, idx) => {
-                      // Get model name
-                      const modelName = row.payrollModelName || row.modelName || row.name || `Model ${idx + 1}`;
-
-                      // Get attendance cycle string
-                      const attendanceCycle = row.attendanceCycle || row.cycleType || '';
-
-                      let displayText = modelName;
-
-                      // If attendanceCycle contains pipe separator, extract the date range
-                      if (attendanceCycle && attendanceCycle.includes('|')) {
-                        const parts = attendanceCycle.split('|');
-                        if (parts.length >= 2) {
-                          // parts[0] = cycle type (CalendarMonth, FixedDate, CustomDate)
-                          // parts[1] = date range (e.g., "01-31", "02-01")
-                          const dateRange = parts[1];
-
-                          // Format date range to ensure 2 digits
-                          if (dateRange.includes('-')) {
-                            const [startDay, endDay] = dateRange.split('-');
-                            const formattedStart = startDay.padStart(2, '0');
-                            const formattedEnd = endDay.padStart(2, '0');
-                            const formattedDateRange = `${formattedStart}-${formattedEnd}`;
-
-                            displayText = `${modelName} (${formattedDateRange})`;
-                          }
-                        }
-                      }
-                      // Also check if payrollModelName itself contains the date info
-                      else if (modelName && modelName.includes('|')) {
-                        const parts = modelName.split('|');
-                        if (parts.length >= 3) {
-                          // Format: "Model Name | CycleType | DateRange"
-                          const cleanModelName = parts[0].trim();
-                          const dateRange = parts[2].trim();
-
-                          if (dateRange.includes('-')) {
-                            const [startDay, endDay] = dateRange.split('-');
-                            const formattedStart = startDay.padStart(2, '0');
-                            const formattedEnd = endDay.padStart(2, '0');
-                            const formattedDateRange = `${formattedStart}-${formattedEnd}`;
-
-                            displayText = `${cleanModelName} (${formattedDateRange})`;
-                          } else {
-                            displayText = cleanModelName;
-                          }
-                        }
-                      }
-
-                      return (
-                        <option
-                          value={row.payrollModelId || row.id || idx}
-                          key={idx}
-                          title={displayText}
-                        >
-                          {displayText}
-                        </option>
-                      );
-                    })}
-                  </Form.Select>
-                </Form.Group>
-                <Form.Group>
-                  <Form.Select
-                    name="branchId"
-                    value={state.branchId}
-                    onChange={handelChange}
-                    className="universal-input"
-                  >
-                    <option value="">{state.branchId ? "All Branches" : "Select Branch"}</option>
-                    {branch.map((row, idx) => {
-                      return (
-                        <option value={row.branchId} key={idx}>
-                          {row.branch_name}
-                        </option>
-                      );
-                    })}
-                  </Form.Select>
-                </Form.Group>
-
-                <Form.Group>
-                  <Form.Select
-                    name="shiftId"
-                    value={state.shiftId}
-                    onChange={handelChange}
-                    className="universal-input"
-                    style={{ width: "180px" }}
-                  >
-                    <option value="">{state.shiftId ? "All Shift" : "Select Shift"}</option>
-                    {shift.map((row, idx) => {
-                      return (
-                        <option value={row.shiftId} key={idx}>
-                          {row.shiftName}
-                        </option>
-                      );
-                    })}
-                  </Form.Select>
-                </Form.Group>
-
-                <Form.Group>
-                  {
-                    (
-                      searchQuery ||
-                      state.payrollMonth != `${year_1}-${month_1}` ||
-                      state.shiftId ||
-                      state.departmentId ||
-                      state.branchId ||
-                      state.modelId) && <button type="button" className="clear" onClick={clearFilter}>
-                      <MdClear /> Clear
-                    </button>
-                  }
-                </Form.Group>
-
-                {selectedRowsData.length > 0 ? (
-                  <Form.Group>
-                    <ButtonCom
-                      class_name="p_btn universal-input color-gray"
-                      text="Finalize Salary"
-                      width="130px"
-                      type="button"
-                      url_or_onclick={() => setIsFinalizePayroll(true)}
-                      icon={null}
-                    />
-                  </Form.Group>
-                ) : null}
+              <div style={{
+                width: 48,
+                height: 48,
+                borderRadius: 12,
+                background: item.grad,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+                boxShadow: `0 4px 12px ${item.shadow}`
+              }}>
+                <i className={item.icon} style={{ color: "#fff", fontSize: 18 }} />
               </div>
-
-              <div
-                className="ag-theme-quartz custom-grid"
-                style={{
-                  height: "calc(100vh - 240px)",
-                  width: "100%",
-                  padding: "10px 20px",
-                  paddingRight: "40px",
-                }}
-                onClick={hideSidebar}
-              >
-                {commonStore.commonLoadingOne ? (
-                  <TableSkeleton />
-                ) : (
-                  <AgGridReact
-                    rowData={Array.isArray(runPayrollList) ? runPayrollList : []}
-                    columnDefs={columns}
-                    omLayout="autoHeight"
-                    pagination={true}
-                    paginationPageSize={paginationPageSize}
-                    onGridReady={onGridReady}
-                    ref={gridRef}
-                    rowSelection="multiple"
-                    onSelectionChanged={onSelectionChanged}
-                    suppressRowClickSelection={true}
-                    isRowSelectable={(rowNode) =>
-                      rowNode.data?.CostToCompany > 0
-                    }
-                  />
-                )}
+              <div>
+                <div style={{ fontSize: 11, marginBottom: 4, color: "var(--text-muted)" }}>{item.label}</div>
+                <div style={{ fontSize: 22, fontWeight: 700, color: "var(--text-primary)" }}>{item.value}</div>
+                <div style={{ fontSize: 11, marginTop: 4, color: item.trendColor, display: "flex", alignItems: "center", gap: 4 }}>{item.trend}</div>
               </div>
+            </div>
+          ))}
+        </section>
 
-              <div className="d-flex align-items-center justify-content-between custom-pagination px-3">
-                {gridApi && <CustomPagination gridApi={gridApi} />}
-                <div className="d-flex align-items-center justify-content-start gap-2">
-                  {runPayrollList.length > 0
-                    ? HasPermission("Run Payroll", "export") && (
-                      <>
-                        <ButtonCom
-                          class_name="p_btn universal-btn height_35"
-                          text="Download Salary Sheet"
-                          width="auto"
-                          type="button"
-                          url_or_onclick={handleDownloadOpen}
-                          icon={<MdOutlineFileDownload />}
-                        />
-
-                        {/* <ButtonCom
-                          class_name="p_btn universal-btn height_35"
-                          text="Import Earnings Salary"
-                          width="auto"
-                          type="button"
-                          url_or_onclick={null}
-                          icon={<MdOutlineFileDownload />}
-                        />
-
-                        <ButtonCom
-                          class_name="p_btn universal-btn height_35"
-                          text="Import Deductions"
-                          width="auto"
-                          type="button"
-                          url_or_onclick={null}
-                          icon={<MdOutlineFileDownload />}
-                        /> */}
-                      </>
-                    )
-                    : null}
-                </div>
+        {/* Post Run Actions - Success Message */}
+        <section
+          id="post-run-actions"
+          className="glass-card"
+          style={{
+            padding: 24,
+            borderLeft: "4px solid var(--color-success)",
+            display: showPostRun ? "block" : "none",
+            animation: "fadeInUp 0.5s ease-out"
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 24, marginBottom: 24 }}>
+            <div style={{
+              width: 64,
+              height: 64,
+              borderRadius: "50%",
+              background: "rgba(74,222,128,0.1)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0
+            }}>
+              <i className="fa-solid fa-check-circle" style={{ color: "var(--color-success)", fontSize: 32 }} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <h3 style={{ fontSize: 20, fontWeight: 700, marginBottom: 8, color: "var(--text-primary)" }}>Payroll Run Successful!</h3>
+              <p style={{ color: "var(--text-muted)", fontSize: 14, marginBottom: 16 }}>October 2023 payroll processed for 842 employees. Total disbursement: ₹1,24,50,000</p>
+              <div style={{ display: "flex", gap: 16, fontSize: 12 }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--color-success)" }}><i className="fa-solid fa-check"></i> 828 Approved</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--color-warning)" }}><i className="fa-solid fa-clock"></i> 14 Pending</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--color-danger)" }}><i className="fa-solid fa-xmark"></i> 0 Failed</span>
               </div>
-            </Col>
-          </Row>
+            </div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }}>
+            <button className="btn-primary" style={{ padding: "12px" }}><i className="fa-solid fa-file-invoice" style={{ marginRight: 8 }}></i>View Payroll Register</button>
+            <button className="btn-secondary" style={{ padding: "12px" }}><i className="fa-solid fa-building-columns" style={{ marginRight: 8 }}></i>Generate Bank File</button>
+            <button className="btn-secondary" style={{ padding: "12px" }}><i className="fa-solid fa-download" style={{ marginRight: 8 }}></i>Download Summary</button>
+            <button className="btn-ghost" style={{ padding: "12px", border: "1px solid var(--border)" }}><i className="fa-solid fa-envelope" style={{ marginRight: 8 }}></i>Send Payslips</button>
+          </div>
+        </section>
+
+      </main>
+
+      {/* Add global animation keyframes */}
+      <style>{`
+        @keyframes pulse-glow {
+          0%, 100% { box-shadow: 0 0 15px rgba(134, 96, 248, 0.3); }
+          50% { box-shadow: 0 0 25px rgba(134, 96, 248, 0.5); }
         }
-      />
-
-      <Dialog
-        open={isDownload}
-        maxWidth="xs"
-        fullWidth
-        onClose={handleDownloadClose}
-        aria-labelledby="alert-dialog-title"
-        aria-describedby="alert-dialog-description"
-      >
-        <DialogTitle className="dialog-title">
-          <div className="dialog-title-icon">
-            <span className="close-icon" onClick={handleDownloadClose}>
-              X
-            </span>
-            <span className="title">File Format</span>
-          </div>
-          <button className="universal-btn" onClick={downloadFileInFormat}>
-            Download
-          </button>
-        </DialogTitle>
-        <DialogContent>
-          <Form.Group>
-            <Form.Label className="color-white mt-3">
-              Select a file format to download
-            </Form.Label>
-            <Form.Select
-              onChange={(e) => setFileFormat(e.target.value)}
-              className="universal-input-one"
-            >
-              <option value={""}>Select File Format</option>
-              <option value={"excel"}> Excel</option>
-              <option value={"csv"}> CSV</option>
-            </Form.Select>
-          </Form.Group>
-        </DialogContent>
-      </Dialog>
-
-      <div className={isActive ? "date-hamberger active" : "date-hamberger"}>
-        <div className="date-hamberger-header">
-          <div>
-            <RxCross2
-              className="icon border-gray"
-              style={{ fontSize: "15px", marginTop: "2px", color: "white" }}
-              onClick={toggleAddCtc}
-            />
-
-            <span style={{ marginLeft: "10px", color: "white" }}>
-              {getCapitalizeWord(staffName)}
-            </span>
-          </div>
-        </div>
-        <div className="date-hamberger-body">
-          {Object.keys(addCtc).length > 0 ? (
-            <div className="ctc-content">
-              <div className="ctc-content-title">
-                <span style={{ color: "#000" }}>Gross Amount</span>
-                <span style={{ color: "#000" }}>
-                  <LiaRupeeSignSolid />{" "}
-                  {Object.keys(addCtc).length > 0
-                    ? addCtc.empStaffDetails
-                      ? addCtc.empStaffDetails.grossAmount
-                      : 0
-                    : 0}
-                </span>
-              </div>
-
-              <div className="ctc-content-title mt-3">
-                <span style={{ color: "#000" }}>Earnings</span>
-              </div>
-              <div className="ctc-content-subtitle">
-                <span>BASIC</span>{" "}
-                <span>
-                  <LiaRupeeSignSolid />{" "}
-                  {Object.keys(addCtc).length > 0 ? addCtc.basicPay : 0}
-                </span>
-              </div>
-              {addAllowance?.length > 0 &&
-                addAllowance
-                  .filter((row, idx) => row.name == "Dearness Allowance")
-                  .map((row, idx) => {
-                    return (
-                      <div className="ctc-content-subtitle" key={idx}>
-                        <span>{row.name}</span>
-                        <span>
-                          <LiaRupeeSignSolid /> {row.monthlyAmount}
-                        </span>
-                      </div>
-                    );
-                  })}
-
-              <div className="ctc-content-subtitle">
-                <span>HRA</span>{" "}
-                <span>
-                  <LiaRupeeSignSolid />{" "}
-                  {Object.keys(addCtc).length > 0 ? addCtc.hraPay : 0}
-                </span>
-              </div>
-
-              {addAllowance?.length > 0 &&
-                addAllowance
-                  .filter((row, idx) => row.name != "Dearness Allowance")
-                  .map((row, idx) => {
-                    return (
-                      <div className="ctc-content-subtitle" key={idx}>
-                        <span>{row.name}</span>
-                        <span>
-                          <LiaRupeeSignSolid /> {row.monthlyAmount}
-                        </span>
-                      </div>
-                    );
-                  })}
-
-              <div className="ctc-content-subtitle">
-                <span>Other Allowance</span>{" "}
-                <span>
-                  <LiaRupeeSignSolid />{" "}
-                  {Object.keys(addCtc).length > 0 ? addCtc.otherAllowance : 0}
-                </span>
-              </div>
-
-              <div className="ctc-content-title mt-3">
-                <span style={{ color: "#000" }}>Employer Contribution</span>
-              </div>
-              <div className="ctc-content-subtitle">
-                <span>Employer PF</span>{" "}
-                <span>
-                  <LiaRupeeSignSolid />{" "}
-                  {Object.keys(addCtc).length > 0 ? addCtc.totalEmployerPF : 0}
-                </span>
-              </div>
-
-              <div className="ctc-content-subtitle">
-                <span>Employer ESI</span>{" "}
-                <span>
-                  <LiaRupeeSignSolid />{" "}
-                  {Object.keys(addCtc).length > 0 ? addCtc.totalEmployerESI : 0}
-                </span>
-              </div>
-
-              <div className="ctc-content-subtitle">
-                <span>Employer LWF</span>{" "}
-                <span>
-                  <LiaRupeeSignSolid />{" "}
-                  {Object.keys(addCtc).length > 0 ? addCtc.totalEmployerLWF : 0}
-                </span>
-              </div>
-              <div className="ctc-content-subtitle">
-                <span>PF EDLI & Admin Charges</span>{" "}
-                <span>
-                  <LiaRupeeSignSolid />{" "}
-                  {Object.keys(addCtc).length > 0
-                    ? parseFloat(addCtc.totalAdminCharges) +
-                    parseFloat(addCtc.totalEDLICharges)
-                    : 0}
-                </span>
-              </div>
-
-              {addNewAllowance?.length > 0 &&
-                addNewAllowance.map((row, idx) => {
-                  return (
-                    <div className="ctc-content-subtitle" key={idx}>
-                      <span>{row.name}</span>
-                      <span>
-                        <LiaRupeeSignSolid /> {row.monthlyAmount}
-                      </span>
-                    </div>
-                  );
-                })}
-
-              <div className="ctc-content-title mt-3">
-                <span style={{ color: "#000" }}>Deductions</span>
-              </div>
-              <div className="ctc-content-subtitle">
-                <span>Employee PF</span>{" "}
-                <span>
-                  <LiaRupeeSignSolid />{" "}
-                  {Object.keys(addCtc).length > 0 ? addCtc.totalEmployeePF : 0}{" "}
-                  {Object.keys(addCtc).length > 0
-                    ? addCtc.totalEmployeePF == "1800"
-                      ? "LIMIT"
-                      : ""
-                    : 0}
-                </span>
-              </div>
-
-              <div className="ctc-content-subtitle">
-                <span>Employee ESI</span>{" "}
-                <span>
-                  {" "}
-                  <LiaRupeeSignSolid />{" "}
-                  {Object.keys(addCtc).length > 0 ? addCtc.totalEmployeeESI : 0}
-                </span>
-              </div>
-
-              <div className="ctc-content-subtitle">
-                <span>Employee LWF</span>{" "}
-                <span>
-                  {" "}
-                  <LiaRupeeSignSolid />{" "}
-                  {Object.keys(addCtc).length > 0 ? addCtc.totalEmployeeLWF : 0}
-                </span>
-              </div>
-
-              <div className="ctc-content-subtitle">
-                <span>Professional Tax</span>{" "}
-                <span>
-                  {" "}
-                  <LiaRupeeSignSolid />{" "}
-                  {Object.keys(addCtc).length > 0
-                    ? addCtc.totalProfessionalTax
-                    : 0}
-                </span>
-              </div>
-            </div>
-          ) : (
-            <div className="ctc_not_added">
-              <span style={{ textWrap: "nowrap", marginRight: "60px" }}>
-                CTC not added
-              </span>
-
-              {HasPermission("Run Payroll", "create") && (
-                <ButtonCom
-                  type="button"
-                  class_name={"p_btn universal-input"}
-                  text={"+ Add CTC"}
-                  url_or_onclick={handleAddCtc}
-                  icon={null}
-                  width={""}
-                />
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div
-        className={
-          isAddCtcActive
-            ? "right-slider-menubar active"
-            : "right-slider-menubar"
+        
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
         }
-      >
-        <div className="right-slider-menubar-header">
-          <div className="header-content">
-            <RxCross2
-              className="icon color-white, border-gray"
-              style={{ color: "#fff" }}
-              onClick={toggleCtc}
-            />
-
-            <span style={{ marginLeft: "10px", color: "#fff" }}>
-              {staffName}
-            </span>
-          </div>
-        </div>
-
-        <div className="right-slider-menubar-body">
-          {staffId && (
-            <AddCtc
-              staffId={staffId}
-              staffName={staffName}
-              handleSaveSalary={handleSaveSalary}
-              isRemove={isRemove}
-            />
-          )}
-        </div>
-      </div>
-
-      <div
-        className={
-          isFinalizePayroll
-            ? "extra-size-slider-popup active"
-            : "extra-size-slider-popup"
+        
+        .glass-card {
+          background: var(--bg-card);
+          border: 1px solid var(--border);
+          border-radius: 16px;
+          transition: all 0.2s ease;
         }
-      >
-        <div className="d-flex align-items-center justify-content-start gap-2 py-2 ">
-          <RxCross2
-            className="icon"
-            style={{
-              cursor: "pointer",
-              fontSize: "15px",
-              marginTop: "2px",
-              color: "#fff",
-            }}
-            onClick={() => setIsFinalizePayroll(false)}
-          />
-          <span style={{ marginLeft: "10px", color: "#fff" }}>
-            {getCapitalizeWord(staffName)}
-          </span>
-        </div>
-
-        <div>
-          <div className="mt-3">
-            <hr />
-            <div className="d-flex align-items-center justify-content-between px-5">
-              <h4>Verify Attendance</h4>
-              {isVerifyOrFinalize ? (
-                <ButtonCom
-                  type={"button"}
-                  text="Finalize Salary"
-                  class_name={"p_btn universal-input-one border-gray"}
-                  url_or_onclick={() => letsFinalizeSalary()}
-                  icon={null}
-                  width="150px"
-                />
-              ) : (
-                <ButtonCom
-                  type={"button"}
-                  text="Verify Salary"
-                  class_name={"p_btn universal-input-one border-gray"}
-                  url_or_onclick={() => setIsVerifyOrFinalize(true)}
-                  icon={null}
-                  width="150px"
-                />
-              )}
-            </div>
-            <hr />
-
-            {isVerifyOrFinalize ? (
-              <>
-                <div className="d-flex align-items-center justify-content-between px-5 mt-3 mb-3">
-                  <span className="finalize-header pure-dark-bg-color p-1">
-                    Emp ID
-                  </span>
-                  <span className="finalize-header pure-dark-bg-color p-1">
-                    Name
-                  </span>
-                  <span className="finalize-header pure-dark-bg-color p-1">
-                    CTC
-                  </span>
-                  <span className="finalize-header pure-dark-bg-color p-1">
-                    Payable
-                  </span>
-                  <span className="finalize-header pure-dark-bg-color p-1">
-                    Paid
-                  </span>
-                  <span className="finalize-header pure-dark-bg-color p-1">
-                    Remaining
-                  </span>
-                </div>
-                {selectedRowsData?.map((item, idx) => {
-                  return (
-                    <div className="d-flex flex-column gap-2" key={idx}>
-                      <div className="d-flex align-items-center justify-content-between px-5">
-                        <span className="width-200 p-1">{item.employeeId}</span>
-                        <span className="width-200 p-1">{item.staffName}</span>
-                        <span className="width-200 p-1">
-                          {item.CostToCompany}
-                        </span>
-                        <span className="width-200 p-1">{item.netSalary}</span>
-                        <span className="width-200 p-1">
-                          {item.salaryCountDays?.paidAmount}
-                        </span>
-                        <span className="width-200 p-1">
-                          {parseFloat(item.netSalary).toFixed(2) -
-                            parseFloat(item.salaryCountDays.paidAmount).toFixed(
-                              2
-                            )}
-                        </span>
-                      </div>
-                      <div className="px-5 mt-1 mb-2">
-                        <Row>
-                          <Col sm="3">
-                            <div className="green-box width-100-percent height-300">
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">Earnings</span>
-                                <span className="font-12">12683</span>
-                              </div>
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">Basic</span>
-                                <span className="font-12">{item.basicPay}</span>
-                              </div>
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">HRA</span>
-                                <span className="font-12">{item.hraPay}</span>
-                              </div>
-                              {item.allowanceList?.map((row, id) => {
-                                return (
-                                  <div
-                                    className="d-flex align-items-center justify-content-between mb-2"
-                                    key={id}
-                                  >
-                                    <span className="font-12">{row.name}</span>
-                                    <span className="font-12">
-                                      {row.monthlyAmount}
-                                    </span>
-                                  </div>
-                                );
-                              })}
-
-                              {item.newAllowanceList?.map((row1, id) => {
-                                return (
-                                  <div
-                                    className="d-flex align-items-center justify-content-between mb-2"
-                                    key={id}
-                                  >
-                                    <span className="font-12">{row1.name}</span>
-                                    <span className="font-12">
-                                      {row1.monthlyAmount}
-                                    </span>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </Col>
-                          <Col sm="3">
-                            <div className="lightgray-box width-100-percent height-300">
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">Employer PF</span>
-                                <span className="font-12">
-                                  {item.totalEmployerPF}
-                                </span>
-                              </div>
-
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">Employer ESI</span>
-                                <span className="font-12">
-                                  {item.totalEmployerESI}
-                                </span>
-                              </div>
-
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">
-                                  PF EDLI & Admin Charges
-                                </span>
-                                <span className="font-12">
-                                  {parseFloat(item.totalEDLICharges) +
-                                    parseFloat(item.totalAdminCharges)}
-                                </span>
-                              </div>
-
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">
-                                  Labour Welfare Fund
-                                </span>
-                                <span className="font-12">
-                                  {item.totalEmployerLWF}
-                                </span>
-                              </div>
-                            </div>
-                          </Col>
-                          <Col sm="3">
-                            <div className="gray-box width-100-percent height-300">
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">
-                                  Compliance Deductions
-                                </span>
-                                <span className="font-12">
-                                  {parseFloat(item.totalEmployerPF) +
-                                    parseFloat(item.totalEmployerESI) +
-                                    parseFloat(item.totalEmployeePF) +
-                                    parseFloat(item.totalEmployeeESI) +
-                                    parseFloat(item.totalProfessionalTax) +
-                                    parseFloat(item.totalAdminCharges) +
-                                    parseFloat(item.totalEDLICharges) +
-                                    parseFloat(item.totalEmployeeLWF) +
-                                    parseFloat(item.totalEmployerLWF)}
-                                </span>
-                              </div>
-
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">Employer PF</span>
-                                <span className="font-12">
-                                  {item.totalEmployerPF}
-                                </span>
-                              </div>
-
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">Employer ESI</span>
-                                <span className="font-12">
-                                  {item.totalEmployerESI}
-                                </span>
-                              </div>
-
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">Employee PF</span>
-                                <span className="font-12">
-                                  {item.totalEmployeePF}
-                                </span>
-                              </div>
-
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">Employee ESI</span>
-                                <span className="font-12">
-                                  {item.totalEmployeeESI}
-                                </span>
-                              </div>
-
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">
-                                  Professional Tax
-                                </span>
-                                <span className="font-12">
-                                  {item.totalProfessionalTax}
-                                </span>
-                              </div>
-
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">
-                                  PF EDLI & Admin Charges
-                                </span>
-                                <span className="font-12">
-                                  {parseFloat(item.totalEDLICharges) +
-                                    parseFloat(item.totalAdminCharges)}
-                                </span>
-                              </div>
-
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">
-                                  Employee Labour Welfare Fund
-                                </span>
-                                <span className="font-12">
-                                  {item.totalEmployeeLWF}
-                                </span>
-                              </div>
-
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">
-                                  Employer Labour Welfare Fund
-                                </span>
-                                <span className="font-12">
-                                  {item.totalEmployerLWF}
-                                </span>
-                              </div>
-
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">TDS</span>
-                                <span className="font-12">0.00</span>
-                              </div>
-                            </div>
-                          </Col>
-                          <Col sm="3">
-                            <div className="orange-box width-100-percent height-300">
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">
-                                  Compliance Deductions
-                                </span>
-                                <span className="font-12">
-                                  {item.salaryCountDays.length != 0
-                                    ? parseFloat(
-                                      item.salaryCountDays.earlyFinePayAmount
-                                    ) +
-                                    parseFloat(
-                                      item.salaryCountDays.lateFinePayAmount
-                                    ) +
-                                    +parseFloat(
-                                      item.salaryCountDays
-                                        .otherDeductionsAmount
-                                    )
-                                    : 0}
-                                </span>
-                              </div>
-
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">
-                                  Early Fine Pay Amount
-                                </span>
-                                <span className="font-12">
-                                  {item.salaryCountDays.length != 0
-                                    ? item.salaryCountDays.earlyFinePayAmount
-                                    : 0}
-                                </span>
-                              </div>
-
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">
-                                  Late Fine Pay Amount
-                                </span>
-                                <span className="font-12">
-                                  {item.salaryCountDays.length != 0
-                                    ? item.salaryCountDays.lateFinePayAmount
-                                    : 0}
-                                </span>
-                              </div>
-
-                              <div className="d-flex align-items-center justify-content-between mb-2">
-                                <span className="font-12">
-                                  Other Deductions Amount
-                                </span>
-                                <span className="font-12">
-                                  {item.salaryCountDays.length != 0
-                                    ? item.salaryCountDays.otherDeductionsAmount
-                                    : 0}
-                                </span>
-                              </div>
-                            </div>
-                          </Col>
-                        </Row>
-                      </div>
-
-                      <hr />
-                    </div>
-                  );
-                })}
-              </>
-            ) : (
-              <>
-                <div
-                  className="ag-theme-quartz custom-grid"
-                  style={{
-                    height: "calc(100vh - 220px)",
-                    width: "100%",
-                    padding: "10px 20px",
-                  }}
-                >
-                  <AgGridReact
-                    rowData={
-                      Array.isArray(selectedRowsData) ? selectedRowsData : []
-                    }
-                    columnDefs={finalPayColumns}
-                    omLayout="autoHeight"
-                    onGridReady={onGridReady}
-                  />
-                </div>
-                <div className="d-flex align-items-center justify-content-between custom-pagination px-4">
-                  {gridApi && <CustomPagination gridApi={gridApi} />}
-                </div>
-              </>
-            )}
-
-            <div className="d-flex align-items-center justify-content-end mt-3 mb-4">
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <ToastContainer
-        position="top-right"
-        autoClose={2000}
-        className="toast-custom"
-      />
+        
+        .glass-elevated {
+          background: var(--bg-table-hdr);
+          border: 1px solid var(--border);
+          border-radius: 12px;
+          transition: all 0.2s ease;
+        }
+        
+        .btn-primary {
+          background: var(--primary);
+          color: #fff;
+          border: none;
+          border-radius: 24px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+        
+        .btn-primary:hover {
+          background: var(--primary-hover);
+          transform: translateY(-1px);
+          box-shadow: 0 6px 25px rgba(134, 96, 248, 0.5);
+        }
+        
+        .btn-secondary {
+          background: rgba(169, 163, 201, 0.1);
+          color: #fff;
+          border: 1px solid rgba(169, 163, 201, 0.2);
+          border-radius: 24px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+        
+        .btn-secondary:hover {
+          background: rgba(169, 163, 201, 0.2);
+          border-color: rgba(169, 163, 201, 0.3);
+        }
+        
+        .btn-ghost {
+          background: transparent;
+          color: var(--text-muted);
+          border: none;
+          border-radius: 24px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          display: inline-flex;
+          align-items: center;
+        }
+        
+        .btn-ghost:hover {
+          color: var(--text-primary);
+          background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .status-chip-success {
+          background: rgba(74, 222, 128, 0.1);
+          color: var(--color-success);
+          border: 1px solid rgba(74, 222, 128, 0.2);
+          border-radius: 20px;
+          font-weight: 500;
+          display: inline-flex;
+          align-items: center;
+        }
+        
+        .status-chip-warning {
+          background: rgba(245, 158, 11, 0.1);
+          color: var(--color-warning);
+          border: 1px solid rgba(245, 158, 11, 0.2);
+          border-radius: 20px;
+          font-weight: 500;
+          display: inline-flex;
+          align-items: center;
+        }
+        
+        .status-chip-error {
+          background: rgba(239, 68, 68, 0.1);
+          color: var(--color-danger);
+          border: 1px solid rgba(239, 68, 68, 0.2);
+          border-radius: 20px;
+          font-weight: 500;
+          display: inline-flex;
+          align-items: center;
+        }
+        
+        .status-chip-accent {
+          background: rgba(134, 96, 248, 0.1);
+          color: var(--primary);
+          border: 1px solid rgba(134, 96, 248, 0.2);
+          border-radius: 20px;
+          font-weight: 500;
+          display: inline-flex;
+          align-items: center;
+        }
+        
+        .table-row-hover:hover {
+          background: rgba(134, 96, 248, 0.05);
+        }
+        
+        .universal-input {
+          background: var(--input-bg);
+          border: 1px solid var(--input-border);
+          border-radius: 8px;
+          padding: 8px 12px;
+          color: var(--input-color);
+          font-size: 13px;
+          font-family: var(--font);
+          outline: none;
+          transition: all 0.2s ease;
+        }
+        
+        .universal-input:focus {
+          border-color: var(--input-focus-border);
+          box-shadow: 0 0 0 3px var(--input-focus-shadow);
+        }
+        
+        .w-100 {
+          width: 100%;
+        }
+        
+        .page-btn {
+          transition: all 0.2s ease;
+        }
+        
+        .page-btn:hover {
+          background: var(--border);
+          color: var(--text-primary);
+        }
+        
+        .page-btn.active {
+          background: var(--primary) !important;
+          color: #fff !important;
+          border: none !important;
+        }
+      `}</style>
     </div>
   );
 };
