@@ -112,3 +112,37 @@ button{
   --ag-border-color: #2D2A45 !important;
   --ag-row-border-color: #2D2A45 !important;
 }
+
+
+
+
+
+
+
+
+
+/* ── Root containers must be dark ── */
+#root,
+.App,
+body {
+  background-color: #050505;
+}
+
+/* ── Page body next to sidenav ── */
+.page-body {
+  background-color: #050505;
+  color: #ffffff;
+}
+
+/* ── Sidenav stays dark always ── */
+.payroll-sidenav {
+  background-color: #0f0b24 !important;
+}
+
+/* ── Whatever wraps both sidenav + page-body ── */
+.page-body > *,
+[class*="content"],
+[class*="wrapper"],
+[class*="container"] {
+  background-color: inherit;
+}
