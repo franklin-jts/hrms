@@ -23,13 +23,13 @@ import { HasPermission } from "../../services/hasPermission.js";
 
 // ─── Icon map ────────────────────────────────────────────────────────────────
 const TAB_ICONS = {
-  "payroll-summary":        "fa-chart-pie",
-  "run-payroll":            "fa-play-circle",
-  "attendance-input":       "fa-calendar-check",
-  "advance":                "fa-money-bill-wave",
-  "reimbursement":          "fa-receipt",
-  "tds":                    "fa-file-invoice-dollar",
-  "payment-history":        "fa-clock-rotate-left",
+  "payroll-summary": "fa-chart-pie",
+  "run-payroll": "fa-play-circle",
+  "attendance-input": "fa-calendar-check",
+  "advance": "fa-money-bill-wave",
+  "reimbursement": "fa-receipt",
+  "tds": "fa-file-invoice-dollar",
+  "payment-history": "fa-clock-rotate-left",
   "payroll-configurations": "fa-sliders",
 };
 
@@ -38,18 +38,18 @@ const PayrollSideNav = ({ tabs, activeTab, onTabChange }) => {
   const [expanded, setExpanded] = useState(false);
 
   const COLLAPSED_W = 56;
-  const EXPANDED_W  = 224;
+  const EXPANDED_W = 224;
 
   return (
     <aside
+      className="payroll-sidenav"
       onMouseEnter={() => setExpanded(true)}
       onMouseLeave={() => setExpanded(false)}
       style={{
-        width:    expanded ? EXPANDED_W : COLLAPSED_W,
+        width: expanded ? EXPANDED_W : COLLAPSED_W,
         minWidth: expanded ? EXPANDED_W : COLLAPSED_W,
         height: "100%",
-        background: "var(--bg-card, #0f0b24)",
-        borderRight: "1px solid var(--border, rgba(169,163,201,0.12))",
+        borderRight: "1px solid var(--pay-border)",
         display: "flex",
         flexDirection: "column",
         transition: "width 0.25s cubic-bezier(0.4,0,0.2,1), min-width 0.25s cubic-bezier(0.4,0,0.2,1)",
@@ -67,7 +67,7 @@ const PayrollSideNav = ({ tabs, activeTab, onTabChange }) => {
           gap: 10,
           padding: "0 13px",
           height: 56,
-          borderBottom: "1px solid var(--border, rgba(169,163,201,0.12))",
+          borderBottom: "1px solid var(--pay-border)",
           flexShrink: 0,
           overflow: "hidden",
           whiteSpace: "nowrap",
@@ -99,17 +99,17 @@ const PayrollSideNav = ({ tabs, activeTab, onTabChange }) => {
             pointerEvents: "none",
           }}
         >
-          <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary, #fff)", lineHeight: 1.2 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: "var(--pay-text)", lineHeight: 1.2 }}>
             Payroll
           </div>
-          <div style={{ fontSize: 10, color: "var(--text-muted, #9B97B2)", lineHeight: 1.2 }}>
+          <div style={{ fontSize: 10, color: "var(--pay-text-muted)", lineHeight: 1.2 }}>
             {new Date().toLocaleString("default", { month: "long" })} {new Date().getFullYear()}
           </div>
         </div>
       </div>
 
       {/* ── Nav Items ── */}
-      <nav
+      <nav1
         style={{
           padding: "10px 8px",
           flex: 1,
@@ -137,7 +137,7 @@ const PayrollSideNav = ({ tabs, activeTab, onTabChange }) => {
                   cursor: "pointer",
                   marginBottom: 3,
                   background: isActive ? "rgba(134,96,248,0.15)" : "transparent",
-                  border:     isActive ? "1px solid rgba(134,96,248,0.3)" : "1px solid transparent",
+                  border: isActive ? "1px solid rgba(134,96,248,0.3)" : "1px solid transparent",
                   transition: "all 0.15s ease",
                   position: "relative",
                   whiteSpace: "nowrap",
@@ -166,7 +166,7 @@ const PayrollSideNav = ({ tabs, activeTab, onTabChange }) => {
                       bottom: "18%",
                       width: 3,
                       borderRadius: "0 3px 3px 0",
-                      background: "var(--primary, #8660F8)",
+                      background: "var(--pay-accent)",
                       boxShadow: "0 0 8px rgba(134,96,248,0.7)",
                     }}
                   />
@@ -193,8 +193,8 @@ const PayrollSideNav = ({ tabs, activeTab, onTabChange }) => {
                     style={{
                       fontSize: 13,
                       color: isActive
-                        ? "var(--primary, #8660F8)"
-                        : "var(--text-muted, #9B97B2)",
+                        ? "var(--pay-accent)"
+                        : "var(--pay-text-muted)",
                       transition: "color 0.15s",
                     }}
                   />
@@ -203,11 +203,11 @@ const PayrollSideNav = ({ tabs, activeTab, onTabChange }) => {
                 {/* Label slides in on hover */}
                 <span
                   style={{
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: isActive ? 600 : 500,
                     color: isActive
-                      ? "var(--text-primary, #fff)"
-                      : "var(--text-muted, #9B97B2)",
+                      ? "var(--pay-text)"
+                      : "var(--pay-text-muted)",
                     opacity: expanded ? 1 : 0,
                     transform: expanded ? "translateX(0)" : "translateX(-6px)",
                     transition: "opacity 0.2s ease, transform 0.2s ease, color 0.15s",
@@ -221,13 +221,13 @@ const PayrollSideNav = ({ tabs, activeTab, onTabChange }) => {
               </div>
             );
           })}
-      </nav>
+      </nav1>
 
       {/* ── Bottom: active period badge ── */}
       <div
         style={{
           padding: "12px 8px",
-          borderTop: "1px solid var(--border, rgba(169,163,201,0.12))",
+          borderTop: "1px solid var(--pay-border)",
           flexShrink: 0,
           overflow: "hidden",
         }}
@@ -246,13 +246,13 @@ const PayrollSideNav = ({ tabs, activeTab, onTabChange }) => {
         >
           <i
             className="fa-solid fa-calendar-days"
-            style={{ color: "var(--primary, #8660F8)", fontSize: 13, flexShrink: 0 }}
+            style={{ color: "var(--pay-accent)", fontSize: 13, flexShrink: 0 }}
           />
           <span
             style={{
               fontSize: 11,
               fontWeight: 600,
-              color: "var(--text-primary, #fff)",
+              color: "var(--pay-text)",
               opacity: expanded ? 1 : 0,
               transform: expanded ? "translateX(0)" : "translateX(-6px)",
               transition: "opacity 0.2s ease, transform 0.2s ease",
@@ -279,17 +279,17 @@ const Payroll = () => {
   }, []);
 
   const tabs = [
-    { tab: "Payroll Summary",       path: "payroll-summary",        isAccess: HasPermission("Payroll Summary", "view")        },
-    { tab: "Run Payroll",           path: "run-payroll",            isAccess: HasPermission("Run Payroll", "view")            },
-    { tab: "Attendance Input",      path: "attendance-input",       isAccess: HasPermission("Attendance Input", "view")       },
-    { tab: "Advance & Incentive",   path: "advance",                isAccess: HasPermission("Advance", "view")                },
-    { tab: "Reimbursement",         path: "reimbursement",          isAccess: HasPermission("Reimbursement", "view")          },
-    { tab: "TDS",                   path: "tds",                    isAccess: HasPermission("TDS", "view")                    },
-    { tab: "Payment History",       path: "payment-history",        isAccess: HasPermission("Payment History", "view")        },
+    { tab: "Payroll Summary", path: "payroll-summary", isAccess: HasPermission("Payroll Summary", "view") },
+    { tab: "Run Payroll", path: "run-payroll", isAccess: HasPermission("Run Payroll", "view") },
+    { tab: "Attendance Input", path: "attendance-input", isAccess: HasPermission("Attendance Input", "view") },
+    { tab: "Advance & Incentive", path: "advance", isAccess: HasPermission("Advance", "view") },
+    { tab: "Reimbursement", path: "reimbursement", isAccess: HasPermission("Reimbursement", "view") },
+    { tab: "TDS", path: "tds", isAccess: HasPermission("TDS", "view") },
+    { tab: "Payment History", path: "payment-history", isAccess: HasPermission("Payment History", "view") },
     { tab: "Payroll Configuration", path: "payroll-configurations", isAccess: HasPermission("Payroll Configurations", "view") },
   ];
 
-  const [activeTab, setActiveTab]   = useState("");
+  const [activeTab, setActiveTab] = useState("");
   const [activeList, setActiveList] = useState(true);
 
   useEffect(() => {
@@ -307,6 +307,7 @@ const Payroll = () => {
 
   return (
     <div
+      className="payroll-root"
       style={{
         display: "flex",
         height: "100%",
@@ -336,14 +337,14 @@ const Payroll = () => {
             ? <PayrollConfigurationList onChange={setActiveList} />
             : <PayrollConfiguration onChange={setActiveList} />
         )}
-        {activeTab === "payroll-summary"   && <PayrollSummary />}
-        {activeTab === "run-payroll"       && <RunPayroll />}
-        {activeTab === "attendance-input"  && <AttendanceInput />}
-        {activeTab === "advance"           && <Advance />}
-        {activeTab === "incentive"         && <Incentive />}
-        {activeTab === "reimbursement"     && <Reimbursement />}
-        {activeTab === "tds"               && <TDS />}
-        {activeTab === "payment-history"   && <PaymentHistory />}
+        {activeTab === "payroll-summary" && <PayrollSummary />}
+        {activeTab === "run-payroll" && <RunPayroll />}
+        {activeTab === "attendance-input" && <AttendanceInput />}
+        {activeTab === "advance" && <Advance />}
+        {activeTab === "incentive" && <Incentive />}
+        {activeTab === "reimbursement" && <Reimbursement />}
+        {activeTab === "tds" && <TDS />}
+        {activeTab === "payment-history" && <PaymentHistory />}
       </div>
     </div>
   );
