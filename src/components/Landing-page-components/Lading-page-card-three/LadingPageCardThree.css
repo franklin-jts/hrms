@@ -1,166 +1,214 @@
-.LadingPageCard-three{
-    min-height: 91.2vh;
-    background: linear-gradient(to bottom, #187ABC, #69B9EE);
-    color: #ffff;
-    padding: 20px 0px;
+/* ── HCM Suite Section ── */
+.LadingPageCard-three {
+    padding: 80px 20px;
+    background: linear-gradient(160deg, #e8f4ff 0%, #f0f8ff 50%, #ddeeff 100%);
 }
-.LadingPageCard-three-heading{
-    
+
+.LadingPageCard-three-heading {
     text-align: center;
-    width: 50%;
-    margin: auto;
+    max-width: 640px;
+    margin: 0 auto 50px;
+    animation: fadeSlideUp 0.8s ease both;
 }
-.LadingPageCard-three-heading h2{
-    font-weight: 400;
-    font-size: 30px;
-   
+
+.LadingPageCard-three-heading h2 {
+    font-size: 36px;
+    font-weight: 800;
+    color: #0d1b2a;
 }
+
 .LadingPageCard-three-heading p {
-    font-weight: 300;
-    font-size: 20px;
-    margin-top: 20px;
+    font-size: 17px;
+    color: #555;
+    margin-top: 14px;
+    line-height: 1.7;
 }
-.LadingPageCard-three-body{
+
+.LadingPageCard-three-body {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-around;
-    margin-top: 20px;
-    gap: 30px;
-    
+    justify-content: center;
+    gap: 50px;
+    max-width: 1200px;
+    margin: 0 auto;
 }
-.three-body-left{
- flex: 1;
- /* border: 1px solid red; */
 
+/* Left – 4 feature cards */
+.three-body-left {
+    flex: 1;
+    min-width: 300px;
+    display: flex;
+    justify-content: center;
+    animation: fadeSlideUp 0.8s 0.2s ease both;
 }
-.cards-LadingPageCard{
- 
-display: flex;
-flex-wrap: wrap;
-gap: 15px;
-width: 600px;
-margin: auto;
-position: relative;
-z-index: 1;
+
+.cards-LadingPageCard {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    max-width: 520px;
+    width: 100%;
+    position: relative;
 }
-.box-card{
-    border: 10px solid #3282F3  ;
-    border-radius: 60px;
-    max-width: 240px;
-    height: 240px;
+
+.box-card {
+    background: #fff;
+    border: none;
+    border-radius: 20px;
+    padding: 24px 20px;
     text-align: center;
-    background-color: #65A5E6;
-    padding: 15px;
-    font-size: 13.4px;
+    box-shadow: 0 4px 20px rgba(1, 158, 255, 0.1);
+    transition: transform 0.3s, box-shadow 0.3s;
+    cursor: default;
 }
 
-#icon-a{
-    background-color: #076BAE;
+.box-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 32px rgba(1, 158, 255, 0.2);
+}
+
+.box-card p {
+    font-size: 16px;
+    font-weight: 700;
+    color: #019EFF;
+    margin-bottom: 10px;
+}
+
+.box-card label {
+    font-size: 13px;
+    color: #555;
+    line-height: 1.6;
+    cursor: default;
+}
+
+/* corner accents */
+.left-top  { border-top-left-radius: 40px; }
+.right-top { border-top-right-radius: 40px; }
+.left-bottom  { border-bottom-left-radius: 40px; }
+.right-bottom { border-bottom-right-radius: 40px; }
+
+#icon-a {
+    background: linear-gradient(135deg, #019EFF, #0070cc);
     padding: 10px;
     position: absolute;
-    left: 38%;
-    top: 45%;
-    box-shadow: rgba(0, 0, 0, 0.25) 0px 14px 28px, rgba(0, 0, 0, 0.22) 0px 10px 10px;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 52px !important;
+    height: 52px !important;
+    box-shadow: 0 8px 24px rgba(1, 158, 255, 0.4);
+    animation: pulse 2.5s ease-in-out infinite;
 }
 
-.left-top{
-    border-top-left-radius: 40%;
+@keyframes pulse {
+    0%, 100% { box-shadow: 0 8px 24px rgba(1, 158, 255, 0.4); }
+    50%       { box-shadow: 0 8px 36px rgba(1, 158, 255, 0.7); }
 }
-.right-top {
-    border-top-right-radius: 40%;
-}
-.right-bottom{
-    border-bottom-right-radius: 40%;
-}
+
+/* Right – Demo form */
 .three-body-right {
     flex: 1;
-   
+    min-width: 300px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    animation: fadeSlideUp 0.8s 0.35s ease both;
 }
 
-.three-body-right>form{
-  width: 500px;
-  margin: auto;
-  background: linear-gradient(to bottom, #0B9BFC, #0B9BFC);
-  border-radius: 20px;
-  padding: 20px;
-
-}
-.form_heading{
-    text-align: center;
- 
-}
-.input-tag{
+.three-body-right > form {
+    max-width: 480px;
     width: 100%;
-    margin: auto;
+    background: linear-gradient(135deg, #019EFF, #0070cc);
+    border-radius: 24px;
+    padding: 36px 28px;
+    box-shadow: 0 16px 48px rgba(1, 158, 255, 0.3);
+}
+
+.form_heading {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.form_heading > h3 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.form_heading > p {
+    font-size: 15px;
+    color: rgba(255,255,255,0.8);
+    margin-top: 8px;
+}
+
+.input-tag {
     display: flex;
     flex-wrap: wrap;
-    margin-top: 40px;
-    row-gap: 20px;
-   
-}
-.input-tag>input{
-  /* width: 90%; */
-  margin: auto;
-  padding: 15px;
-  border-radius: 10px;
-  background-color: #3FBEFF;
-  outline: none;
-  border: none;
- color: #ffff;
-font-size: 17px;
-}
-.input-tag>input::placeholder {
-    color: #ffff;
-    font-size: 20px;
-   
-    
-}
-#name{
-    width: 95%;
-}
-#companyName{
-    width: 35%;
-}
-#empoly{
-    width: 50%;
-}
-#businessName{
-    width: 95%;
-}
-#india{
-width: 35%;
-}
-#phoneNumber{
-    width: 50%;
-}
-form >p{
-    font-size: 17spx;
-    text-align: center;
-    margin-top: 10px;
-}
-.form-btn{
-   
-    display: flex;
-    margin-top: 40px;
-    padding-bottom: 40px;
+    gap: 14px;
+    margin-top: 24px;
+    justify-content: space-between;
 }
 
-.form_heading>h3{
-    font-weight: 400;
-    font-size: 20px;
-}
-.form_heading>p{
-    font-weight: 400;
-   font-size: 18px;
-   margin-top: 10px;
-}
-.form-btn>button{
-    margin: auto;
-    width: 55%;
-    padding: 20px;
-    font-size: 22px;
-    background-color: #115D8C;
+.input-tag > input {
+    padding: 13px 16px;
+    border-radius: 12px;
+    background-color: rgba(255,255,255,0.18);
+    outline: none;
+    border: 1px solid rgba(255,255,255,0.3);
     color: #fff;
-    border-radius: 10px;
+    font-size: 15px;
+    transition: background 0.2s, border 0.2s;
+}
+
+.input-tag > input:focus {
+    background-color: rgba(255,255,255,0.28);
+    border-color: rgba(255,255,255,0.7);
+}
+
+.input-tag > input::placeholder {
+    color: rgba(255,255,255,0.7);
+}
+
+#name       { width: 100%; }
+#companyName { width: 47%; }
+#empoly      { width: 47%; }
+#businessName { width: 100%; }
+#india       { width: 47%; }
+#phoneNumber { width: 47%; }
+
+form > p {
+    font-size: 12px;
+    text-align: center;
+    margin-top: 14px;
+    color: rgba(255,255,255,0.65);
+}
+
+.form-btn {
+    display: flex;
+    margin-top: 24px;
+}
+
+.form-btn > button {
+    margin: auto;
+    width: 60%;
+    padding: 14px;
+    font-size: 17px;
+    font-weight: 600;
+    background-color: #fff;
+    color: #019EFF;
+    border-radius: 30px;
     border: none;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+}
+
+.form-btn > button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+}
+
+@keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
 }
