@@ -1,79 +1,146 @@
-.LadingPageCardTwo{
-    min-height: 91.2vh;
-    /* border: 2px solid red; */
-}
-.LadingPageCardTwo-container{
-    display: flex;
-    justify-content: center;
-    margin: 50px auto;
-    flex-wrap: wrap;
-    gap: 30px;
-    
-}
-.LadingPageCardTwo-container-left {
-   margin-top: 50px;
-   width: 700px;
-}
-.LadingPageCardTwo-container-left h4{
-    font-size: 20px;
-   
-}
-.LadingPageCardTwo-container-left p,.LadingPageCardTwo-container-right p {
-    font-size: 20px;
-    font-weight: 300;
-    margin-top: 10px;
-}
-.LadingPageCardTwo-container-right {
-    width: 700px;
-    text-align: center;
-    height: fit-content;
-    margin-top: 50px;
-}
-.LadingPageCardTwo-container-right h4 {
-    font-weight: 400;
-    font-size: 24px;
-}
-.LadingPageCardTwo-container-center {
-     width: 300px;
-     
+/* ── Stats & Info Section ── */
+.LadingPageCardTwo {
+    padding: 80px 20px;
+    background: #f8fbff;
 }
 
-.card-one,.cards>div{
-    border: 1px solid rgb(123, 123, 123);
+/* Scroll animation utility */
+.animate-on-scroll {
+    opacity: 0;
+    transform: translateY(32px);
+}
+
+.animate-on-scroll.animated {
+    animation: fadeSlideUp 0.8s ease both;
+}
+
+.LadingPageCardTwo-container {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 40px;
+    max-width: 1200px;
+    margin: 0 auto 60px;
+    padding: 0 20px;
+}
+
+/* Fade-in on scroll handled by IntersectionObserver in JS */
+.LadingPageCardTwo-container-left,
+.LadingPageCardTwo-container-center,
+.LadingPageCardTwo-container-right {
+    /* stagger set via JS */
+}
+
+@keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.LadingPageCardTwo-container-left {
+    flex: 1;
+    min-width: 260px;
+    max-width: 420px;
+}
+
+.LadingPageCardTwo-container-left h4 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0d1b2a;
+    line-height: 1.4;
+}
+
+.LadingPageCardTwo-container-left p,
+.LadingPageCardTwo-container-right p {
+    font-size: 16px;
+    font-weight: 400;
+    color: #555;
+    margin-top: 14px;
+    line-height: 1.8;
+}
+
+/* Stats cards */
+.LadingPageCardTwo-container-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+}
+
+.card-one,
+.cards > div {
+    border: none;
     width: 150px;
     height: 150px;
-    border-radius: 30px;
+    border-radius: 24px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
     text-align: center;
-    
-}
-.cards {
-    display: flex;
-    gap: 20px;
-    margin-top: 25px;
-}
-.card-one >img,.cards>div>img{
-     width: 20%;
-} 
-.card-one p,.cards>div>p{
-    
-    font-size: 22px;
-    font-weight: 500;
-}
-.card-one  label,.cards>div>label{
-    font-size: 22px;
-    font-weight: 300;
-}
-.flowchart-img{
-    display: flex;
-}
-.flowchart-img >img{
-   max-width: 750px;
-   min-width: 50%;
-   margin:30px auto;
+    background: linear-gradient(135deg, #e8f4ff, #cce8ff);
+    box-shadow: 0 4px 20px rgba(1, 158, 255, 0.12);
+    transition: transform 0.3s, box-shadow 0.3s;
 }
 
+.card-one:hover,
+.cards > div:hover {
+    transform: translateY(-6px) scale(1.04);
+    box-shadow: 0 12px 32px rgba(1, 158, 255, 0.22);
+}
+
+.cards {
+    display: flex;
+    gap: 16px;
+}
+
+.card-one > img,
+.cards > div > img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+}
+
+.card-one p,
+.cards > div > p {
+    font-size: 22px;
+    font-weight: 700;
+    color: #019EFF;
+    margin: 0;
+}
+
+.card-one label,
+.cards > div > label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #555;
+    cursor: default;
+}
+
+.LadingPageCardTwo-container-right {
+    flex: 1;
+    min-width: 260px;
+    max-width: 420px;
+}
+
+.LadingPageCardTwo-container-right h4 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0d1b2a;
+    line-height: 1.4;
+}
+
+/* Flowchart */
+.flowchart-img {
+    display: flex;
+    justify-content: center;
+    padding: 0 20px 20px;
+}
+
+.flowchart-img > img {
+    max-width: 800px;
+    width: 100%;
+    border-radius: 16px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+}
