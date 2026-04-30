@@ -3,12 +3,33 @@ import planet from "../../../assets/icons/planet-earth.png";
 import bulding from "../../../assets/icons/bulding.png";
 import group from "../../../assets/icons/group.png";
 import flowchart from "../../../assets/Images/flowcahrt.png";
+import { useEffect, useRef } from "react";
 
 const LadingPageCardTwo = () => {
+  const sectionRef = useRef(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.querySelectorAll(".animate-on-scroll").forEach((el, i) => {
+              el.style.animationDelay = `${i * 0.15}s`;
+              el.classList.add("animated");
+            });
+          }
+        });
+      },
+      { threshold: 0.15 }
+    );
+    if (sectionRef.current) observer.observe(sectionRef.current);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className="LadingPageCardTwo">
+    <div className="LadingPageCardTwo" ref={sectionRef}>
       <div className="LadingPageCardTwo-container">
-        <div className="LadingPageCardTwo-container-left">
+        <div className="LadingPageCardTwo-container-left animate-on-scroll">
           <h4>Get the Advantage in your Digital HR Transformation Journey</h4>
           <p>
             Digital HR transformation is necessary for organisational success.
@@ -18,7 +39,7 @@ const LadingPageCardTwo = () => {
           </p>
         </div>
 
-        <div className="LadingPageCardTwo-container-center">
+        <div className="LadingPageCardTwo-container-center animate-on-scroll">
           <div className="card-one">
             <img src={planet} alt="icon" />
             <p>65+</p>
@@ -28,17 +49,17 @@ const LadingPageCardTwo = () => {
             <div>
               <img src={bulding} alt="icon" />
               <p>1500+</p>
-              <label>Countries</label>
+              <label>Clients</label>
             </div>
             <div>
               <img src={group} alt="icon" />
               <p>2.5M+</p>
-              <label>Countries</label>
+              <label>Users</label>
             </div>
           </div>
         </div>
 
-        <div className="LadingPageCardTwo-container-right">
+        <div className="LadingPageCardTwo-container-right animate-on-scroll">
           <h4>Hire to Retire Employee Experience</h4>
           <p>
             Our end-to-end robust applications for each process in the employee
@@ -48,7 +69,7 @@ const LadingPageCardTwo = () => {
           </p>
         </div>
       </div>
-      <div className="flowchart-img">
+      <div className="flowchart-img animate-on-scroll">
         <img src={flowchart} alt="flowchart" />
       </div>
     </div>
