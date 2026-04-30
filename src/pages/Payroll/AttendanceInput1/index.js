@@ -175,9 +175,8 @@ const Nav = ({ activeTab, setActiveTab }) => {
         width:    expanded ? 220 : 56,
         minWidth: expanded ? 220 : 56,
         height: "100%",
-        background: "rgba(5,5,5,0.97)",
-        backdropFilter: "blur(12px)",
-        borderRight: `1px solid ${C.border}`,
+        background: "var(--pay-surface)",
+        borderRight: `1px solid var(--pay-border)`,
         display: "flex",
         flexDirection: "column",
         transition: "width 0.25s cubic-bezier(0.4,0,0.2,1), min-width 0.25s cubic-bezier(0.4,0,0.2,1)",
@@ -193,7 +192,7 @@ const Nav = ({ activeTab, setActiveTab }) => {
         gap: 10,
         padding: "0 13px",
         height: 56,
-        borderBottom: `1px solid ${C.border}`,
+        borderBottom: `1px solid var(--pay-border)`,
         flexShrink: 0,
         overflow: "hidden",
         whiteSpace: "nowrap",
@@ -216,17 +215,17 @@ const Nav = ({ activeTab, setActiveTab }) => {
           transition: "opacity 0.2s ease, transform 0.2s ease",
           pointerEvents: "none",
         }}>
-          <div style={{fontSize: 12, fontWeight: 700, color: "var(--text-primary, #fff)", lineHeight: 1.2 }}>
+          <div style={{fontSize: 12, fontWeight: 700, color: "var(--pay-text)", lineHeight: 1.2 }}>
             Attendance
           </div>
-          <div style={{ fontSize: 10, color: C.muted, lineHeight: 1.2 }}>
+          <div style={{ fontSize: 10, color: "var(--pay-text-muted)", lineHeight: 1.2 }}>
             Input & Review
           </div>
         </div>
       </div>
 
       {/* ── Nav Items ── */}
-      <nav style={{ padding: "10px 8px", flex: 1, overflowY: "auto", overflowX: "hidden" }}>
+      <nav1 style={{ padding: "10px 8px", flex: 1, overflowY: "auto", overflowX: "hidden" }}>
         {tabs.map(t => {
           const isActive = activeTab === t.key;
           const icon = NAV_ICONS[t.key];
@@ -285,7 +284,7 @@ const Nav = ({ activeTab, setActiveTab }) => {
               <span style={{
                fontSize: 12,
                 fontWeight: isActive ? 600 : 500,
-                color: isActive ? "#fff" : C.muted,
+                color: isActive ? "var(--pay-text)" : "var(--pay-text-muted)",
                 opacity: expanded ? 1 : 0,
                 transform: expanded ? "translateX(0)" : "translateX(-6px)",
                 transition: "opacity 0.2s ease, transform 0.2s ease, color 0.15s",
@@ -298,12 +297,12 @@ const Nav = ({ activeTab, setActiveTab }) => {
             </div>
           );
         })}
-      </nav>
+      </nav1>
 
       {/* ── Bottom badge ── */}
       <div style={{
         padding: "12px 8px",
-        borderTop: `1px solid ${C.border}`,
+        borderTop: `1px solid var(--pay-border)`,
         flexShrink: 0, overflow: "hidden",
       }}>
         <div style={{
@@ -316,7 +315,7 @@ const Nav = ({ activeTab, setActiveTab }) => {
           <i className="fa-solid fa-calendar-days"
             style={{ color: C.accent,fontSize: 12, flexShrink: 0 }} />
           <span style={{
-           fontSize: 12, fontWeight: 600, color: "var(--text-primary, #fff)",
+           fontSize: 12, fontWeight: 600, color: "var(--pay-text)",
             opacity: expanded ? 1 : 0,
             transform: expanded ? "translateX(0)" : "translateX(-6px)",
             transition: "opacity 0.2s ease, transform 0.2s ease",
@@ -1110,7 +1109,7 @@ export default function App() {
   };
 
   return (
-    <div style={{ background: C.bg, color: "#fff", height: "100vh", display: "flex", overflow: "hidden" }}>
+    <div style={{ background: "var(--pay-bg)", color: "var(--pay-text)", height: "100vh", display: "flex", overflow: "hidden" }}>
       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
       {/* ── Hover-expand side nav — no isOpen prop needed ── */}
@@ -1124,10 +1123,10 @@ export default function App() {
       <style>{`
         * { box-sizing: border-box; margin: 0; padding: 0; }
         ::-webkit-scrollbar { width: 5px; height: 5px; }
-        ::-webkit-scrollbar-track { background: #0F0B24; }
-        ::-webkit-scrollbar-thumb { background: #161032; border-radius: 4px; }
+        ::-webkit-scrollbar-track { background: var(--pay-surface); }
+        ::-webkit-scrollbar-thumb { background: var(--pay-surface-2); border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #8660F8; }
-        select option { background: #161032; color: #fff; }
+        select option { background: var(--pay-surface-2); color: var(--pay-text); }
         @keyframes pulse-glow {
           0%,100% { box-shadow: 0 0 15px rgba(134,96,248,0.3); }
           50% { box-shadow: 0 0 28px rgba(134,96,248,0.6); }
