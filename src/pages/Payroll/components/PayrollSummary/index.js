@@ -214,26 +214,56 @@ const PayrollSummary = () => {
         </header>
 
         {/* ── Filter Bar ── */}
-        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 16, padding: 16, display: "flex", flexWrap: "wrap", gap: 14 }}>
-          <div style={{ flex: "1 1 200px", position: "relative" }}>
-            <i className="fa-regular fa-calendar" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 12, color: "var(--text-muted)" }} />
-            <select style={{ paddingLeft: 36, width: "100%", background: "var(--input-bg)", border: "1px solid var(--input-border)", borderRadius: "var(--radius-default)", color: "var(--input-color)", padding: "8px 12px 8px 36px", fontSize: 12, fontFamily: "var(--font, 'Outfit', sans-serif)", outline: "none" }}>
-              <option>October 2023</option><option>September 2023</option><option>August 2023</option>
-            </select>
-          </div>
-          {[["All Branches", "New York HQ", "London Office"], ["All Departments", "Engineering", "Sales", "Marketing"], ["All Types", "Full-Time", "Contractor"]].map((opts, i) => (
-            <div key={i} style={{ flex: "1 1 150px" }}>
-              <select style={{ width: "100%", background: "var(--input-bg)", border: "1px solid var(--input-border)", borderRadius: "var(--radius-default)", color: "var(--input-color)", padding: "8px 12px", fontSize: 12, fontFamily: "var(--font, 'Outfit', sans-serif)", outline: "none" }}>
-                {opts.map(o => <option key={o}>{o}</option>)}
-              </select>
-            </div>
-          ))}
-          <div style={{ flex: "2 1 250px", position: "relative" }}>
-            <i className="fa-solid fa-search" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 12, color: "var(--text-muted)" }} />
-            <input type="text" placeholder="Search by Employee ID or Name" style={{ paddingLeft: 38, width: "100%", background: "var(--input-bg)", border: "1px solid var(--input-border)", borderRadius: "var(--radius-default)", color: "var(--input-color)", padding: "8px 12px 8px 38px", fontSize: 12, fontFamily: "var(--font, 'Outfit', sans-serif)", outline: "none", boxSizing: "border-box" }} />
-          </div>
-        </div>
+<div style={{ background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 16, padding: 16, display: "flex", flexWrap: "wrap", gap: 14 }}>
 
+{/* Month Picker */}
+<div style={{ flex: "1 1 200px", position: "relative" }}>
+  <i className="fa-regular fa-calendar" style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", fontSize: 12, color: "var(--text-muted)", zIndex: 1, pointerEvents: "none" }} />
+  <select style={{ width: "100%", background: "var(--input-bg)", border: "1px solid var(--input-border)", borderRadius: "var(--radius-default)", color: "var(--input-color)", padding: "8px 36px 8px 12px", fontSize: 12, fontFamily: "var(--font, 'Outfit', sans-serif)", outline: "none", appearance: "none", cursor: "pointer" }}>
+    <option>October 2023</option>
+    <option>September 2023</option>
+    <option>August 2023</option>
+  </select>
+</div>
+
+  {/* Branch */}
+  <div style={{ flex: "1 1 150px", position: "relative" }}>
+    <select style={{ width: "100%", background: "var(--input-bg)", border: "1px solid var(--input-border)", borderRadius: "var(--radius-default)", color: "var(--input-color)", padding: "8px 32px 8px 12px", fontSize: 12, fontFamily: "var(--font, 'Outfit', sans-serif)", outline: "none", appearance: "none", cursor: "pointer" }}>
+      <option>All Branches</option>
+      <option>New York HQ</option>
+      <option>London Office</option>
+    </select>
+    <i className="fa-solid fa-chevron-down" style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", fontSize: 10, color: "var(--text-muted)", zIndex: 1, pointerEvents: "none" }} />
+  </div>
+
+  {/* Department */}
+  <div style={{ flex: "1 1 150px", position: "relative" }}>
+    <select style={{ width: "100%", background: "var(--input-bg)", border: "1px solid var(--input-border)", borderRadius: "var(--radius-default)", color: "var(--input-color)", padding: "8px 32px 8px 12px", fontSize: 12, fontFamily: "var(--font, 'Outfit', sans-serif)", outline: "none", appearance: "none", cursor: "pointer" }}>
+      <option>All Departments</option>
+      <option>Engineering</option>
+      <option>Sales</option>
+      <option>Marketing</option>
+    </select>
+    <i className="fa-solid fa-chevron-down" style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", fontSize: 10, color: "var(--text-muted)", zIndex: 1, pointerEvents: "none" }} />
+  </div>
+
+  {/* Employee Type */}
+  <div style={{ flex: "1 1 150px", position: "relative" }}>
+    <select style={{ width: "100%", background: "var(--input-bg)", border: "1px solid var(--input-border)", borderRadius: "var(--radius-default)", color: "var(--input-color)", padding: "8px 32px 8px 12px", fontSize: 12, fontFamily: "var(--font, 'Outfit', sans-serif)", outline: "none", appearance: "none", cursor: "pointer" }}>
+      <option>All Types</option>
+      <option>Full-Time</option>
+      <option>Contractor</option>
+    </select>
+    <i className="fa-solid fa-chevron-down" style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", fontSize: 10, color: "var(--text-muted)", zIndex: 1, pointerEvents: "none" }} />
+  </div>
+
+  {/* Search */}
+  <div style={{ flex: "2 1 250px", position: "relative" }}>
+    <i className="fa-solid fa-search" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 12, color: "var(--text-muted)", zIndex: 1, pointerEvents: "none" }} />
+    <input type="text" placeholder="Search by Employee ID or Name" style={{ width: "100%", background: "var(--input-bg)", border: "1px solid var(--input-border)", borderRadius: "var(--radius-default)", color: "var(--input-color)", padding: "8px 12px 8px 38px", fontSize: 12, fontFamily: "var(--font, 'Outfit', sans-serif)", outline: "none", boxSizing: "border-box" }} />
+  </div>
+
+</div>
         {/* ── KPI Cards ── */}
         <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 18 }}>
           {[
