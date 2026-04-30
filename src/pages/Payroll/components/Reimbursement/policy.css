@@ -20,6 +20,130 @@ body {
   min-height: 100vh;
 }
 
+/* ── Light theme overrides for policy.css ── */
+.light .header,
+.light .sub-nav {
+  background-color: #ffffff !important;
+  border-bottom-color: #e5e7eb !important;
+}
+
+.light .logo-text,
+.light .user-name,
+.light .nav-link,
+.light .page-title,
+.light .card-title1,
+.light .section-title,
+.light .group-info span,
+.light .category-name,
+.light .checkbox-title,
+.light .status-title,
+.light .preview-value,
+.light .stat-value,
+.light .impact-number,
+.light .alert-title,
+.light .history-title,
+.light .history-table td,
+.light .insight-title {
+  color: #111827 !important;
+}
+
+.light .page-subtitle,
+.light .user-role,
+.light .nav-link,
+.light .form-label,
+.light .field-label,
+.light .preview-label,
+.light .stat-label,
+.light .impact-label,
+.light .alert-desc,
+.light .comparison-row,
+.light .history-table th,
+.light .history-table td:first-child,
+.light .history-table td:last-child {
+  color: #6b7280 !important;
+}
+
+.light .icon-button,
+.light .user-profile {
+  background-color: #f3f4f6 !important;
+  border-color: #e5e7eb !important;
+  color: #374151 !important;
+}
+
+.light .card1,
+.light .insight-card,
+.light .policy-groups,
+.light .history-section {
+  background-color: #ffffff !important;
+  border-color: #e5e7eb !important;
+}
+
+.light .category-card,
+.light .preview-item,
+.light .preview-stats > div,
+.light .impact-stat,
+.light .action-btn {
+  background-color: #f9fafb !important;
+  border-color: #e5e7eb !important;
+}
+
+.light .form-input,
+.light .form-select,
+.light .category-input,
+.light .search-box input {
+  background-color: #ffffff !important;
+  border-color: #d1d5db !important;
+  color: #111827 !important;
+}
+
+.light .form-input::placeholder,
+.light .category-input::placeholder,
+.light .search-box input::placeholder {
+  color: #9ca3af !important;
+}
+
+.light .btn-secondary {
+  background-color: #f3f4f6 !important;
+  border-color: #d1d5db !important;
+  color: #374151 !important;
+}
+
+.light .btn-secondary:hover {
+  background-color: #e5e7eb !important;
+}
+
+.light .group-item:hover {
+  background-color: #f3f4f6 !important;
+}
+
+.light .history-table th {
+  border-bottom-color: #e5e7eb !important;
+}
+
+.light .history-table td {
+  border-bottom-color: #f3f4f6 !important;
+}
+
+.light .history-table tbody tr:hover {
+  background-color: #f9fafb !important;
+}
+
+.light .policy-status {
+  border-top-color: #e5e7eb !important;
+}
+
+.light .toggle-slider {
+  background-color: #d1d5db !important;
+}
+
+.light input:checked + .toggle-slider {
+  background-color: #8660F8 !important;
+}
+
+.light .notification-dot {
+  border-color: #ffffff !important;
+}
+
 /* ============================================================
    SCROLLBAR
    ============================================================ */
@@ -342,12 +466,11 @@ body {
 
 .btn-primary {
   padding: 10px 22px;
- 
   border: none;
   border-radius: 14px;
   font-size: 12px;
-    background-color: #7554e0;  /* Slightly darker shade on hover */
-  box-shadow: 0 0 25px rgba(134, 96, 248, 0.25);
+  background-color: #7554e0;
+  box-shadow: 0 0 20px rgba(134, 96, 248, 0.15);
   font-weight: 600;
   color: #fff;
   cursor: pointer;
@@ -355,7 +478,6 @@ body {
   align-items: center;
   gap: 8px;
   transition: background 0.2s;
-  box-shadow: 0 0 20px rgba(134, 96, 248, 0.15);
 }
 
 .btn-primary:hover {
@@ -402,7 +524,7 @@ body {
 
 .search-box input {
   width: 100%;
-  background-color: #0F0B24;
+  background-color: #161032;
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 14px;
   padding: 11px 14px 11px 40px;
@@ -1276,207 +1398,4 @@ input:checked + .toggle-slider::before {
 
 .text-amber {
   color: #f59e0b !important;
-}
-
-
-
-
-
-
-/* ============================================================
-   FORCE OVERRIDE - FIX WHITE BACKGROUNDS FROM ROOT CSS
-   ============================================================ */
-body, 
-.App, 
-.main-content,
-.layout-grid,
-.center-content,
-.sidebar,
-.right-sidebar,
-.card,
-.card1,
-.insight-card,
-.policy-groups,
-.history-section,
-.category-card,
-.preview-item,
-.preview-stats > div,
-.impact-stat,
-.alert-item,
-.search-box input,
-.form-input,
-.form-select,
-.category-input,
-.action-btn,
-.btn-secondary,
-.btn-primary,
-.group-item,
-.user-profile,
-.icon-button {
-  background-color: #0F0B24 !important;
-}
-
-/* Specific backgrounds */
-.category-card,
-.preview-item,
-.preview-stats > div,
-.impact-stat,
-.action-btn,
-.user-profile,
-.icon-button,
-.form-input,
-.form-select,
-.search-box input,
-.category-input {
-  background-color: #161032 !important;
-}
-
-/* Remove any white borders */
-* {
-  border-color: rgba(255, 255, 255, 0.06) !important;
-}
-
-/* Fix card backgrounds */
-.card, .card1, .insight-card {
-  background-color: #0F0B24 !important;
-}
-
-/* Fix any potential white from body */
-body {
-  background-color: #050505 !important;
-}
-
-/* Fix table backgrounds */
-.history-table td,
-.history-table th,
-.history-table tr {
-  background-color: transparent !important;
-}
-
-/* Fix select dropdowns */
-.form-select option {
-  background-color: #161032 !important;
-  color: #ffffff !important;
-}
-
-/* Fix autofill background */
-input:-webkit-autofill,
-input:-webkit-autofill:hover,
-input:-webkit-autofill:focus,
-input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 30px #161032 inset !important;
-  -webkit-text-fill-color: #ffffff !important;
-}
-
-
-
-
-/* ============================================================
-   EMERGENCY DARK MODE OVERRIDE - FORCES ALL BACKGROUNDS
-   ============================================================ */
-
-/* Force all major containers to dark background */
-body,
-.App,
-.main-content,
-.layout-grid,
-.center-content,
-.sidebar,
-.right-sidebar {
-  background-color: #050505 !important;
-}
-
-/* Force all cards and containers */
-.card,
-.card1,
-.insight-card,
-.policy-groups,
-.history-section,
-.category-card,
-.preview-item,
-.preview-stats > div,
-.impact-stat,
-.alert-item,
-.employee-context-banner {
-  background-color: #0F0B24 !important;
-}
-
-/* Force all form elements, inputs, buttons */
-.form-input,
-.form-select,
-.search-box input,
-.category-input,
-.action-btn,
-.btn-secondary,
-.btn-primary,
-.user-profile,
-.icon-button,
-.group-item,
-.close-context,
-.add-exception {
-  background-color: #161032 !important;
-}
-
-/* Fix the primary button specifically */
-.btn-primary {
-  background-color: #8660F8 !important;
-}
-
-.btn-primary:hover {
-  background-color: #7554e0 !important;
-}
-
-/* Fix any white from hover states */
-.btn-secondary:hover,
-.action-btn:hover,
-.group-item:hover {
-  background-color: #1a1438 !important;
-}
-
-/* Force all borders to dark */
-* {
-  border-color: rgba(255, 255, 255, 0.06) !important;
-}
-
-/* Fix table rows */
-.history-table td,
-.history-table th,
-.history-table tr {
-  background-color: transparent !important;
-}
-
-.history-table tbody tr:hover {
-  background-color: #161032 !important;
-}
-
-/* Fix select dropdown options */
-.form-select option {
-  background-color: #161032 !important;
-  color: #ffffff !important;
-}
-
-/* Fix checkbox backgrounds */
-.checkbox-label input[type="checkbox"] {
-  background-color: #161032 !important;
-}
-
-/* Fix autofill */
-input:-webkit-autofill,
-input:-webkit-autofill:hover,
-input:-webkit-autofill:focus,
-input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 30px #161032 inset !important;
-  -webkit-text-fill-color: #ffffff !important;
-}
-
-/* Fix any remaining white elements */
-*:not(body):not(html) {
-  background-color: inherit;
-}
-
-/* Specific fix for .App and any wrapper */
-.App,
-#root,
-[data-reactroot] {
-  background-color: #050505 !important;
 }
