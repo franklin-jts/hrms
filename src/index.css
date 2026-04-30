@@ -10,6 +10,19 @@
 
 /* ffffff31 */
 :root {
+  /* ── Payroll module theme tokens ── */
+  --pay-bg:            #050505;
+  --pay-surface:       #0f0b24;
+  --pay-surface-2:     #161032;
+  --pay-surface-3:     #0d0c2c;
+  --pay-border:        rgba(255, 255, 255, 0.08);
+  --pay-text:          #ffffff;
+  --pay-text-muted:    #a9a3c9;
+  --pay-text-sub:      #c9c5e0;
+  --pay-accent:        #8660f8;
+  --pay-datepicker-bg: #161032;
+  --pay-datepicker-hdr:#0f0b24;
+  --pay-datepicker-day:#c9c5e0;
   /* Brand palette tailored for a sleek dark UI */
   --brand-bg: #0a0f1c;
   --brand-card: #0f1629;
@@ -243,6 +256,20 @@
 }
 
 .light {
+  /* ── Payroll module light theme tokens ── */
+  --pay-bg:            #f3f4f6;
+  --pay-surface:       #ffffff;
+  --pay-surface-2:     #f9fafb;
+  --pay-surface-3:     #ffffff;
+  --pay-border:        #e5e7eb;
+  --pay-text:          #111827;
+  --pay-text-muted:    #6b7280;
+  --pay-text-sub:      #374151;
+  --pay-accent:        #8660f8;
+  --pay-datepicker-bg: #ffffff;
+  --pay-datepicker-hdr:#f9fafb;
+  --pay-datepicker-day:#374151;
+
   --background: #F5F6FA;
   --body-bg-color: #fff;
   
@@ -726,7 +753,7 @@ ag-button.ag-paging-button {
   color: #ccc;
   padding: 8px 14px;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: 13px;
   transition: all 0.3s ease;
   cursor: pointer;
 }
@@ -7704,3 +7731,578 @@ select {
   background-color: #e2e5ee !important;
   color: #374151 !important;
 }
+
+
+
+
+/* ════════════════════════════════════════════════════════════════
+   GLOBAL FIELD WRAP — Icon system for all inputs & selects
+   Works for both dark (default) and light (.light) themes
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Base wrapper ── */
+.field-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+/* ── Icon slot (left) ── */
+.field-wrap .field-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: var(--input-text-color);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.65;
+  transition: opacity 0.2s, color 0.2s;
+}
+
+/* ── Icon slot (right — for custom chevron on selects) ── */
+.field-wrap .field-icon-right {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 11px;
+  color: var(--input-text-color);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+
+/* ── Input/select inside wrapper gets left padding for icon ── */
+.field-wrap input,
+.field-wrap select,
+.field-wrap textarea {
+  padding-left: 34px !important;
+  width: 100%;
+}
+
+/* ── When right icon present, add right padding ── */
+.field-wrap.has-right-icon input,
+.field-wrap.has-right-icon select {
+  padding-right: 32px !important;
+}
+
+/* ── Focus: brighten icon ── */
+.field-wrap:focus-within .field-icon,
+.field-wrap:focus-within .field-icon-right {
+  opacity: 1;
+  color: #8660F8;
+}
+
+/* ── Select: hide native arrow, show custom chevron ── */
+.field-wrap select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   UNIVERSAL-INPUT — enhanced with focus ring & transition
+   ════════════════════════════════════════════════════════════════ */
+
+.universal-input,
+.universal-input-one,
+.universal-input-search {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+  outline: none !important;
+}
+
+.universal-input:focus,
+.universal-input-one:focus,
+.universal-input-search:focus {
+  border-color: rgba(134, 96, 248, 0.5) !important;
+  box-shadow: 0 0 0 3px rgba(134, 96, 248, 0.1) !important;
+}
+
+/* ── Select dropdown arrow via CSS variable (already set per theme) ── */
+select.universal-input,
+select.universal-input-one,
+select.universal-input-search,
+.filter-select,
+.form-select,
+.form-select-sm {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  background-image: var(--select-icon) !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 14px !important;
+  padding-right: 32px !important;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   PAYROLL MODULE — field-wrap icon assignments
+   Applied globally so every payroll filter bar is consistent
+   ════════════════════════════════════════════════════════════════ */
+
+/* Month / Date selects */
+.field-wrap.field-month .field-icon::before   { content: "\f073"; font-family: "Font Awesome 6 Free"; font-weight: 400; }
+/* Branch / Location */
+.field-wrap.field-branch .field-icon::before  { content: "\f1ad"; font-family: "Font Awesome 6 Free"; font-weight: 900; }
+/* Department */
+.field-wrap.field-dept .field-icon::before    { content: "\f0c0"; font-family: "Font Awesome 6 Free"; font-weight: 900; }
+/* Designation / Role */
+.field-wrap.field-role .field-icon::before    { content: "\f007"; font-family: "Font Awesome 6 Free"; font-weight: 900; }
+/* Status */
+.field-wrap.field-status .field-icon::before  { content: "\f058"; font-family: "Font Awesome 6 Free"; font-weight: 400; }
+/* Search */
+.field-wrap.field-search .field-icon::before  { content: "\f002"; font-family: "Font Awesome 6 Free"; font-weight: 900; }
+/* Amount / Money */
+.field-wrap.field-amount .field-icon::before  { content: "\f4c0"; font-family: "Font Awesome 6 Free"; font-weight: 900; }
+/* Type / Category */
+.field-wrap.field-type .field-icon::before    { content: "\f0ca"; font-family: "Font Awesome 6 Free"; font-weight: 900; }
+/* Pay Period */
+.field-wrap.field-period .field-icon::before  { content: "\f017"; font-family: "Font Awesome 6 Free"; font-weight: 400; }
+/* Financial Year */
+.field-wrap.field-fy .field-icon::before      { content: "\f1da"; font-family: "Font Awesome 6 Free"; font-weight: 900; }
+/* Regime / Tax */
+.field-wrap.field-tax .field-icon::before     { content: "\f571"; font-family: "Font Awesome 6 Free"; font-weight: 900; }
+/* Employee */
+.field-wrap.field-employee .field-icon::before { content: "\f2bd"; font-family: "Font Awesome 6 Free"; font-weight: 900; }
+/* Date input */
+.field-wrap.field-date .field-icon::before    { content: "\f133"; font-family: "Font Awesome 6 Free"; font-weight: 400; }
+/* Notes / Text */
+.field-wrap.field-notes .field-icon::before   { content: "\f249"; font-family: "Font Awesome 6 Free"; font-weight: 400; }
+/* Recovery / Installments */
+.field-wrap.field-recovery .field-icon::before { content: "\f362"; font-family: "Font Awesome 6 Free"; font-weight: 900; }
+
+/* Chevron right icon for all selects inside field-wrap */
+.field-wrap.has-right-icon .field-icon-right::before {
+  content: "\f078";
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   DARK THEME — field-wrap icon colors
+   ════════════════════════════════════════════════════════════════ */
+
+.field-wrap .field-icon,
+.field-wrap .field-icon-right {
+  color: #A9A3C9;
+}
+
+.field-wrap:focus-within .field-icon,
+.field-wrap:focus-within .field-icon-right {
+  color: #8660F8;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   LIGHT THEME — field-wrap icon colors + input overrides
+   ════════════════════════════════════════════════════════════════ */
+
+.light .field-wrap .field-icon,
+.light .field-wrap .field-icon-right {
+  color: #6b7280;
+}
+
+.light .field-wrap:focus-within .field-icon,
+.light .field-wrap:focus-within .field-icon-right {
+  color: #8660F8;
+}
+
+/* Light theme: select dropdown arrow — dark chevron */
+.light select.universal-input,
+.light select.universal-input-one,
+.light select.universal-input-search,
+.light .filter-select,
+.light .form-select,
+.light .form-select-sm {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12'%3e%3cpath fill='none' stroke='%23374151' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+}
+
+/* Light theme: focus ring */
+.light .universal-input:focus,
+.light .universal-input-one:focus,
+.light .universal-input-search:focus,
+.light .filter-select:focus,
+.light .form-select:focus,
+.light .form-input:focus {
+  border-color: rgba(134, 96, 248, 0.4) !important;
+  box-shadow: 0 0 0 3px rgba(134, 96, 248, 0.08) !important;
+}
+
+/* Light theme: filter-select & form-select backgrounds */
+.light .filter-select,
+.light .form-select,
+.light .form-select-sm,
+.light .form-input,
+.light .form-input-sm,
+.light .form-textarea,
+.light .form-textarea-sm {
+  background-color: #ffffff !important;
+  color: #1a1a1a !important;
+  border-color: #d1d5db !important;
+}
+
+.light .filter-select::placeholder,
+.light .form-input::placeholder,
+.light .form-input-sm::placeholder,
+.light .form-textarea::placeholder {
+  color: #9ca3af !important;
+}
+
+/* Light theme: glass-card & glass-elevated */
+.light .glass-card {
+  background: #ffffff !important;
+  border-color: #e5e7eb !important;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06) !important;
+}
+
+.light .glass-elevated {
+  background: #f9fafb !important;
+  border-color: #e5e7eb !important;
+}
+
+/* Light theme: payroll tab bar */
+.light .tab-container {
+  background-color: #f3f4f6 !important;
+  border-bottom: 1px solid #e5e7eb !important;
+}
+
+.light .payroll-tab {
+  color: #6b7280 !important;
+}
+
+.light .payroll-tab.active {
+  color: #8660F8 !important;
+  border-bottom-color: #8660F8 !important;
+}
+
+/* Light theme: accordion */
+.light .accordion-button,
+.light .accordion-button:not(.collapsed) {
+  background-color: #f3f4f6 !important;
+  color: #1a1a1a !important;
+}
+
+.light .accordion-body {
+  background-color: #ffffff !important;
+  color: #374151 !important;
+}
+
+.light .accordion-item {
+  background-color: #ffffff !important;
+  border-color: #e5e7eb !important;
+}
+
+/* Light theme: payroll card backgrounds */
+.light .payroll-sidenav {
+  background-color: #f3f4f6 !important;
+}
+
+.light .card-header {
+  background-color: #f9fafb !important;
+}
+
+.light .card-header h1 {
+  color: #1a1a1a !important;
+}
+
+/* Light theme: status chips */
+.light .status-approved  { background: rgba(22,163,74,0.08)  !important; color: #16a34a !important; }
+.light .status-pending   { background: rgba(245,158,11,0.08) !important; color: #d97706 !important; }
+.light .status-processed { background: rgba(59,130,246,0.08) !important; color: #2563eb !important; }
+.light .status-rejected  { background: rgba(239,68,68,0.08)  !important; color: #dc2626 !important; }
+.light .status-recovered { background: rgba(134,96,248,0.08) !important; color: #7c3aed !important; }
+
+/* Light theme: type badges */
+.light .type-incentive { background: rgba(22,163,74,0.08)  !important; color: #16a34a !important; }
+.light .type-advance   { background: rgba(245,158,11,0.08) !important; color: #d97706 !important; }
+.light .type-bonus     { background: rgba(134,96,248,0.08) !important; color: #7c3aed !important; }
+.light .type-deduction { background: rgba(100,116,139,0.08)!important; color: #475569 !important; }
+.light .type-recovery  { background: rgba(239,68,68,0.08)  !important; color: #dc2626 !important; }
+
+/* Light theme: modal */
+.light .custom-modal-container {
+  background: #ffffff !important;
+  border-color: #e5e7eb !important;
+}
+
+.light .custom-modal-header,
+.light .custom-modal-footer {
+  border-color: #e5e7eb !important;
+}
+
+.light .custom-modal-title {
+  color: #1a1a1a !important;
+}
+
+.light .custom-modal-close {
+  color: #6b7280 !important;
+}
+
+.light .custom-modal-close:hover {
+  color: #1a1a1a !important;
+  background: #f3f4f6 !important;
+}
+
+/* Light theme: toggle switch */
+.light .toggle-slider {
+  background-color: #d1d5db !important;
+}
+
+.light input:checked + .toggle-slider {
+  background-color: #8660F8 !important;
+}
+
+.light .toggle-item {
+  background: #f9fafb !important;
+  border-color: #e5e7eb !important;
+}
+
+/* Light theme: form labels */
+.light .form-label,
+.light .form-label-sm {
+  color: #374151 !important;
+}
+
+/* Light theme: section titles */
+.light .section-title {
+  color: #6b7280 !important;
+}
+
+/* Light theme: data table */
+.light .data-table th {
+  background: #f3f4f6 !important;
+  color: #6b7280 !important;
+  border-bottom-color: #e5e7eb !important;
+}
+
+.light .data-table td {
+  border-bottom-color: #f3f4f6 !important;
+  color: #1a1a1a !important;
+}
+
+.light .table-row:hover {
+  background: rgba(134, 96, 248, 0.03) !important;
+}
+
+/* Light theme: btn-ghost */
+.light .btn-ghost {
+  color: #374151 !important;
+  border-color: #d1d5db !important;
+}
+
+.light .btn-ghost:hover {
+  color: #1a1a1a !important;
+  background: #f3f4f6 !important;
+}
+
+/* Light theme: btn-secondary */
+.light .btn-secondary {
+  background: #f3f4f6 !important;
+  color: #374151 !important;
+  border-color: #d1d5db !important;
+}
+
+.light .btn-secondary:hover {
+  background: #e5e7eb !important;
+}
+
+/* Light theme: search input */
+.light .search-input {
+  background: #ffffff !important;
+  color: #1a1a1a !important;
+  border-color: #d1d5db !important;
+}
+
+.light .search-input::placeholder {
+  color: #9ca3af !important;
+}
+
+.light .search-icon {
+  color: #9ca3af !important;
+}
+
+/* Light theme: employee list in modal */
+.light .employee-list {
+  border-color: #e5e7eb !important;
+}
+
+.light .employee-item:hover {
+  background: rgba(134, 96, 248, 0.04) !important;
+}
+
+.light .employee-item.selected {
+  background: rgba(134, 96, 248, 0.08) !important;
+}
+
+.light .employee-search-input {
+  background: #ffffff !important;
+  color: #1a1a1a !important;
+  border-color: #d1d5db !important;
+}
+
+/* Light theme: KPI cards */
+.light .kpi-card {
+  background: #ffffff !important;
+  border-color: #e5e7eb !important;
+}
+
+/* Light theme: bottom status bar */
+.light .bottom-status-bar {
+  background: #f3f4f6 !important;
+  border-top-color: #e5e7eb !important;
+}
+
+.light .progress-bar-bg {
+  background: #e5e7eb !important;
+}
+
+/* Light theme: right slider panel */
+.light .right-slider-menubar,
+.light .right-slider-menubar-header,
+.light .right-slider-menubar-body {
+  background-color: #ffffff !important;
+  border-color: #e5e7eb !important;
+}
+
+/* Light theme: dropdown menu */
+.light .dropdown-menu.show,
+.light .dropdown-menu {
+  background-color: #ffffff !important;
+  border-color: #e5e7eb !important;
+}
+
+.light .dropdown-item {
+  color: #374151 !important;
+}
+
+.light .dropdown-item:hover {
+  background-color: rgba(134, 96, 248, 0.06) !important;
+  color: #1a1a1a !important;
+}
+
+/* Light theme: statutory container */
+.light .statutory-container {
+  background-color: #ffffff !important;
+  border-color: #e5e7eb !important;
+}
+
+.light .statutory-container h1,
+.light .card-text ul li,
+.light .statutory-container ul li {
+  color: #1a1a1a !important;
+}
+
+.light .card-text ul li .left,
+.light .statutory-container ul li .left {
+  color: #6b7280 !important;
+}
+
+.light .card-text ul li .right span,
+.light .statutory-container ul li .right span {
+  color: #1a1a1a !important;
+}
+
+/* Light theme: CTC content */
+.light .ctc_not_added {
+  background-color: #f9fafb !important;
+  border-color: #e5e7eb !important;
+  color: #374151 !important;
+}
+
+.light .ctc-content-title {
+  background-color: #f3f4f6 !important;
+  color: #1a1a1a !important;
+}
+
+.light .ctc-content-subtitle {
+  border-bottom-color: #e5e7eb !important;
+  color: #374151 !important;
+}
+
+/* Light theme: payment option */
+.light .payment-option {
+  background-color: #ffffff !important;
+  border-color: #e5e7eb !important;
+}
+
+.light .payment-option li {
+  color: #374151 !important;
+}
+
+/* Light theme: emi preview */
+.light .emi-preview {
+  background: #f9fafb !important;
+  border-color: #e5e7eb !important;
+}
+
+/* Light theme: net impact preview */
+.light .net-impact-preview {
+  background: #f9fafb !important;
+}
+
+.light .impact-row {
+  border-bottom-color: #e5e7eb !important;
+}
+
+/* Light theme: selected employee strip */
+.light .selected-employee-strip {
+  background: linear-gradient(135deg, #f9fafb, #f3f4f6) !important;
+  border-color: #e5e7eb !important;
+}
+
+/* Light theme: type buttons */
+.light .type-btn {
+  background: #f9fafb !important;
+  border-color: #e5e7eb !important;
+  color: #6b7280 !important;
+}
+
+.light .type-btn:hover {
+  background: #f3f4f6 !important;
+  color: #1a1a1a !important;
+}
+
+.light .type-btn.active {
+  background: #8660F8 !important;
+  border-color: #8660F8 !important;
+  color: #fff !important;
+}
+
+/* Light theme: upload zone */
+.light .upload-zone {
+  border-color: #d1d5db !important;
+  background: #fafafa !important;
+}
+
+.light .upload-zone:hover {
+  border-color: #8660F8 !important;
+  background: rgba(134, 96, 248, 0.03) !important;
+}
+
+/* Light theme: alert items */
+.light .alert-item {
+  background: rgba(245, 158, 11, 0.04) !important;
+  border-color: rgba(245, 158, 11, 0.15) !important;
+}
+
+/* Light theme: pagination */
+.light .pagination-btn {
+  background: #ffffff !important;
+  border-color: #d1d5db !important;
+  color: #374151 !important;
+}
+
+.light .pagination-btn:hover {
+  background: rgba(134, 96, 248, 0.06) !important;
+  color: #1a1a1a !important;
+}
+
+.light .pagination-btn.active {
+  background: #8660F8 !important;
+  color: #fff !important;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   END GLOBAL FIELD WRAP & THEME SYSTEM
+   ════════════════════════════════════════════════════════════════ */
