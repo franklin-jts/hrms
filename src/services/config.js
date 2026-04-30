@@ -217,6 +217,16 @@ export const addOtherEarningsPath = "admin/addOtherEarnings";
 export const addOtherDeductionsPath = "admin/addOtherDeductions";
 export const addAdvancePath = "admin/addAdvance";
 
+// Advance & Incentive — list / manage endpoints
+export const getAdvanceListPath          = "admin/getAdvanceList";
+export const getAdvanceByStaffPath       = "admin/getAdvanceByStaff";
+export const updateAdvancePath           = "admin/updateAdvance";
+export const deleteAdvancePath           = "admin/deleteAdvance";
+export const approveAdvancePath          = "admin/approveAdvance";
+export const bulkApproveAdvancePath      = "admin/bulkApproveAdvance";
+export const markAdvanceForPayrollPath   = "admin/markAdvanceForPayroll";
+export const getAdvanceSummaryPath       = "admin/getAdvanceSummary";
+
 export const getWorkBasicPayPath = "admin/getWorkBasicPay";
 export const getIncentivePath = "admin/getIncentive";
 export const getReimbursementPath = "admin/getReimbursement";
