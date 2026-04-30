@@ -30,15 +30,15 @@ import {
   formatIndianAmountType,
 } from "../../../../services/commonServices.js";
 
-// ─── Color tokens ─────────────────────────────────────────────────────────────
+// ─── Color tokens — use CSS variables so light/dark theme works ──────────────
 const C = {
-  bg: "#050505",
-  surface: "#0F0B24",
-  surfaceSecondary: "#161032",
-  border: "rgba(255,255,255,0.06)",
-  text: "#FFFFFF",
-  muted: "#A9A3C9",
-  purple: "#8660F8",
+  bg:              "var(--pay-bg, #050505)",
+  surface:         "var(--pay-surface, #0F0B24)",
+  surfaceSecondary:"var(--pay-surface-2, #161032)",
+  border:          "var(--pay-border, rgba(255,255,255,0.06))",
+  text:            "var(--pay-text, #FFFFFF)",
+  muted:           "var(--pay-text-muted, #A9A3C9)",
+  purple:          "#8660F8",
 };
 
 // ─── Inline style helpers ─────────────────────────────────────────────────────
@@ -597,9 +597,9 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
       <style>{`
         * { box-sizing: border-box; }
-        body { margin: 0; font-family: 'Outfit', sans-serif; background: #050505; color: #fff; }
+        body { margin: 0; font-family: 'Outfit', sans-serif; background: var(--pay-bg, #050505); color: var(--pay-text, #fff); }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #050505; }
+        ::-webkit-scrollbar-track { background: var(--pay-bg, #050505); }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
         ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
         .glow-purple { box-shadow: 0 0 20px rgba(134,96,248,0.15); }
@@ -616,43 +616,63 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
             {/* Left filters */}
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, flex: 1 }}>
-              <div style={{ position: "relative" }}>
-                <i className="fa-solid fa-search" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: C.muted, fontSize: 12 }} />
+              {/* Search */}
+              <div className="field-wrap field-search" style={{ width: 240 }}>
+                <i className="field-icon fa-solid fa-magnifying-glass" />
                 <input type="text" placeholder="Search employee name / ID" value={filterState.search}
                   onChange={e => setFilterState(p => ({ ...p, search: e.target.value }))}
-                  style={{ ...s.input, paddingLeft: 36, width: 240, background: C.surfaceSecondary }} />
+                  style={{ ...s.input, paddingLeft: 34, width: "100%", background: C.surfaceSecondary }} />
               </div>
-
-              <input type="month" value={filterState.payrollMonth} max={maxMonth}
-                onChange={e => setFilterState(p => ({ ...p, payrollMonth: e.target.value }))}
-                style={{ ...s.input, width: "auto", background: C.surfaceSecondary }} />
-
-              <select style={{ ...s.select, background: C.surfaceSecondary }}
-                value={filterState.branch} onChange={e => setFilterState(p => ({ ...p, branch: e.target.value }))}>
-                <option value="">All Branches</option>
-                {(branchState?.branchData || []).map(b => <option key={b._id} value={b._id}>{b.branchName}</option>)}
-              </select>
-
-              <select style={{ ...s.select, background: C.surfaceSecondary }}
-                value={filterState.shiftId} onChange={e => setFilterState(p => ({ ...p, shiftId: e.target.value }))}>
-                <option value="">All Shifts</option>
-                {(shiftState?.shiftData || []).map(sh => <option key={sh._id} value={sh._id}>{sh.shiftName}</option>)}
-              </select>
-
-              <select style={{ ...s.select, background: C.surfaceSecondary }}>
-                <option>All Status</option>
-                <option>Pending</option>
-                <option>Approved</option>
-                <option>Rejected</option>
-              </select>
-
-              <select style={{ ...s.select, background: C.surfaceSecondary }}>
-                <option>All Types</option>
-                <option>Travel</option>
-                <option>Food</option>
-                <option>Fuel</option>
-                <option>Other</option>
-              </select>
+              {/* Month */}
+              <div className="field-wrap field-date" style={{ width: "auto" }}>
+                <i className="field-icon fa-regular fa-calendar" />
+                <input type="month" value={filterState.payrollMonth} max={maxMonth}
+                  onChange={e => setFilterState(p => ({ ...p, payrollMonth: e.target.value }))}
+                  style={{ ...s.input, paddingLeft: 34, width: "auto", background: C.surfaceSecondary }} />
+              </div>
+              {/* Branch */}
+              <div className="field-wrap field-branch has-right-icon">
+                <i className="field-icon fa-solid fa-building" />
+                <select style={{ ...s.select, background: C.surfaceSecondary, paddingLeft: 34 }}
+                  value={filterState.branch} onChange={e => setFilterState(p => ({ ...p, branch: e.target.value }))}>
+                  <option value="">All Branches</option>
+                  {(branchState?.branchData || []).map(b => <option key={b._id} value={b._id}>{b.branchName}</option>)}
+                </select>
+                <i className="field-icon-right fa-solid fa-chevron-down" />
+              </div>
+              {/* Shift */}
+              <div className="field-wrap field-period has-right-icon">
+                <i className="field-icon fa-regular fa-clock" />
+                <select style={{ ...s.select, background: C.surfaceSecondary, paddingLeft: 34 }}
+                  value={filterState.shiftId} onChange={e => setFilterState(p => ({ ...p, shiftId: e.target.value }))}>
+                  <option value="">All Shifts</option>
+                  {(shiftState?.shiftData || []).map(sh => <option key={sh._id} value={sh._id}>{sh.shiftName}</option>)}
+                </select>
+                <i className="field-icon-right fa-solid fa-chevron-down" />
+              </div>
+              {/* Status */}
+              <div className="field-wrap field-status has-right-icon">
+                <i className="field-icon fa-regular fa-circle-check" />
+                <select style={{ ...s.select, background: C.surfaceSecondary, paddingLeft: 34 }}>
+                  <option>All Status</option>
+                  <option>Pending</option>
+                  <option>Approved</option>
+                  <option>Rejected</option>
+                </select>
+                <i className="field-icon-right fa-solid fa-chevron-down" />
+              </div>
+              {/* Type */}
+              <div className="field-wrap field-type has-right-icon">
+                <i className="field-icon fa-solid fa-list-ul" />
+                <select style={{ ...s.select, background: C.surfaceSecondary, paddingLeft: 34 }}>
+                  <option>All Types</option>
+                  <option>Travel</option>
+                  <option>Food</option>
+                  <option>Fuel</option>
+                  <option>Other</option>
+                </select>
+                <i className="field-icon-right fa-solid fa-chevron-down" />
+              </div>
             </div>
 
             {/* Right actions */}
