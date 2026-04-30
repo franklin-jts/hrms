@@ -1,4 +1,22 @@
-.LandingPage{
-    height: 100vh; 
-     overflow: auto;
+/* ── Global scroll animation utility ── */
+.animate-on-scroll {
+    opacity: 0;
+    transform: translateY(32px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.animate-on-scroll.animated {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Smooth scroll for the whole page */
+.LandingPage-body {
+    scroll-behavior: smooth;
+}
+
+/* Override the global dark background for the landing page */
+.LandingPage {
+    background-color: #ffffff;
+    min-height: 100vh;
 }
