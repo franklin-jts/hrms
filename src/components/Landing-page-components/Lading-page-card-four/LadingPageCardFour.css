@@ -1,58 +1,100 @@
-.LadingPageCardFour{
-    min-height: 80.2vh;
+/* ── Industries Section ── */
+.LadingPageCardFour {
+    padding: 80px 20px;
+    background: #fff;
 }
-.heading{
+
+.heading {
     text-align: center;
+    max-width: 700px;
+    margin: 0 auto 60px;
 }
-.heading>h1{
-    font-size: 40px;
+
+.heading > h1 {
+    font-size: 36px;
+    font-weight: 800;
+    color: #0d1b2a;
+    line-height: 1.2;
 }
-.heading>p {
-    font-size: 20px;
-    margin-top: 10px;
-    font-weight: 300;
+
+.heading > p {
+    font-size: 17px;
+    color: #666;
+    margin-top: 14px;
+    font-weight: 400;
+    line-height: 1.7;
 }
-.LadingPageCardFour-body{
+
+.LadingPageCardFour-body {
     display: flex;
-    justify-content: space-around;
-     width: 90%;
-    margin:60px auto;
+    justify-content: center;
     flex-wrap: wrap;
-    gap: 20px;
+    gap: 28px;
+    max-width: 1100px;
+    margin: 0 auto;
 }
+
 .LadingPageCardFour-box {
-    
-    background-color: #B6D1FF;
+    background: #fff;
+    border: 1px solid #e8f0fe;
     text-align: center;
-    width: 250px;
-    height: 250px;
-    border-radius: 20px;
-    padding: 20px;
-box-shadow: rgba(50, 50, 93, 0.25) 0px 6px 12px -2px, rgba(0, 0, 0, 0.3) 0px 3px 7px -3px;
-    
-}
-.LadingPageCardFour-box-img{
-    background-color: #75A7FA;
-    width: fit-content;
-    margin: auto;
-    padding: 15px;
-    border-radius: 10px 20px 10px 10px;
-    width: 50px;
-    height: 50px;
-   
-   
-}
-.LadingPageCardFour-box-img>img{
-    width: 90%;
-}
-.LadingPageCardFour-box>h1{
-    font-size: 24px;
-    margin-top: 10px;
-}
-.LadingPageCardFour-box>p{
-    font-weight: 300;
-     margin-top: 10px;
-    font-size: 14.3px;
+    width: 240px;
+    border-radius: 24px;
+    padding: 32px 20px;
+    box-shadow: 0 4px 20px rgba(1, 158, 255, 0.08);
+    transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+    cursor: default;
 }
 
+.LadingPageCardFour-box:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 20px 48px rgba(1, 158, 255, 0.18);
+    border-color: #019EFF;
+}
 
+.LadingPageCardFour-box-img {
+    background: linear-gradient(135deg, #e8f4ff, #cce8ff);
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 16px;
+    padding: 14px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.3s;
+}
+
+.LadingPageCardFour-box:hover .LadingPageCardFour-box-img {
+    background: linear-gradient(135deg, #019EFF, #0070cc);
+}
+
+.LadingPageCardFour-box-img > img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: filter 0.3s;
+}
+
+.LadingPageCardFour-box:hover .LadingPageCardFour-box-img > img {
+    filter: brightness(0) invert(1);
+}
+
+.LadingPageCardFour-box > h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0d1b2a;
+    margin-bottom: 10px;
+}
+
+.LadingPageCardFour-box > p {
+    font-size: 13.5px;
+    color: #666;
+    line-height: 1.7;
+    font-weight: 400;
+}
+
+@keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
