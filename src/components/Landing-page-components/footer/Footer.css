@@ -1,145 +1,427 @@
-.footer-tag{
-    min-height: 91.2vh;
-    /* border: 2px solid red; */
+/* ════════════════════════════════════════
+   FOOTER – Newsletter + Main Footer
+   ════════════════════════════════════════ */
+
+.footer-tag {
+    overflow: hidden;
 }
 
+/* ── Scroll animation utility ── */
+.footer-animate {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.footer-animated {
+    opacity: 1;
+    transform: translateY(0);
+}
 
-
-
-.gradient-container {
-    /* height: 40vh; */
-    width: 100%;
-    display: flex;
-    flex-direction: row;
-    justify-content: space-evenly;
-    /* background: linear-gradient(to bottom left, #019EFF, #019EFF 85%, #081B2E 15%, #081B2E); */
-    background: #019EFF;
+/* ════════════════════════════════════════
+   NEWSLETTER SECTION
+   ════════════════════════════════════════ */
+.newsletter-section {
     position: relative;
+    background: linear-gradient(135deg, #019EFF 0%, #0055cc 100%);
+    padding: 80px 40px 120px;
+    overflow: hidden;
 }
 
-#svg {
+/* Decorative blobs */
+.nl-blob {
     position: absolute;
-    bottom: 0;
-    left: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    pointer-events: none;
+}
+.nl-blob-1 {
+    width: 420px; height: 420px;
+    top: -160px; left: -100px;
+    animation: blobPulse 7s ease-in-out infinite alternate;
+}
+.nl-blob-2 {
+    width: 260px; height: 260px;
+    bottom: -80px; right: 8%;
+    animation: blobPulse 9s ease-in-out infinite alternate-reverse;
+}
+.nl-blob-3 {
+    width: 140px; height: 140px;
+    top: 20%; right: 30%;
+    animation: blobPulse 5s ease-in-out infinite alternate;
 }
 
-.newsimage img {
-    height: 300px;
-    margin-left: 220px;
-    margin-top: 25px;
+@keyframes blobPulse {
+    from { transform: scale(1) translate(0, 0); }
+    to   { transform: scale(1.18) translate(14px, 14px); }
 }
 
-.emailadd {
-    margin-top: 30px;
+/* Wave divider */
+.nl-wave {
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 100%; height: 80px;
+    z-index: 1;
 }
 
-
-.lastletter {
+/* Inner layout */
+.nl-inner {
     display: flex;
-    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 60px;
+    max-width: 1100px;
+    margin: 0 auto;
+    flex-wrap: wrap;
     position: relative;
-    margin-top: 30px;
-    
+    z-index: 2;
 }
 
-.lastmail {
-    height: 55px;
-    width: 442px;
-    border: 1px solid white;
-    font-size: 20px;
+/* Image side */
+.nl-image-wrap {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.nl-image-ring {
+    position: absolute;
+    inset: -20px;
+    border-radius: 50%;
+    border: 2px dashed rgba(255,255,255,0.3);
+    animation: spinSlow 18s linear infinite;
+}
+
+@keyframes spinSlow {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+.nl-image {
+    width: 260px;
+    height: 260px;
+    object-fit: contain;
+    filter: drop-shadow(0 16px 40px rgba(0,0,0,0.25));
+    animation: imgFloat 4s ease-in-out infinite alternate;
+    position: relative;
+    z-index: 1;
+}
+
+@keyframes imgFloat {
+    from { transform: translateY(0px); }
+    to   { transform: translateY(-16px); }
+}
+
+/* Content side */
+.nl-content {
+    max-width: 500px;
+    color: #fff;
+}
+
+.nl-badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    margin-bottom: 16px;
+    backdrop-filter: blur(4px);
+}
+
+.nl-title {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1.25;
+    margin-bottom: 14px;
+}
+
+.nl-title span {
+    color: rgba(255,255,255,0.75);
+    font-weight: 400;
+}
+
+.nl-sub {
+    font-size: 15px;
+    color: rgba(255,255,255,0.78);
+    line-height: 1.7;
+    margin-bottom: 28px;
+}
+
+/* Form */
+.nl-form {
+    display: flex;
+    gap: 0;
+    align-items: stretch;
+    max-width: 460px;
+}
+
+.nl-input-wrap {
+    position: relative;
+    flex: 1;
+}
+
+.nl-mail-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    color: rgba(255,255,255,0.6);
+    pointer-events: none;
+}
+
+.nl-input {
+    width: 100%;
+    height: 52px;
+    padding: 0 16px 0 46px;
+    font-size: 15px;
+    background: rgba(255,255,255,0.15);
+    border: 1.5px solid rgba(255,255,255,0.35);
+    border-right: none;
+    border-radius: 30px 0 0 30px;
+    color: #fff;
     outline: none;
-    border-radius: 20px 0px 0px 20px;
+    transition: background 0.25s, border-color 0.25s;
+    backdrop-filter: blur(6px);
 }
 
-.lastbutton {
-    height: 55px;
-    background-color: #137DBE;
-    border-radius: 0px 20px 20px 0px;
-    position: absolute;
-    left: 440px;
-    cursor: pointer;
-    border: 1px solid #137DBE;
+.nl-input::placeholder {
+    color: rgba(255,255,255,0.6);
+}
+
+.nl-input:focus {
+    background: rgba(255,255,255,0.25);
+    border-color: rgba(255,255,255,0.7);
+}
+
+.nl-btn {
+    height: 52px;
+    padding: 0 24px;
+    background: #fff;
+    color: #019EFF;
+    font-size: 15px;
+    font-weight: 700;
     border: none;
-}
-
-.lastbutton img {
-    height: 60px;
-    transform: rotate(270deg);
-    
-}
-
-
-.footer{
-    
-    width: 100%;
-    min-height: 55vh;
-    background: #081B2E;
+    border-radius: 0 30px 30px 0;
+    cursor: pointer;
     display: flex;
-    justify-content: space-around;
-    color: white;
-     
-} 
-
-.aboutus {
-    max-width: 40%;
-    margin-top: 20px;
-   
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
 }
 
-.logo-Copyright {
-    margin-top: 15%;
-    font-size: 23px;
+.nl-btn svg {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.2s;
 }
 
-.links {
-    max-width: 30%;
-    margin-top: 20px;
-   
+.nl-btn:hover {
+    background: #e8f4ff;
+    transform: translateX(2px);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.2);
 }
 
-.link {
+.nl-btn:hover svg {
+    transform: translateX(4px);
+}
+
+/* Success state */
+.nl-success {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255,255,255,0.18);
+    border: 1.5px solid rgba(255,255,255,0.4);
+    border-radius: 30px;
+    padding: 14px 24px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    animation: successPop 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+
+@keyframes successPop {
+    from { transform: scale(0.85); opacity: 0; }
+    to   { transform: scale(1);    opacity: 1; }
+}
+
+.nl-success-icon {
+    width: 28px; height: 28px;
+    background: #fff;
+    color: #019EFF;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+.nl-privacy {
+    font-size: 12px;
+    color: rgba(255,255,255,0.55);
+    margin-top: 12px;
+}
+
+/* ════════════════════════════════════════
+   MAIN FOOTER
+   ════════════════════════════════════════ */
+.main-footer {
+    background: #081B2E;
+    color: #fff;
+}
+
+.footer-inner {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 48px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 70px 40px 50px;
+}
+
+/* Brand column */
+.footer-brand {
+    max-width: 300px;
+    flex: 1.5;
+    min-width: 220px;
+}
+
+.footer-logo-text {
+    font-size: 28px;
+    font-weight: 800;
+    color: #019EFF;
+    letter-spacing: -0.5px;
+    margin-bottom: 16px;
+}
+
+.footer-brand p {
+    font-size: 14px;
+    color: rgba(255,255,255,0.55);
+    line-height: 1.8;
+    margin-bottom: 24px;
+}
+
+/* Social icons */
+.footer-socials {
+    display: flex;
+    gap: 12px;
+}
+
+.social-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255,255,255,0.6);
+    text-decoration: none;
+    transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+
+.social-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+.social-icon:hover {
+    background: #019EFF;
+    color: #fff;
+    border-color: #019EFF;
+    transform: translateY(-3px);
+}
+
+/* Link columns */
+.footer-col {
+    min-width: 140px;
+    flex: 1;
+}
+
+.footer-col h3 {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #019EFF;
+    margin-bottom: 20px;
+}
+
+.footer-col ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
     display: flex;
     flex-direction: column;
-    
+    gap: 12px;
 }
 
-.link a {
-    color: white;
+.footer-col ul li a {
+    font-size: 14px;
+    color: rgba(255,255,255,0.55);
     text-decoration: none;
-    padding: 10px;
+    transition: color 0.2s, padding-left 0.2s;
+    display: inline-block;
 }
 
-.social {
-    max-width: 30%;
-    margin-top: 20px;
+.footer-col ul li a:hover {
+    color: #fff;
+    padding-left: 4px;
 }
 
-.social img {
-    height: 100px;
-    cursor: pointer;
+/* Bottom bar */
+.footer-bottom {
+    border-top: 1px solid rgba(255,255,255,0.07);
+    padding: 20px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.35);
+    max-width: 100%;
 }
 
- @media (max-width:768px) {
-    .footer {
-        display: flex;
+/* ── Responsive ── */
+@media (max-width: 768px) {
+    .newsletter-section {
+        padding: 60px 24px 100px;
+    }
+    .nl-inner {
         flex-direction: column;
+        text-align: center;
+        gap: 36px;
+    }
+    .nl-image { width: 180px; height: 180px; }
+    .nl-title { font-size: 24px; }
+    .nl-form { flex-direction: column; gap: 12px; }
+    .nl-input {
+        border-right: 1.5px solid rgba(255,255,255,0.35);
+        border-radius: 30px;
+        height: 50px;
+    }
+    .nl-btn {
+        border-radius: 30px;
         justify-content: center;
-        height: 100%;
-        padding: 25px;
+        height: 50px;
     }
-
-    .aboutus {
-        max-width: 80%;
+    .footer-inner {
+        padding: 50px 24px 40px;
+        gap: 36px;
     }
-
-    .links {
-        max-width: 80%;
+    .footer-bottom {
+        flex-direction: column;
+        text-align: center;
+        padding: 20px 24px;
     }
-
-    .social {
-        max-width: 80%;
-    }
-} 
-
-
-
+}
