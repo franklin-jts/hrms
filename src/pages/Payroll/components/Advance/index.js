@@ -1,248 +1,249 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { 
-  FaSearch, 
-  FaPlus, 
-  FaEye, 
-  FaEdit, 
-  FaTrash, 
-  FaCheck, 
-  FaTimes, 
-  FaFileExcel, 
-  FaFileDownload, 
-  FaCheckDouble, 
-  FaGift, 
-  FaHandHoldingUsd, 
-  FaClock, 
-  FaUndoAlt,
-  FaFileInvoiceDollar, 
-  FaExclamationTriangle, 
-  FaUserCircle, 
-  FaBell, 
-  FaLayerGroup, 
-  FaChevronRight, 
-  FaCloudUploadAlt, 
-  FaSave, 
-  FaPaperPlane, 
-  FaMinus, 
-  FaTrophy, 
-  FaChartLine, 
-  FaCheckCircle, 
-  FaExclamationCircle,
-  FaPlusCircle,
-  FaMinusCircle,
-  FaFloppyDisk
+import { AgGridReact } from 'ag-grid-react';
+import 'ag-grid-community/styles/ag-grid.css';
+import 'ag-grid-community/styles/ag-theme-quartz.css';
+import {
+  FaSearch, FaPlus, FaEye, FaEdit, FaTrash, FaCheck, FaTimes,
+  FaFileExcel, FaFileDownload, FaCheckDouble, FaGift, FaHandHoldingUsd,
+  FaClock, FaUndoAlt, FaFileInvoiceDollar, FaExclamationTriangle,
+  FaUserCircle, FaCloudUploadAlt, FaSave, FaPaperPlane, FaMinus,
+  FaTrophy, FaChartLine, FaCheckCircle, FaExclamationCircle,
+  FaPlusCircle, FaMinusCircle
 } from 'react-icons/fa';
+import {
+  commonSaveData,
+  commonGetData,
+  commonGetDataOne,
+  commonGetDataTwo,
+  initCommonState,
+} from '../../../../redux/slices/commonSlice';
+import {
+  calculateEarnedSalaryPath,
+  addAdvancePath,
+  addIncentiveStaffPath,
+  addIncentiveTypeStaffPath,
+  addBonusWagePath,
+  addOtherEarningsPath,
+  addOtherDeductionsPath,
+  addReimbursementStaffPath,
+  getAdvanceListPath,
+  getAdvanceSummaryPath,
+  getAdvanceByStaffPath,
+  approveAdvancePath,
+  bulkApproveAdvancePath,
+  markAdvanceForPayrollPath,
+  updateAdvancePath,
+  deleteAdvancePath,
+} from '../../../../services/config';
+import { saveUpdateIncentive, initIncentiveState } from '../../../../redux/slices/incentiveSlice';
 import './IncentivesAdvances.css';
 
 const IncentivesAdvances = () => {
   const user = JSON.parse(localStorage.getItem('user_data')) || {};
+  const dispatch = useDispatch();
+  const commonStore = useSelector((state) => state.common);
+  const incentiveStore = useSelector((state) => state.incentive);
+
+  // ── AG Grid ref ──
+  const gridRef = useRef(null);
 
   // ==================== State Management ====================
   const [activeTab, setActiveTab] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedMonth, setSelectedMonth] = useState('April 2026');
-  const [selectedBranch, setSelectedBranch] = useState('all');
-  const [selectedDepartment, setSelectedDepartment] = useState('all');
+
+  // Derive YYYY-MM from current date for the month picker
+  const today = new Date();
+  const defaultMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+  const [selectedMonth, setSelectedMonth] = useState(defaultMonth);
+  const [selectedBranch, setSelectedBranch] = useState('');
+  const [selectedDepartment, setSelectedDepartment] = useState('');
   const [selectedDesignation, setSelectedDesignation] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedRows, setSelectedRows] = useState([]);
-  
+
+  // API-driven state — replaces all mock data
+  const [transactions, setTransactions] = useState([]);
+  const [kpis, setKpis] = useState({
+    totalIncentives: 0, totalAdvances: 0, pendingApprovals: 0,
+    totalRecoveries: 0, activeAdvances: 0, exceptions: 0,
+  });
+  const [employeesList, setEmployeesList] = useState([]);
+  const [staffAdvanceSnapshot, setStaffAdvanceSnapshot] = useState(null);
+  const [loading, setLoading] = useState(false);
+
   // Modal states
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedEntryType, setSelectedEntryType] = useState('incentive');
   const [selectedEmployeeForEntry, setSelectedEmployeeForEntry] = useState(null);
   const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
-  
+
   // Form data for different entry types
   const [incentiveData, setIncentiveData] = useState({
-    category: 'Performance',
-    amount: '',
-    effectiveMonth: 'April 2026',
-    recurring: 'One Time',
-    taxable: true,
-    description: '',
+    category: 'Performance', amount: '', effectiveMonth: defaultMonth,
+    recurring: 'One Time', taxable: true, description: '',
   });
-  
   const [advanceData, setAdvanceData] = useState({
-    category: 'Salary Advance',
-    amount: '',
+    category: 'Salary Advance', amount: '',
     disbursementDate: new Date().toISOString().split('T')[0],
-    recoveryStartMonth: 'May 2026',
-    recoveryMethod: 'emi',
-    installments: '5',
-    allowEarlyClosure: true,
-    approvalRequired: true,
-    notes: '',
+    recoveryStartMonth: '', recoveryMethod: 'emi',
+    installments: '5', allowEarlyClosure: true, approvalRequired: true, notes: '',
   });
-  
-  const [bonusData, setBonusData] = useState({
-    type: 'Festival Bonus',
-    amount: '',
-    effectiveMonth: 'April 2026',
-    notes: '',
-  });
-  
-  const [deductionData, setDeductionData] = useState({
-    type: 'Asset Damage',
-    amount: '',
-    recoveryMode: 'Current Payroll (Full)',
-    remarks: '',
-  });
-  
-  const [recoveryData, setRecoveryData] = useState({
-    advanceCase: '',
-    recoveryAmount: '',
-  });
-  
+  const [bonusData, setBonusData] = useState({ type: 'Festival Bonus', amount: '', effectiveMonth: defaultMonth, notes: '' });
+  const [deductionData, setDeductionData] = useState({ type: 'Asset Damage', amount: '', recoveryMode: 'Current Payroll (Full)', remarks: '' });
+  const [recoveryData, setRecoveryData] = useState({ advanceCase: '', recoveryAmount: '' });
   const [internalComments, setInternalComments] = useState('');
   const [uploadedFile, setUploadedFile] = useState(null);
-  
-  // Table data - mock data matching the design
-  const [transactions, setTransactions] = useState([
-    {
-      id: 1,
-      employee: { name: 'Sarah Jenkins', id: 'EMP-2401', avatar: 'https://randomuser.me/api/portraits/women/68.jpg', department: 'Engineering' },
-      entryType: 'incentive',
-      reason: 'Attendance Bonus',
-      amount: 3000,
-      recoveryPlan: '—',
-      date: 'Apr 18, 2026',
-      createdBy: 'HR Team',
-      status: 'approved',
-      payrollMonth: 'Apr 2026',
-    },
-    {
-      id: 2,
-      employee: { name: 'Raj Kumar', id: 'EMP-3102', avatar: 'https://randomuser.me/api/portraits/men/32.jpg', department: 'Marketing' },
-      entryType: 'advance',
-      reason: 'Emergency Need',
-      amount: 10000,
-      recoveryPlan: '₹2,000 × 5m',
-      date: 'Apr 15, 2026',
-      createdBy: 'Manager',
-      status: 'pending',
-      payrollMonth: 'May 2026',
-    },
-    {
-      id: 3,
-      employee: { name: 'Emma Wilson', id: 'EMP-2945', avatar: 'https://randomuser.me/api/portraits/women/45.jpg', department: 'Operations' },
-      entryType: 'bonus',
-      reason: 'Project Completion',
-      amount: 7500,
-      recoveryPlan: '—',
-      date: 'Apr 20, 2026',
-      createdBy: 'Director',
-      status: 'approved',
-      payrollMonth: 'Apr 2026',
-    },
-    {
-      id: 4,
-      employee: { name: 'David Park', id: 'EMP-1567', avatar: 'https://randomuser.me/api/portraits/men/55.jpg', department: 'Finance' },
-      entryType: 'deduction',
-      reason: 'Asset Damage',
-      amount: 1200,
-      recoveryPlan: 'Single',
-      date: 'Apr 12, 2026',
-      createdBy: 'Admin',
-      status: 'processed',
-      payrollMonth: 'Apr 2026',
-    },
-    {
-      id: 5,
-      employee: { name: 'Marcus Chen', id: 'EMP-1823', avatar: 'https://randomuser.me/api/portraits/men/22.jpg', department: 'Sales' },
-      entryType: 'incentive',
-      reason: 'Sales Target Achievement',
-      amount: 15000,
-      recoveryPlan: '—',
-      date: 'Apr 22, 2026',
-      createdBy: 'Sales Head',
-      status: 'approved',
-      payrollMonth: 'Apr 2026',
-    },
-    {
-      id: 6,
-      employee: { name: 'Priya Sharma', id: 'EMP-4521', avatar: 'https://randomuser.me/api/portraits/women/89.jpg', department: 'HR' },
-      entryType: 'recovery',
-      reason: 'Advance Recovery',
-      amount: 2500,
-      recoveryPlan: '3 of 6',
-      date: 'Apr 01, 2026',
-      createdBy: 'System',
-      status: 'processed',
-      payrollMonth: 'Apr 2026',
-    },
-  ]);
-  
-  // Available employees list (mock)
-  const employeesList = [
-    { id: 'EMP-2401', name: 'Sarah Jenkins', department: 'Engineering', designation: 'Sr. Engineer', branch: 'Bangalore', grossSalary: 45000, avatar: 'https://randomuser.me/api/portraits/women/68.jpg' },
-    { id: 'EMP-3102', name: 'Raj Kumar', department: 'Marketing', designation: 'Manager', branch: 'Mumbai', grossSalary: 55000, avatar: 'https://randomuser.me/api/portraits/men/32.jpg' },
-    { id: 'EMP-2945', name: 'Emma Wilson', department: 'Operations', designation: 'Executive', branch: 'Bangalore', grossSalary: 38000, avatar: 'https://randomuser.me/api/portraits/women/45.jpg' },
-    { id: 'EMP-1567', name: 'David Park', department: 'Finance', designation: 'Accountant', branch: 'Delhi', grossSalary: 42000, avatar: 'https://randomuser.me/api/portraits/men/55.jpg' },
-    { id: 'EMP-1823', name: 'Marcus Chen', department: 'Sales', designation: 'Manager', branch: 'Mumbai', grossSalary: 65000, avatar: 'https://randomuser.me/api/portraits/men/22.jpg' },
-    { id: 'EMP-4521', name: 'Priya Sharma', department: 'HR', designation: 'Executive', branch: 'Bangalore', grossSalary: 35000, avatar: 'https://randomuser.me/api/portraits/women/89.jpg' },
-  ];
-  
+
+  // ── Helpers ──────────────────────────────────────────────
+  const getSelectedDate = () => `${selectedMonth}-01`;
+
+  // ── 1. Load table data from API (getAdvanceListPath) ─────
+  const loadTransactions = useCallback(() => {
+    dispatch(commonGetData(
+      `${getAdvanceListPath}?userId=${user.user_id}&selectedDate=${getSelectedDate()}`
+    ));
+  }, [selectedMonth, user.user_id]);
+
+  // ── 2. Load KPI summary (getAdvanceSummaryPath) ──────────
+  const loadSummary = useCallback(() => {
+    dispatch(commonGetDataOne(
+      `${getAdvanceSummaryPath}?userId=${user.user_id}&selectedDate=${getSelectedDate()}`
+    ));
+  }, [selectedMonth, user.user_id]);
+
+  // ── 3. Load employee list via calculateEarnedSalary ──────
+  const loadEmployeeList = useCallback(() => {
+    dispatch(commonSaveData({
+      path: calculateEarnedSalaryPath,
+      data: {
+        userId: user.user_id,
+        selectedDate: getSelectedDate(),
+        branchId: selectedBranch || null,
+        shiftId: null,
+      },
+    }));
+  }, [selectedMonth, selectedBranch, user.user_id]);
+
+  // ── On mount + filter change: load all data ───────────────
+  useEffect(() => {
+    loadTransactions();
+    loadSummary();
+    loadEmployeeList();
+  }, [selectedMonth, selectedBranch]);
+
+  // ── 4. Load staff advance snapshot when employee selected ─
+  useEffect(() => {
+    if (selectedEmployeeForEntry?.staffId) {
+      dispatch(commonGetDataTwo(
+        `${getAdvanceByStaffPath}?userId=${user.user_id}&staffId=${selectedEmployeeForEntry.staffId}`
+      ));
+    }
+  }, [selectedEmployeeForEntry]);
+
+  // ── Redux response handlers ───────────────────────────────
+  useEffect(() => {
+    // commonGetData → advance list
+    if (commonStore.commonGetSuccess && Array.isArray(commonStore.commonGetData)) {
+      setTransactions(commonStore.commonGetData);
+    }
+    if (commonStore.commonGetError) {
+      setTransactions([]);
+    }
+
+    // commonGetDataOne → KPI summary
+    if (commonStore.commonGetOneSuccess && commonStore.commonGetOneData) {
+      setKpis(commonStore.commonGetOneData);
+    }
+
+    // commonGetDataTwo → staff advance snapshot
+    if (commonStore.commonGetTwoSuccess && commonStore.commonGetTwoData) {
+      setStaffAdvanceSnapshot(commonStore.commonGetTwoData);
+    }
+
+    // commonSaveData → employee list (calculateEarnedSalary) OR submit entry
+    if (commonStore.commonSuccess) {
+      if (commonStore.commonData?.staffDetails) {
+        // Employee list loaded
+        setEmployeesList(
+          (commonStore.commonData.staffDetails || []).map(s => ({
+            staffId: s.staffId,
+            id: s.employeeId,
+            name: s.staffName,
+            department: s.department || '',
+            designation: s.jobTitle || '',
+            branch: s.branch || '',
+            grossSalary: s.CostToCompany || 0,
+            avatar: s.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(s.staffName)}&background=8660F8&color=fff`,
+          }))
+        );
+      } else {
+        // A POST action succeeded (add/approve/delete/etc.) — refresh table
+        toast.success(commonStore.commonMessage || 'Done');
+        loadTransactions();
+        loadSummary();
+        setShowAddModal(false);
+      }
+      dispatch(initCommonState());
+    }
+    if (commonStore.commonError) {
+      toast.error(commonStore.commonMessage || 'Something went wrong');
+      dispatch(initCommonState());
+    }
+
+    // incentiveSlice → add incentive type or add incentive
+    if (incentiveStore?.incSuccess) {
+      toast.success(incentiveStore.incMessage || 'Incentive added');
+      loadTransactions();
+      loadSummary();
+      setShowAddModal(false);
+      dispatch(initIncentiveState());
+    }
+    if (incentiveStore?.incError) {
+      toast.error(incentiveStore.incMessage || 'Failed to add incentive');
+      dispatch(initIncentiveState());
+    }
+  }, [commonStore, incentiveStore]);
+
   // Filtered employees for search
-  const filteredEmployees = employeesList.filter(emp =>
-    emp.name.toLowerCase().includes(employeeSearchTerm.toLowerCase()) ||
-    emp.id.toLowerCase().includes(employeeSearchTerm.toLowerCase())
-  );
-  
+  const filteredEmployees = useMemo(() =>
+    employeesList.filter(emp =>
+      emp.name.toLowerCase().includes(employeeSearchTerm.toLowerCase()) ||
+      emp.id.toLowerCase().includes(employeeSearchTerm.toLowerCase())
+    ), [employeesList, employeeSearchTerm]);
+
   // Filtered transactions based on tabs and search
   const filteredTransactions = useMemo(() => {
-    let filtered = transactions;
-    
-    if (activeTab !== 'all') {
-      filtered = filtered.filter(t => t.entryType === activeTab);
-    }
-    
-    if (searchQuery) {
-      filtered = filtered.filter(t =>
-        t.employee.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        t.employee.id.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-    }
-    
-    if (selectedStatus !== 'all') {
-      filtered = filtered.filter(t => t.status === selectedStatus);
-    }
-    
+    let filtered = Array.isArray(transactions) ? transactions : [];
+    if (activeTab !== 'all') filtered = filtered.filter(t => t.entryType === activeTab);
+    if (searchQuery) filtered = filtered.filter(t =>
+      (t.employee?.name || t.staffName || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (t.employee?.id || t.employeeId || '').toLowerCase().includes(searchQuery.toLowerCase())
+    );
+    if (selectedStatus !== 'all') filtered = filtered.filter(t => t.status === selectedStatus);
     return filtered;
   }, [transactions, activeTab, searchQuery, selectedStatus]);
-  
-  // KPI Calculations
-  const kpis = useMemo(() => {
-    const totalIncentives = transactions.filter(t => t.entryType === 'incentive' || t.entryType === 'bonus').reduce((sum, t) => sum + t.amount, 0);
-    const totalAdvances = transactions.filter(t => t.entryType === 'advance').reduce((sum, t) => sum + t.amount, 0);
-    const pendingApprovals = transactions.filter(t => t.status === 'pending').length;
-    const totalRecoveries = transactions.filter(t => t.entryType === 'recovery').reduce((sum, t) => sum + t.amount, 0);
-    const activeAdvances = transactions.filter(t => t.entryType === 'advance' && t.status !== 'recovered').length;
-    const exceptions = transactions.filter(t => t.status === 'rejected').length;
-    
-    return { totalIncentives, totalAdvances, pendingApprovals, totalRecoveries, activeAdvances, exceptions };
-  }, [transactions]);
-  
+
   // EMI Preview
   const emiPreview = useMemo(() => {
     const amount = parseFloat(advanceData.amount) || 0;
     const installments = parseInt(advanceData.installments) || 1;
     return installments > 0 ? amount / installments : 0;
   }, [advanceData.amount, advanceData.installments]);
-  
+
   // Selected employee details
   const selectedEmployeeDetails = selectedEmployeeForEntry || employeesList[0];
-  
+
   // Net impact calculation
   const netImpact = useMemo(() => {
     if (!selectedEmployeeForEntry) return { currentNet: 0, newAmount: 0, projectedNet: 0 };
-    
+
     const currentGross = selectedEmployeeForEntry.grossSalary || 45000;
     const existingDeductions = 2500;
     const currentNet = currentGross - existingDeductions;
-    
+
     let newAmount = 0;
     if (selectedEntryType === 'incentive' || selectedEntryType === 'bonus') {
       newAmount = parseFloat(selectedEntryType === 'incentive' ? incentiveData.amount : bonusData.amount) || 0;
@@ -253,29 +254,25 @@ const IncentivesAdvances = () => {
     } else if (selectedEntryType === 'recovery') {
       newAmount = -(parseFloat(recoveryData.recoveryAmount) || 0);
     }
-    
+
     return {
       currentNet,
       newAmount,
       projectedNet: currentNet + newAmount,
     };
   }, [selectedEmployeeForEntry, selectedEntryType, incentiveData.amount, bonusData.amount, advanceData.recoveryMethod, emiPreview, deductionData.amount, recoveryData.recoveryAmount]);
-  
+
   // Handlers
   const handleSelectAll = (e) => {
-    if (e.target.checked) {
-      setSelectedRows(filteredTransactions.map(t => t.id));
-    } else {
-      setSelectedRows([]);
+    if (gridRef.current?.api) {
+      if (e.target.checked) {
+        gridRef.current.api.selectAll();
+      } else {
+        gridRef.current.api.deselectAll();
+      }
     }
   };
-  
-  const handleRowSelect = (id) => {
-    setSelectedRows(prev =>
-      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
-    );
-  };
-  
+
   const handleAddEntry = () => {
     setShowAddModal(true);
     setSelectedEntryType('incentive');
@@ -303,97 +300,131 @@ const IncentivesAdvances = () => {
     setInternalComments('');
     setUploadedFile(null);
   };
-  
+
   const handleSubmitEntry = () => {
     if (!selectedEmployeeForEntry) {
       toast.error('Please select an employee');
       return;
     }
-    
-    let newEntry = {
-      id: transactions.length + 1,
-      employee: selectedEmployeeForEntry,
-      date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-      createdBy: user.name || 'HR Team',
-      status: 'pending',
-      payrollMonth: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
-    };
-    
+    const staffId = selectedEmployeeForEntry.staffId;
+    const selectedDate = getSelectedDate();
+
     switch (selectedEntryType) {
       case 'incentive':
-        if (!incentiveData.amount) {
-          toast.error('Please enter incentive amount');
-          return;
-        }
-        newEntry = {
-          ...newEntry,
-          entryType: 'incentive',
-          reason: incentiveData.category,
-          amount: parseFloat(incentiveData.amount),
-          recoveryPlan: '—',
-        };
+        if (!incentiveData.amount) { toast.error('Please enter incentive amount'); return; }
+        dispatch(saveUpdateIncentive({
+          path: addIncentiveStaffPath,
+          data: {
+            userId: user.user_id,
+            staffId,
+            type: incentiveData.category,
+            amount: incentiveData.amount,
+            incentiveDate: incentiveData.effectiveMonth ? `${incentiveData.effectiveMonth}-01` : selectedDate,
+            notes: incentiveData.description,
+          },
+        }));
         break;
+
       case 'advance':
-        if (!advanceData.amount) {
-          toast.error('Please enter advance amount');
-          return;
-        }
-        newEntry = {
-          ...newEntry,
-          entryType: 'advance',
-          reason: advanceData.category,
-          amount: parseFloat(advanceData.amount),
-          recoveryPlan: advanceData.recoveryMethod === 'emi' ? `₹${emiPreview.toFixed(0)} × ${advanceData.installments}m` : 'Full Next Salary',
-        };
+        if (!advanceData.amount) { toast.error('Please enter advance amount'); return; }
+        dispatch(commonSaveData({
+          path: addAdvancePath,
+          data: {
+            userId: user.user_id,
+            staffId,
+            amount: advanceData.amount,
+            advanceType: advanceData.category,
+            recoveryStartDate: advanceData.recoveryStartMonth ? `${advanceData.recoveryStartMonth}-01` : '',
+            installments: advanceData.installments,
+            notes: advanceData.notes,
+          },
+        }));
         break;
+
       case 'bonus':
-        if (!bonusData.amount) {
-          toast.error('Please enter bonus amount');
-          return;
-        }
-        newEntry = {
-          ...newEntry,
-          entryType: 'bonus',
-          reason: bonusData.type,
-          amount: parseFloat(bonusData.amount),
-          recoveryPlan: '—',
-        };
+        if (!bonusData.amount) { toast.error('Please enter bonus amount'); return; }
+        dispatch(commonSaveData({
+          path: addBonusWagePath,
+          data: {
+            userId: user.user_id,
+            staffId,
+            type: bonusData.type,
+            amount: bonusData.amount,
+            paymentDate: selectedDate,
+            notes: bonusData.notes,
+          },
+        }));
         break;
+
       case 'deduction':
-        if (!deductionData.amount) {
-          toast.error('Please enter deduction amount');
-          return;
-        }
-        newEntry = {
-          ...newEntry,
-          entryType: 'deduction',
-          reason: deductionData.type,
-          amount: parseFloat(deductionData.amount),
-          recoveryPlan: deductionData.recoveryMode === 'Installments' ? 'Installments' : 'Single',
-        };
+        if (!deductionData.amount) { toast.error('Please enter deduction amount'); return; }
+        dispatch(commonSaveData({
+          path: addOtherDeductionsPath,
+          data: {
+            userId: user.user_id,
+            staffId,
+            type: deductionData.type,
+            amount: deductionData.amount,
+            paymentDate: selectedDate,
+            notes: deductionData.remarks,
+          },
+        }));
         break;
+
       case 'recovery':
-        if (!recoveryData.recoveryAmount) {
-          toast.error('Please enter recovery amount');
-          return;
-        }
-        newEntry = {
-          ...newEntry,
-          entryType: 'recovery',
-          reason: 'Advance Recovery',
-          amount: parseFloat(recoveryData.recoveryAmount),
-          recoveryPlan: 'Partial',
-        };
+        if (!recoveryData.recoveryAmount) { toast.error('Please enter recovery amount'); return; }
+        dispatch(commonSaveData({
+          path: addOtherDeductionsPath,
+          data: {
+            userId: user.user_id,
+            staffId,
+            type: 'Advance Recovery',
+            amount: recoveryData.recoveryAmount,
+            paymentDate: selectedDate,
+            notes: internalComments,
+          },
+        }));
         break;
+
       default:
         break;
     }
-    
-    setTransactions(prev => [newEntry, ...prev]);
-    setShowAddModal(false);
-    toast.success('Entry submitted successfully!');
   };
-  
+
+  // ── NEW: Approve single advance ───────────────────────────
+  const handleApproveRow = useCallback((advanceId) => {
+    dispatch(commonSaveData({
+      path: approveAdvancePath,
+      data: { userId: user.user_id, advanceId, status: 'approved' },
+    }));
+  }, [user.user_id]);
+
+  // ── NEW: Delete advance entry ─────────────────────────────
+  const handleDeleteRow = useCallback((advanceId) => {
+    dispatch(commonSaveData({
+      path: deleteAdvancePath,
+      data: { userId: user.user_id, advanceId },
+    }));
+  }, [user.user_id]);
+
+  // ── NEW: Bulk approve selected rows ──────────────────────
+  const handleBulkApprove = useCallback(() => {
+    if (!selectedRows.length) { toast.error('Select at least one entry'); return; }
+    dispatch(commonSaveData({
+      path: bulkApproveAdvancePath,
+      data: { userId: user.user_id, advanceIds: selectedRows },
+    }));
+  }, [selectedRows, user.user_id]);
+
+  // ── NEW: Mark selected rows for payroll ──────────────────
+  const handleMarkForPayroll = useCallback(() => {
+    if (!selectedRows.length) { toast.error('Select at least one entry'); return; }
+    dispatch(commonSaveData({
+      path: markAdvanceForPayrollPath,
+      data: { userId: user.user_id, advanceIds: selectedRows, payrollMonth: getSelectedDate() },
+    }));
+  }, [selectedRows, selectedMonth, user.user_id]);
+
   const getStatusChipClass = (status) => {
     switch (status) {
       case 'approved': return 'status-approved';
@@ -404,7 +435,7 @@ const IncentivesAdvances = () => {
       default: return 'status-pending';
     }
   };
-  
+
   const getTypeBadgeClass = (type) => {
     switch (type) {
       case 'incentive': return 'type-incentive';
@@ -415,7 +446,7 @@ const IncentivesAdvances = () => {
       default: return 'type-incentive';
     }
   };
-  
+
   const getTypeIcon = (type) => {
     switch (type) {
       case 'incentive': return <FaGift className="text-xs" />;
@@ -426,15 +457,182 @@ const IncentivesAdvances = () => {
       default: return <FaGift className="text-xs" />;
     }
   };
-  
+
   const getStatusText = (status) => {
     return status.charAt(0).toUpperCase() + status.slice(1);
   };
-  
+
+  // ── AG Grid column definitions ──
+  const columnDefs = useMemo(() => [
+    {
+      headerCheckboxSelection: true,
+      checkboxSelection: true,
+      width: 44,
+      minWidth: 44,
+      maxWidth: 44,
+      pinned: 'left',
+      resizable: false,
+      sortable: false,
+      filter: false,
+      headerClass: 'ag-checkbox-header',
+      cellClass: 'ag-checkbox-cell',
+    },
+    {
+      headerName: 'Employee',
+      field: 'employee',
+      minWidth: 160,
+      cellRenderer: (params) => {
+        const emp = params.value;
+        return (
+          <div className="ag-employee-cell">
+            <img src={emp.avatar} alt={emp.name} className="ag-emp-avatar" />
+            <div>
+              <div className="ag-emp-name">{emp.name}</div>
+              <div className="ag-emp-id">{emp.id}</div>
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      headerName: 'Department',
+      field: 'employee',
+      colId: 'department',
+      minWidth: 110,
+      valueGetter: (p) => p.data.employee.department,
+      cellRenderer: (params) => (
+        <span className="ag-dept-text">{params.value}</span>
+      ),
+    },
+    {
+      headerName: 'Entry Type',
+      field: 'entryType',
+      minWidth: 110,
+      cellRenderer: (params) => {
+        const type = params.value;
+        const icons = {
+          incentive: <FaGift />,
+          advance: <FaHandHoldingUsd />,
+          bonus: <FaTrophy />,
+          deduction: <FaMinus />,
+          recovery: <FaUndoAlt />,
+        };
+        const classes = {
+          incentive: 'type-incentive',
+          advance: 'type-advance',
+          recovery: 'type-recovery',
+          bonus: 'type-bonus',
+          deduction: 'type-deduction',
+        };
+        return (
+          <span className={`type-badge ${classes[type] || ''}`}>
+            {icons[type]} {type.charAt(0).toUpperCase() + type.slice(1)}
+          </span>
+        );
+      },
+    },
+    {
+      headerName: 'Reason',
+      field: 'reason',
+      minWidth: 140,
+      cellRenderer: (params) => <span className="ag-reason-text">{params.value}</span>,
+    },
+    {
+      headerName: 'Amount',
+      field: 'amount',
+      minWidth: 100,
+      cellRenderer: (params) => {
+        const neg = params.data.entryType === 'deduction' || params.data.entryType === 'recovery';
+        return (
+          <span className={neg ? 'amount-negative' : 'amount-positive'}>
+            ₹{params.value.toLocaleString()}
+          </span>
+        );
+      },
+    },
+    {
+      headerName: 'Recovery Plan',
+      field: 'recoveryPlan',
+      minWidth: 120,
+      cellRenderer: (params) => <span className="recovery-plan">{params.value}</span>,
+    },
+    {
+      headerName: 'Date',
+      field: 'date',
+      minWidth: 100,
+      cellRenderer: (params) => <span className="date-text">{params.value}</span>,
+    },
+    {
+      headerName: 'Created By',
+      field: 'createdBy',
+      minWidth: 100,
+      cellRenderer: (params) => <span className="created-by">{params.value}</span>,
+    },
+    {
+      headerName: 'Status',
+      field: 'status',
+      minWidth: 100,
+      cellRenderer: (params) => {
+        const map = {
+          approved: 'status-approved',
+          pending: 'status-pending',
+          processed: 'status-processed',
+          recovered: 'status-recovered',
+          rejected: 'status-rejected',
+        };
+        return (
+          <span className={`status-chip ${map[params.value] || 'status-pending'}`}>
+            {params.value.charAt(0).toUpperCase() + params.value.slice(1)}
+          </span>
+        );
+      },
+    },
+    {
+      headerName: 'Payroll',
+      field: 'payrollMonth',
+      minWidth: 90,
+      cellRenderer: (params) => <span className="payroll-month">{params.value}</span>,
+    },
+    {
+      headerName: 'Actions',
+      field: 'id',
+      colId: 'actions',
+      minWidth: 130,
+      maxWidth: 140,
+      sortable: false,
+      filter: false,
+      pinned: 'right',
+      cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 6px' },
+      cellRenderer: (params) => (
+        <div className="action-buttons-cell">
+          <button className="action-btn" title="View"    onClick={(e) => e.stopPropagation()}><FaEye /></button>
+          <button className="action-btn" title="Edit"    onClick={(e) => e.stopPropagation()}><FaEdit /></button>
+          <button className="action-btn success" title="Approve" onClick={(e) => { e.stopPropagation(); handleApproveRow(params.data.id); }}><FaCheck /></button>
+          <button className="action-btn error"   title="Delete"  onClick={(e) => { e.stopPropagation(); handleDeleteRow(params.data.id); }}><FaTrash /></button>
+        </div>
+      ),
+    },
+  ], []);
+
+  const defaultColDef = useMemo(() => ({
+    sortable: true,
+    resizable: true,
+    filter: false,
+    suppressMovable: false,
+    cellStyle: { display: 'flex', alignItems: 'center' },
+  }), []);
+
+  const onSelectionChanged = useCallback(() => {
+    if (gridRef.current?.api) {
+      const selected = gridRef.current.api.getSelectedRows();
+      setSelectedRows(selected.map(r => r.id));
+    }
+  }, []);
+
   return (
     <div className="incentives-advances-container">
       <ToastContainer position="top-right" autoClose={2000} />
-      
+
       {/* Main Content */}
       <main className="main-content">
         {/* Page Header */}
@@ -444,43 +642,81 @@ const IncentivesAdvances = () => {
             <p className="page-subtitle">Manage additions, recoveries, and employee adjustments before payroll run • April 2026</p>
           </div>
         </header>
-        
+
         {/* Filter & Action Bar */}
         <section className="filter-bar">
           <div className="filter-controls">
-            <select className="filter-select" value={selectedMonth} onChange={(e) => setSelectedMonth(e.target.value)}>
-              <option>April 2026</option>
-              <option>March 2026</option>
-              <option>February 2026</option>
-            </select>
-            <select className="filter-select" value={selectedBranch} onChange={(e) => setSelectedBranch(e.target.value)}>
-              <option value="all">All Branches</option>
-              <option>Bangalore HQ</option>
-              <option>Mumbai Office</option>
-              <option>Delhi Branch</option>
-            </select>
-            <select className="filter-select" value={selectedDepartment} onChange={(e) => setSelectedDepartment(e.target.value)}>
-              <option value="all">All Departments</option>
-              <option>Engineering</option>
-              <option>Sales</option>
-              <option>Marketing</option>
-            </select>
-            <select className="filter-select" value={selectedDesignation} onChange={(e) => setSelectedDesignation(e.target.value)}>
-              <option value="all">All Designations</option>
-              <option>Engineer</option>
-              <option>Manager</option>
-              <option>Executive</option>
-            </select>
-            <select className="filter-select" value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)}>
-              <option value="all">All Status</option>
-              <option>Pending</option>
-              <option>Approved</option>
-              <option>Processed</option>
-              <option>Recovered</option>
-              <option>Rejected</option>
-            </select>
-            <div className="search-input-wrapper">
-              <FaSearch className="search-icon" />
+
+            {/* Month */}
+            <div className="field-wrap field-month">
+              <span className="fi-left">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </span>
+              <select className="filter-select" value={selectedMonth} onChange={(e) => setSelectedMonth(e.target.value)}>
+                <option value="2026-04">April 2026</option>
+                <option value="2026-03">March 2026</option>
+                <option value="2026-02">February 2026</option>
+              </select>
+              <span className="fi-right">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+              </span>
+            </div>
+
+            {/* Branch */}
+            <div className="field-wrap field-branch">
+              <span className="fi-left">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+              </span>
+              <select className="filter-select" value={selectedBranch} onChange={(e) => setSelectedBranch(e.target.value)}>
+                <option value="">All Branches</option>
+                <option value="bangalore">Bangalore HQ</option>
+                <option value="mumbai">Mumbai Office</option>
+                <option value="delhi">Delhi Branch</option>
+              </select>
+              <span className="fi-right">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+              </span>
+            </div>
+
+            {/* Department */}
+            <div className="field-wrap field-dept">
+              <span className="fi-left">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </span>
+              <select className="filter-select" value={selectedDepartment} onChange={(e) => setSelectedDepartment(e.target.value)}>
+                <option value="">All Departments</option>
+                <option value="engineering">Engineering</option>
+                <option value="sales">Sales</option>
+                <option value="marketing">Marketing</option>
+              </select>
+              <span className="fi-right">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+              </span>
+            </div>
+
+            {/* Status */}
+            <div className="field-wrap field-status">
+              <span className="fi-left">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
+              </span>
+              <select className="filter-select" value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)}>
+                <option value="all">All Status</option>
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="processed">Processed</option>
+                <option value="recovered">Recovered</option>
+                <option value="rejected">Rejected</option>
+              </select>
+              <span className="fi-right">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+              </span>
+            </div>
+
+            {/* Search */}
+            <div className="field-wrap field-search search-input-wrapper">
+              <span className="fi-left">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </span>
               <input
                 type="text"
                 placeholder="Search employee..."
@@ -493,11 +729,11 @@ const IncentivesAdvances = () => {
           <div className="action-buttons">
             <button className="btn-ghost"><FaFileExcel className="mr-2" /> Import Excel</button>
             <button className="btn-ghost"><FaFileDownload className="mr-2" /> Export Report</button>
-            <button className="btn-secondary"><FaCheckDouble className="mr-2" /> Bulk Approve</button>
+            <button className="btn-secondary" onClick={handleBulkApprove}><FaCheckDouble className="mr-2" /> Bulk Approve</button>
             <button className="btn-primary" onClick={handleAddEntry}><FaPlus className="mr-2" /> Add New Entry</button>
           </div>
         </section>
-        
+
         {/* KPI Cards */}
         <section className="kpi-grid">
           <div className="kpi-card kpi-success">
@@ -543,7 +779,7 @@ const IncentivesAdvances = () => {
             <div className="kpi-label">Exceptions</div>
           </div>
         </section>
-        
+
         {/* Main Layout - 2 columns */}
         <div className="main-layout">
           {/* Left Column - Transaction Table */}
@@ -566,71 +802,30 @@ const IncentivesAdvances = () => {
                   </label>
                   <button className="btn-ghost-small"><FaCheckDouble /> Bulk Approve</button>
                   <button className="btn-ghost-small"><FaTimes /> Bulk Reject</button>
-                  <button className="btn-ghost-small"><FaFileInvoiceDollar /> Mark for Payroll</button>
+                  <button className="btn-ghost-small" onClick={handleMarkForPayroll}><FaFileInvoiceDollar /> Mark for Payroll</button>
                 </div>
               </div>
-              <div className="table-wrapper">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th className="w-12"></th>
-                      <th>Employee</th>
-                      <th>Department</th>
-                      <th>Entry Type</th>
-                      <th>Reason</th>
-                      <th>Amount</th>
-                      <th>Recovery Plan</th>
-                      <th>Date</th>
-                      <th>Created By</th>
-                      <th>Status</th>
-                      <th>Payroll</th>
-                      <th className="text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredTransactions.map((item) => (
-                      <tr key={item.id} className={`table-row ${selectedRows.includes(item.id) ? 'selected' : ''}`}>
-                        <td>
-                          <input
-                            type="checkbox"
-                            className="checkbox-custom"
-                            checked={selectedRows.includes(item.id)}
-                            onChange={() => handleRowSelect(item.id)}
-                          />
-                        </td>
-                        <td>
-                          <div className="employee-cell">
-                            <img src={item.employee.avatar} alt={item.employee.name} className="employee-avatar-sm" />
-                            <div>
-                              <div className="employee-name">{item.employee.name}</div>
-                              <div className="employee-id">{item.employee.id}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td><span>{item.employee.department}</span></td>
-                        <td><span className={`type-badge ${getTypeBadgeClass(item.entryType)}`}>{getTypeIcon(item.entryType)} {item.entryType.charAt(0).toUpperCase() + item.entryType.slice(1)}</span></td>
-                        <td><span>{item.reason}</span></td>
-                        <td><span className={`amount ${item.entryType === 'deduction' || item.entryType === 'recovery' ? 'amount-negative' : 'amount-positive'}`}>₹{item.amount.toLocaleString()}</span></td>
-                        <td><span className="recovery-plan">{item.recoveryPlan}</span></td>
-                        <td><span className="date-text">{item.date}</span></td>
-                        <td><span className="created-by">{item.createdBy}</span></td>
-                        <td><span className={`status-chip ${getStatusChipClass(item.status)}`}>{getStatusText(item.status)}</span></td>
-                        <td><span className="payroll-month">{item.payrollMonth}</span></td>
-                        <td>
-                          <div className="action-buttons-cell">
-                            <button className="action-btn"><FaEye /></button>
-                            <button className="action-btn"><FaEdit /></button>
-                            <button className="action-btn success"><FaCheck /></button>
-                            <button className="action-btn error"><FaTrash /></button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="ag-grid-wrapper ag-theme-quartz-dark">
+                <AgGridReact
+                  ref={gridRef}
+                  rowData={filteredTransactions}
+                  columnDefs={columnDefs}
+                  defaultColDef={defaultColDef}
+                  rowSelection="multiple"
+                  suppressRowClickSelection={true}
+                  onSelectionChanged={onSelectionChanged}
+                  rowHeight={44}
+                  headerHeight={36}
+                  domLayout="autoHeight"
+                  suppressCellFocus={true}
+                  animateRows={true}
+                  pagination={true}
+                  paginationPageSize={10}
+                  suppressPaginationPanel={true}
+                />
               </div>
               <div className="table-footer">
-                <div>Showing 1-{filteredTransactions.length} of {transactions.length} entries</div>
+                <div>Showing 1–{filteredTransactions.length} of {transactions.length} entries</div>
                 <div className="pagination">
                   <button className="pagination-btn">Previous</button>
                   <button className="pagination-btn active">1</button>
@@ -641,7 +836,7 @@ const IncentivesAdvances = () => {
               </div>
             </div>
           </div>
-          
+
           {/* Right Column - Quick Add Panel */}
           <div className="col-span-4">
             <div className="space-y-5">
@@ -671,13 +866,13 @@ const IncentivesAdvances = () => {
                       <option value="deduction">Deduction</option>
                     </select>
                   </div>
-                  
+
                   {/* Incentive Fields */}
                   {selectedEntryType === 'incentive' && (
                     <div className="dynamic-fields">
                       <div>
                         <label className="form-label-sm">Incentive Category</label>
-                        <select className="form-input-sm" value={incentiveData.category} onChange={(e) => setIncentiveData({...incentiveData, category: e.target.value})}>
+                        <select className="form-input-sm" value={incentiveData.category} onChange={(e) => setIncentiveData({ ...incentiveData, category: e.target.value })}>
                           <option>Performance</option>
                           <option>Referral</option>
                           <option>Attendance</option>
@@ -688,21 +883,21 @@ const IncentivesAdvances = () => {
                       </div>
                       <div>
                         <label className="form-label-sm">Amount (₹)</label>
-                        <input type="number" className="form-input-sm" placeholder="Enter amount" value={incentiveData.amount} onChange={(e) => setIncentiveData({...incentiveData, amount: e.target.value})} />
+                        <input type="number" className="form-input-sm" placeholder="Enter amount" value={incentiveData.amount} onChange={(e) => setIncentiveData({ ...incentiveData, amount: e.target.value })} />
                       </div>
                       <div>
                         <label className="form-label-sm">Notes</label>
-                        <textarea rows="2" className="form-textarea-sm" placeholder="Add notes..." value={incentiveData.description} onChange={(e) => setIncentiveData({...incentiveData, description: e.target.value})}></textarea>
+                        <textarea rows="2" className="form-textarea-sm" placeholder="Add notes..." value={incentiveData.description} onChange={(e) => setIncentiveData({ ...incentiveData, description: e.target.value })}></textarea>
                       </div>
                     </div>
                   )}
-                  
+
                   {/* Advance Fields */}
                   {selectedEntryType === 'advance' && (
                     <div className="dynamic-fields">
                       <div>
                         <label className="form-label-sm">Advance Category</label>
-                        <select className="form-input-sm" value={advanceData.category} onChange={(e) => setAdvanceData({...advanceData, category: e.target.value})}>
+                        <select className="form-input-sm" value={advanceData.category} onChange={(e) => setAdvanceData({ ...advanceData, category: e.target.value })}>
                           <option>Salary Advance</option>
                           <option>Emergency</option>
                           <option>Medical</option>
@@ -712,11 +907,11 @@ const IncentivesAdvances = () => {
                       </div>
                       <div>
                         <label className="form-label-sm">Advance Amount (₹)</label>
-                        <input type="number" className="form-input-sm" placeholder="Enter amount" value={advanceData.amount} onChange={(e) => setAdvanceData({...advanceData, amount: e.target.value})} />
+                        <input type="number" className="form-input-sm" placeholder="Enter amount" value={advanceData.amount} onChange={(e) => setAdvanceData({ ...advanceData, amount: e.target.value })} />
                       </div>
                       <div>
                         <label className="form-label-sm">Recovery Start Month</label>
-                        <select className="form-input-sm" value={advanceData.recoveryStartMonth} onChange={(e) => setAdvanceData({...advanceData, recoveryStartMonth: e.target.value})}>
+                        <select className="form-input-sm" value={advanceData.recoveryStartMonth} onChange={(e) => setAdvanceData({ ...advanceData, recoveryStartMonth: e.target.value })}>
                           <option>May 2026</option>
                           <option>June 2026</option>
                           <option>July 2026</option>
@@ -724,12 +919,12 @@ const IncentivesAdvances = () => {
                       </div>
                       <div>
                         <label className="form-label-sm">Number of Installments</label>
-                        <input type="number" className="form-input-sm" placeholder="e.g. 6" value={advanceData.installments} onChange={(e) => setAdvanceData({...advanceData, installments: e.target.value})} />
+                        <input type="number" className="form-input-sm" placeholder="e.g. 6" value={advanceData.installments} onChange={(e) => setAdvanceData({ ...advanceData, installments: e.target.value })} />
                       </div>
                       <div className="toggle-item">
                         <span>Auto deduct every payroll</span>
                         <label className="toggle-switch">
-                          <input type="checkbox" checked={advanceData.allowEarlyClosure} onChange={(e) => setAdvanceData({...advanceData, allowEarlyClosure: e.target.checked})} />
+                          <input type="checkbox" checked={advanceData.allowEarlyClosure} onChange={(e) => setAdvanceData({ ...advanceData, allowEarlyClosure: e.target.checked })} />
                           <span className="toggle-slider"></span>
                         </label>
                       </div>
@@ -739,28 +934,28 @@ const IncentivesAdvances = () => {
                       </div>
                     </div>
                   )}
-                  
+
                   {/* Deduction Fields */}
                   {selectedEntryType === 'deduction' && (
                     <div className="dynamic-fields">
                       <div>
                         <label className="form-label-sm">Reason</label>
-                        <input type="text" className="form-input-sm" placeholder="Enter reason" value={deductionData.type} onChange={(e) => setDeductionData({...deductionData, type: e.target.value})} />
+                        <input type="text" className="form-input-sm" placeholder="Enter reason" value={deductionData.type} onChange={(e) => setDeductionData({ ...deductionData, type: e.target.value })} />
                       </div>
                       <div>
                         <label className="form-label-sm">Amount (₹)</label>
-                        <input type="number" className="form-input-sm" placeholder="Enter amount" value={deductionData.amount} onChange={(e) => setDeductionData({...deductionData, amount: e.target.value})} />
+                        <input type="number" className="form-input-sm" placeholder="Enter amount" value={deductionData.amount} onChange={(e) => setDeductionData({ ...deductionData, amount: e.target.value })} />
                       </div>
                       <div>
                         <label className="form-label-sm">Recovery Mode</label>
-                        <select className="form-input-sm" value={deductionData.recoveryMode} onChange={(e) => setDeductionData({...deductionData, recoveryMode: e.target.value})}>
+                        <select className="form-input-sm" value={deductionData.recoveryMode} onChange={(e) => setDeductionData({ ...deductionData, recoveryMode: e.target.value })}>
                           <option>Current Payroll</option>
                           <option>Installments</option>
                         </select>
                       </div>
                     </div>
                   )}
-                  
+
                   <div>
                     <label className="form-label">Effective Payroll Month</label>
                     <select className="form-select">
@@ -769,7 +964,7 @@ const IncentivesAdvances = () => {
                       <option>June 2026</option>
                     </select>
                   </div>
-                  
+
                   <div>
                     <label className="form-label">Upload Proof</label>
                     <div className="upload-zone" onClick={() => document.getElementById('fileUpload').click()}>
@@ -778,19 +973,19 @@ const IncentivesAdvances = () => {
                       <input type="file" id="fileUpload" style={{ display: 'none' }} onChange={(e) => setUploadedFile(e.target.files[0])} />
                     </div>
                   </div>
-                  
+
                   <div>
                     <label className="form-label">Remarks</label>
                     <textarea rows="2" className="form-textarea" placeholder="Optional remarks..." value={internalComments} onChange={(e) => setInternalComments(e.target.value)}></textarea>
                   </div>
-                  
+
                   <div className="action-row">
                     <button className="btn-secondary flex-1"><FaSave /> Save Draft</button>
                     <button className="btn-primary flex-1" onClick={handleSubmitEntry}><FaPaperPlane /> Submit</button>
                   </div>
                 </div>
               </div>
-              
+
               {/* Employee Snapshot */}
               <div className="snapshot-card">
                 <h4 className="snapshot-title"><FaUserCircle /> Employee Snapshot</h4>
@@ -813,7 +1008,281 @@ const IncentivesAdvances = () => {
           </div>
         </div>
       </main>
-      
+
+      {/* ── Charts Section ── */}
+      <section className="charts-section">
+
+        {/* Vertical Bar Chart */}
+        <div className="chart-card">
+          <div className="chart-card-title">Incentives vs Advances by Department</div>
+          <div className="vbar-chart">
+            <div className="vbar-y-axis">
+              {[100, 75, 50, 25, 0].map(v => (
+                <div key={v} className="vbar-y-label">{v}%</div>
+              ))}
+            </div>
+            <div className="vbar-grid">
+              {/* horizontal grid lines */}
+              {[0, 1, 2, 3, 4].map(i => (
+                <div key={i} className="vbar-grid-line" style={{ bottom: `${i * 25}%` }} />
+              ))}
+              {/* bars */}
+              {[
+                { dept: 'Eng', incentive: 70, advance: 30 },
+                { dept: 'Sales', incentive: 85, advance: 50 },
+                { dept: 'Mktg', incentive: 45, advance: 20 },
+                { dept: 'Fin', incentive: 30, advance: 60 },
+                { dept: 'HR', incentive: 55, advance: 15 },
+                { dept: 'Ops', incentive: 60, advance: 40 },
+              ].map(d => (
+                <div key={d.dept} className="vbar-group">
+                  <div className="vbar-bars">
+                    <div className="vbar-bar-wrap">
+                      <span className="vbar-val">{d.incentive}%</span>
+                      <div className="vbar-bar vbar-incentive" style={{ height: `${d.incentive}%` }} />
+                    </div>
+                    <div className="vbar-bar-wrap">
+                      <span className="vbar-val">{d.advance}%</span>
+                      <div className="vbar-bar vbar-advance" style={{ height: `${d.advance}%` }} />
+                    </div>
+                  </div>
+                  <div className="vbar-dept-label">{d.dept}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="chart-legend" style={{ marginTop: 12 }}>
+            <div className="chart-legend-item">
+              <span className="chart-legend-dot" style={{ background: '#8660F8' }} />
+              <span>Incentives</span>
+            </div>
+            <div className="chart-legend-item">
+              <span className="chart-legend-dot" style={{ background: '#F59E0B' }} />
+              <span>Advances</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Donut Chart */}
+        <div className="chart-card">
+          <div className="chart-card-title">Entry Type Distribution</div>
+          <div className="donut-wrap">
+            <div className="donut-svg-wrap">
+              <svg viewBox="0 0 160 160" className="donut-svg">
+                {/* circumference = 2 * π * 60 ≈ 377 */}
+                <circle cx="80" cy="80" r="60" fill="none" stroke="var(--pay-surface-2)" strokeWidth="20" />
+                {/* Incentives 44% → 165.9 */}
+                <circle cx="80" cy="80" r="60" fill="none" stroke="#4ADE80" strokeWidth="20"
+                  strokeDasharray="165.9 211.1" strokeDashoffset="0" />
+                {/* Advances 22% → 82.9 */}
+                <circle cx="80" cy="80" r="60" fill="none" stroke="#F59E0B" strokeWidth="20"
+                  strokeDasharray="82.9 294.1" strokeDashoffset="-165.9" />
+                {/* Bonus 13% → 49.0 */}
+                <circle cx="80" cy="80" r="60" fill="none" stroke="#8660F8" strokeWidth="20"
+                  strokeDasharray="49.0 328.0" strokeDashoffset="-248.8" />
+                {/* Deductions 8% → 30.2 */}
+                <circle cx="80" cy="80" r="60" fill="none" stroke="#EF4444" strokeWidth="20"
+                  strokeDasharray="30.2 346.8" strokeDashoffset="-297.8" />
+                {/* Recoveries 13% → 49.0 */}
+                <circle cx="80" cy="80" r="60" fill="none" stroke="#3B82F6" strokeWidth="20"
+                  strokeDasharray="49.0 328.0" strokeDashoffset="-328.0" />
+              </svg>
+              <div className="donut-center-text">
+                <div className="donut-center-num">128</div>
+                <div className="donut-center-label">Total</div>
+              </div>
+            </div>
+            <div className="donut-legend">
+              {[
+                { label: 'Incentives', pct: '44%', color: '#4ADE80' },
+                { label: 'Advances', pct: '22%', color: '#F59E0B' },
+                { label: 'Bonus', pct: '13%', color: '#8660F8' },
+                { label: 'Deductions', pct: '8%', color: '#EF4444' },
+                { label: 'Recoveries', pct: '13%', color: '#3B82F6' },
+              ].map(l => (
+                <div key={l.label} className="donut-legend-row">
+                  <span className="chart-legend-dot" style={{ background: l.color }} />
+                  <span className="donut-legend-label">{l.label}</span>
+                  <span className="donut-legend-pct">{l.pct}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      {/* -- ADD NEW ADJUSTMENT � Full Modal -- */}
+      {showAddModal && (
+        <div className="modal-overlay" onClick={() => setShowAddModal(false)}>
+          <div className="full-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="full-modal-header">
+              <div>
+                <h2 className="full-modal-title">Add New Adjustment</h2>
+                <p className="full-modal-sub">Create payroll adjustment for an employee</p>
+              </div>
+              <div className="full-modal-header-actions">
+                <button className="btn-secondary"><FaSave /> Save Draft</button>
+                <button className="btn-primary" onClick={handleSubmitEntry}><FaPaperPlane /> Submit</button>
+                <button className="full-modal-close" onClick={() => setShowAddModal(false)}>�</button>
+              </div>
+            </div>
+            <div className="full-modal-body">
+              <div className="full-modal-left">
+                <div className="modal-section">
+                  <h4 className="section-title"><span className="step-badge">1</span> Employee Selection</h4>
+                  <div className="employee-search-wrapper">
+                    <FaSearch className="search-icon-inline" />
+                    <input type="text" className="employee-search-input" placeholder="Search by name or ID..." value={employeeSearchTerm} onChange={(e) => setEmployeeSearchTerm(e.target.value)} />
+                  </div>
+                  {filteredEmployees.length > 0 && (
+                    <div className="employee-list">
+                      {filteredEmployees.map(emp => (
+                        <div key={emp.id} className={`employee-item ${selectedEmployeeForEntry?.id === emp.id ? 'selected' : ''}`} onClick={() => setSelectedEmployeeForEntry(emp)}>
+                          <img src={emp.avatar} alt={emp.name} className="employee-avatar-md" />
+                          <div className="employee-info">
+                            <div className="font-semibold">{emp.name}</div>
+                            <div className="employee-meta">{emp.id} � {emp.department} � {emp.designation}</div>
+                          </div>
+                          {selectedEmployeeForEntry?.id === emp.id && <FaCheck className="check-icon" />}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {selectedEmployeeForEntry && (
+                    <div className="selected-employee-strip">
+                      <img src={selectedEmployeeForEntry.avatar} alt={selectedEmployeeForEntry.name} className="selected-avatar" />
+                      <div className="selected-details">
+                        <div><span>Name</span><div>{selectedEmployeeForEntry.name}</div></div>
+                        <div><span>Emp ID</span><div>{selectedEmployeeForEntry.id}</div></div>
+                        <div><span>Department</span><div>{selectedEmployeeForEntry.department}</div></div>
+                        <div><span>Designation</span><div>{selectedEmployeeForEntry.designation}</div></div>
+                        <div><span>Branch</span><div>{selectedEmployeeForEntry.branch}</div></div>
+                        <div><span>Monthly Gross</span><div className="success-text">?{selectedEmployeeForEntry.grossSalary.toLocaleString()}</div></div>
+                      </div>
+                      <span className="status-chip status-approved">Ready</span>
+                    </div>
+                  )}
+                </div>
+                <div className="modal-section">
+                  <h4 className="section-title"><span className="step-badge">2</span> Select Adjustment Type</h4>
+                  <div className="type-buttons">
+                    {[{ key: 'incentive', icon: <FaGift />, label: 'Incentive' }, { key: 'advance', icon: <FaHandHoldingUsd />, label: 'Advance' }, { key: 'bonus', icon: <FaTrophy />, label: 'Bonus' }, { key: 'recovery', icon: <FaUndoAlt />, label: 'Recovery' }, { key: 'deduction', icon: <FaMinusCircle />, label: 'Deduction' }].map(t => (
+                      <button key={t.key} className={`type-btn ${selectedEntryType === t.key ? 'active' : ''}`} onClick={() => setSelectedEntryType(t.key)}>{t.icon}{t.label}</button>
+                    ))}
+                  </div>
+                </div>
+                <div className="modal-section">
+                  <h4 className="section-title"><span className="step-badge">3</span> Adjustment Details</h4>
+                  {selectedEntryType === 'incentive' && (
+                    <>
+                      <div className="form-grid">
+                        <div><label>Incentive Category</label><select value={incentiveData.category} onChange={(e) => setIncentiveData({ ...incentiveData, category: e.target.value })}>{['Performance', 'Attendance', 'Referral', 'Sales', 'Festival', 'Spot Award', 'Custom'].map(o => <option key={o}>{o}</option>)}</select></div>
+                        <div><label>Amount (?)</label><input type="number" placeholder="Enter amount" value={incentiveData.amount} onChange={(e) => setIncentiveData({ ...incentiveData, amount: e.target.value })} /></div>
+                        <div><label>Effective Month</label><select value={incentiveData.effectiveMonth} onChange={(e) => setIncentiveData({ ...incentiveData, effectiveMonth: e.target.value })}>{['April 2026', 'May 2026', 'June 2026'].map(o => <option key={o}>{o}</option>)}</select></div>
+                        <div><label>Recurring</label><select value={incentiveData.recurring} onChange={(e) => setIncentiveData({ ...incentiveData, recurring: e.target.value })}>{['One Time', 'Monthly', 'Quarterly'].map(o => <option key={o}>{o}</option>)}</select></div>
+                      </div>
+                      <div className="toggle-item mt-3"><span>Taxable</span><label className="toggle-switch"><input type="checkbox" checked={incentiveData.taxable} onChange={(e) => setIncentiveData({ ...incentiveData, taxable: e.target.checked })} /><span className="toggle-slider" /></label></div>
+                      <div className="mt-3"><label>Description / Reason</label><textarea rows="3" placeholder="Provide reason..." value={incentiveData.description} onChange={(e) => setIncentiveData({ ...incentiveData, description: e.target.value })} /></div>
+                      <div className="mt-3"><label>Upload Proof</label><div className="upload-zone"><FaCloudUploadAlt className="upload-icon" /><div className="upload-text">Click to upload or drag and drop</div><div style={{ fontSize: 10, color: 'var(--pay-text-muted)', marginTop: 4 }}>PDF, DOC, JPG up to 10MB</div></div></div>
+                    </>
+                  )}
+                  {selectedEntryType === 'advance' && (
+                    <>
+                      <div className="form-grid">
+                        <div><label>Advance Category</label><select value={advanceData.category} onChange={(e) => setAdvanceData({ ...advanceData, category: e.target.value })}>{['Salary Advance', 'Emergency', 'Medical', 'Travel', 'Other'].map(o => <option key={o}>{o}</option>)}</select></div>
+                        <div><label>Advance Amount (?)</label><input type="number" placeholder="Enter amount" value={advanceData.amount} onChange={(e) => setAdvanceData({ ...advanceData, amount: e.target.value })} /></div>
+                        <div><label>Disbursement Date</label><input type="date" value={advanceData.disbursementDate} onChange={(e) => setAdvanceData({ ...advanceData, disbursementDate: e.target.value })} /></div>
+                        <div><label>Recovery Start Month</label><select value={advanceData.recoveryStartMonth} onChange={(e) => setAdvanceData({ ...advanceData, recoveryStartMonth: e.target.value })}>{['May 2026', 'June 2026', 'July 2026'].map(o => <option key={o}>{o}</option>)}</select></div>
+                      </div>
+                      <div className="mt-3"><label>Recovery Method</label><div className="modal-radio-group"><label className="modal-radio-label"><input type="radio" name="rm" value="Full Next Salary" checked={advanceData.recoveryMethod === 'Full Next Salary'} onChange={(e) => setAdvanceData({ ...advanceData, recoveryMethod: e.target.value })} />Full Next Salary</label><label className="modal-radio-label"><input type="radio" name="rm" value="EMI Installments" checked={advanceData.recoveryMethod === 'EMI Installments'} onChange={(e) => setAdvanceData({ ...advanceData, recoveryMethod: e.target.value })} />EMI Installments</label></div></div>
+                      {advanceData.recoveryMethod === 'EMI Installments' && <div className="form-grid mt-3"><div><label>Installments</label><input type="number" placeholder="e.g. 6" value={advanceData.installments} onChange={(e) => setAdvanceData({ ...advanceData, installments: e.target.value })} /></div><div><label>EMI Amount (Auto)</label><input type="text" readOnly value={emiPreview > 0 ? `?${emiPreview.toFixed(0)} / month` : ''} placeholder="Auto calculated" /></div></div>}
+                      <div className="form-grid mt-3"><div className="toggle-item"><span>Allow Early Closure</span><label className="toggle-switch"><input type="checkbox" checked={advanceData.allowEarlyClosure} onChange={(e) => setAdvanceData({ ...advanceData, allowEarlyClosure: e.target.checked })} /><span className="toggle-slider" /></label></div><div className="toggle-item"><span>Approval Required</span><label className="toggle-switch"><input type="checkbox" checked={advanceData.approvalRequired} onChange={(e) => setAdvanceData({ ...advanceData, approvalRequired: e.target.checked })} /><span className="toggle-slider" /></label></div></div>
+                      <div className="mt-3"><label>Notes</label><textarea rows="2" placeholder="Add notes..." value={advanceData.notes} onChange={(e) => setAdvanceData({ ...advanceData, notes: e.target.value })} /></div>
+                      <div className="mt-3"><label>Upload Request Proof</label><div className="upload-zone"><FaCloudUploadAlt className="upload-icon" /><div className="upload-text">Click to upload or drag and drop</div><div style={{ fontSize: 10, color: 'var(--pay-text-muted)', marginTop: 4 }}>PDF, DOC, JPG up to 10MB</div></div></div>
+                    </>
+                  )}
+                  {selectedEntryType === 'bonus' && (
+                    <>
+                      <div className="form-grid">
+                        <div><label>Bonus Type</label><select value={bonusData.type} onChange={(e) => setBonusData({ ...bonusData, type: e.target.value })}>{['Festival Bonus', 'Annual Bonus', 'Performance Bonus', 'Retention Bonus'].map(o => <option key={o}>{o}</option>)}</select></div>
+                        <div><label>Amount (?)</label><input type="number" placeholder="Enter amount" value={bonusData.amount} onChange={(e) => setBonusData({ ...bonusData, amount: e.target.value })} /></div>
+                      </div>
+                      <div className="mt-3"><label>Effective Month</label><select value={bonusData.effectiveMonth} onChange={(e) => setBonusData({ ...bonusData, effectiveMonth: e.target.value })}>{['April 2026', 'May 2026', 'June 2026'].map(o => <option key={o}>{o}</option>)}</select></div>
+                      <div className="mt-3"><label>Notes</label><textarea rows="2" placeholder="Add notes..." value={bonusData.notes} onChange={(e) => setBonusData({ ...bonusData, notes: e.target.value })} /></div>
+                    </>
+                  )}
+                  {selectedEntryType === 'deduction' && (
+                    <>
+                      <div className="form-grid">
+                        <div><label>Deduction Type</label><select value={deductionData.type} onChange={(e) => setDeductionData({ ...deductionData, type: e.target.value })}>{['Asset Damage', 'Fine', 'Uniform Cost', 'Loan Recovery', 'Other'].map(o => <option key={o}>{o}</option>)}</select></div>
+                        <div><label>Amount (?)</label><input type="number" placeholder="Enter amount" value={deductionData.amount} onChange={(e) => setDeductionData({ ...deductionData, amount: e.target.value })} /></div>
+                      </div>
+                      <div className="mt-3"><label>Recovery Mode</label><select value={deductionData.recoveryMode} onChange={(e) => setDeductionData({ ...deductionData, recoveryMode: e.target.value })}>{['Current Payroll (Full)', 'Installments'].map(o => <option key={o}>{o}</option>)}</select></div>
+                      <div className="mt-3"><label>Remarks</label><textarea rows="2" placeholder="Add remarks..." value={deductionData.remarks} onChange={(e) => setDeductionData({ ...deductionData, remarks: e.target.value })} /></div>
+                    </>
+                  )}
+                  {selectedEntryType === 'recovery' && (
+                    <>
+                      <div className="mt-3"><label>Select Existing Advance Case</label><select value={recoveryData.advanceCase} onChange={(e) => setRecoveryData({ ...recoveryData, advanceCase: e.target.value })}><option value="ADV-2024-001">ADV-2024-001 � Emergency Advance ?15,000</option><option value="ADV-2024-002">ADV-2024-002 � Medical Advance ?8,000</option></select></div>
+                      <div className="recovery-summary-row mt-3">{[['Total Advance', '?15,000'], ['Recovered So Far', '?6,000'], ['Outstanding', '?9,000']].map(([l, v]) => <div key={l} className="recovery-summary-cell"><div className="recovery-summary-label">{l}</div><div className="recovery-summary-val">{v}</div></div>)}</div>
+                      <div className="form-grid mt-3">
+                        <div><label>Recovery This Month (?)</label><input type="number" placeholder="Enter amount" value={recoveryData.recoveryAmount} onChange={(e) => setRecoveryData({ ...recoveryData, recoveryAmount: e.target.value })} /></div>
+                        <div><label>Remaining Balance (?)</label><input type="text" readOnly placeholder="Auto calculated" value={recoveryData.recoveryAmount ? `?${(9000 - parseFloat(recoveryData.recoveryAmount || 0)).toLocaleString()}` : ''} /></div>
+                      </div>
+                    </>
+                  )}
+                </div>
+                <div className="modal-section">
+                  <h4 className="section-title">Internal Comments</h4>
+                  <textarea rows="3" placeholder="Add internal notes for HR/Payroll team..." value={internalComments} onChange={(e) => setInternalComments(e.target.value)} />
+                </div>
+                <div className="full-modal-footer">
+                  <button className="btn-ghost" onClick={() => setShowAddModal(false)}>Cancel</button>
+                  <button className="btn-secondary"><FaSave /> Save Draft</button>
+                  <button className="btn-primary" onClick={handleSubmitEntry}><FaPaperPlane /> Submit for Approval</button>
+                </div>
+              </div>
+              <div className="full-modal-right">
+                <div className="modal-sidebar-card">
+                  <div className="modal-sidebar-title"><FaUserCircle /> Employee Payroll Snapshot</div>
+                  {selectedEmployeeForEntry ? (
+                    <>
+                      <div className="modal-emp-info">
+                        <img src={selectedEmployeeForEntry.avatar} alt={selectedEmployeeForEntry.name} className="snapshot-avatar" />
+                        <div><div className="snapshot-name">{selectedEmployeeForEntry.name}</div><div className="snapshot-dept">{selectedEmployeeForEntry.department}</div></div>
+                      </div>
+                      <div className="snapshot-details">
+                        {[['Current Gross', `?${selectedEmployeeForEntry.grossSalary.toLocaleString()}`, ''], [`Current Net`, '?38,500', ''], ['Incentives This Month', '+?3,000', 'success-text'], ['Outstanding Advance', '?9,000', 'warning-text'], ['Deductions', '-?2,500', 'error-text'], ['Payroll Lock', 'Open', 'success-text']].map(([l, v, c]) => (
+                          <div key={l} className="detail-row"><span>{l}</span><span className={c}>{v}</span></div>
+                        ))}
+                      </div>
+                    </>
+                  ) : <div className="modal-empty-state">Select an employee to see snapshot</div>}
+                </div>
+                <div className="modal-sidebar-card">
+                  <div className="modal-sidebar-title"><FaExclamationTriangle /> Policy Checks</div>
+                  <div className="policy-list">
+                    <div className="policy-item policy-warning"><FaExclamationTriangle className="policy-icon warning-text" /><div><div className="policy-title">Manager Approval Required</div><div className="policy-desc">Incentive exceeds auto-approval limit of ?2,500</div></div></div>
+                    <div className="policy-item policy-warning"><FaExclamationTriangle className="policy-icon warning-text" /><div><div className="policy-title">Active Advance Detected</div><div className="policy-desc">Employee has ?9,000 outstanding advance balance</div></div></div>
+                    <div className="policy-item policy-success"><FaCheckCircle className="policy-icon success-text" /><div><div className="policy-title">Eligible for Festival Bonus</div><div className="policy-desc">Employee completed 1 year tenure</div></div></div>
+                  </div>
+                </div>
+                {selectedEmployeeForEntry && (
+                  <div className="modal-sidebar-card">
+                    <div className="modal-sidebar-title"><FaChartLine /> Net Impact Preview</div>
+                    <div className="net-impact-preview" style={{ border: 'none', background: 'transparent', padding: 0 }}>
+                      <div className="impact-row"><span>Current Net Salary</span><span>?{netImpact.currentNet.toLocaleString()}</span></div>
+                      <div className="impact-delta"><span className={netImpact.newAmount >= 0 ? 'success-text' : 'error-text'}>{netImpact.newAmount >= 0 ? '+' : ''}?{Math.abs(netImpact.newAmount).toLocaleString()}</span></div>
+                      <div className="impact-total"><span>Projected Net Salary</span><span className="accent-text">?{netImpact.projectedNet.toLocaleString()}</span></div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Bottom Status Bar */}
       <div className="bottom-status-bar">
         <div className="status-left">
@@ -826,1337 +1295,16 @@ const IncentivesAdvances = () => {
           </div>
         </div>
         <div className="progress-container">
-          <div className="progress-label"><span>Completion</span><span className="success-text">{Math.round((transactions.filter(t => t.status === 'approved' || t.status === 'processed').length / transactions.length) * 100)}%</span></div>
-          <div className="progress-bar-bg"><div className="progress-bar-fill" style={{ width: `${Math.round((transactions.filter(t => t.status === 'approved' || t.status === 'processed').length / transactions.length) * 100)}%` }}></div></div>
-        </div>
-      </div>
-      
-      {/* Add New Entry Modal */}
-      {showAddModal && (
-        <div className="modal-overlay" onClick={() => setShowAddModal(false)}>
-          <div className="custom-modal-container" onClick={(e) => e.stopPropagation()}>
-            <div className="custom-modal-header">
-              <h3 className="custom-modal-title">Add New Adjustment</h3>
-              <button className="custom-modal-close" onClick={() => setShowAddModal(false)}>×</button>
-            </div>
-            <div className="custom-modal-body">
-              {/* Employee Selection Section */}
-              <div className="modal-section">
-                <h4 className="section-title">Step 1: Employee Selection</h4>
-                <div className="employee-search-wrapper">
-                  <FaSearch className="search-icon-inline" />
-                  <input 
-                    type="text" 
-                    className="employee-search-input" 
-                    placeholder="Search employee by Name, ID, or Mobile..." 
-                    value={employeeSearchTerm} 
-                    onChange={(e) => setEmployeeSearchTerm(e.target.value)} 
-                  />
-                </div>
-                {filteredEmployees.length > 0 && (
-                  <div className="employee-list">
-                    {filteredEmployees.map(emp => (
-                      <div 
-                        key={emp.id} 
-                        className={`employee-item ${selectedEmployeeForEntry?.id === emp.id ? 'selected' : ''}`} 
-                        onClick={() => setSelectedEmployeeForEntry(emp)}
-                      >
-                        <img src={emp.avatar} alt={emp.name} className="employee-avatar-md" />
-                        <div className="employee-info">
-                          <div className="font-semibold">{emp.name}</div>
-                          <div className="employee-meta">{emp.id} • {emp.department} • {emp.designation}</div>
-                        </div>
-                        {selectedEmployeeForEntry?.id === emp.id && <FaCheck className="check-icon" />}
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {selectedEmployeeForEntry && (
-                  <div className="selected-employee-strip">
-                    <img src={selectedEmployeeForEntry.avatar} alt={selectedEmployeeForEntry.name} className="selected-avatar" />
-                    <div className="selected-details">
-                      <div><span>Name</span><div>{selectedEmployeeForEntry.name}</div></div>
-                      <div><span>Emp ID</span><div>{selectedEmployeeForEntry.id}</div></div>
-                      <div><span>Department</span><div>{selectedEmployeeForEntry.department}</div></div>
-                      <div><span>Designation</span><div>{selectedEmployeeForEntry.designation}</div></div>
-                      <div><span>Branch</span><div>{selectedEmployeeForEntry.branch}</div></div>
-                      <div><span>Monthly Gross</span><div className="success-text">₹{selectedEmployeeForEntry.grossSalary.toLocaleString()}</div></div>
-                    </div>
-                    <span className="status-chip status-ready">Ready</span>
-                  </div>
-                )}
-              </div>
-              
-              {/* Adjustment Type Selection */}
-              <div className="modal-section">
-                <h4 className="section-title">Step 2: Select Adjustment Type</h4>
-                <div className="type-buttons">
-                  {['incentive', 'advance', 'bonus', 'recovery', 'deduction'].map(type => (
-                    <button 
-                      key={type} 
-                      className={`type-btn ${selectedEntryType === type ? 'active' : ''}`} 
-                      onClick={() => setSelectedEntryType(type)}
-                    >
-                      {type === 'incentive' && <FaGift />}
-                      {type === 'advance' && <FaHandHoldingUsd />}
-                      {type === 'bonus' && <FaTrophy />}
-                      {type === 'recovery' && <FaUndoAlt />}
-                      {type === 'deduction' && <FaMinusCircle />}
-                      {type.charAt(0).toUpperCase() + type.slice(1)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              
-              {/* Incentive Details Form */}
-              {selectedEntryType === 'incentive' && (
-                <div className="modal-section">
-                  <h4 className="section-title">Incentive Details</h4>
-                  <div className="form-grid">
-                    <div>
-                      <label>Incentive Category</label>
-                      <select value={incentiveData.category} onChange={(e) => setIncentiveData({...incentiveData, category: e.target.value})}>
-                        <option>Performance</option><option>Attendance</option><option>Referral</option>
-                        <option>Sales</option><option>Festival</option><option>Spot Award</option><option>Custom</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label>Amount (₹)</label>
-                      <input type="number" placeholder="Enter amount" value={incentiveData.amount} onChange={(e) => setIncentiveData({...incentiveData, amount: e.target.value})} />
-                    </div>
-                    <div>
-                      <label>Effective Payroll Month</label>
-                      <select value={incentiveData.effectiveMonth} onChange={(e) => setIncentiveData({...incentiveData, effectiveMonth: e.target.value})}>
-                        <option>April 2026</option><option>May 2026</option><option>June 2026</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label>Recurring</label>
-                      <select value={incentiveData.recurring} onChange={(e) => setIncentiveData({...incentiveData, recurring: e.target.value})}>
-                        <option>One Time</option><option>Monthly</option><option>Quarterly</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div className="toggle-item mt-3">
-                    <span>Taxable</span>
-                    <label className="toggle-switch">
-                      <input type="checkbox" checked={incentiveData.taxable} onChange={(e) => setIncentiveData({...incentiveData, taxable: e.target.checked})} />
-                      <span className="toggle-slider"></span>
-                    </label>
-                  </div>
-                  <div className="mt-3">
-                    <label>Description / Reason</label>
-                    <textarea rows="3" placeholder="Provide reason for this incentive..." value={incentiveData.description} onChange={(e) => setIncentiveData({...incentiveData, description: e.target.value})} />
-                  </div>
-                </div>
-              )}
-              
-              {/* Internal Comments */}
-              <div className="modal-section">
-                <h4 className="section-title">Internal Comments</h4>
-                <textarea rows="3" placeholder="Add internal notes for HR/Payroll team (not visible to employee)..." value={internalComments} onChange={(e) => setInternalComments(e.target.value)} />
-              </div>
-              
-              {/* Net Impact Preview */}
-              {selectedEmployeeForEntry && (
-                <div className="net-impact-preview">
-                  <h4 className="section-title"><FaChartLine /> Net Impact Preview</h4>
-                  <div className="impact-row">
-                    <span>Current Net Salary</span>
-                    <span>₹{netImpact.currentNet.toLocaleString()}</span>
-                  </div>
-                  <div className="impact-delta">
-                    <span className={netImpact.newAmount >= 0 ? 'success-text' : 'error-text'}>
-                      {netImpact.newAmount >= 0 ? '+' : ''}₹{Math.abs(netImpact.newAmount).toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="impact-total">
-                    <span>Projected Net Salary</span>
-                    <span className="accent-text">₹{netImpact.projectedNet.toLocaleString()}</span>
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className="custom-modal-footer">
-              <button className="btn-ghost" onClick={() => setShowAddModal(false)}>Cancel</button>
-              <button className="btn-secondary"><FaSave /> Save Draft</button>
-              <button className="btn-primary" onClick={handleSubmitEntry}><FaPaperPlane /> Submit for Approval</button>
-            </div>
+          <div className="progress-label">
+            <span>Completion</span>
+            <span className="success-text">{Math.round((transactions.filter(t => t.status === 'approved' || t.status === 'processed').length / transactions.length) * 100)}%</span>
+          </div>
+          <div className="progress-bar-bg">
+            <div className="progress-bar-fill" style={{ width: `${Math.round((transactions.filter(t => t.status === 'approved' || t.status === 'processed').length / transactions.length) * 100)}%` }}></div>
           </div>
         </div>
-      )}
-      
-      {/* Global Styles */}
-      <style jsx>{`
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
-        
-        * {
-          margin: 0;
-          padding: 0;
-          box-sizing: border-box;
-        }
-        
-        .incentives-advances-container {
-          font-family: 'Outfit', sans-serif;
-          background: #050505;
-          min-height: 100vh;
-          color: #FFFFFF;
-        }
-        
-        /* Main Content */
-        .main-content {
-          max-width: 1600px;
-          margin: 0 auto;
-          padding: 0 24px 24px;
-        }
-        
-        /* Page Header */
-        .page-header {
-          padding: 20px 0;
-          border-bottom: 1px solid rgba(169, 163, 201, 0.1);
-          margin-bottom: 24px;
-        }
-        
-        .page-title {
-          font-size: 28px;
-          font-weight: 700;
-          margin-bottom: 8px;
-          color: #FFFFFF;
-        }
-        
-        .page-subtitle {
-          font-size: 13px;
-          color: #A9A3C9;
-          margin: 0;
-        }
-        
-        /* Filter Bar */
-        .filter-bar {
-          background: #0F0B24;
-          border: 1px solid rgba(169, 163, 201, 0.1);
-          border-radius: 16px;
-          padding: 16px;
-          margin-bottom: 20px;
-        }
-        
-        .filter-controls {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 12px;
-          margin-bottom: 16px;
-        }
-        
-        .filter-select {
-          background: #161032;
-          border: 1px solid rgba(169, 163, 201, 0.2);
-          border-radius: 8px;
-          padding: 8px 12px;
-          color: #FFFFFF;
-          font-size: 12px;
-          font-family: 'Outfit', sans-serif;
-          cursor: pointer;
-          flex: 1 1 150px;
-        }
-        
-        .filter-select:focus {
-          outline: none;
-          border-color: #8660F8;
-        }
-        
-        .search-input-wrapper {
-          position: relative;
-          flex: 2 1 250px;
-        }
-        
-        .search-icon {
-          position: absolute;
-          left: 12px;
-          top: 50%;
-          transform: translateY(-50%);
-          color: #A9A3C9;
-          font-size: 12px;
-        }
-        
-        .search-input {
-          width: 100%;
-          background: #161032;
-          border: 1px solid rgba(169, 163, 201, 0.2);
-          border-radius: 8px;
-          padding: 8px 12px 8px 36px;
-          color: #FFFFFF;
-          font-size: 12px;
-          font-family: 'Outfit', sans-serif;
-        }
-        
-        .search-input:focus {
-          outline: none;
-          border-color: #8660F8;
-        }
-        
-        .action-buttons {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 10px;
-          justify-content: flex-end;
-        }
-        
-        /* Buttons */
-        .btn-primary {
-          background: #8660F8;
-          color: #FFFFFF;
-          padding: 8px 20px;
-          border-radius: 24px;
-          font-weight: 600;
-          font-size: 12px;
-          border: none;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          transition: all 0.2s;
-        }
-        
-        .btn-primary:hover {
-          background: #6b4cd4;
-          transform: translateY(-1px);
-          box-shadow: 0 4px 15px rgba(134, 96, 248, 0.4);
-        }
-        
-        .btn-secondary {
-          background: rgba(169, 163, 201, 0.1);
-          color: #FFFFFF;
-          padding: 8px 20px;
-          border-radius: 24px;
-          font-weight: 500;
-          font-size: 12px;
-          border: 1px solid rgba(169, 163, 201, 0.2);
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          transition: all 0.2s;
-        }
-        
-        .btn-secondary:hover {
-          background: rgba(169, 163, 201, 0.2);
-          border-color: rgba(169, 163, 201, 0.3);
-        }
-        
-        .btn-ghost {
-          background: transparent;
-          color: #A9A3C9;
-          padding: 8px 16px;
-          border-radius: 20px;
-          font-weight: 500;
-          font-size: 12px;
-          border: 1px solid rgba(169, 163, 201, 0.15);
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          transition: all 0.2s;
-        }
-        
-        .btn-ghost:hover {
-          color: #FFFFFF;
-          background: rgba(255, 255, 255, 0.05);
-          border-color: rgba(169, 163, 201, 0.3);
-        }
-        
-        .btn-ghost-small {
-          background: transparent;
-          color: #A9A3C9;
-          padding: 4px 12px;
-          border-radius: 16px;
-          font-weight: 500;
-          font-size: 11px;
-          border: 1px solid rgba(169, 163, 201, 0.15);
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 4px;
-          transition: all 0.2s;
-        }
-        
-        .btn-ghost-small:hover {
-          color: #FFFFFF;
-          background: rgba(255, 255, 255, 0.05);
-        }
-        
-        /* KPI Cards */
-        .kpi-grid {
-          display: grid;
-          grid-template-columns: repeat(6, 1fr);
-          gap: 16px;
-          margin-bottom: 20px;
-        }
-        
-        .kpi-card {
-          background: #0F0B24;
-          border: 1px solid rgba(169, 163, 201, 0.1);
-          border-radius: 16px;
-          padding: 16px;
-          transition: all 0.2s;
-        }
-        
-        .kpi-card:hover {
-          transform: translateY(-2px);
-          border-color: rgba(134, 96, 248, 0.3);
-        }
-        
-        .kpi-success { border-left: 3px solid #4ADE80; }
-        .kpi-warning { border-left: 3px solid #F59E0B; }
-        .kpi-accent { border-left: 3px solid #8660F8; }
-        .kpi-blue { border-left: 3px solid #3B82F6; }
-        .kpi-purple { border-left: 3px solid #A855F7; }
-        .kpi-error { border-left: 3px solid #EF4444; }
-        
-        .kpi-icon {
-          width: 36px;
-          height: 36px;
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin-bottom: 12px;
-          font-size: 16px;
-        }
-        
-        .kpi-success .kpi-icon { background: rgba(74, 222, 128, 0.1); color: #4ADE80; }
-        .kpi-warning .kpi-icon { background: rgba(245, 158, 11, 0.1); color: #F59E0B; }
-        .kpi-accent .kpi-icon { background: rgba(134, 96, 248, 0.1); color: #8660F8; }
-        .kpi-blue .kpi-icon { background: rgba(59, 130, 246, 0.1); color: #3B82F6; }
-        .kpi-purple .kpi-icon { background: rgba(168, 85, 247, 0.1); color: #A855F7; }
-        .kpi-error .kpi-icon { background: rgba(239, 68, 68, 0.1); color: #EF4444; }
-        
-        .kpi-value {
-          font-size: 24px;
-          font-weight: 700;
-          margin-bottom: 4px;
-        }
-        
-        .kpi-success .kpi-value { color: #4ADE80; }
-        .kpi-warning .kpi-value { color: #F59E0B; }
-        .kpi-accent .kpi-value { color: #8660F8; }
-        .kpi-blue .kpi-value { color: #3B82F6; }
-        .kpi-purple .kpi-value { color: #A855F7; }
-        .kpi-error .kpi-value { color: #EF4444; }
-        
-        .kpi-label {
-          font-size: 11px;
-          color: #A9A3C9;
-        }
-        
-        /* Main Layout */
-        .main-layout {
-          display: grid;
-          grid-template-columns: 2fr 1fr;
-          gap: 20px;
-        }
-        
-        .col-span-8 { grid-column: span 8; }
-        .col-span-4 { grid-column: span 4; }
-        
-        /* Transaction Table */
-        .transaction-table {
-          background: #0F0B24;
-          border: 1px solid rgba(169, 163, 201, 0.1);
-          border-radius: 16px;
-          overflow: hidden;
-        }
-        
-        .table-header {
-          padding: 20px 24px 16px;
-          border-bottom: 1px solid rgba(169, 163, 201, 0.1);
-        }
-        
-        .table-title {
-          font-size: 16px;
-          font-weight: 600;
-          margin-bottom: 16px;
-          color: #FFFFFF;
-        }
-        
-        .tab-buttons {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 8px;
-          margin-bottom: 16px;
-        }
-        
-        .tab-button {
-          padding: 6px 16px;
-          border-radius: 20px;
-          font-size: 12px;
-          font-weight: 500;
-          background: transparent;
-          border: none;
-          color: #A9A3C9;
-          cursor: pointer;
-          transition: all 0.2s;
-        }
-        
-        .tab-button:hover {
-          color: #FFFFFF;
-          background: rgba(255, 255, 255, 0.05);
-        }
-        
-        .tab-button.active {
-          background: #8660F8;
-          color: #FFFFFF;
-          box-shadow: 0 0 15px rgba(134, 96, 248, 0.3);
-        }
-        
-        .bulk-actions {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: 12px;
-        }
-        
-        .checkbox-label {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          cursor: pointer;
-          font-size: 12px;
-          color: #A9A3C9;
-        }
-        
-        .checkbox-custom {
-          width: 16px;
-          height: 16px;
-          cursor: pointer;
-          accent-color: #8660F8;
-        }
-        
-        /* Data Table */
-        .table-wrapper {
-          overflow-x: auto;
-        }
-        
-        .data-table {
-          width: 100%;
-          border-collapse: collapse;
-        }
-        
-        .data-table th {
-          background: #161032;
-          padding: 12px 16px;
-          text-align: left;
-          font-size: 10px;
-          font-weight: 600;
-          color: #A9A3C9;
-          border-bottom: 1px solid rgba(169, 163, 201, 0.1);
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-        }
-        
-        .data-table td {
-          padding: 14px 16px;
-          font-size: 12px;
-          border-bottom: 1px solid rgba(169, 163, 201, 0.05);
-        }
-        
-        .table-row {
-          transition: background 0.15s;
-          cursor: pointer;
-        }
-        
-        .table-row:hover {
-          background: rgba(134, 96, 248, 0.04);
-        }
-        
-        .table-row.selected {
-          background: rgba(134, 96, 248, 0.08);
-          border-left: 3px solid #8660F8;
-        }
-        
-        .employee-cell {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-        }
-        
-        .employee-avatar-sm {
-          width: 32px;
-          height: 32px;
-          border-radius: 50%;
-          object-fit: cover;
-        }
-        
-        .employee-name {
-          font-weight: 600;
-          font-size: 12px;
-        }
-        
-        .employee-id {
-          font-size: 10px;
-          color: #A9A3C9;
-        }
-        
-        .type-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 4px;
-          padding: 4px 10px;
-          border-radius: 12px;
-          font-size: 11px;
-          font-weight: 600;
-        }
-        
-        .type-incentive { background: rgba(74, 222, 128, 0.1); color: #4ADE80; border: 1px solid rgba(74, 222, 128, 0.2); }
-        .type-advance { background: rgba(245, 158, 11, 0.1); color: #F59E0B; border: 1px solid rgba(245, 158, 11, 0.2); }
-        .type-recovery { background: rgba(239, 68, 68, 0.1); color: #EF4444; border: 1px solid rgba(239, 68, 68, 0.2); }
-        .type-bonus { background: rgba(134, 96, 248, 0.1); color: #8660F8; border: 1px solid rgba(134, 96, 248, 0.2); }
-        .type-deduction { background: rgba(148, 163, 184, 0.1); color: #94A3B8; border: 1px solid rgba(148, 163, 184, 0.2); }
-        
-        .amount-positive { color: #4ADE80; font-weight: 600; }
-        .amount-negative { color: #EF4444; font-weight: 600; }
-        
-        .recovery-plan, .date-text, .created-by, .payroll-month {
-          font-size: 11px;
-          color: #A9A3C9;
-        }
-        
-        .status-chip {
-          display: inline-block;
-          padding: 4px 10px;
-          border-radius: 20px;
-          font-size: 10px;
-          font-weight: 600;
-        }
-        
-        .status-approved { background: rgba(74, 222, 128, 0.1); color: #4ADE80; border: 1px solid rgba(74, 222, 128, 0.2); }
-        .status-pending { background: rgba(245, 158, 11, 0.1); color: #F59E0B; border: 1px solid rgba(245, 158, 11, 0.2); }
-        .status-processed { background: rgba(59, 130, 246, 0.1); color: #3B82F6; border: 1px solid rgba(59, 130, 246, 0.2); }
-        .status-recovered { background: rgba(134, 96, 248, 0.1); color: #8660F8; border: 1px solid rgba(134, 96, 248, 0.2); }
-        .status-rejected { background: rgba(239, 68, 68, 0.1); color: #EF4444; border: 1px solid rgba(239, 68, 68, 0.2); }
-        .status-ready { background: rgba(74, 222, 128, 0.1); color: #4ADE80; border: 1px solid rgba(74, 222, 128, 0.2); }
-        
-        .action-buttons-cell {
-          display: flex;
-          gap: 6px;
-          justify-content: flex-end;
-        }
-        
-        .action-btn {
-          width: 28px;
-          height: 28px;
-          border-radius: 50%;
-          background: #161032;
-          border: 1px solid rgba(169, 163, 201, 0.15);
-          color: #A9A3C9;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          transition: all 0.2s;
-        }
-        
-        .action-btn:hover {
-          background: rgba(134, 96, 248, 0.2);
-          color: #FFFFFF;
-        }
-        
-        .action-btn.success:hover { background: rgba(74, 222, 128, 0.2); color: #4ADE80; }
-        .action-btn.error:hover { background: rgba(239, 68, 68, 0.2); color: #EF4444; }
-        
-        .table-footer {
-          padding: 12px 20px;
-          border-top: 1px solid rgba(169, 163, 201, 0.1);
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          font-size: 11px;
-          color: #A9A3C9;
-        }
-        
-        .pagination {
-          display: flex;
-          gap: 6px;
-        }
-        
-        .pagination-btn {
-          padding: 5px 12px;
-          border-radius: 6px;
-          background: #161032;
-          border: 1px solid rgba(169, 163, 201, 0.15);
-          color: #A9A3C9;
-          font-size: 11px;
-          cursor: pointer;
-          transition: all 0.2s;
-        }
-        
-        .pagination-btn:hover {
-          background: rgba(134, 96, 248, 0.2);
-          color: #FFFFFF;
-        }
-        
-        .pagination-btn.active {
-          background: #8660F8;
-          color: #FFFFFF;
-          border: none;
-        }
-        
-        /* Quick Add Card */
-        .quick-add-card {
-          background: #0F0B24;
-          border: 1px solid rgba(169, 163, 201, 0.1);
-          border-radius: 16px;
-          margin-bottom: 20px;
-        }
-        
-        .card-title {
-          font-size: 16px;
-          font-weight: 600;
-          padding: 18px 20px;
-          border-bottom: 1px solid rgba(169, 163, 201, 0.1);
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          color: #FFFFFF;
-        }
-        
-        .card-title svg { color: #8660F8; }
-        
-        .card-body {
-          padding: 20px;
-        }
-        
-        .form-label {
-          font-size: 11px;
-          color: #A9A3C9;
-          margin-bottom: 6px;
-          display: block;
-          font-weight: 500;
-        }
-        
-        .form-label-sm {
-          font-size: 10px;
-          color: #A9A3C9;
-          margin-bottom: 4px;
-          display: block;
-        }
-        
-        .form-select, .form-input {
-          width: 100%;
-          background: #161032;
-          border: 1px solid rgba(169, 163, 201, 0.2);
-          border-radius: 8px;
-          padding: 10px 12px;
-          color: #FFFFFF;
-          font-size: 12px;
-          font-family: 'Outfit', sans-serif;
-          margin-bottom: 12px;
-        }
-        
-        .form-input-sm {
-          width: 100%;
-          background: #161032;
-          border: 1px solid rgba(169, 163, 201, 0.2);
-          border-radius: 8px;
-          padding: 8px 12px;
-          color: #FFFFFF;
-          font-size: 12px;
-          font-family: 'Outfit', sans-serif;
-        }
-        
-        .form-textarea {
-          width: 100%;
-          background: #161032;
-          border: 1px solid rgba(169, 163, 201, 0.2);
-          border-radius: 8px;
-          padding: 10px 12px;
-          color: #FFFFFF;
-          font-size: 12px;
-          font-family: 'Outfit', sans-serif;
-          resize: none;
-        }
-        
-        .form-textarea-sm {
-          width: 100%;
-          background: #161032;
-          border: 1px solid rgba(169, 163, 201, 0.2);
-          border-radius: 8px;
-          padding: 8px 12px;
-          color: #FFFFFF;
-          font-size: 12px;
-          font-family: 'Outfit', sans-serif;
-          resize: none;
-        }
-        
-        .form-select:focus, .form-input:focus, .form-textarea:focus {
-          outline: none;
-          border-color: #8660F8;
-          box-shadow: 0 0 0 3px rgba(134, 96, 248, 0.1);
-        }
-        
-        .dynamic-fields {
-          margin: 16px 0;
-          padding: 12px;
-          background: rgba(22, 16, 50, 0.5);
-          border-radius: 12px;
-        }
-        
-        .toggle-item {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 10px 0;
-        }
-        
-        .toggle-switch {
-          position: relative;
-          display: inline-block;
-          width: 44px;
-          height: 24px;
-        }
-        
-        .toggle-switch input {
-          opacity: 0;
-          width: 0;
-          height: 0;
-        }
-        
-        .toggle-slider {
-          position: absolute;
-          cursor: pointer;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background-color: rgba(169, 163, 201, 0.2);
-          transition: 0.3s;
-          border-radius: 24px;
-        }
-        
-        .toggle-slider:before {
-          position: absolute;
-          content: "";
-          height: 18px;
-          width: 18px;
-          left: 3px;
-          bottom: 3px;
-          background-color: white;
-          transition: 0.3s;
-          border-radius: 50%;
-        }
-        
-        input:checked + .toggle-slider {
-          background-color: #8660F8;
-        }
-        
-        input:checked + .toggle-slider:before {
-          transform: translateX(20px);
-        }
-        
-        .emi-preview {
-          background: rgba(134, 96, 248, 0.1);
-          border: 1px solid rgba(134, 96, 248, 0.2);
-          border-radius: 10px;
-          padding: 12px;
-          text-align: center;
-        }
-        
-        .emi-label {
-          font-size: 10px;
-          color: #A9A3C9;
-          margin-bottom: 4px;
-        }
-        
-        .emi-value {
-          font-size: 18px;
-          font-weight: 700;
-          color: #8660F8;
-        }
-        
-        .upload-zone {
-          border: 2px dashed rgba(169, 163, 201, 0.2);
-          border-radius: 12px;
-          padding: 20px;
-          text-align: center;
-          cursor: pointer;
-          transition: all 0.2s;
-        }
-        
-        .upload-zone:hover {
-          border-color: #8660F8;
-          background: rgba(134, 96, 248, 0.05);
-        }
-        
-        .upload-icon {
-          font-size: 28px;
-          color: #8660F8;
-          margin-bottom: 8px;
-        }
-        
-        .upload-text {
-          font-size: 11px;
-          color: #A9A3C9;
-        }
-        
-        .action-row {
-          display: flex;
-          gap: 12px;
-          margin-top: 16px;
-        }
-        
-        .flex-1 { flex: 1; }
-        
-        /* Snapshot Card */
-        .snapshot-card {
-          background: #0F0B24;
-          border: 1px solid rgba(169, 163, 201, 0.1);
-          border-radius: 16px;
-          margin-bottom: 20px;
-        }
-        
-        .snapshot-title {
-          font-size: 13px;
-          font-weight: 600;
-          padding: 16px 20px;
-          border-bottom: 1px solid rgba(169, 163, 201, 0.1);
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          color: #FFFFFF;
-        }
-        
-        .snapshot-title svg { color: #8660F8; font-size: 14px; }
-        
-        .snapshot-employee {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 16px 20px;
-          border-bottom: 1px solid rgba(169, 163, 201, 0.1);
-        }
-        
-        .snapshot-avatar {
-          width: 48px;
-          height: 48px;
-          border-radius: 50%;
-          object-fit: cover;
-          border: 2px solid rgba(134, 96, 248, 0.3);
-        }
-        
-        .snapshot-name {
-          font-weight: 600;
-          font-size: 14px;
-        }
-        
-        .snapshot-dept {
-          font-size: 11px;
-          color: #A9A3C9;
-        }
-        
-        .snapshot-details {
-          padding: 16px 20px;
-        }
-        
-        .detail-row {
-          display: flex;
-          justify-content: space-between;
-          padding: 8px 0;
-          font-size: 12px;
-        }
-        
-        .detail-row span:first-child { color: #A9A3C9; }
-        .detail-row span:last-child { font-weight: 500; color: #FFFFFF; }
-        
-        .border-top {
-          border-top: 1px solid rgba(169, 163, 201, 0.1);
-          margin-top: 8px;
-          padding-top: 12px;
-        }
-        
-        .success-text { color: #4ADE80; }
-        .warning-text { color: #F59E0B; }
-        .error-text { color: #EF4444; }
-        .accent-text { color: #8660F8; }
-        
-        /* Bottom Status Bar */
-        .bottom-status-bar {
-          position: fixed;
-          bottom: 0;
-          left: 0;
-          right: 0;
-          background: linear-gradient(135deg, #0F0B24, #161032);
-          backdrop-filter: blur(12px);
-          border-top: 1px solid rgba(169, 163, 201, 0.1);
-          padding: 12px 24px;
-          z-index: 40;
-        }
-        
-        .status-left {
-          display: flex;
-          align-items: center;
-          gap: 24px;
-          flex-wrap: wrap;
-        }
-        
-        .status-label {
-          font-size: 13px;
-          font-weight: 600;
-          color: #FFFFFF;
-        }
-        
-        .status-stats {
-          display: flex;
-          gap: 20px;
-          flex-wrap: wrap;
-        }
-        
-        .stat {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 12px;
-          color: #A9A3C9;
-        }
-        
-        .stat svg { font-size: 12px; }
-        .stat strong { color: #FFFFFF; }
-        
-        .progress-container {
-          width: 250px;
-        }
-        
-        .progress-label {
-          display: flex;
-          justify-content: space-between;
-          margin-bottom: 4px;
-          font-size: 10px;
-        }
-        
-        .progress-bar-bg {
-          height: 6px;
-          background: #161032;
-          border-radius: 4px;
-          overflow: hidden;
-        }
-        
-        .progress-bar-fill {
-          height: 100%;
-          background: linear-gradient(90deg, #4ADE80, #8660F8);
-          border-radius: 4px;
-        }
-        
-        /* Modal Styles */
-        .modal-overlay {
-          position: fixed;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: rgba(0, 0, 0, 0.7);
-          backdrop-filter: blur(4px);
-          z-index: 100;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-        
-        .custom-modal-container {
-          background: #0F0B24;
-          border: 1px solid rgba(169, 163, 201, 0.2);
-          border-radius: 20px;
-          width: 90%;
-          max-width: 800px;
-          max-height: 85vh;
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-        }
-        
-        .custom-modal-header {
-          padding: 18px 24px;
-          border-bottom: 1px solid rgba(169, 163, 201, 0.1);
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-        }
-        
-        .custom-modal-title {
-          font-size: 18px;
-          font-weight: 700;
-          color: #FFFFFF;
-        }
-        
-        .custom-modal-close {
-          background: #161032;
-          border: 1px solid rgba(169, 163, 201, 0.2);
-          border-radius: 50%;
-          width: 32px;
-          height: 32px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          color: #A9A3C9;
-          font-size: 18px;
-          transition: all 0.2s;
-        }
-        
-        .custom-modal-close:hover {
-          background: rgba(239, 68, 68, 0.2);
-          color: #EF4444;
-        }
-        
-        .custom-modal-body {
-          padding: 24px;
-          overflow-y: auto;
-          flex: 1;
-        }
-        
-        .custom-modal-footer {
-          padding: 16px 24px;
-          border-top: 1px solid rgba(169, 163, 201, 0.1);
-          display: flex;
-          justify-content: flex-end;
-          gap: 12px;
-        }
-        
-        .modal-section {
-          margin-bottom: 28px;
-          padding-bottom: 20px;
-          border-bottom: 1px solid rgba(169, 163, 201, 0.08);
-        }
-        
-        .modal-section:last-child {
-          border-bottom: none;
-          margin-bottom: 0;
-          padding-bottom: 0;
-        }
-        
-        .section-title {
-          font-size: 13px;
-          font-weight: 600;
-          color: #A9A3C9;
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-          margin-bottom: 16px;
-        }
-        
-        .employee-search-wrapper {
-          position: relative;
-          margin-bottom: 16px;
-        }
-        
-        .search-icon-inline {
-          position: absolute;
-          left: 12px;
-          top: 50%;
-          transform: translateY(-50%);
-          color: #A9A3C9;
-          font-size: 12px;
-        }
-        
-        .employee-search-input {
-          width: 100%;
-          background: #161032;
-          border: 1px solid rgba(169, 163, 201, 0.2);
-          border-radius: 10px;
-          padding: 10px 12px 10px 36px;
-          color: #FFFFFF;
-          font-size: 13px;
-        }
-        
-        .employee-list {
-          max-height: 250px;
-          overflow-y: auto;
-          border: 1px solid rgba(169, 163, 201, 0.1);
-          border-radius: 10px;
-        }
-        
-        .employee-item {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 12px;
-          cursor: pointer;
-          transition: all 0.2s;
-          border-bottom: 1px solid rgba(169, 163, 201, 0.05);
-        }
-        
-        .employee-item:hover {
-          background: rgba(134, 96, 248, 0.08);
-        }
-        
-        .employee-item.selected {
-          background: rgba(134, 96, 248, 0.15);
-          border-left: 3px solid #8660F8;
-        }
-        
-        .employee-avatar-md {
-          width: 40px;
-          height: 40px;
-          border-radius: 50%;
-          object-fit: cover;
-        }
-        
-        .employee-info {
-          flex: 1;
-        }
-        
-        .employee-meta {
-          font-size: 11px;
-          color: #A9A3C9;
-        }
-        
-        .check-icon {
-          color: #4ADE80;
-        }
-        
-        .selected-employee-strip {
-          background: linear-gradient(135deg, #161032, #1a1440);
-          border: 1px solid rgba(134, 96, 248, 0.2);
-          border-radius: 12px;
-          padding: 16px;
-          display: flex;
-          align-items: center;
-          gap: 16px;
-          margin-top: 16px;
-          flex-wrap: wrap;
-        }
-        
-        .selected-avatar {
-          width: 56px;
-          height: 56px;
-          border-radius: 50%;
-          object-fit: cover;
-          border: 2px solid rgba(134, 96, 248, 0.3);
-        }
-        
-        .selected-details {
-          flex: 1;
-          display: grid;
-          grid-template-columns: repeat(6, 1fr);
-          gap: 12px;
-        }
-        
-        .selected-details div span {
-          font-size: 10px;
-          color: #A9A3C9;
-          display: block;
-          margin-bottom: 4px;
-        }
-        
-        .selected-details div div {
-          font-weight: 600;
-          font-size: 12px;
-          color: #FFFFFF;
-        }
-        
-        .type-buttons {
-          display: grid;
-          grid-template-columns: repeat(5, 1fr);
-          gap: 10px;
-        }
-        
-        .type-btn {
-          padding: 12px;
-          border-radius: 12px;
-          background: rgba(169, 163, 201, 0.05);
-          border: 2px solid rgba(169, 163, 201, 0.1);
-          color: #A9A3C9;
-          font-size: 12px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: all 0.2s;
-          text-align: center;
-        }
-        
-        .type-btn svg {
-          display: block;
-          margin: 0 auto 8px;
-          font-size: 18px;
-        }
-        
-        .type-btn:hover {
-          background: rgba(169, 163, 201, 0.1);
-          border-color: rgba(169, 163, 201, 0.2);
-          color: #FFFFFF;
-        }
-        
-        .type-btn.active {
-          background: #8660F8;
-          border-color: #8660F8;
-          color: #FFFFFF;
-          box-shadow: 0 0 20px rgba(134, 96, 248, 0.4);
-        }
-        
-        .form-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 16px;
-        }
-        
-        .form-grid label {
-          font-size: 11px;
-          color: #A9A3C9;
-          margin-bottom: 4px;
-          display: block;
-        }
-        
-        .form-grid select, .form-grid input {
-          width: 100%;
-          background: #161032;
-          border: 1px solid rgba(169, 163, 201, 0.2);
-          border-radius: 8px;
-          padding: 8px 12px;
-          color: #FFFFFF;
-          font-size: 12px;
-        }
-        
-        .net-impact-preview {
-          background: rgba(134, 96, 248, 0.05);
-          border: 1px solid rgba(134, 96, 248, 0.15);
-          border-radius: 12px;
-          padding: 16px;
-          margin-top: 20px;
-        }
-        
-        .impact-row, .impact-total {
-          display: flex;
-          justify-content: space-between;
-          padding: 10px 0;
-        }
-        
-        .impact-delta {
-          text-align: center;
-          padding: 12px;
-          background: rgba(255, 255, 255, 0.03);
-          border-radius: 8px;
-          margin: 8px 0;
-          font-size: 16px;
-          font-weight: 700;
-        }
-        
-        .impact-total {
-          border-top: 1px solid rgba(134, 96, 248, 0.2);
-          margin-top: 8px;
-          padding-top: 12px;
-          font-weight: 700;
-        }
-        
-        /* Utilities */
-        .space-y-5 > * + * { margin-top: 20px; }
-        .space-y-3 > * + * { margin-top: 12px; }
-        .space-y-2 > * + * { margin-top: 8px; }
-        .mt-3 { margin-top: 12px; }
-        .mb-2 { margin-bottom: 8px; }
-        .mr-2 { margin-right: 8px; }
-        .mr-1 { margin-right: 4px; }
-        .w-12 { width: 48px; }
-        .text-right { text-align: right; }
-        .text-xs { font-size: 10px; }
-        .text-sm { font-size: 12px; }
-        .text-lg { font-size: 16px; }
-        .font-semibold { font-weight: 600; }
-        .font-bold { font-weight: 700; }
-      `}</style>
+      </div>
+
     </div>
   );
 };
