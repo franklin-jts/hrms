@@ -168,75 +168,65 @@ const employeeRows = [
           flexWrap: "wrap",
           gap: 14
         }}>
-          <div style={{ flex: "1 1 200px", position: "relative" }}>
-            <i className="fa-regular fa-calendar" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 13, color: "var(--text-muted)" }} />
-            <select
-              className="universal-input"
-              style={{ paddingLeft: 36, width: "100%" }}
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-            >
+          {/* Month */}
+          <div className="field-wrap field-month has-right-icon" style={{ flex: "1 1 200px" }}>
+            <i className="field-icon fa-regular fa-calendar" />
+            <select className="universal-input" style={{ width: "100%" }} value={selectedMonth} onChange={(e) => setSelectedMonth(e.target.value)}>
               <option>October 2023</option>
               <option>September 2023</option>
               <option>August 2023</option>
             </select>
+            <i className="field-icon-right fa-solid fa-chevron-down" />
           </div>
-          <div style={{ flex: "1 1 150px", position: "relative" }}>
-            <select
-              className="universal-input"
-              style={{ width: "100%" }}
-              value={selectedBranch}
-              onChange={(e) => setSelectedBranch(e.target.value)}
-            >
+          {/* Branch */}
+          <div className="field-wrap field-branch has-right-icon" style={{ flex: "1 1 150px" }}>
+            <i className="field-icon fa-solid fa-building" />
+            <select className="universal-input" style={{ width: "100%" }} value={selectedBranch} onChange={(e) => setSelectedBranch(e.target.value)}>
               <option>All Branches</option>
               <option>New York HQ</option>
               <option>London Office</option>
             </select>
+            <i className="field-icon-right fa-solid fa-chevron-down" />
           </div>
-          <div style={{ flex: "1 1 150px", position: "relative" }}>
-            <select
-              className="universal-input"
-              style={{ width: "100%" }}
-              value={selectedDepartment}
-              onChange={(e) => setSelectedDepartment(e.target.value)}
-            >
+          {/* Department */}
+          <div className="field-wrap field-dept has-right-icon" style={{ flex: "1 1 150px" }}>
+            <i className="field-icon fa-solid fa-users" />
+            <select className="universal-input" style={{ width: "100%" }} value={selectedDepartment} onChange={(e) => setSelectedDepartment(e.target.value)}>
               <option>All Departments</option>
               <option>Engineering</option>
               <option>Sales</option>
               <option>Marketing</option>
             </select>
+            <i className="field-icon-right fa-solid fa-chevron-down" />
           </div>
-          <div style={{ flex: "1 1 150px", position: "relative" }}>
-            <select
-              className="universal-input"
-              style={{ width: "100%" }}
-              value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value)}
-            >
+          {/* Type */}
+          <div className="field-wrap field-type has-right-icon" style={{ flex: "1 1 150px" }}>
+            <i className="field-icon fa-solid fa-list-ul" />
+            <select className="universal-input" style={{ width: "100%" }} value={selectedType} onChange={(e) => setSelectedType(e.target.value)}>
               <option>All Types</option>
               <option>Full-Time</option>
               <option>Contractor</option>
             </select>
+            <i className="field-icon-right fa-solid fa-chevron-down" />
           </div>
-          <div style={{ flex: "1 1 150px", position: "relative" }}>
-            <select
-              className="universal-input"
-              style={{ width: "100%" }}
-              value={selectedPayPeriod}
-              onChange={(e) => setSelectedPayPeriod(e.target.value)}
-            >
+          {/* Pay Period */}
+          <div className="field-wrap field-period has-right-icon" style={{ flex: "1 1 150px" }}>
+            <i className="field-icon fa-regular fa-clock" />
+            <select className="universal-input" style={{ width: "100%" }} value={selectedPayPeriod} onChange={(e) => setSelectedPayPeriod(e.target.value)}>
               <option>Monthly</option>
               <option>Weekly</option>
               <option>Bi-weekly</option>
             </select>
+            <i className="field-icon-right fa-solid fa-chevron-down" />
           </div>
-          <div style={{ flex: "2 1 250px", position: "relative" }}>
-            <i className="fa-solid fa-search" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 13, color: "var(--text-muted)" }} />
+          {/* Search */}
+          <div className="field-wrap field-search" style={{ flex: "2 1 250px" }}>
+            <i className="field-icon fa-solid fa-magnifying-glass" />
             <input
               type="text"
               placeholder="Search by Employee ID or Name"
               className="universal-input"
-              style={{ paddingLeft: 38, width: "100%" }}
+              style={{ width: "100%" }}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
