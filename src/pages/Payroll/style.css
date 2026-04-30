@@ -1,28 +1,310 @@
 @import url("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css");
 
+/* ════════════════════════════════════════
+   PAYROLL — All colors via CSS variables
+   Dark/light tokens are defined globally
+   in src/index.css :root and .light blocks
+   ════════════════════════════════════════ */
 
-.page-top-bar-1.fixed {
-  position: fixed;
-  top: 76px;
-  z-index: 1;
-  width: 100%;
-  margin-bottom: 50px;
+/* ── Page & Sidenav ── */
+.payroll-root {
+  background-color: var(--pay-bg);
 }
 
+.page-body {
+  background-color: var(--pay-bg);
+  color: var(--pay-text);
+}
+
+.light .payroll-root {
+  background-color: #f3f4f6;
+}
+
+.light .page-body {
+  background-color: #f3f4f6 !important;
+  color: #111827 !important;
+}
+
+.payroll-sidenav {
+  background-color: var(--pay-surface);
+  color: var(--pay-text);
+}
+
+/* Light theme sidenav */
+.light .payroll-sidenav {
+  background-color: #ffffff;
+  border-right-color: #e5e7eb;
+}
+
+/* Light theme: borders inside sidenav */
+.light .payroll-sidenav [style*="borderBottom"],
+.light .payroll-sidenav [style*="border-bottom"],
+.light .payroll-sidenav [style*="borderTop"],
+.light .payroll-sidenav [style*="border-top"] {
+  border-color: #e5e7eb !important;
+}
+
+/* ── Nav1 ── */
+.nav1 {
+  padding: 10px;
+  background-color: var(--pay-surface);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* ── Tab row & container ── */
+.tab-row {
+  width: 100%;
+  height: 40px;
+  background-color: var(--pay-surface);
+}
+
+.tab-container {
+  position: fixed;
+  z-index: 777 !important;
+  top: 80px;
+  margin: 0;
+  padding: 0 20px;
+  width: 100%;
+  height: 50px;
+  margin-top: -5px;
+  background-color: var(--pay-surface);
+  border-bottom: 1px solid var(--pay-border);
+  color: var(--pay-text);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 20px;
+}
+
+.tab-container .payroll-header {
+  position: fixed;
+}
+
+.payroll-tab {
+  padding: 5px 10px;
+  cursor: pointer;
+  font-size: 12px !important;
+  font-family: 'Outfit', sans-serif !important;
+  color: var(--pay-text-muted);
+}
+
+.payroll-tab.active {
+  color: var(--pay-accent);
+  font-weight: 500;
+  border-bottom: 2px solid var(--pay-accent);
+  padding: 5px 10px;
+}
+
+/* ── Top Header ── */
+.top-header {
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--pay-surface);
+  color: var(--pay-text);
+}
+
+/* ── Card header ── */
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--pay-surface);
+}
+
+.card-header h1 {
+  font-size: 16px;
+  color: var(--pay-text);
+}
+
+/* ── Getting started ── */
+.getting-started .header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--pay-surface-2);
+  padding: 8px 5px;
+  border-bottom: 1px solid var(--pay-border);
+}
+
+.getting-started .header h1 {
+  font-size: 16px;
+  color: var(--pay-text);
+}
+
+.getting-started .header .icon {
+  font-size: 20px;
+  color: var(--pay-text-muted);
+}
+
+.getting-started > .body ul {
+  margin: 0;
+  padding: 0;
+}
+
+.getting-started > .body ul li {
+  list-style: none;
+  border-bottom: 1px solid var(--pay-border);
+  padding: 10px 0;
+}
+
+.getting-started > .body ul li a {
+  display: block;
+  text-decoration: none;
+  font-size: 13px;
+  color: var(--pay-text-sub);
+}
+
+/* ── Card text & statutory ── */
+.card-text ul,
+.statutory-container ul {
+  margin: 0;
+  padding: 0;
+}
+
+.card-text ul li,
+.statutory-container ul li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--pay-border);
+  color: var(--pay-text-sub);
+}
+
+.card-text ul li:last-child,
+.statutory-container ul li:last-child {
+  border: none;
+}
+
+.card-text ul li .left,
+.statutory-container ul li .left {
+  font-weight: 400;
+  color: var(--pay-text-muted);
+}
+
+.card-text ul li .right span,
+.statutory-container ul li .right span {
+  width: 100px;
+  text-align: center;
+  color: var(--pay-text);
+}
+
+.card-text ul li .right span:first-child,
+.statutory-container ul li .right span:first-child {
+  border-right: 2px solid var(--pay-border);
+}
+
+.card-text ul li .right span:last-child,
+.statutory-container ul li .right span:last-child {
+  text-align: right;
+}
+
+/* ── Acc header ── */
+.acc-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--pay-text);
+}
+
+.acc-header .right span {
+  padding: 0 20px;
+  color: var(--pay-text-sub);
+}
+
+.acc-header .right span:first-child {
+  border-right: 2px solid var(--pay-border);
+}
+
+.acc-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--pay-text-muted);
+  font-size: 15px;
+}
+
+/* ── Accordion ── */
+.accordion-header .accordion-button:not(.collapsed) {
+  background-color: var(--pay-surface-2) !important;
+  color: var(--pay-text) !important;
+  outline: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.accordion-button {
+  background-color: var(--pay-surface-2) !important;
+  color: var(--pay-text) !important;
+}
+
+.accordion-button:focus {
+  box-shadow: none;
+  border-color: rgba(134, 96, 248, 0.3);
+}
+
+.accordion-button::after {
+  filter: var(--accordion-arrow-filter, invert(1) brightness(0.7));
+}
+
+.light .accordion-button::after {
+  filter: none;
+}
+
+.accordion-body {
+  background-color: var(--pay-surface) !important;
+  color: var(--pay-text-sub) !important;
+}
+
+.accordion-item {
+  background-color: var(--pay-surface) !important;
+  border-color: var(--pay-border) !important;
+}
+
+/* ── Statutory container ── */
+.statutory-container {
+  border: 1px solid var(--pay-border);
+  margin-top: 25px;
+  border-radius: 7px;
+  background-color: var(--pay-surface);
+}
+
+.statutory-container h1 {
+  padding: 10px 20px;
+  font-size: 16px;
+  color: var(--pay-text);
+}
+
+/* ── Pay roll body ── */
 .pay-roll-body {
-  border-right: 1px solid lightgray;
+  border-right: 1px solid var(--pay-border);
   height: 75vh;
   position: sticky;
   top: 86px;
 }
 
 .pay-roll-body-right {
-  border-left: 1px solid lightgray;
+  border-left: 1px solid var(--pay-border);
   height: 75vh;
   position: sticky;
   top: 86px;
 }
 
+.pay-roll-body-form {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+}
+
+/* ── Pending action ── */
 .pending-action {
   display: flex;
   flex-direction: column;
@@ -40,7 +322,7 @@
   display: block;
   list-style: none;
   padding: 10px 0;
-  border-bottom: 1px solid lightgray;
+  border-bottom: 1px solid var(--pay-border);
 }
 
 .pending-action > ul li:first-child {
@@ -51,252 +333,17 @@
   display: block;
   text-decoration: none;
   font-size: 15px;
-  color: #000;
+  color: var(--pay-text-sub);
 }
 
 .approve-leaves {
   font-size: 15px;
   margin-top: -10px;
   padding-bottom: 10px;
-  border-bottom: 1px solid lightgray;
+  border-bottom: 1px solid var(--pay-border);
 }
 
-.getting-started .header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background-color: rgb(236, 235, 235);
-  padding: 8px 5px;
-  border-bottom: 1px solid lightgray;
-}
-
-.getting-started .header h1 {
-  font-size: 16px;
-}
-
-.getting-started .header .icon {
-  font-size: 20px;
-}
-
-.getting-started .body {
-  font-size: 20px;
-}
-
-.getting-started > .body ul {
-  margin: 0;
-  padding: 0;
-}
-
-.getting-started > .body ul li {
-  list-style: none;
-  border-bottom: 1px solid lightgray;
-  padding: 10px 0;
-}
-
-.getting-started > .body ul li a {
-  display: block;
-  text-decoration: none;
-  font-size: 13px;
-  color: #000;
-}
-
-.card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.card-header h1 {
-  font-size: 16px;
-}
-
-.card-text ul,
-.statutory-container ul {
-  margin: 0;
-  padding: 0;
-}
-
-.card-text ul li,
-.statutory-container ul li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  list-style: none;
-  padding: 10px 0;
-  border-bottom: 1px solid lightgray;
-}
-
-.card-text ul li:last-child,
-.statutory-container ul li:last-child {
-  border: none;
-}
-
-.card-text ul li .left,
-.statutory-container ul li .left {
-  font-weight: 400;
-}
-
-.card-text ul li .right,
-.statutory-container ul li .right {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.card-text ul li .right span,
-.statutory-container ul li .right span {
-  width: 100px;
-  text-align: center;
-}
-
-.card-text ul li .right span:first-child,
-.statutory-container ul li .right span:first-child {
-  border-right: 2px solid lightgray;
-}
-
-.card-text ul li .right span:last-child,
-.statutory-container ul li .right span:last-child {
-  text-align: right;
-}
-
-.acc-header {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.acc-header .right span {
-  padding: 0 20px;
-}
-
-.acc-header .right span:first-child {
-  border-right: 2px solid rgb(158, 160, 160);
-}
-
-.acc-body {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: gray;
-  font-size: 15px;
-}
-
-.accordion-header .accordion-button:not(.collapsed) {
-  background: #fff;
-  color: #000;
-  outline: none;
-  border-radius: 0;
-}
-.accordion-header {
-  border-radius: 20px;
-}
-
-.statutory-container {
-  border: 1px solid lightgray;
-  margin-top: 25px;
-  border-radius: 7px;
-}
-
-.statutory-container h1 {
-  padding: 10px 20px;
-  font-size: 16px;
-}
-
-.pay-roll-body-form {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 20px;
-}
-
-@media screen and (max-width: 767px) {
-  .page-top-bar-1.fixed {
-    position: fixed;
-    top: 92px;
-    z-index: 1;
-    width: 100%;
-    margin-bottom: 50px;
-  }
-  .page-body.next {
-    margin-top: 43px;
-  }
-
-  .pay-roll-body {
-    border: none;
-    height: auto;
-    position: relative;
-    top: 0px;
-  }
-
-  .pay-roll-body-form {
-    border: 1px solid lightgray;
-    border-radius: 7px;
-    padding: 20px;
-    margin-bottom: 25px;
-  }
-
-  .pay-roll-body-right {
-    border: none;
-    height: auto;
-    position: relative;
-    top: 25px;
-  }
-
-  .pending-action {
-    border: 1px solid lightgray;
-    border-radius: 7px;
-    padding: 20px;
-  }
-}
-
-.tab-row {
-  width: 100%;
-  height: 40px;
-  background-color: #fff;
-}
-
-.tab-container {
-  position: fixed;
-  z-index: 777 !important;
-  top: 80px;
-  margin: 0;
-  padding: 0 20px;
-  width: 100%;
-  height: 50px;
-  margin-top: -5px;
-  /* background-color: #000; */
-  color: #fff;
-  border: none;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 20px;
-}
-
-.tab-container .payroll-header {
-   position: fixed;
-  /* z-index: 2 !important; */
-}
-
-
-
-.payroll-tab {
-  padding: 5px 10px;
-  cursor: pointer;
-}
-
-.payroll-tab.active {
-  color: var(--payroll-tab-text-color) ;
-  /* color: rgb(0, 10, 31); */
-  /* font-size: 14px;
-   */
-  font-weight: 500;
-  border-bottom: 2px solid gray;
-  padding: 5px 10px;
-}
-
+/* ── Custom input ── */
 .custom-input {
   border: none !important;
   outline: none !important;
@@ -307,16 +354,44 @@
   text-align: center;
   cursor: pointer;
   z-index: 2;
+  color: var(--pay-text);
 }
 
+/* ── Datepicker ── */
 .react-datepicker {
   z-index: 1;
+  background-color: var(--pay-datepicker-bg);
+  border-color: var(--pay-border);
+  color: var(--pay-text);
 }
 
 .react-datepicker-popper {
-  z-index: 9999 !important; /* Popup को सबसे ऊपर लाएगा */
+  z-index: 9999 !important;
 }
 
+.react-datepicker__header {
+  background-color: var(--pay-datepicker-hdr);
+  border-bottom-color: var(--pay-border);
+  color: var(--pay-text);
+}
+
+.react-datepicker__current-month,
+.react-datepicker__day-name,
+.react-datepicker__day {
+  color: var(--pay-datepicker-day);
+}
+
+.react-datepicker__day:hover {
+  background-color: rgba(134, 96, 248, 0.2);
+  color: var(--pay-text);
+}
+
+.react-datepicker__day--selected {
+  background-color: var(--pay-accent);
+  color: #ffffff;
+}
+
+/* ── Run Payroll Tabs ── */
 .run-payroll-tabs {
   display: flex;
   align-items: center;
@@ -330,39 +405,27 @@
   align-items: center;
   justify-content: start;
   gap: 5px;
+  color: var(--pay-text-sub);
 }
+
 .run-payroll-tabs .child .child-icons {
   font-size: 15px;
   color: rgb(0, 204, 255);
-}
-
-.run-payroll-tabs .child:first-child .child-icons {
-  font-size: 14px;
-}
-
-.run-payroll-tabs .child:nth-child(2) .child-icons {
-  font-size: 18px;
 }
 
 .run-payroll-tabs .child:last-child {
   width: 20px;
   height: 20px;
   border-radius: 5px;
-  background-color: rgb(211, 208, 208);
-  color: #000;
+  background-color: var(--pay-surface-2);
+  color: var(--pay-text);
   text-align: center;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.top-header {
-  padding: 0 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
+/* ── Flex dis ── */
 .flex-dis {
   display: flex;
   align-items: center;
@@ -374,36 +437,38 @@
   display: flex;
   align-items: center;
   justify-content: space-around;
-  width: fit-content;
   width: 150px;
   height: 38px;
-  color: rgb(0, 204, 255);
-  border: 1px solid rgb(0, 204, 255);
+  color: var(--pay-accent);
+  border: 1px solid var(--pay-accent);
   border-radius: 5px;
-  background-color: #fff;
+  background-color: var(--pay-surface-2);
+  cursor: pointer;
 }
 
 .flex-dis .download-report {
   display: flex;
   align-items: center;
   justify-content: space-around;
-  width: fit-content;
   width: 250px;
   height: 38px;
-  background-color: rgb(0, 204, 255);
+  background-color: var(--pay-accent);
   border: none;
   border-radius: 5px;
-  color: #fff;
+  color: #ffffff;
+  cursor: pointer;
 }
 
+/* ── Right Slider Panel ── */
 .right-slider-menubar {
   position: fixed;
   top: 78px;
   width: 900px;
   right: -900px;
   height: calc(100vh - 80px);
-background-color: #0d0c2c !important;
-  box-shadow: 0 0 1px 1px #cfcdcdbe;
+  background-color: var(--pay-surface-3);
+  border-left: 1px solid var(--pay-border);
+  box-shadow: -4px 0 32px rgba(0, 0, 0, 0.3);
   z-index: 99999;
   transition: all 0.2s;
 }
@@ -413,38 +478,45 @@ background-color: #0d0c2c !important;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid lightgray;
+  border-bottom: 1px solid var(--pay-border);
+  background-color: var(--pay-surface-3);
+  color: var(--pay-text);
 }
 
 .right-slider-menubar-body {
   height: 100%;
-  /* overflow: auto; */
+  background-color: var(--pay-surface-3);
 }
 
 .header-content .icon {
   cursor: pointer;
+  color: var(--pay-text-muted);
 }
 
 .right-slider-menubar.active {
   right: 0px;
 }
 
+/* ── CTC ── */
 .ctc_not_added {
   position: relative;
   top: 10px;
   height: 50px;
   padding: 5px 10px;
-  background-color: #3f3d3d;
+  background-color: var(--pay-surface-2);
+  border: 1px solid var(--pay-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  color: var(--pay-text-sub);
 }
 
 .ctc-content-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: rgb(238, 238, 238);
+  background-color: var(--pay-surface-2);
+  color: var(--pay-text);
   padding: 5px 10px;
   font-weight: 500;
   margin-top: 10px;
@@ -455,65 +527,50 @@ background-color: #0d0c2c !important;
   align-items: center;
   justify-content: space-between;
   padding: 5px 10px;
-  border-bottom: 1px solid lightgray;
+  border-bottom: 1px solid var(--pay-border);
   font-size: 14px;
+  color: var(--pay-text-sub);
 }
 
-.ag-center-cols-container {
-  overflow: visible !important;
-}
-
-.ag-theme-alpine .ag-row {
-  overflow: visible !important;
-  z-index: 10;
-}
-.ag-root-wrapper,
-.ag-cell {
-  overflow: visible !important;
-  z-index: 10;
-}
-
-.ag-row-position-absolute {
-  z-index: 1600;
-}
-.dropdown-item {
-  z-index: 99;
-}
+/* ── Dropdown menu ── */
 .dropdown-menu.show,
 .dropdown-menu {
   position: absolute;
   z-index: 99;
+  background-color: var(--pay-surface-2);
+  border-color: var(--pay-border);
+  color: var(--pay-text);
 }
 
-.ag-theme-alpine .ag-center-cols-container {
-  overflow: visible !important; /* Allow content (like dropdown) to overflow */
+.dropdown-item {
+  color: var(--pay-text-sub);
 }
 
-/* Ensure the table row/cell doesn't clip the dropdown */
-.ag-theme-alpine .ag-center-cols-container {
-  overflow: visible !important;
+.dropdown-item:hover {
+  background-color: rgba(134, 96, 248, 0.15);
+  color: var(--pay-text);
 }
 
-.ag-theme-alpine .ag-header-cell {
-  z-index: 1000 !important; /* Make sure headers are behind */
-}
-
+/* ── DD Select ── */
 .dd select {
-  color: rgb(0, 110, 255);
-  appearance: none; /* Removes the default dropdown icon */
-  -webkit-appearance: none; /* Removes it in Webkit browsers (Chrome, Safari) */
-  -moz-appearance: none; /* Removes it in Firefox */
-  background: none; /* Removes the background arrow */
-  padding-right: 20px; /* Optional: Adjust space if you want to add custom icons */
+  color: var(--pay-accent);
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background: none;
+  padding-right: 20px;
   outline: none;
   border: none;
 }
+
+/* ── Payment Option ── */
 .payment-option {
   margin: 0;
   padding: 10px;
   margin-bottom: 20px;
-  border: 1px solid var(--widget-border-color);
+  border: 1px solid var(--pay-border);
   border-radius: 7px;
+  background-color: var(--pay-surface);
 }
 
 .payment-option li {
@@ -521,15 +578,67 @@ background-color: #0d0c2c !important;
   padding: 5px;
   margin: 5px;
   cursor: pointer;
+  color: var(--pay-text-sub);
 }
 
 .payment-option li:first-child {
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--widget-border-color);
+  border-bottom: 1px solid var(--pay-border);
 }
 
-/* Payroll tabs — font size fix */
-.payroll-tab {
-  font-size: 13px !important;
-  font-family: 'Outfit', sans-serif !important;
+/* ── Page top bar ── */
+.page-top-bar-1.fixed {
+  position: fixed;
+  top: 76px;
+  z-index: 1;
+  width: 100%;
+  margin-bottom: 50px;
+}
+
+/* ── AG Grid ── */
+.ag-center-cols-container { overflow: visible !important; }
+.ag-theme-alpine .ag-row { overflow: visible !important; z-index: 10; }
+.ag-root-wrapper, .ag-cell { overflow: visible !important; z-index: 10; }
+.ag-row-position-absolute { z-index: 1600; }
+.ag-theme-alpine .ag-center-cols-container { overflow: visible !important; }
+.ag-theme-alpine .ag-header-cell { z-index: 1000 !important; }
+
+/* ── Responsive ── */
+@media screen and (max-width: 767px) {
+  .page-top-bar-1.fixed {
+    position: fixed;
+    top: 92px;
+    z-index: 1;
+    width: 100%;
+    margin-bottom: 50px;
+  }
+
+  .page-body.next { margin-top: 43px; }
+
+  .pay-roll-body {
+    border: none;
+    height: auto;
+    position: relative;
+    top: 0px;
+  }
+
+  .pay-roll-body-form {
+    border: 1px solid var(--pay-border);
+    border-radius: 7px;
+    padding: 20px;
+    margin-bottom: 25px;
+  }
+
+  .pay-roll-body-right {
+    border: none;
+    height: auto;
+    position: relative;
+    top: 25px;
+  }
+
+  .pending-action {
+    border: 1px solid var(--pay-border);
+    border-radius: 7px;
+    padding: 20px;
+  }
 }
