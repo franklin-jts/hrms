@@ -278,6 +278,12 @@ const Payroll = () => {
     dispatch(fetchData(user.user_id));
   }, []);
 
+  // Auto-fetch branch, department and shift data on module mount
+  // (matches original.js behaviour — all child components rely on these Redux slices)
+  useEffect(() => {
+    getData();
+  }, [getData]);
+
   const tabs = [
     { tab: "Payroll Summary", path: "payroll-summary", isAccess: HasPermission("Payroll Summary", "view") },
     { tab: "Run Payroll", path: "run-payroll", isAccess: HasPermission("Run Payroll", "view") },
@@ -291,6 +297,14 @@ const Payroll = () => {
 
   const [activeTab, setActiveTab] = useState("");
   const [activeList, setActiveList] = useState(true);
+  const [configKey, setConfigKey] = useState(0);
+
+  // When switching to PayrollConfiguration (activeList = false), bump the key
+  // so the component fully remounts and re-reads localStorage("payroll-data")
+  const handleConfigChange = (val) => {
+    setActiveList(val);
+    if (!val) setConfigKey(k => k + 1); // force remount on edit
+  };
 
   useEffect(() => {
     const savedTab = sessionStorage.getItem("payrollTab");
@@ -334,8 +348,8 @@ const Payroll = () => {
       >
         {activeTab === "payroll-configurations" && (
           activeList
-            ? <PayrollConfigurationList onChange={setActiveList} />
-            : <PayrollConfiguration onChange={setActiveList} />
+            ? <PayrollConfigurationList onChange={handleConfigChange} />
+            : <PayrollConfiguration key={configKey} onChange={handleConfigChange} />
         )}
         {activeTab === "payroll-summary" && <PayrollSummary />}
         {activeTab === "run-payroll" && <RunPayroll />}

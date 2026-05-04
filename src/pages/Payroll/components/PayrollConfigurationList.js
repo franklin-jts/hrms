@@ -253,8 +253,10 @@ const Payroll = ({ onChange }) => {
   };
 
   const updatePayroll = (data) => {
+    // Store the full model data so PayrollConfiguration can read it on mount
     localStorage.setItem("payroll-data", JSON.stringify(data));
-    navigate("/update-payroll-model");
+    // Switch to edit view within the payroll tab (no page navigation)
+    onChange(false);
   };
 
   useEffect(() => {

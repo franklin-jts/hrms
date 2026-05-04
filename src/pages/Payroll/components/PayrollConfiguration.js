@@ -30,6 +30,8 @@ import {
   getDeductionListPath,
   getEmpPfVariableListPath,
   adminCreateSalaryTemplatePath,
+  getPayrollModelDetailPath,
+  updatePayrollModelPath,
   getCalendarMonthListPath,
 } from "../../../services/config";
 import { splitCamelCase, customSelectStyles } from "../../../services/commonServices";
@@ -68,6 +70,12 @@ const SALARY_COMPONENTS = [
   { value: "StatutoryBonus", label: "Statutory Bonus" },
   { value: "GrossSalary", label: "Gross Salary" },
 ];
+
+// Leave types available for paid leave config
+const LEAVE_TYPE_OPTIONS = [
+  { value: "Maternity Leave", label: "Maternity Leave" },
+  { value: "Paternity Leave", label: "Paternity Leave" },
+];
 const SalaryTemplate = ({ onChange }) => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -76,6 +84,15 @@ const SalaryTemplate = ({ onChange }) => {
   const user = localStorage.getItem("user_data")
     ? JSON.parse(localStorage.getItem("user_data"))
     : null;
+
+  // ── Edit mode: check if we're editing an existing model ──────────────────
+  // Use useState with initializer so it re-evaluates on every fresh mount
+  const [editModelData] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("payroll-data")) || null; }
+    catch { return null; }
+  });
+  const isEditMode = Boolean(editModelData?.payrollModelId);
+  const [editModelId] = useState(() => editModelData?.payrollModelId || null);
 
   const [validated, setValidated] = useState(false);
   const [allowance] = useState([
@@ -157,40 +174,6 @@ const SalaryTemplate = ({ onChange }) => {
   const [fromDate, setFromDate] = useState("01");
   const [toDate, setToDate] = useState("31");
 
-  const handlePaidLeaveTypeChange = (e) => {
-  setPaidLeaveConfig((prev) => ({
-    ...prev,
-    leaveType: e.target.value,
-    salaryComponents: [], // reset components on leave type change
-  }));
-};
-
-const handleSalaryComponentChange = (selectedOptions) => {
-  const hasGross = selectedOptions?.some((o) => o.value === "GrossSalary");
-  const prevHadGross = paidLeaveConfig.salaryComponents.some(
-    (o) => o.value === "GrossSalary"
-  );
-
-  if (hasGross && !prevHadGross) {
-    // Gross newly selected → keep only Gross
-    setPaidLeaveConfig((prev) => ({
-      ...prev,
-      salaryComponents: selectedOptions.filter((o) => o.value === "GrossSalary"),
-    }));
-  } else if (hasGross && prevHadGross) {
-    // Gross already existed, user picked another → drop Gross
-    setPaidLeaveConfig((prev) => ({
-      ...prev,
-      salaryComponents: selectedOptions.filter((o) => o.value !== "GrossSalary"),
-    }));
-  } else {
-    setPaidLeaveConfig((prev) => ({
-      ...prev,
-      salaryComponents: selectedOptions || [],
-    }));
-  }
-};
-
   const handleToggleChange = (event) => {
     setSaveData((pre) => ({
       ...pre,
@@ -201,19 +184,210 @@ const handleSalaryComponentChange = (selectedOptions) => {
   const [earnings, setEarnings] = useState([]);
   const [deductions, setDeductions] = useState([]);
 
-  const [paidLeaveConfig, setPaidLeaveConfig] = useState({
-  leaveType: "",
-  salaryComponents: [],
-});
+  // ── Paid Leave Config — supports multiple leave type rows ──────────────────
+  // Each entry: { key: "Maternity Leave", components: [{ value, label }, ...] }
+  const [leaveConfigRows, setLeaveConfigRows] = useState([
+    { key: "", components: [] },
+  ]);
+
+  // Add a new blank leave config row
+  const handleAddLeaveRow = () => {
+    setLeaveConfigRows(prev => [...prev, { key: "", components: [] }]);
+  };
+
+  // Remove a row by index
+  const handleRemoveLeaveRow = (index) => {
+    setLeaveConfigRows(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // Update the leave type key for a row
+  const handleLeaveKeyChange = (index, value) => {
+    setLeaveConfigRows(prev =>
+      prev.map((row, i) => i === index ? { ...row, key: value, components: [] } : row)
+    );
+  };
+
+  // Update salary components for a row (with Gross Salary exclusivity logic)
+  const handleLeaveComponentChange = (index, selectedOptions) => {
+    const opts = selectedOptions || [];
+    const hasGross = opts.some(o => o.value === "GrossSalary");
+    const prevHadGross = leaveConfigRows[index].components.some(o => o.value === "GrossSalary");
+
+    let finalOpts;
+    if (hasGross && !prevHadGross) {
+      finalOpts = opts.filter(o => o.value === "GrossSalary");
+    } else if (hasGross && prevHadGross) {
+      finalOpts = opts.filter(o => o.value !== "GrossSalary");
+    } else {
+      finalOpts = opts;
+    }
+
+    setLeaveConfigRows(prev =>
+      prev.map((row, i) => i === index ? { ...row, components: finalOpts } : row)
+    );
+  };
+
+  // Build the leaveConfigTypes array for the API payload
+  // Format: [{ key: "Maternity Leave", Value: "BasicPay,HRA" }]
+  const buildLeaveConfigTypes = () =>
+    leaveConfigRows
+      .filter(row => row.key && row.components.length > 0)
+      .map(row => ({
+        key: row.key,
+        Value: row.components.map(c => c.label).join(","),
+      }));
+
+  // Populate rows from existing API data (for edit mode)
+  const populateLeaveConfigFromApi = (leaveConfigTypes) => {
+    if (!Array.isArray(leaveConfigTypes) || leaveConfigTypes.length === 0) return;
+    const rows = leaveConfigTypes.map(item => ({
+      key: item.key || "",
+      components: (item.Value || "")
+        .split(",")
+        .map(label => {
+          const match = SALARY_COMPONENTS.find(c => c.label === label.trim());
+          return match || null;
+        })
+        .filter(Boolean),
+    }));
+    setLeaveConfigRows(rows.length > 0 ? rows : [{ key: "", components: [] }]);
+  };
+
+  // ── Parse pipe-delimited field back into parts ───────────────────────────
+  const parsePipe = (str, index) => {
+    if (!str) return "";
+    const parts = str.split("|");
+    return parts[index] || "";
+  };
+
+  // ── Populate ALL form fields from the stored payroll model data ───────────
+  // Uses the same fields returned by getPayrollModelListPath (full row data)
+  const populateFormFromModel = (payrollData) => {
+    if (!payrollData) return;
+
+    // ── allowanceList → earnings + otherAllowance ──
+    const earningsArray = (payrollData.allowanceList || []).map((val, idx) => {
+      const keys = Object.keys(val)[0];
+      const calcArr = (val[keys] || "").split("|");
+      return {
+        id: keys === "Special Allowance" ? 1 : keys === "Dearness Allowance" ? 2 : 3,
+        head: keys,
+        calculation:     calcArr[0] || "",
+        type:            calcArr[1] || "",
+        calculationType: calcArr[2] || "",
+        salaryType:      calcArr[3] || "",
+      };
+    });
+    const actualEarnings = earningsArray.filter(r => r.head !== "Other Allowance");
+    setEarnings(actualEarnings);
+
+    const otherAllowanceEntry = (payrollData.allowanceList || [])
+      .find(obj => obj.hasOwnProperty("Other Allowance"));
+    const filteredData = otherAllowanceEntry
+      ? (otherAllowanceEntry["Other Allowance"] || "").split("|")
+      : ["", "", ""];
+
+    // ── newAllowanceList → deductions ──
+    const newAllowanceArray = (payrollData.newAllowanceList || []).map((val, idx) => {
+      const keys = Object.keys(val)[0];
+      const calcArr = (val[keys] || "").split("|");
+      return {
+        id: idx + 1,
+        head: keys,
+        calculation:     calcArr[0] || "",
+        type:            calcArr[1] || "",
+        calculationType: calcArr[2] || "",
+      };
+    });
+    setDeductions(newAllowanceArray);
+
+    // ── attendanceCycle ──
+    const splittedValue = (payrollData.attendanceCycle || "").split("|");
+    const attendanceCycleType = splittedValue[0] || "";
+    const dateType = splittedValue[1] || "";
+    const splittedDate = dateType.split("-");
+    setFromDate(splittedDate[0] || "01");
+    setToDate(splittedDate[1] || "31");
+
+    const cycleLabel =
+      attendanceCycleType === "CalendarMonth" ? "CalendarMonth"
+      : attendanceCycleType === "CustomDate"  ? "CustomDateRange"
+      : "30DaysMonth";
+
+    // ── basicPay / hraPay ──
+    const splittedBasicPay = (payrollData.basicPay || "").split("|");
+    const splittedHraPay   = (payrollData.hraPay   || "").split("|");
+
+    // ── lwf / employerLwf ──
+    const lwfSrc     = payrollData.lwfValues || payrollData.lwf || "";
+    const empLwfSrc  = payrollData.employerLwf || "";
+
+    // ── employeePf ──
+    const empPfParts = (payrollData.employeePf || "").split("|");
+    const isCustomPf = empPfParts[0] === "3" || empPfParts[1] === "3";
+    setCustomEmpPF(isCustomPf);
+
+    setSaveData(prev => ({
+      ...prev,
+      templateName: payrollData.payrollModelName || "",
+
+      basicPay:     splittedBasicPay[0] || "",
+      basicType:    splittedBasicPay[1] || "",
+      basicPayType: splittedBasicPay[2] || "",
+
+      hraPay:     splittedHraPay[0] || "",
+      hraPayType: splittedHraPay[1] || "",
+      hraType:    splittedHraPay[2] || "",
+
+      otherAllowanceType: filteredData[0] || "",
+      otherAllowance:     filteredData[1] || "",
+
+      attendanceCycle: cycleLabel,
+      payDays: payrollData.payDays || "",
+
+      employerPfFixedOrPro: (payrollData.employerPf || "").split("|")[0] || "",
+      employerPf:           (payrollData.employerPf || "").split("|")[1] || "",
+
+      employerESI:  payrollData.employerESI  || "3.25% on Gross Salary if the Gross Salary is less than Rs. 21,000",
+      employeeESI:  payrollData.employeeESI  || "0.75% on Gross Salary if the Gross Salary is less than Rs. 21,000",
+      edliCharges:  payrollData.edliCharges  || "",
+      adminCharges: payrollData.adminCharges || "",
+
+      employeePfFixOrPro: empPfParts[0] || "",
+      employeePf:         empPfParts[1] === "3" ? empPfParts[1] : empPfParts[1] || "",
+      empPfChange:        empPfParts[1] === "3" ? empPfParts[2] || "" : "",
+
+      lwf:                   lwfSrc.split("|")[0] || "",
+      lwfState:              lwfSrc.split("|")[1] || "",
+      lwfDeductionFrequency: lwfSrc.split("|")[2] || "",
+
+      employerLwf:                   empLwfSrc.split("|")[0] || "",
+      employerLwfState:              empLwfSrc.split("|")[1] || "",
+      employerLwfDeductionFrequency: empLwfSrc.split("|")[2] || "",
+    }));
+
+    // ── leaveConfigTypes ──
+    if (Array.isArray(payrollData.leaveConfigTypes) && payrollData.leaveConfigTypes.length > 0) {
+      populateLeaveConfigFromApi(payrollData.leaveConfigTypes);
+    }
+  };
+
+  // Already-used leave type keys (to prevent duplicates in dropdowns)
+  const usedLeaveKeys = leaveConfigRows.map(r => r.key).filter(Boolean);
 
   const getAllowance = useCallback(() => {
     dispatch(commonGetDataOne(getAllowanceListPath));
     dispatch(commonGetDataTwo(getDeductionListPath));
     dispatch(commonGetDataThird(getCalendarMonthListPath));
+    // No separate detail endpoint needed — full data comes from the list row
   }, []);
 
   useEffect(() => {
     getAllowance();
+    // Populate all form fields directly from localStorage (list row has full data)
+    if (isEditMode && editModelData) {
+      populateFormFromModel(editModelData);
+    }
   }, []);
 
   useEffect(() => {
@@ -236,12 +410,13 @@ const handleSalaryComponentChange = (selectedOptions) => {
   useEffect(() => {
     if (commonState.commonGetSuccess) {
       if (commonState.commonGetData) {
-        setPfVariableList(commonState.commonGetData[0]);
+        // PF variable list (array)
+        const data = commonState.commonGetData;
+        if (Array.isArray(data) && data.length > 0) {
+          setPfVariableList(data[0]);
+        }
       }
     }
-    // if (commonState.commonGetThirdSuccess) {
-    //   setCalendarMonthList(commonState.commonGetThirdData);
-    // }
   }, [commonState]);
 
   const addEarningsField = (e) => {
@@ -700,9 +875,10 @@ const handleSalaryComponentChange = (selectedOptions) => {
       });
 
       let d = {
-        path: adminCreateSalaryTemplatePath,
+        path: isEditMode ? updatePayrollModelPath : adminCreateSalaryTemplatePath,
         data: {
           userId: user.user_id,
+          ...(isEditMode && { payrollModelId: editModelId }),
           payrollModelName: saveData.templateName,
           basicPay:
             saveData.basicPay +
@@ -762,6 +938,7 @@ const handleSalaryComponentChange = (selectedOptions) => {
           employeeESI: saveData.employeeESI,
           allowanceList,
           newAllowanceList,
+          leaveConfigTypes: buildLeaveConfigTypes(),
         },
       };
       console.log("ddddd ", d);
@@ -775,6 +952,10 @@ const handleSalaryComponentChange = (selectedOptions) => {
         ? toast.success(commonState.commonMessage)
         : toast.error(commonState.commonMessage);
       dispatch(initCommonState());
+      // Clear edit data from localStorage after save
+      if (commonState.commonSuccess) {
+        localStorage.removeItem("payroll-data");
+      }
       setTimeout(() => {
         onChange(true);
       }, 1000);
@@ -824,9 +1005,9 @@ const handleSalaryComponentChange = (selectedOptions) => {
                   color: "#fff",
                 }}
               >
-                <ArrowBack onClick={() => onChange(true)} />
+                <ArrowBack onClick={() => { localStorage.removeItem("payroll-data"); onChange(true); }} />
 
-                <h3>Create Salary Module</h3>
+                <h3>{isEditMode ? "Edit Salary Module" : "Create Salary Module"}</h3>
               </div>
 
               <div style={{ width: "auto" }}>
@@ -835,8 +1016,8 @@ const handleSalaryComponentChange = (selectedOptions) => {
                   class_name={"p_btn universal-btn"}
                   text={
                     commonState.commonLoading
-                      ? `+ Creating Salary Module...`
-                      : "+ Create Salary Module"
+                      ? (isEditMode ? "Updating..." : "Creating...")
+                      : (isEditMode ? "Update Salary Module" : "+ Create Salary Module")
                   }
                   url_or_onclick={preSubmit}
                   icon={null}
@@ -2220,220 +2401,169 @@ const handleSalaryComponentChange = (selectedOptions) => {
                 })}
               </Row>
 
-              <button
-                type="submit"
-                id="submitForm"
-                style={{ display: "none" }}
-              ></button>
-              <button
-                type="submit"
-                id="submitForm"
-                style={{ display: "none" }}
-              ></button>
               {/* ── Paid Leave Config ── */}
               <Row className="gray-bg-4 mt-2 mb-3">
                 <div className="d-flex align-items-center justify-content-between mb-2">
                   <h3 className="color-white">Paid Leave Config</h3>
+                  <button
+                    type="button"
+                    className="universal-btn"
+                    onClick={handleAddLeaveRow}
+                    style={{ fontSize: "12px", padding: "4px 14px" }}
+                  >
+                    + Add Leave Type
+                  </button>
                 </div>
 
-                {/* Leave Type */}
-                <Col sm="6" className="mt-3">
-                  <Form.Group>
-                    <Form.Label className="color-gray">
-                      <strong>Leave Type</strong>
-                    </Form.Label>
-                    <Form.Select
-                      name="leaveType"
-                      value={paidLeaveConfig.leaveType}
-                      onChange={handlePaidLeaveTypeChange}
-                      className="universal-input"
-                    >
-                      <option value="">Select Leave Type</option>
-                      <option value="MaternityLeave">Maternity Leave</option>
-                      <option value="PaternityLeave">Paternity Leave</option>
-                    </Form.Select>
-                  </Form.Group>
+                {/* Column headers */}
+                <Col sm="12">
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: "12px", alignItems: "center", marginBottom: "6px" }}>
+                    <span className="color-gray" style={{ fontSize: "12px", fontWeight: 600 }}>Leave Type</span>
+                    <span className="color-gray" style={{ fontSize: "12px", fontWeight: 600 }}>Salary Components</span>
+                    <span />
+                  </div>
                 </Col>
 
-                {/* Salary Components — visible only when a leave type is chosen */}
-                {paidLeaveConfig.leaveType && (
-                  <Col sm="6" className="mt-3">
-                    <Form.Group>
-                      <Form.Label className="color-gray">
-                        <strong>Salary Components</strong>
-                        <Tooltip
-                          title={
-                            paidLeaveConfig.leaveType === "MaternityLeave"
-                              ? "Select components paid during Maternity Leave. Choosing Gross Salary overrides all others."
-                              : "Select components paid during Paternity Leave. Choosing Gross Salary overrides all others."
-                          }
-                          arrow
-                          placement="top"
-                          slots={{ transition: Zoom }}
-                          followCursor
+                {/* One row per leave config entry */}
+                {leaveConfigRows.map((row, index) => (
+                  <Col sm="12" key={index} className="mt-2">
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: "12px", alignItems: "flex-start" }}>
+
+                      {/* Leave Type dropdown */}
+                      <Form.Group>
+                        <Form.Select
+                          value={row.key}
+                          onChange={(e) => handleLeaveKeyChange(index, e.target.value)}
+                          className="universal-input"
                         >
-                          <span style={{ marginLeft: "6px", cursor: "pointer" }}>
-                            <FiInfo className="info-icon" />
-                          </span>
-                        </Tooltip>
-                      </Form.Label>
-
-                    <Select
-  isMulti
-  closeMenuOnSelect={false}
-  components={animatedComponents}
-  options={SALARY_COMPONENTS}
-  value={paidLeaveConfig.salaryComponents}
-  onChange={handleSalaryComponentChange}
-  placeholder="Select salary components..."
-  menuPortalTarget={document.body}
-  menuPosition="fixed"
-  menuShouldScrollIntoView={false}
-  styles={{
-    control: (provided) => ({
-      ...provided,
-      backgroundColor: "transparent",
-      borderColor: "lightgray",
-      boxShadow: "none",
-      minHeight: "39px",
-      cursor: "pointer",
-    }),
-    menuPortal: (provided) => ({
-      ...provided,
-      zIndex: 99999,
-    }),
-    menu: (provided) => ({
-      ...provided,
-      backgroundColor: "#1a1a1a",
-      zIndex: 99999,
-      maxHeight: "250px",
-    }),
-    menuList: (provided) => ({
-      ...provided,
-      backgroundColor: "#1a1a1a",
-      maxHeight: "250px",
-      overflowY: "auto",
-      paddingTop: "4px",
-      paddingBottom: "4px",
-      // custom scrollbar
-      scrollbarWidth: "thin",
-      scrollbarColor: "#555 #1a1a1a",
-    }),
-    option: (provided, state) => ({
-      ...provided,
-      backgroundColor: state.isSelected
-        ? "#444"
-        : state.isFocused
-        ? "#333"
-        : "#1a1a1a",
-      color: state.isSelected ? "#fff" : "#ccc",
-      cursor: "pointer",
-      padding: "8px 12px",
-      fontSize: "13px",
-    }),
-    multiValue: (provided) => ({
-      ...provided,
-      backgroundColor: "#333",
-      borderRadius: "4px",
-    }),
-    multiValueLabel: (provided) => ({
-      ...provided,
-      color: "#fff",
-      fontSize: "12px",
-    }),
-    multiValueRemove: (provided) => ({
-      ...provided,
-      color: "#aaa",
-      ":hover": { backgroundColor: "#555", color: "#fff" },
-    }),
-    placeholder: (provided) => ({
-      ...provided,
-      color: "gray",
-    }),
-    input: (provided) => ({
-      ...provided,
-      color: "#fff",
-    }),
-  }}
-/>
-
-                      {/* Warning when Gross Salary is selected */}
-                      {paidLeaveConfig.salaryComponents.some(
-                        (o) => o.value === "GrossSalary"
-                      ) && (
-                        <small
-                          style={{
-                            color: "#f0a500",
-                            marginTop: "6px",
-                            display: "block",
-                          }}
-                        >
-                          ⚠ Gross Salary selected — all other components are excluded.
-                        </small>
-                      )}
-                    </Form.Group>
-                  </Col>
-                )}
-
-                {/* Selected component summary tags */}
-                {paidLeaveConfig.leaveType &&
-                  paidLeaveConfig.salaryComponents.length > 0 && (
-                    <Col sm="12" className="mt-3">
-                      <Form.Label className="color-gray">
-                        <strong>Selected Components</strong>
-                      </Form.Label>
-                      <div
-                        style={{
-                          display: "flex",
-                          flexWrap: "wrap",
-                          gap: "8px",
-                          marginTop: "4px",
-                        }}
-                      >
-                        {paidLeaveConfig.salaryComponents.map((comp) => (
-                          <span
-                            key={comp.value}
-                            style={{
-                              backgroundColor: "#2a2a2a",
-                              border: "1px solid #555",
-                              borderRadius: "20px",
-                              padding: "4px 12px",
-                              color: "#ccc",
-                              fontSize: "12px",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "6px",
-                            }}
-                          >
-                            {comp.label}
-                            <span
-                              style={{
-                                cursor: "pointer",
-                                color: "#aaa",
-                                fontWeight: "bold",
-                              }}
-                              onClick={() =>
-                                handleSalaryComponentChange(
-                                  paidLeaveConfig.salaryComponents.filter(
-                                    (o) => o.value !== comp.value
-                                  )
-                                )
-                              }
+                          <option value="">Select Leave Type</option>
+                          {LEAVE_TYPE_OPTIONS.map(opt => (
+                            <option
+                              key={opt.value}
+                              value={opt.value}
+                              disabled={usedLeaveKeys.includes(opt.value) && row.key !== opt.value}
                             >
-                              ×
-                            </span>
-                          </span>
-                        ))}
-                      </div>
-                    </Col>
-                  )}
+                              {opt.label}
+                            </option>
+                          ))}
+                        </Form.Select>
+                      </Form.Group>
+
+                      {/* Salary Components multi-select */}
+                      <Form.Group>
+                        <Select
+                          isMulti
+                          closeMenuOnSelect={false}
+                          components={animatedComponents}
+                          options={SALARY_COMPONENTS}
+                          value={row.components}
+                          onChange={(selected) => handleLeaveComponentChange(index, selected)}
+                          placeholder="Select components..."
+                          isDisabled={!row.key}
+                          menuPortalTarget={document.body}
+                          menuPosition="fixed"
+                          menuShouldScrollIntoView={false}
+                          styles={{
+                            control: (provided) => ({
+                              ...provided,
+                              backgroundColor: "transparent",
+                              borderColor: "lightgray",
+                              boxShadow: "none",
+                              minHeight: "39px",
+                              cursor: row.key ? "pointer" : "not-allowed",
+                              opacity: row.key ? 1 : 0.5,
+                            }),
+                            menuPortal: (provided) => ({ ...provided, zIndex: 99999 }),
+                            menu: (provided) => ({ ...provided, backgroundColor: "#1a1a1a", zIndex: 99999 }),
+                            menuList: (provided) => ({
+                              ...provided,
+                              backgroundColor: "#1a1a1a",
+                              maxHeight: "220px",
+                              overflowY: "auto",
+                              scrollbarWidth: "thin",
+                              scrollbarColor: "#555 #1a1a1a",
+                            }),
+                            option: (provided, state) => ({
+                              ...provided,
+                              backgroundColor: state.isSelected ? "#444" : state.isFocused ? "#333" : "#1a1a1a",
+                              color: state.isSelected ? "#fff" : "#ccc",
+                              cursor: "pointer",
+                              padding: "8px 12px",
+                              fontSize: "13px",
+                            }),
+                            multiValue: (provided) => ({ ...provided, backgroundColor: "#333", borderRadius: "4px" }),
+                            multiValueLabel: (provided) => ({ ...provided, color: "#fff", fontSize: "12px" }),
+                            multiValueRemove: (provided) => ({ ...provided, color: "#aaa", ":hover": { backgroundColor: "#555", color: "#fff" } }),
+                            placeholder: (provided) => ({ ...provided, color: "gray" }),
+                            input: (provided) => ({ ...provided, color: "#fff" }),
+                          }}
+                        />
+                        {/* Gross Salary warning */}
+                        {row.components.some(o => o.value === "GrossSalary") && (
+                          <small style={{ color: "#f0a500", marginTop: "4px", display: "block", fontSize: "11px" }}>
+                            ⚠ Gross Salary selected — all other components are excluded.
+                          </small>
+                        )}
+                        {/* Component summary tags */}
+                        {row.components.length > 0 && (
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "6px" }}>
+                            {row.components.map(comp => (
+                              <span
+                                key={comp.value}
+                                style={{
+                                  backgroundColor: "#2a2a2a",
+                                  border: "1px solid #555",
+                                  borderRadius: "20px",
+                                  padding: "3px 10px",
+                                  color: "#ccc",
+                                  fontSize: "11px",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "5px",
+                                }}
+                              >
+                                {comp.label}
+                                <span
+                                  style={{ cursor: "pointer", color: "#aaa", fontWeight: "bold" }}
+                                  onClick={() =>
+                                    handleLeaveComponentChange(
+                                      index,
+                                      row.components.filter(o => o.value !== comp.value)
+                                    )
+                                  }
+                                >×</span>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </Form.Group>
+
+                      {/* Remove row button */}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveLeaveRow(index)}
+                        disabled={leaveConfigRows.length === 1}
+                        style={{
+                          background: "transparent",
+                          border: "1px solid #555",
+                          borderRadius: "6px",
+                          color: leaveConfigRows.length === 1 ? "#555" : "#ef4444",
+                          cursor: leaveConfigRows.length === 1 ? "not-allowed" : "pointer",
+                          padding: "8px 10px",
+                          fontSize: "14px",
+                          marginTop: "2px",
+                        }}
+                        title="Remove this row"
+                      >
+                        <RiDeleteBin5Line />
+                      </button>
+                    </div>
+                  </Col>
+                ))}
+
               </Row>
 
-              <button
-                type="submit"
-                id="submitForm"
-                style={{ display: "none" }}
-              ></button>
+              {/* Single hidden submit button — triggered by preSubmit() */}
               <button
                 type="submit"
                 id="submitForm"

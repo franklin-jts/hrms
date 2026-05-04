@@ -130,6 +130,7 @@ export const getDeductionListPath = "admin/getDeductionList";
 export const getAllowanceListPath = "admin/getAllowanceList";
 export const adminCreateSalaryTemplatePath = "admin/createPayrollModel";
 export const getPayrollModelListPath = "admin/getPayrollModelList?userId=";
+export const getPayrollModelDetailPath = "admin/getPayrollModelDetail"; // GET single model: ?userId=&payrollModelId=
 export const deletePayrollModelPath = "admin/deletePayrollModel";
 export const updatePayrollModelPath = "admin/updatePayrollModel";
 export const getStaffPayrollModelListPath = (userId, PayrollModelId, branchId, departmentId) => {

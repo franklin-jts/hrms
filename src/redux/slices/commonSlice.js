@@ -78,6 +78,10 @@ export const commonSaveData = createAsyncThunk(
     const { path, data } = body;
     const url = baseUrl + path;
 
+    // Read accountType dynamically so it reflects the current logged-in user
+    const currentUser = JSON.parse(localStorage.getItem("user_data")) || {};
+    const currentAccountType = currentUser?.account_type;
+
     const result = {
       data: {
         status: 200,
@@ -85,7 +89,7 @@ export const commonSaveData = createAsyncThunk(
         data: [],
       },
     };
-    return parseInt(accountType) === 2
+    return parseInt(currentAccountType) === 2
       ? result
       : await axios
         .post(url, data, config)
@@ -115,6 +119,9 @@ export const commonSaveDataOne = createAsyncThunk(
     const { path, data } = body;
     const url = baseUrl + path;
 
+    const currentUser = JSON.parse(localStorage.getItem("user_data")) || {};
+    const currentAccountType = currentUser?.account_type;
+
     const result = {
       data: {
         status: 200,
@@ -122,7 +129,7 @@ export const commonSaveDataOne = createAsyncThunk(
         data: [],
       },
     };
-    return parseInt(accountType) === 2
+    return parseInt(currentAccountType) === 2
       ? result
       : await axios
         .post(url, data, config)
