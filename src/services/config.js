@@ -189,6 +189,12 @@ export const tdsRequestFormPath = 'admin/tdsRequestForm'
 // pay roll summary 
 export const getEarningDetailsPath = "/admin/getEarningDetails";
 export const getStatutoryComplianceDetailsPath = "/admin/getStatutoryComplianceDetails";
+export const getPayrollSummaryDashboardPath = "admin/getPayrollSummaryDashboard";
+export const getPayrollKpiCardsPath          = "admin/getPayrollKpiCards";
+export const getPayrollTrendPath             = "admin/getPayrollTrend";
+export const getPayrollCompliancePath        = "admin/getPayrollCompliance";
+export const getPayrollDepartmentSummaryPath = "admin/getPayrollDepartmentSummary";
+export const getPayrollEmployeeStatusPath    = "admin/getPayrollEmployeeStatus";
 
 // reimbursement
 export const getReimbursementPayrollEmployeePath = "admin/getReimbursementPayrollEmployee";
@@ -205,6 +211,14 @@ export const editAttendancePath = "admin/editAttendance";
 export const employeeAttendanceDashboardPath = "admin/employeeAttendanceDashboard";
 export const employeeIndividualAttendancePath = "admin/employeeIndividualAttendance";
 export const editAbsentAsPresentAttendancePath = "admin/editAbsentAsPresentAttendance";
+// Attendance Input (Payroll module)
+export const getAttendanceInputListPath      = "admin/getAttendanceInputList";
+export const getAttendanceDetailReviewPath   = "admin/getAttendanceDetailReview";
+export const getAttendanceApprovalQueuePath  = "admin/getAttendanceApprovalQueue";
+export const approveAttendancePath           = "admin/approveAttendance";
+export const bulkApproveAttendancePath       = "admin/bulkApproveAttendance";
+export const saveAttendanceAdjustmentPath    = "admin/saveAttendanceAdjustment";
+export const sendAttendanceToPayrollPath     = "admin/sendAttendanceToPayroll";
 
 export const getForm22Path = "admin/getForm22?userId="
 export const createForm22PAth = "admin/createForm22"

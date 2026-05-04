@@ -351,7 +351,7 @@ const Payroll = () => {
             ? <PayrollConfigurationList onChange={handleConfigChange} />
             : <PayrollConfiguration key={configKey} onChange={handleConfigChange} />
         )}
-        {activeTab === "payroll-summary" && <PayrollSummary />}
+        {activeTab === "payroll-summary" && <PayrollSummary onNavigate={setActiveTab} />}
         {activeTab === "run-payroll" && <RunPayroll />}
         {activeTab === "attendance-input" && <AttendanceInput />}
         {activeTab === "advance" && <Advance />}

@@ -1,184 +1,230 @@
-// // CustomPagination.jsx
-// import React, { useEffect, useState } from "react";
-
-// const CustomPagination = ({ gridApi }) => {
-//   const [currentPage, setCurrentPage] = useState(0);
-//   const [totalPages, setTotalPages] = useState(0);
-//   const visiblePages = 5; // कितने pages एक साथ दिखाने हैं
-
-// useEffect(() => {
-//   if (!gridApi) return;
-
-//   const updatePagination = () => {
-//     setTotalPages(gridApi.paginationGetTotalPages());
-//     setCurrentPage(gridApi.paginationGetCurrentPage());
-//   };
-
-//   updatePagination(); // initial load
-
-//   gridApi.addEventListener('paginationChanged', updatePagination);
-
-//   return () => {
-//     gridApi.removeEventListener('paginationChanged', updatePagination);
-//   };
-// }, [gridApi]);
-
-//   const goToPage = (page) => {
-//     gridApi.paginationGoToPage(page);
-//     setCurrentPage(page);
-//   };
-
-//   const getPageRange = () => {
-//     const half = Math.floor(visiblePages / 2);
-//     let start = Math.max(currentPage - half, 0);
-//     let end = start + visiblePages;
-
-//     if (end > totalPages) {
-//       end = totalPages;
-//       start = Math.max(end - visiblePages, 0);
-//     }
-
-//     return Array.from({ length: end - start }, (_, i) => start + i);
-//   };
-
-//   return (
-//     <div className="pagination-container">
-//       <button
-//         disabled={currentPage === 0}
-//         onClick={() => goToPage(currentPage - 1)}
-//       >
-//         &lt;
-//       </button>
-
-//       {getPageRange().map((page) => (
-//         <button
-//           key={page}
-//           className={page === currentPage ? "active" : ""}
-//           onClick={() => goToPage(page)}
-//         >
-//           {page + 1}
-//         </button>
-//       ))}
-
-//       <button
-//         disabled={currentPage === totalPages - 1}
-//         onClick={() => goToPage(currentPage + 1)}
-//       >
-//         &gt;
-//       </button>
-//     </div>
-//   );
-// };
-
-// export default CustomPagination;
+/**
+ * CustomPagination
+ *
+ * Design (matches screenshot):
+ *   < 1 2 3 … 169 >   +   [10 ∨]
+ *   - Active page: solid purple (#8660F8), white text, rounded square
+ *   - Inactive pages: dark surface, muted text, rounded square
+ *   - Ellipsis (…) shown when pages are far apart
+ *   - First / last page always visible
+ *   - Prev/Next arrows disabled + faded at boundaries
+ *
+ * Two usage modes:
+ *   1. AG Grid:    <CustomPagination gridApi={gridApi} />
+ *   2. Plain data: <CustomPagination total={n} page={p} pageSize={s}
+ *                    onPageChange={fn} onPageSizeChange={fn} />
+ */
 
 import React, { useEffect, useState } from "react";
 
-const CustomPagination = ({ gridApi }) => {
-  const [currentPage, setCurrentPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
-  const [pageSize, setPageSize] = useState(10); // default
+// ── Style tokens ──────────────────────────────────────────────────────────────
+const BASE = {
+  width: 38,
+  height: 38,
+  borderRadius: 10,
+  border: "1px solid rgba(169,163,201,0.15)",
+  background: "rgba(169,163,201,0.07)",
+  color: "var(--text-muted, #A9A3C9)",
+  cursor: "pointer",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  fontSize: 13,
+  fontWeight: 500,
+  fontFamily: "var(--font, 'Outfit', sans-serif)",
+  transition: "background 0.15s, color 0.15s, box-shadow 0.15s",
+  userSelect: "none",
+  flexShrink: 0,
+  outline: "none",
+};
 
-  const visiblePages = 5;
+const ACTIVE = {
+  ...BASE,
+  background: "#8660F8",
+  border: "none",
+  color: "#fff",
+  fontWeight: 700,
+  boxShadow: "0 4px 14px rgba(134,96,248,0.45)",
+};
+
+const DISABLED = {
+  ...BASE,
+  opacity: 0.3,
+  cursor: "not-allowed",
+  pointerEvents: "none",
+};
+
+const ELLIPSIS = {
+  ...BASE,
+  cursor: "default",
+  pointerEvents: "none",
+  border: "none",
+  background: "transparent",
+  color: "var(--text-muted, #A9A3C9)",
+};
+
+const SELECT = {
+  height: 38,
+  minWidth: 82,
+  padding: "0 30px 0 14px",
+  borderRadius: 10,
+  border: "1px solid rgba(169,163,201,0.15)",
+  background: "rgba(169,163,201,0.07)",
+  color: "var(--text-primary, #E3E2EB)",
+  fontSize: 13,
+  fontWeight: 600,
+  fontFamily: "var(--font, 'Outfit', sans-serif)",
+  outline: "none",
+  cursor: "pointer",
+  appearance: "none",
+  WebkitAppearance: "none",
+};
+
+const PAGE_SIZES = [10, 20, 50, 100];
+
+// ── Build the visible page list with ellipsis ─────────────────────────────────
+// Returns an array of numbers or the string "…"
+// Pattern: always show first, last, current ±1, with "…" gaps
+function buildPages(current, total) {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i);
+  }
+
+  const pages = new Set();
+  pages.add(0);               // always first
+  pages.add(total - 1);       // always last
+  pages.add(current);         // current
+  if (current - 1 >= 0) pages.add(current - 1);
+  if (current + 1 < total)  pages.add(current + 1);
+
+  const sorted = [...pages].sort((a, b) => a - b);
+
+  // Insert "…" where gaps > 1
+  const result = [];
+  for (let i = 0; i < sorted.length; i++) {
+    if (i > 0 && sorted[i] - sorted[i - 1] > 1) {
+      result.push("…");
+    }
+    result.push(sorted[i]);
+  }
+  return result;
+}
+
+// ── Component ─────────────────────────────────────────────────────────────────
+const CustomPagination = ({
+  // AG Grid mode
+  gridApi,
+  // Plain array mode
+  total,
+  page,
+  pageSize: pageSizeProp,
+  onPageChange,
+  onPageSizeChange,
+}) => {
+  const isGrid = !!gridApi;
+
+  // AG Grid state
+  const [gPage,  setGPage]  = useState(0);
+  const [gTotal, setGTotal] = useState(0);
+  const [gSize,  setGSize]  = useState(10);
 
   useEffect(() => {
     if (!gridApi) return;
-
-    const updatePagination = () => {
-      setTotalPages(gridApi.paginationGetTotalPages());
-      setCurrentPage(gridApi.paginationGetCurrentPage());
+    const sync = () => {
+      setGTotal(gridApi.paginationGetTotalPages());
+      setGPage(gridApi.paginationGetCurrentPage());
     };
-
-    updatePagination();
-    gridApi.addEventListener("paginationChanged", updatePagination);
-
-    return () => {
-      gridApi.removeEventListener("paginationChanged", updatePagination);
-    };
+    sync();
+    gridApi.addEventListener("paginationChanged", sync);
+    return () => gridApi.removeEventListener("paginationChanged", sync);
   }, [gridApi]);
 
-  const goToPage = (page) => {
-    if (gridApi) {
-      gridApi.paginationGoToPage(page);
-      setCurrentPage(page);
+  // Resolved values
+  const currentPage = isGrid ? gPage  : (page ?? 0);
+  const totalPages  = isGrid ? gTotal : Math.max(1, Math.ceil((total ?? 0) / (pageSizeProp ?? 10)));
+  const currentSize = isGrid ? gSize  : (pageSizeProp ?? 10);
+
+  const goTo = (p) => {
+    if (p < 0 || p >= totalPages) return;
+    if (isGrid) {
+      gridApi.paginationGoToPage(p);
+      setGPage(p);
+    } else {
+      onPageChange?.(p);
     }
   };
 
-  const handlePageSizeChange = (e) => {
-    const newSize = Number(e.target.value);
-    setPageSize(newSize);
-
-    if (gridApi) {
-      gridApi.setGridOption("paginationPageSize", newSize); // ✅ Quartz-compatible
+  const handleSize = (e) => {
+    const s = Number(e.target.value);
+    if (isGrid) {
+      setGSize(s);
+      gridApi.setGridOption("paginationPageSize", s);
       gridApi.paginationGoToPage(0);
+    } else {
+      onPageSizeChange?.(s);
+      onPageChange?.(0);
     }
-
-    // if (gridApi && gridApi.paginationSetPageSize) {
-    //   gridApi.paginationSetPageSize(newSize);
-    //   gridApi.paginationGoToPage(0);
-    // }
   };
 
-  const getPageRange = () => {
-    const half = Math.floor(visiblePages / 2);
-    let start = Math.max(currentPage - half, 0);
-    let end = start + visiblePages;
-
-    if (end > totalPages) {
-      end = totalPages;
-      start = Math.max(end - visiblePages, 0);
-    }
-
-    return Array.from({ length: end - start }, (_, i) => start + i);
-  };
+  const pages = buildPages(currentPage, totalPages);
 
   return (
-    <div className="pagination-container d-flex gap-3 align-items-center">
-      {/* Page Size Dropdown */}
+    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
 
-      {/* Pagination Buttons */}
-      <div className="d-flex align-items-center gap-2">
-        <button
-          disabled={currentPage === 0}
-          onClick={() => goToPage(currentPage - 1)}
-        >
-          &lt;
-        </button>
+      {/* ← Prev */}
+      <button
+        style={currentPage === 0 ? DISABLED : BASE}
+        onClick={() => goTo(currentPage - 1)}
+        title="Previous"
+      >
+        <i className="fa-solid fa-chevron-left" style={{ fontSize: 11 }} />
+      </button>
 
-        {getPageRange().map((page) => (
+      {/* Page numbers + ellipsis */}
+      {pages.map((p, idx) =>
+        p === "…" ? (
+          <span key={`ellipsis-${idx}`} style={ELLIPSIS}>…</span>
+        ) : (
           <button
-            key={page}
-            className={page === currentPage ? "active" : ""}
-            onClick={() => goToPage(page)}
+            key={p}
+            style={p === currentPage ? ACTIVE : BASE}
+            onClick={() => goTo(p)}
           >
-            {page + 1}
+            {p + 1}
           </button>
-        ))}
+        )
+      )}
 
-        <button
-          disabled={currentPage === totalPages - 1}
-          onClick={() => goToPage(currentPage + 1)}
-        >
-          &gt;
-        </button>
-      </div>
+      {/* → Next */}
+      <button
+        style={currentPage >= totalPages - 1 ? DISABLED : BASE}
+        onClick={() => goTo(currentPage + 1)}
+        title="Next"
+      >
+        <i className="fa-solid fa-chevron-right" style={{ fontSize: 11 }} />
+      </button>
 
-      <div className="d-flex align-items-center gap-2">
-        {/* <label htmlFor="pageSizeSelect" className="color-gray">Page Size:</label> */}
-        <select
-          id="pageSizeSelect"
-          value={pageSize}
-          onChange={handlePageSizeChange}
-          className="form-select color-white"
-          style={{ width: "100px" }}
-        >
-          {[10, 20, 50, 100].map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
+      {/* Page size selector */}
+      <div style={{ position: "relative", marginLeft: 6 }}>
+        <select value={currentSize} onChange={handleSize} style={SELECT}>
+          {PAGE_SIZES.map(s => (
+            <option key={s} value={s}>{s}</option>
           ))}
         </select>
+        <i
+          className="fa-solid fa-chevron-down"
+          style={{
+            position: "absolute",
+            right: 10,
+            top: "50%",
+            transform: "translateY(-50%)",
+            fontSize: 10,
+            color: "var(--text-muted, #A9A3C9)",
+            pointerEvents: "none",
+          }}
+        />
       </div>
+
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import "../../style.css";
+import "../Advance/IncentivesAdvances.css";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Col, Form, Row } from "react-bootstrap";
 import { RxCross2 } from "react-icons/rx";
@@ -493,77 +494,85 @@ const Incentive = () => {
           body={
             <Row>
               <Col sm="12">
-                <div className="d-flex align-items-center justify-content-start gap-3 px-3 mt-3">
-                  <Form.Group>
-                    <Form.Control
-                      name="searchQuery"
-                      value={searchQuery}
-                      onChange={(e) => searchEmployees(e.target.value, incentiveListOne)}
-                      placeholder="Search"
-                      style={{ width: "450px" }}
-                      className="universal-input"
-                    />
-                  </Form.Group>
-                  <Form.Group>
-                    <Form.Control
+                <div className="filter-controls" style={{ padding: "10px 12px 4px", marginBottom: 0, display: "flex", flexWrap: "nowrap", alignItems: "center", gap: 8 }}>
+
+                  {/* Month */}
+                  <div className="field-wrap" style={{ flex: "0 0 150px" }}>
+                    <span className="fi-left">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    </span>
+                    <input
                       type="month"
                       name="payrollMonth"
                       value={state.payrollMonth}
                       onChange={handelChange}
                       max={maxMonth}
-                      className="universal-input"
+                      className="filter-select"
+                      onClick={(e) => e.target.showPicker?.()}
+                      style={{ paddingLeft: "26px", paddingRight: "10px", cursor: "pointer" }}
                     />
-                  </Form.Group>
+                  </div>
 
-                  <Form.Group>
+                  {/* Branch */}
+                  <div className="field-wrap" style={{ flex: "0 0 130px" }}>
                     <Form.Select
                       name="branch"
                       value={state.branch}
                       onChange={handelChange}
-                      className="universal-input"
+                      className="filter-select"
+                      style={{ padding: "6px 22px 6px 10px", fontSize: 11 }}
                     >
-                      <option value="">{state.branch ? "Select Branch" : "Select Branch"}</option>
-
-                      {branch.map((row, idx) => {
-                        return (
-                          <option value={row.branchId} key={idx}>
-                            {row.branch_name}
-                          </option>
-                        );
-                      })}
+                      <option value="">All Branches</option>
+                      {branch.map((row, idx) => (
+                        <option value={row.branchId} key={idx}>{row.branch_name}</option>
+                      ))}
                     </Form.Select>
-                  </Form.Group>
+                    <span className="fi-right">
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                    </span>
+                  </div>
 
-                  <Form.Group>
+                  {/* Shift */}
+                  <div className="field-wrap" style={{ flex: "0 0 130px" }}>
                     <Form.Select
                       name="shiftId"
                       value={state.shiftId}
                       onChange={handelChange}
-                      className="universal-input"
-                      style={{ width: "180px" }}
+                      className="filter-select"
+                      style={{ padding: "6px 22px 6px 10px", fontSize: 11 }}
                     >
-                      <option value="">{state.shiftId ? "Select Shift" : "Select Shift"}</option>
-                      {shift.map((row, idx) => {
-                        return (
-                          <option value={row.shiftId} key={idx}>
-                            {row.shiftName}
-                          </option>
-                        );
-                      })}
+                      <option value="">All Shifts</option>
+                      {shift.map((row, idx) => (
+                        <option value={row.shiftId} key={idx}>{row.shiftName}</option>
+                      ))}
                     </Form.Select>
-                  </Form.Group>
-                  <Form.Group>
-                    {
-                      (
-                        searchQuery ||
-                        state.payrollMonth != `${year_1}-${month_1}` ||
-                        state.shiftId ||
-                        state.departmentId ||
-                        state.branch) && <button type="button" className="clear" onClick={clearFilter}>
-                        <MdClear /> Clear
-                      </button>
-                    }
-                  </Form.Group>
+                    <span className="fi-right">
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                    </span>
+                  </div>
+
+                  {/* Search */}
+                  <div className="field-wrap search-input-wrapper" style={{ flex: "1 1 160px" }}>
+                    <span className="fi-left">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    </span>
+                    <input
+                      name="searchQuery"
+                      value={searchQuery}
+                      onChange={(e) => searchEmployees(e.target.value, incentiveListOne)}
+                      placeholder="Search employee..."
+                      className="filter-select"
+                      style={{ paddingLeft: "26px", paddingRight: "10px", cursor: "text" }}
+                    />
+                  </div>
+
+                  {/* Clear */}
+                  {(searchQuery || state.payrollMonth !== `${year_1}-${month_1}` || state.shiftId || state.departmentId || state.branch) && (
+                    <button type="button" className="btn-ghost" onClick={clearFilter} style={{ padding: "5px 10px", fontSize: 11, whiteSpace: "nowrap" }}>
+                      <MdClear /> Clear
+                    </button>
+                  )}
+
                 </div>
 
                 <div

@@ -44,10 +44,10 @@ export default function GradientPieChart() {
             options: {
                 layout: {
                     padding: {
-                        top: 20,
-                        bottom: 20,
-                        left: 103,
-                        right: 103
+                        top: 10,
+                        bottom: 10,
+                        left: 20,
+                        right: 20
                     },
                 },
                 plugins: {

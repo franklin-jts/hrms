@@ -19,7 +19,7 @@ const RunPayroll = () => {
   const staffName = queryParams.get("staffName");
   const staffId = queryParams.get("staffId");
 
-  const [selectedMonth, setSelectedMonth] = useState("October 2023");
+  const [selectedMonth, setSelectedMonth] = useState("2023-10");
   const [selectedBranch, setSelectedBranch] = useState("All Branches");
   const [selectedDepartment, setSelectedDepartment] = useState("All Departments");
   const [selectedType, setSelectedType] = useState("All Types");
@@ -160,7 +160,7 @@ const employeeRows = [
 
         {/* Filter Bar */}
         <div style={{
-          background: "var(--bg-card)",
+          background: "var(--pay-surface)",
           border: "1px solid var(--border)",
           borderRadius: 16,
           padding: 16,
@@ -169,14 +169,15 @@ const employeeRows = [
           gap: 14
         }}>
           {/* Month */}
-          <div className="field-wrap field-month has-right-icon" style={{ flex: "1 1 200px" }}>
+          <div className="field-wrap field-month" style={{ flex: "1 1 160px" }}>
             <i className="field-icon fa-regular fa-calendar" />
-            <select className="universal-input" style={{ width: "100%" }} value={selectedMonth} onChange={(e) => setSelectedMonth(e.target.value)}>
-              <option>October 2023</option>
-              <option>September 2023</option>
-              <option>August 2023</option>
-            </select>
-            <i className="field-icon-right fa-solid fa-chevron-down" />
+            <input
+              type="month"
+              className="universal-input"
+              style={{ width: "100%", paddingLeft: "30px", cursor: "pointer" }}
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+            />
           </div>
           {/* Branch */}
           <div className="field-wrap field-branch has-right-icon" style={{ flex: "1 1 150px" }}>
@@ -405,7 +406,7 @@ const employeeRows = [
         <div style={{ overflowX: "auto" }}>
   <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, whiteSpace: "nowrap" }}>
     <thead>
-      <tr style={{ background: "var(--bg-table-hdr)" }}>
+      <tr style={{ background: "var(--pay-surface-2)" }}>
         <th style={{ padding: "10px 12px", width: 40 }}>
           <input type="checkbox" style={{ width: 14, height: 14 }} onChange={handleSelectAll} checked={selectedEmployees.length === employeeRows.length && employeeRows.length > 0} />
         </th>
@@ -470,13 +471,13 @@ const employeeRows = [
           }}>
             <span>Showing 1-5 of 842 employees</span>
             <div style={{ display: "flex", gap: 4 }}>
-              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--bg-table-hdr)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}><i className="fa-solid fa-chevron-left" style={{ fontSize: 10 }}></i></button>
+              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--pay-surface-2)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}><i className="fa-solid fa-chevron-left" style={{ fontSize: 10 }}></i></button>
               <button className="page-btn active" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--primary)", color: "#fff", border: "none", cursor: "pointer", fontSize: 11 }}>1</button>
-              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--bg-table-hdr)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}>2</button>
-              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--bg-table-hdr)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}>3</button>
-              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--bg-table-hdr)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}>...</button>
-              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--bg-table-hdr)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}>169</button>
-              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--bg-table-hdr)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}><i className="fa-solid fa-chevron-right" style={{ fontSize: 10 }}></i></button>
+              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--pay-surface-2)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}>2</button>
+              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--pay-surface-2)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}>3</button>
+              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--pay-surface-2)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}>...</button>
+              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--pay-surface-2)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}>169</button>
+              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--pay-surface-2)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}><i className="fa-solid fa-chevron-right" style={{ fontSize: 10 }}></i></button>
             </div>
           </div>
         </div>
@@ -589,15 +590,15 @@ const employeeRows = [
         }
         
         .glass-card {
-          background: var(--bg-card);
-          border: 1px solid var(--border);
+          background: var(--pay-surface);
+          border: 1px solid var(--pay-border);
           border-radius: 16px;
           transition: all 0.2s ease;
         }
         
         .glass-elevated {
-          background: var(--bg-table-hdr);
-          border: 1px solid var(--border);
+          background: var(--pay-surface-2);
+          border: 1px solid var(--pay-border);
           border-radius: 12px;
           transition: all 0.2s ease;
         }
@@ -654,6 +655,54 @@ const employeeRows = [
         .btn-ghost:hover {
           color: var(--text-primary);
           background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* ── Light theme overrides ── */
+        .light .glass-card {
+          background: #ffffff !important;
+          border-color: #e5e7eb !important;
+          box-shadow: 0 2px 12px rgba(0,0,0,0.06) !important;
+        }
+
+        .light .glass-elevated {
+          background: #f9fafb !important;
+          border-color: #e5e7eb !important;
+        }
+
+        .light .btn-secondary {
+          color: #1A1A2E !important;
+          background: rgba(134,96,248,0.06) !important;
+          border-color: rgba(134,96,248,0.2) !important;
+        }
+
+        .light .btn-secondary:hover {
+          background: rgba(134,96,248,0.12) !important;
+        }
+
+        .light .btn-ghost {
+          color: #6B6B8A !important;
+        }
+
+        .light .btn-ghost:hover {
+          background: rgba(134,96,248,0.06) !important;
+          color: #1A1A2E !important;
+        }
+
+        .light .universal-input {
+          background: #ffffff !important;
+          border-color: #E0E0F0 !important;
+          color: #1A1A2E !important;
+        }
+
+        .light .page-btn {
+          background: #f9fafb !important;
+          color: #6B6B8A !important;
+          border-color: #E0E0F0 !important;
+        }
+
+        .light .page-btn:hover {
+          background: #E9ECF5 !important;
+          color: #1A1A2E !important;
         }
         
         .status-chip-success {

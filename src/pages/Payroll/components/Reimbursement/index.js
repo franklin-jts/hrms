@@ -5,7 +5,8 @@ import { ToastContainer, toast } from "react-toastify";
 import Dialog from "@mui/material/Dialog";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
-import PolicyDashboard from "./PolicyDashboard"; 
+import PolicyDashboard from "./PolicyDashboard";
+import MonthPicker from "../MonthPicker/index.js";
 
 import {
   saveUpdateReimburse,
@@ -29,15 +30,19 @@ import {
   getCapitalizeWord,
   formatIndianAmountType,
 } from "../../../../services/commonServices.js";
+import {
+  getPolicyGroups, getDefaultPolicyLimits, getPolicyChangeHistory,
+  getExpenseTypes, getReimbursementStatuses,
+} from '../../payrollDB';
 
 // ─── Color tokens — use CSS variables so light/dark theme works ──────────────
 const C = {
-  bg:              "var(--pay-bg, #050505)",
-  surface:         "var(--pay-surface, #0F0B24)",
-  surfaceSecondary:"var(--pay-surface-2, #161032)",
-  border:          "var(--pay-border, rgba(255,255,255,0.06))",
-  text:            "var(--pay-text, #FFFFFF)",
-  muted:           "var(--pay-text-muted, #A9A3C9)",
+  bg:              "var(--pay-bg)",
+  surface:         "var(--pay-surface)",
+  surfaceSecondary:"var(--pay-surface-2)",
+  border:          "var(--pay-border)",
+  text:            "var(--pay-text)",
+  muted:           "var(--pay-text-muted)",
   purple:          "#8660F8",
 };
 
@@ -198,13 +203,8 @@ const CategoryCard = ({ icon, label, iconBg, data, onChange }) => (
 const PolicyLimitsDrawer = ({ open, employee, onClose }) => {
   const [activeGroup, setActiveGroup] = useState("Engineers");
   const [policyActive, setPolicyActive] = useState(true);
-  const [monthlyLimit, setMonthlyLimit] = useState("5,000");
-  const [categories, setCategories] = useState({
-    Travel: { enabled: true, monthly: "2,500", perDay: "", maxClaims: "" },
-    Food:   { enabled: true, monthly: "1,500", perDay: "", maxClaims: "" },
-    Fuel:   { enabled: true, monthly: "3,000", perDay: "", maxClaims: "" },
-    Other:  { enabled: true, monthly: "1,000", perDay: "", maxClaims: "" },
-  });
+  const [monthlyLimit, setMonthlyLimit] = useState(getDefaultPolicyLimits().monthlyLimit);
+  const [categories, setCategories] = useState(getDefaultPolicyLimits().categories);
 
   const catConfig = [
     { key: "Travel", icon: "✈", iconBg: "rgba(59,130,246,0.1)"  },
@@ -213,25 +213,9 @@ const PolicyLimitsDrawer = ({ open, employee, onClose }) => {
     { key: "Other",  icon: "💼", iconBg: "rgba(168,85,247,0.1)" },
   ];
 
-  const groups = [
-    { label: "All Employees",    count: 148, icon: "👥" },
-    { label: "Executives",       count: 12,  icon: "👔" },
-    { label: "Engineers",        count: 85,  icon: "💻" },
-    { label: "Senior Engineers", count: 28,  icon: "⭐" },
-    { label: "Managers",         count: 18,  icon: "⚙"  },
-    { label: "Senior Managers",  count: 5,   icon: "👑" },
-    { label: "Custom Policies",  count: 7,   icon: "🎛" },
-    { label: "Branch Specific",  count: 3,   icon: "🏢" },
-    { label: "Inactive Rules",   count: 2,   icon: "🚫", muted: true },
-  ];
+  const groups = getPolicyGroups();
 
-  const history = [
-    { date: "Apr 16, 2026", action: "Updated Travel cap ₹2,000 → ₹2,500", user: "Admin User"   },
-    { date: "Apr 02, 2026", action: "Added Fuel category",                  user: "Finance Team" },
-    { date: "Mar 28, 2026", action: "Created policy",                       user: "HR Admin"     },
-    { date: "Mar 15, 2026", action: "Updated monthly cap ₹4,000 → ₹5,000", user: "Admin User"   },
-    { date: "Mar 01, 2026", action: "Enabled duplicate detection",          user: "Finance Team" },
-  ];
+  const history = getPolicyChangeHistory();
 
   if (!open) return null;
 
@@ -487,6 +471,8 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
   const [addPreReimburse, setAddPreReimburse] = useState({});
   const [addDialogOpen,   setAddDialogOpen]   = useState(false);
   const [reimburseStaff,  setReimburseStaff]  = useState({ userId: user.user_id, staffId: "", amount: "", paymentDate: "", notes: "" });
+  const [currentPage,     setCurrentPage]     = useState(1);
+  const PAGE_SIZE = 10;
 
   // ── Row statuses (local approval state) ──
 
@@ -582,6 +568,9 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
 
   const tabs = ["All", "Pending", "Approved", "Rejected", "Draft"];
 
+  // ── Reset to page 1 on filter/tab change ──
+  useEffect(() => { setCurrentPage(1); }, [activeTab, filterState.search]);
+
   // ── Pending count ──
   const pendingCount = useMemo(() => {
     return reimbursementList.filter(r => (rowStatuses[r.staffId] || r.status || "Pending") === "Pending").length;
@@ -597,11 +586,11 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
       <style>{`
         * { box-sizing: border-box; }
-        body { margin: 0; font-family: 'Outfit', sans-serif; background: var(--pay-bg, #050505); color: var(--pay-text, #fff); }
+        body { margin: 0; font-family: 'Outfit', sans-serif; background: var(--pay-bg); color: var(--pay-text); }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: var(--pay-bg, #050505); }
-        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+        ::-webkit-scrollbar-track { background: var(--pay-bg); }
+        ::-webkit-scrollbar-thumb { background: rgba(134,96,248,0.2); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(134,96,248,0.4); }
         .glow-purple { box-shadow: 0 0 20px rgba(134,96,248,0.15); }
         .glow-green  { box-shadow: 0 0 15px rgba(34,197,94,0.2); }
         .row-hover:hover { background: rgba(22,16,50,0.5) !important; }
@@ -612,93 +601,142 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
       <div style={{ background: C.bg, minHeight: "100vh", fontFamily: "'Outfit', sans-serif", color: C.text }}>
 
         {/* ── FILTER / ACTION BAR ── */}
-        <section style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, margin: "20px 24px 0", padding: 16 }}>
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-            {/* Left filters */}
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, flex: 1 }}>
-              {/* Search */}
-              <div className="field-wrap field-search" style={{ width: 240 }}>
-                <i className="field-icon fa-solid fa-magnifying-glass" />
-                <input type="text" placeholder="Search employee name / ID" value={filterState.search}
-                  onChange={e => setFilterState(p => ({ ...p, search: e.target.value }))}
-                  style={{ ...s.input, paddingLeft: 34, width: "100%", background: C.surfaceSecondary }} />
-              </div>
-              {/* Month */}
-              <div className="field-wrap field-date" style={{ width: "auto" }}>
-                <i className="field-icon fa-regular fa-calendar" />
-                <input type="month" value={filterState.payrollMonth} max={maxMonth}
-                  onChange={e => setFilterState(p => ({ ...p, payrollMonth: e.target.value }))}
-                  style={{ ...s.input, paddingLeft: 34, width: "auto", background: C.surfaceSecondary }} />
-              </div>
-              {/* Branch */}
-              <div className="field-wrap field-branch has-right-icon">
-                <i className="field-icon fa-solid fa-building" />
-                <select style={{ ...s.select, background: C.surfaceSecondary, paddingLeft: 34 }}
-                  value={filterState.branch} onChange={e => setFilterState(p => ({ ...p, branch: e.target.value }))}>
-                  <option value="">All Branches</option>
-                  {(branchState?.branchData || []).map(b => <option key={b._id} value={b._id}>{b.branchName}</option>)}
-                </select>
-                <i className="field-icon-right fa-solid fa-chevron-down" />
-              </div>
-              {/* Shift */}
-              <div className="field-wrap field-period has-right-icon">
-                <i className="field-icon fa-regular fa-clock" />
-                <select style={{ ...s.select, background: C.surfaceSecondary, paddingLeft: 34 }}
-                  value={filterState.shiftId} onChange={e => setFilterState(p => ({ ...p, shiftId: e.target.value }))}>
-                  <option value="">All Shifts</option>
-                  {(shiftState?.shiftData || []).map(sh => <option key={sh._id} value={sh._id}>{sh.shiftName}</option>)}
-                </select>
-                <i className="field-icon-right fa-solid fa-chevron-down" />
-              </div>
-              {/* Status */}
-              <div className="field-wrap field-status has-right-icon">
-                <i className="field-icon fa-regular fa-circle-check" />
-                <select style={{ ...s.select, background: C.surfaceSecondary, paddingLeft: 34 }}>
-                  <option>All Status</option>
-                  <option>Pending</option>
-                  <option>Approved</option>
-                  <option>Rejected</option>
-                </select>
-                <i className="field-icon-right fa-solid fa-chevron-down" />
-              </div>
-              {/* Type */}
-              <div className="field-wrap field-type has-right-icon">
-                <i className="field-icon fa-solid fa-list-ul" />
-                <select style={{ ...s.select, background: C.surfaceSecondary, paddingLeft: 34 }}>
-                  <option>All Types</option>
-                  <option>Travel</option>
-                  <option>Food</option>
-                  <option>Fuel</option>
-                  <option>Other</option>
-                </select>
-                <i className="field-icon-right fa-solid fa-chevron-down" />
-              </div>
-            </div>
+      {/* ── FILTER / ACTION BAR ── */}
+<section style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, margin: "20px 24px 0", padding: "10px 14px" }}>
+  <div style={{ display: "flex", flexWrap: "nowrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
 
-            {/* Right actions */}
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-  <select disabled={selectedCount === 0} style={{ ...s.select, background: selectedCount > 0 ? C.surfaceSecondary : "rgba(22,16,50,0.5)", color: selectedCount > 0 ? C.text : C.muted, cursor: selectedCount > 0 ? "pointer" : "not-allowed" }}
-    onChange={e => { if (e.target.value === "approve") setBulkModal(true); }}>
-    <option>Bulk Actions</option>
-    <option value="approve">Approve Selected</option>
-    <option value="reject">Reject Selected</option>
-  </select>
+    {/* Left filters */}
+    <div style={{ display: "flex", flexWrap: "nowrap", alignItems: "center", gap: 8, flex: 1, minWidth: 0 }}>
+      {/* Search — FIXED */}
+      <div style={{ flex: "1 1 160px", minWidth: 0, position: "relative", display: "flex", alignItems: "center" }}>
+        <i
+          className="fa-solid fa-magnifying-glass"
+          style={{
+            position: "absolute",
+            left: 9,
+            top: "50%",
+            transform: "translateY(-50%)",
+            fontSize: 11,
+            color: C.muted,
+            pointerEvents: "none",
+            zIndex: 1,
+          }}
+        />
+        <input
+          type="text"
+          placeholder="Search employee name / ID"
+          value={filterState.search}
+          onChange={e => setFilterState(p => ({ ...p, search: e.target.value }))}
+          style={{
+            ...s.input,
+            width: "100%",
+            boxSizing: "border-box",
+            background: C.surfaceSecondary,
+            fontSize: 11,
+            padding: "6px 10px 6px 28px",
+            height: 30,
+          }}
+        />
+      </div>
 
-  <button
-    onClick={() => setShowPolicyDashboard(true)}
-    style={{ ...s.btnOutline }}>
-    <i className="fa-solid fa-shield-halved" style={{ fontSize: 12 }} /> Policy Dashboard
-  </button>
+      {/* Month — FIXED */}
+      <div style={{ flex: "0 0 148px", minWidth: 0 }}>
+        <MonthPicker
+          value={filterState.payrollMonth}
+          max={maxMonth}
+          onChange={val => setFilterState(p => ({ ...p, payrollMonth: val }))}
+        />
+      </div>
 
-  <button style={{ ...s.btnOutline }}>
-    <i className="fa-solid fa-download" style={{ fontSize: 12 }} /> Export
-  </button>
-  <button onClick={() => setAddDialogOpen(true)} style={{ ...s.btnPrimary, boxShadow: "0 0 20px rgba(134,96,248,0.25)" }}>
-    <i className="fa-solid fa-plus" style={{ fontSize: 12 }} /> New Claim
-  </button>
-</div>
-          </div>
-        </section>
+      {/* Branch */}
+      <div style={{ flex: "0 0 125px", minWidth: 0, position: "relative" }}>
+        <select
+          style={{ ...s.select, background: C.surfaceSecondary, fontSize: 11, padding: "6px 22px 6px 10px", width: "100%", boxSizing: "border-box", height: 30 }}
+          value={filterState.branch}
+          onChange={e => setFilterState(p => ({ ...p, branch: e.target.value }))}>
+          <option value="">All Branches</option>
+          {(branchState?.branchData || []).map(b => <option key={b._id} value={b._id}>{b.branchName}</option>)}
+        </select>
+        <i className="fa-solid fa-chevron-down" style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", fontSize: 9, color: C.muted, pointerEvents: "none" }} />
+      </div>
+
+      {/* Shift */}
+      <div style={{ flex: "0 0 115px", minWidth: 0, position: "relative" }}>
+        <select
+          style={{ ...s.select, background: C.surfaceSecondary, fontSize: 11, padding: "6px 22px 6px 10px", width: "100%", boxSizing: "border-box", height: 30 }}
+          value={filterState.shiftId}
+          onChange={e => setFilterState(p => ({ ...p, shiftId: e.target.value }))}>
+          <option value="">All Shifts</option>
+          {(shiftState?.shiftData || []).map(sh => <option key={sh._id} value={sh._id}>{sh.shiftName}</option>)}
+        </select>
+        <i className="fa-solid fa-chevron-down" style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", fontSize: 9, color: C.muted, pointerEvents: "none" }} />
+      </div>
+
+      {/* Status */}
+      <div style={{ flex: "0 0 115px", minWidth: 0, position: "relative" }}>
+        <select
+          style={{ ...s.select, background: C.surfaceSecondary, fontSize: 11, padding: "6px 22px 6px 10px", width: "100%", boxSizing: "border-box", height: 30 }}>
+          <option>All Status</option>
+          <option>Pending</option>
+          <option>Approved</option>
+          <option>Rejected</option>
+        </select>
+        <i className="fa-solid fa-chevron-down" style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", fontSize: 9, color: C.muted, pointerEvents: "none" }} />
+      </div>
+
+      {/* Type */}
+      <div style={{ flex: "0 0 110px", minWidth: 0, position: "relative" }}>
+        <select
+          style={{ ...s.select, background: C.surfaceSecondary, fontSize: 11, padding: "6px 22px 6px 10px", width: "100%", boxSizing: "border-box", height: 30 }}>
+          <option>All Types</option>
+          <option>Travel</option>
+          <option>Food</option>
+          <option>Fuel</option>
+          <option>Other</option>
+        </select>
+        <i className="fa-solid fa-chevron-down" style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", fontSize: 9, color: C.muted, pointerEvents: "none" }} />
+      </div>
+
+    </div>
+
+    {/* Right actions */}
+    <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+      <div style={{ position: "relative" }}>
+        <select
+          disabled={selectedCount === 0}
+          style={{
+            ...s.select,
+            background: selectedCount > 0 ? C.surfaceSecondary : "rgba(22,16,50,0.5)",
+            color: selectedCount > 0 ? C.text : C.muted,
+            cursor: selectedCount > 0 ? "pointer" : "not-allowed",
+            height: 30,
+            fontSize: 11,
+            padding: "6px 22px 6px 10px",
+            boxSizing: "border-box",
+          }}
+          onChange={e => { if (e.target.value === "approve") setBulkModal(true); }}>
+          <option>Bulk Actions</option>
+          <option value="approve">Approve Selected</option>
+          <option value="reject">Reject Selected</option>
+        </select>
+        <i className="fa-solid fa-chevron-down" style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", fontSize: 9, color: C.muted, pointerEvents: "none" }} />
+      </div>
+
+      <button onClick={() => setShowPolicyDashboard(true)} style={{ ...s.btnOutline, height: 30, padding: "0 12px", fontSize: 11 }}>
+        <i className="fa-solid fa-shield-halved" style={{ fontSize: 11 }} /> Policy Dashboard
+      </button>
+
+      <button style={{ ...s.btnOutline, height: 30, padding: "0 12px", fontSize: 11 }}>
+        <i className="fa-solid fa-download" style={{ fontSize: 11 }} /> Export
+      </button>
+
+      <button onClick={() => setAddDialogOpen(true)} style={{ ...s.btnPrimary, height: 30, padding: "0 12px", fontSize: 11, boxShadow: "0 0 20px rgba(134,96,248,0.25)" }}>
+        <i className="fa-solid fa-plus" style={{ fontSize: 11 }} /> New Claim
+      </button>
+    </div>
+
+  </div>
+</section>
 
         {/* ── KPI CARDS ── */}
         <section style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, padding: "16px 24px 0" }}>
@@ -821,7 +859,7 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
       <div style={{ padding: 40, textAlign: "center", color: C.muted, fontSize: 13 }}>
         No claims found
       </div>
-    ) : displayList.map((row, i) => {
+    ) : displayList.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map((row, i) => {
       const isSelected = selectedRows.includes(row.staffId);
       const rowStatus = rowStatuses[row.staffId] || row.status || "Pending";
       const amount = Number(row.salaryCountDays?.reimburseAmount || 0);
@@ -967,7 +1005,7 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
     })}
   </div>
 
-  {/* Pagination row - COMPACT */}
+  {/* Pagination row */}
   <div style={{
     padding: "8px 12px",
     borderTop: `1px solid ${C.border}`,
@@ -976,35 +1014,64 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
     justifyContent: "space-between"
   }}>
     <span style={{ fontSize: 11, color: C.muted }}>
-      Showing {displayList.length} of {reimbursementList.length} claims
+      Showing {Math.min((currentPage - 1) * PAGE_SIZE + 1, displayList.length)}–{Math.min(currentPage * PAGE_SIZE, displayList.length)} of {displayList.length} claims
     </span>
     <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
-      {[
-        { icon: "fa-chevron-left", label: null },
-        { icon: null, label: "1", active: true },
-        { icon: null, label: "2" },
-        { icon: null, label: "3" },
-        { icon: "fa-chevron-right", label: null },
-      ].map((btn, i) => (
-        <button
-          key={i}
-          style={{
-            width: 28,
-            height: 28,
-            borderRadius: 6,
-            border: btn.active ? "none" : `1px solid ${C.border}`,
-            background: btn.active ? C.purple : C.surfaceSecondary,
-            color: btn.active ? "#fff" : C.muted,
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 11,
-            fontWeight: btn.active ? 600 : 400
-          }}>
-          {btn.icon ? <i className={`fa-solid ${btn.icon}`} style={{ fontSize: 10 }} /> : btn.label}
-        </button>
-      ))}
+      {/* Prev */}
+      <button
+        disabled={currentPage === 1}
+        onClick={() => setCurrentPage(p => p - 1)}
+        style={{
+          width: 28, height: 28, borderRadius: 6,
+          border: `1px solid ${C.border}`,
+          background: C.surfaceSecondary,
+          color: currentPage === 1 ? C.border : C.muted,
+          cursor: currentPage === 1 ? "not-allowed" : "pointer",
+          display: "flex", alignItems: "center", justifyContent: "center",
+        }}>
+        <i className="fa-solid fa-chevron-left" style={{ fontSize: 10 }} />
+      </button>
+
+      {/* Page numbers */}
+      {(() => {
+        const totalPages = Math.max(1, Math.ceil(displayList.length / PAGE_SIZE));
+        const pages = [];
+        let start = Math.max(1, currentPage - 1);
+        let end   = Math.min(totalPages, start + 2);
+        if (end - start < 2) start = Math.max(1, end - 2);
+        for (let p = start; p <= end; p++) pages.push(p);
+        return pages.map(p => (
+          <button
+            key={p}
+            onClick={() => setCurrentPage(p)}
+            style={{
+              width: 28, height: 28, borderRadius: 6,
+              border: p === currentPage ? "none" : `1px solid ${C.border}`,
+              background: p === currentPage ? C.purple : C.surfaceSecondary,
+              color: p === currentPage ? "#fff" : C.muted,
+              cursor: "pointer",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: 11, fontWeight: p === currentPage ? 600 : 400,
+            }}>
+            {p}
+          </button>
+        ));
+      })()}
+
+      {/* Next */}
+      <button
+        disabled={currentPage >= Math.ceil(displayList.length / PAGE_SIZE)}
+        onClick={() => setCurrentPage(p => p + 1)}
+        style={{
+          width: 28, height: 28, borderRadius: 6,
+          border: `1px solid ${C.border}`,
+          background: C.surfaceSecondary,
+          color: currentPage >= Math.ceil(displayList.length / PAGE_SIZE) ? C.border : C.muted,
+          cursor: currentPage >= Math.ceil(displayList.length / PAGE_SIZE) ? "not-allowed" : "pointer",
+          display: "flex", alignItems: "center", justifyContent: "center",
+        }}>
+        <i className="fa-solid fa-chevron-right" style={{ fontSize: 10 }} />
+      </button>
     </div>
   </div>
 </div>

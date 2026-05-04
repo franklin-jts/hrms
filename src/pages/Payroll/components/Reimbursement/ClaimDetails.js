@@ -5,13 +5,13 @@ import 'react-toastify/dist/ReactToastify.css';
 
 // Color tokens
 const C = {
-  bg: "#050505",
-  surface: "#0F0B24",
-  surfaceSecondary: "#161032",
-  border: "rgba(255,255,255,0.06)",
-  text: "#FFFFFF",
-  muted: "#A9A3C9",
-  purple: "#8660F8",
+  bg:              "var(--pay-bg)",
+  surface:         "var(--pay-surface)",
+  surfaceSecondary:"var(--pay-surface-2)",
+  border:          "var(--pay-border)",
+  text:            "var(--pay-text)",
+  muted:           "var(--pay-text-muted)",
+  purple:          "#8660F8",
 };
 
 const ClaimDetails = () => {

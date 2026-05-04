@@ -1,0 +1,336 @@
+{
+  "_comment": "Centralized mock/fallback data for the Payroll module. Used when APIs return empty or for UI skeleton/preview purposes.",
+
+  "payrollSummary": {
+    "month": "October 2023",
+    "kpiCards": [
+      { "icon": "fa-solid fa-wallet",               "iconColor": "var(--primary)",       "glow": "rgba(134,96,248,0.12)", "label": "Total Payroll",    "badge": "↑ 2.4%",  "badgeColor": "success", "value": "₹1,24,50,000", "sub": "vs ₹1,21,58,000 last month" },
+      { "icon": "fa-solid fa-money-bill-trend-up",  "iconColor": "var(--color-success)",  "glow": "rgba(74,222,128,0.10)", "label": "Total Gross",      "badge": "↑ 1.8%",  "badgeColor": "success", "value": "₹1,84,20,000", "sub": "Before deductions" },
+      { "icon": "fa-solid fa-hand-holding-dollar",  "iconColor": "#22d3ee",               "glow": "rgba(34,211,238,0.10)", "label": "Total Net",        "badge": "↑ 2.1%",  "badgeColor": "success", "value": "₹1,48,50,780", "sub": "After all deductions" },
+      { "icon": "fa-solid fa-users",                "iconColor": "var(--color-warning)",  "glow": "rgba(245,158,11,0.10)", "label": "Active Employees", "badge": "+12",      "badgeColor": "success", "value": "842",           "sub": "Processed in current batch" },
+      { "icon": "fa-solid fa-building-columns",     "iconColor": "var(--color-success)",  "glow": "rgba(74,222,128,0.10)", "label": "Statutory Dues",   "badge": "— 0.0%",  "badgeColor": "accent",  "value": "₹35,69,220",    "sub": "Taxes, PF, Insurance" },
+      { "icon": "fa-solid fa-triangle-exclamation", "iconColor": "var(--color-danger)",   "glow": "rgba(239,68,68,0.10)",  "label": "Exceptions",       "badge": "↓ 3",     "badgeColor": "error",   "value": "14",            "sub": "Requires manual review" }
+    ],
+    "payrollTrend": {
+      "months": ["May", "Jun", "Jul", "Aug", "Sep", "Oct"],
+      "values": [1.15, 1.18, 1.20, 1.21, 1.21, 1.24]
+    },
+    "complianceStatus": [
+      { "icon": "fa-solid fa-file-invoice-dollar", "ibg": "rgba(74,222,128,0.1)", "ic": "var(--color-success)", "title": "Tax Filings",    "sub": "Due Oct 15",  "label": "Cleared", "statusColor": "success" },
+      { "icon": "fa-solid fa-shield-halved",       "ibg": "rgba(245,158,11,0.1)", "ic": "var(--color-warning)", "title": "Provident Fund", "sub": "Draft ready", "label": "Pending", "statusColor": "warning" }
+    ],
+    "criticalAlerts": [
+      { "icon": "fa-solid fa-circle-exclamation", "ic": "var(--color-danger)",  "bl": "var(--color-danger)",  "title": "Missing Bank Details",  "sub": "5 new contractors missing payment info." },
+      { "icon": "fa-solid fa-clock",              "ic": "var(--color-warning)", "bl": "var(--color-warning)", "title": "Timesheet Discrepancy", "sub": "Engineering dept shows 200+ overtime hours." }
+    ],
+    "statutoryCompliance": [
+      { "bl": "var(--color-success)", "icon": "fa-solid fa-file-invoice-dollar", "ibg": "rgba(74,222,128,0.1)",  "ic": "var(--color-success)", "title": "Income Tax",       "sub": "TDS Returns",      "amount": "₹48,20,000", "due": "Due: Oct 15", "status": "Filed",   "statusColor": "success" },
+      { "bl": "var(--color-warning)", "icon": "fa-solid fa-shield-halved",       "ibg": "rgba(245,158,11,0.1)",  "ic": "var(--color-warning)", "title": "Provident Fund",   "sub": "EPF Contribution", "amount": "₹86,40,000", "due": "Due: Oct 20", "status": "Pending", "statusColor": "warning" },
+      { "bl": "var(--color-success)", "icon": "fa-solid fa-heart-pulse",         "ibg": "rgba(74,222,128,0.1)",  "ic": "var(--color-success)", "title": "Health Insurance", "sub": "ESI Contribution", "amount": "₹32,60,000", "due": "Due: Oct 18", "status": "Cleared", "statusColor": "success" },
+      { "bl": "var(--primary)",       "icon": "fa-solid fa-landmark",            "ibg": "rgba(134,96,248,0.1)",  "ic": "var(--primary)",       "title": "Professional Tax", "sub": "State PT",          "amount": "₹17,00,000", "due": "Due: Oct 25", "status": "Draft",   "statusColor": "accent"  }
+    ],
+    "payoutDistribution": [
+      { "icon": "fa-solid fa-check-circle",         "ibg": "rgba(74,222,128,0.1)", "ic": "var(--color-success)", "grad": "linear-gradient(to right,#4ADE80,#86efac)", "label": "Direct Deposits Processed", "sub": "Bank transfers completed",     "count": "784 / 842", "pl": "93.1%", "pct": 93.1 },
+      { "icon": "fa-solid fa-clock",                "ibg": "rgba(245,158,11,0.1)", "ic": "var(--color-warning)", "grad": "linear-gradient(to right,#F59E0B,#fcd34d)", "label": "Pending Verification",      "sub": "Awaiting bank confirmation",   "count": "44 / 842",  "pl": "5.2%",  "pct": 5.2  },
+      { "icon": "fa-solid fa-exclamation-triangle", "ibg": "rgba(239,68,68,0.1)",  "ic": "var(--color-danger)",  "grad": "linear-gradient(to right,#EF4444,#f87171)", "label": "Failed Transactions",       "sub": "Requires manual intervention", "count": "14 / 842",  "pl": "1.7%",  "pct": 1.7  }
+    ],
+    "quickInsights": [
+      { "grad": "linear-gradient(135deg,var(--primary),#7c3aed)",       "shadow": "rgba(134,96,248,0.2)", "icon": "fa-solid fa-bolt",   "tc": "var(--color-success)", "label": "Avg Processing Time", "value": "2.4 hrs", "trend": "↓ 18% faster" },
+      { "grad": "linear-gradient(135deg,var(--color-success),#16a34a)", "shadow": "rgba(74,222,128,0.2)", "icon": "fa-solid fa-trophy", "tc": "var(--color-success)", "label": "Compliance Score",    "value": "98.6%",   "trend": "✓ Excellent"   },
+      { "grad": "linear-gradient(135deg,var(--color-warning),#ea580c)", "shadow": "rgba(245,158,11,0.2)", "icon": "fa-solid fa-coins",  "tc": "var(--color-warning)", "label": "Overtime Cost",       "value": "₹42.8L",  "trend": "↑ +12% MoM"   }
+    ],
+    "grossPayrollBreakdown": {
+      "labels": ["Engineering", "Sales", "Marketing", "Customer Success", "Operations"],
+      "values": [548200, 298400, 186200, 124600, 87600],
+      "colors": ["#8660F8", "#F59E0B", "#4ADE80", "#3B82F6", "#A855F7"]
+    },
+    "employeePayrollStatus": [
+      { "avatar": "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-4.jpg", "name": "Sarah Jenkins",    "id": "ENG-042", "role": "Senior Developer",  "gross": "₹9,45,000",       "deductions": "-₹2,14,050", "net": "₹7,30,950", "status": "Ready",         "statusColor": "success" },
+      { "avatar": "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-5.jpg", "name": "Marcus Chen",      "id": "SAL-118", "role": "Account Executive", "gross": "₹6,20,000 +Comm", "deductions": "-₹1,45,000", "net": "₹4,75,000", "status": "Review Needed", "statusColor": "warning" },
+      { "initials": "TJ",                                                                           "name": "Thomas Jefferson", "id": "MKT-089", "role": "Marketing Lead",    "gross": "₹7,80,000",       "deductions": "-₹1,89,020", "net": "₹5,90,980", "status": "Hold",          "statusColor": "error"   }
+    ],
+    "departmentPayrollSummary": [
+      { "icon": "fa-solid fa-code",       "ibg": "rgba(134,96,248,0.1)", "ic": "var(--primary)",       "name": "Engineering",      "employeeCount": 342, "gross": "₹5,48,20,000", "benefits": "₹82,30,000",  "deductions": "-₹1,24,60,000", "net": "₹5,05,90,000", "status": "Complete", "statusColor": "success", "pctOfTotal": "44.0%" },
+      { "icon": "fa-solid fa-chart-line", "ibg": "rgba(245,158,11,0.1)", "ic": "var(--color-warning)", "name": "Sales",            "employeeCount": 186, "gross": "₹2,98,40,000", "benefits": "₹44,70,000",  "deductions": "-₹67,80,000",   "net": "₹2,75,30,000", "status": "Review",   "statusColor": "warning", "pctOfTotal": "24.0%" },
+      { "icon": "fa-solid fa-bullhorn",   "ibg": "rgba(74,222,128,0.1)", "ic": "var(--color-success)", "name": "Marketing",        "employeeCount": 124, "gross": "₹1,86,20,000", "benefits": "₹27,90,000",  "deductions": "-₹42,30,000",   "net": "₹1,71,80,000", "status": "Complete", "statusColor": "success", "pctOfTotal": "15.0%" },
+      { "icon": "fa-solid fa-headset",    "ibg": "rgba(59,130,246,0.1)", "ic": "#60a5fa",              "name": "Customer Success", "employeeCount":  98, "gross": "₹1,24,60,000", "benefits": "₹18,70,000",  "deductions": "-₹28,30,000",   "net": "₹1,15,00,000", "status": "Complete", "statusColor": "success", "pctOfTotal": "10.0%" },
+      { "icon": "fa-solid fa-briefcase",  "ibg": "rgba(168,85,247,0.1)", "ic": "#a855f7",              "name": "Operations",       "employeeCount":  92, "gross": "₹87,60,000",   "benefits": "₹13,10,000",  "deductions": "-₹19,90,000",   "net": "₹80,80,000",   "status": "Complete", "statusColor": "success", "pctOfTotal":  "7.0%" }
+    ]
+  },
+
+  "tdsDashboard": {
+    "summary": {
+      "totalTDSSubmitted":    { "count": 0, "trend": "+0% vs last month" },
+      "pendingVerifications": { "count": 0, "highPriority": 23 },
+      "approved":             { "count": 0, "trend": "0% approval rate" },
+      "rejected":             { "count": 0, "trend": "0% rejection rate" },
+      "avgProcessingTime":    { "days": 2.4, "label": "Days per submission" }
+    },
+    "panCompliance": {
+      "panPresent":  { "percentage": 0, "count": 0 },
+      "panMissing":  { "percentage": 0, "count": 0 }
+    },
+    "deductionBreakdown": {
+      "basicSalary":    { "amount": 500, "percentage": 40 },
+      "hra":            { "amount": 200, "percentage": 16 },
+      "lta":            { "amount": 100, "percentage": 8  },
+      "medicalAllowance": { "amount": 150, "percentage": 12 },
+      "otherAllowances":  { "amount": 300, "percentage": 24 }
+    },
+    "processingTrends": [],
+    "metadata": {
+      "financialYear": "FY 2026-27",
+      "totalEmployees": 0
+    }
+  },
+
+  "advancesAndIncentives": {
+    "kpis": {
+      "totalIncentives":  0,
+      "totalAdvances":    0,
+      "pendingApprovals": 0,
+      "totalRecoveries":  0,
+      "activeAdvances":   0,
+      "exceptions":       0
+    },
+    "entryTypes": ["incentive", "advance", "bonus", "deduction", "recovery"],
+    "statusOptions": ["pending", "approved", "processed", "recovered", "rejected"],
+    "incentiveCategories": ["Performance", "Attendance", "Referral", "Sales", "Festival", "Spot Award", "Custom"],
+    "advanceCategories":   ["Salary Advance", "Emergency", "Medical", "Travel", "Other"],
+    "bonusTypes":          ["Festival Bonus", "Annual Bonus", "Performance Bonus", "Joining Bonus", "Retention Bonus"],
+    "deductionTypes":      ["Asset Damage", "Fine", "Uniform Cost", "Loan Recovery", "Other"],
+    "recoveryMethods":     ["emi", "lump_sum", "custom"],
+    "branches": [
+      { "value": "bangalore", "label": "Bangalore HQ"  },
+      { "value": "mumbai",    "label": "Mumbai Office"  },
+      { "value": "delhi",     "label": "Delhi Branch"   }
+    ],
+    "departments": [
+      { "value": "engineering", "label": "Engineering" },
+      { "value": "sales",       "label": "Sales"       },
+      { "value": "marketing",   "label": "Marketing"   }
+    ]
+  },
+
+  "reimbursement": {
+    "policyGroups": [
+      { "label": "All Employees",    "count": 148, "icon": "👥" },
+      { "label": "Executives",       "count": 12,  "icon": "👔" },
+      { "label": "Engineers",        "count": 85,  "icon": "💻" },
+      { "label": "Senior Engineers", "count": 28,  "icon": "⭐" },
+      { "label": "Managers",         "count": 18,  "icon": "⚙"  },
+      { "label": "Senior Managers",  "count": 5,   "icon": "👑" },
+      { "label": "Custom Policies",  "count": 7,   "icon": "🎛" },
+      { "label": "Branch Specific",  "count": 3,   "icon": "🏢" },
+      { "label": "Inactive Rules",   "count": 2,   "icon": "🚫", "muted": true }
+    ],
+    "defaultPolicyLimits": {
+      "monthlyLimit": "5,000",
+      "categories": {
+        "Travel": { "enabled": true, "monthly": "2,500", "perDay": "", "maxClaims": "" },
+        "Food":   { "enabled": true, "monthly": "1,500", "perDay": "", "maxClaims": "" },
+        "Fuel":   { "enabled": true, "monthly": "3,000", "perDay": "", "maxClaims": "" },
+        "Other":  { "enabled": true, "monthly": "1,000", "perDay": "", "maxClaims": "" }
+      }
+    },
+    "policyChangeHistory": [
+      { "date": "Apr 16, 2026", "action": "Updated Travel cap ₹2,000 → ₹2,500", "user": "Admin User"   },
+      { "date": "Apr 02, 2026", "action": "Added Fuel category",                  "user": "Finance Team" },
+      { "date": "Mar 28, 2026", "action": "Created policy",                       "user": "HR Admin"     },
+      { "date": "Mar 15, 2026", "action": "Updated monthly cap ₹4,000 → ₹5,000", "user": "Admin User"   },
+      { "date": "Mar 01, 2026", "action": "Enabled duplicate detection",          "user": "Finance Team" }
+    ],
+    "expenseTypes": ["Travel", "Food", "Fuel", "Other"],
+    "statusOptions": ["Pending", "Approved", "Rejected", "Review", "Draft"],
+    "grandTotals": {
+      "totalCTC": 0,
+      "totalPayrollFinalized": 0,
+      "totalReimbursement": 0
+    }
+  },
+
+  "runPayroll": {
+    "defaultPayrollRecord": {
+      "month": "",
+      "payrollFinalized": "Yes",
+      "ctc": "0/per month",
+      "payable": "0",
+      "totalSalary": "0",
+      "paid": "no",
+      "pending": "no",
+      "slipShared": "No"
+    }
+  },
+
+  "attendanceInput": {
+    "kpis": [
+      { "icon": "fa-solid fa-calendar-check",      "iconColor": "var(--primary)",       "label": "Total Days",   "value": "31",    "tag": "0",      "tagColor": "var(--text-muted)"    },
+      { "icon": "fa-solid fa-user-check",           "iconColor": "var(--color-success)", "label": "Present",      "value": "19,842","tag": "94%",    "tagColor": "var(--color-success)" },
+      { "icon": "fa-solid fa-user-xmark",           "iconColor": "var(--color-danger)",  "label": "LOP Days",     "value": "124",   "tag": "+8",     "tagColor": "var(--color-danger)"  },
+      { "icon": "fa-solid fa-clock",                "iconColor": "var(--color-warning)", "label": "OT Hours",     "value": "1,286", "tag": "+42",    "tagColor": "var(--color-warning)" },
+      { "icon": "fa-solid fa-calendar-days",        "iconColor": "#22D3EE",              "label": "Payable Days", "value": "25,894","tag": "Ready",  "tagColor": "var(--color-success)" },
+      { "icon": "fa-solid fa-triangle-exclamation", "iconColor": "var(--color-danger)",  "label": "Pending",      "value": "18",    "tag": "Action", "tagColor": "var(--color-danger)",  "glow": "rgba(239,68,68,0.2)" }
+    ],
+    "approvalQueueKpis": [
+      { "icon": "clock",        "iconColor": "var(--color-warning)", "borderColor": "var(--color-warning)", "value": "18",  "label": "Pending Review",    "glow": "rgba(245,158,11,0.2)"  },
+      { "icon": "check",        "iconColor": "var(--color-success)", "borderColor": "var(--color-success)", "value": "24",  "label": "Approved Today",     "glow": "rgba(74,222,128,0.2)"  },
+      { "icon": "xmark",        "iconColor": "var(--color-danger)",  "borderColor": "var(--color-danger)",  "value": "3",   "label": "Rejected",           "glow": "rgba(239,68,68,0.2)"   },
+      { "icon": "bolt",         "iconColor": "var(--primary)",       "borderColor": "var(--primary)",       "value": "842", "label": "Total Employees",    "glow": "rgba(134,96,248,0.2)"  }
+    ],
+    "statusOptions": ["Ready", "Review", "Blocked", "Approved", "Corrected", "Pending"],
+    "sourceOptions": ["System", "Manager", "Manual", "Corrected"],
+    "employees": [
+      { "name": "Sarah Jenkins", "empId": "EMP-2401", "dept": "Engineering", "present": 23, "lop": 1, "ot": 16, "payable": 23.5, "source": "System",    "status": "Ready",    "updated": "2h ago",  "avatar": "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-5.jpg" },
+      { "name": "Marcus Chen",   "empId": "EMP-1823", "dept": "Sales",       "present": 22, "lop": 2, "ot":  8, "payable": 22,   "source": "Manager",   "status": "Review",   "updated": "5h ago",  "avatar": "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg" },
+      { "name": "Raj Kumar",     "empId": "EMP-3102", "dept": "Marketing",   "present": 21, "lop": 3, "ot": 12, "payable": 21.5, "source": "Manual",    "status": "Blocked",  "updated": "1d ago",  "avatar": "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-4.jpg" },
+      { "name": "Emma Wilson",   "empId": "EMP-2945", "dept": "Operations",  "present": 24, "lop": 0, "ot":  4, "payable": 24,   "source": "Manager",   "status": "Approved", "updated": "3h ago",  "avatar": "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-6.jpg" },
+      { "name": "David Park",    "empId": "EMP-1567", "dept": "Finance",     "present": 22, "lop": 1, "ot":  6, "payable": 22.5, "source": "Corrected", "status": "Ready",    "updated": "6h ago",  "avatar": "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-9.jpg" },
+      { "name": "Kavya Reddy",   "empId": "EMP-2134", "dept": "Finance",     "present": 20, "lop": 2, "ot": 10, "payable": 20.5, "source": "System",    "status": "Review",   "updated": "8h ago",  "avatar": "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-7.jpg" }
+    ],
+    "barChartData": {
+      "departments": ["Engineering","Sales","Marketing","Product","HR","Finance","Design","Operations"],
+      "avgDays":     [23.5, 22.8, 21.2, 22.1, 22.9, 22.5, 23.1, 23.4]
+    },
+    "lineChartData": {
+      "months":    ["Jul","Aug","Sep","Oct"],
+      "lopDays":   [98, 112, 116, 124],
+      "otHours10": [115, 122, 124, 128]
+    }
+  },
+
+  "paymentHistory": {
+    "columns": ["SNo", "Employee ID", "Name", "Payment Date", "Payroll Type", "Amount Paid", "Status", "Transaction ID", "UTR Number", "Paid By"],
+    "statusMap": { "1": "Active", "0": "InActive" }
+  },
+
+  "tdsSettings": {
+    "generalRules": {
+      "financialYearOptions": ["FY 2024-25", "FY 2025-26", "FY 2026-27"],
+      "regimeOptions": ["Old Regime", "New Regime"],
+      "defaultRegime": "Old Regime"
+    },
+    "validationRules": {
+      "panValidation": true,
+      "form12BBRequired": true,
+      "proofOfInvestmentRequired": true
+    },
+    "notifications": {
+      "emailAlerts": true,
+      "smsAlerts": false,
+      "reminderDaysBefore": 7
+    }
+  },
+
+  "bulkActions": {
+    "financialYearOptions": [
+      { "value": "2023-24", "label": "FY 2023-24" },
+      { "value": "2024-25", "label": "FY 2024-25" },
+      { "value": "2025-26", "label": "FY 2025-26" }
+    ],
+    "statusFilters": ["submitted", "underReview", "needProof", "approved"],
+    "riskThresholds": {
+      "missingProofsCount": 2,
+      "highTdsAmount": 50000,
+      "longPendingDays": 45
+    },
+    "quickPresets": ["1 week", "2 weeks", "3 weeks", "1 month"]
+  },
+
+  "validation": {
+    "_comment": "Validation rules for all Payroll module forms (excluding TDS and PayrollConfiguration).",
+
+    "advanceEntry": {
+      "employee":         { "required": true,  "message": "Please select an employee." },
+      "amount":           { "required": true,  "numeric": true, "min": 1, "max": 10000000, "message": "Amount is required and must be a positive number (max 1,00,00,000)." },
+      "installments":     { "required": true,  "numeric": true, "min": 1, "max": 60,       "message": "Installments must be between 1 and 60." },
+      "disbursementDate": { "required": true,  "message": "Disbursement date is required." },
+      "notes":            { "required": false, "maxLength": 500, "message": "Notes cannot exceed 500 characters." }
+    },
+
+    "incentiveEntry": {
+      "employee":      { "required": true,  "message": "Please select an employee." },
+      "category":      { "required": true,  "message": "Please select an incentive category." },
+      "amount":        { "required": true,  "numeric": true, "min": 1, "max": 10000000, "message": "Amount is required and must be a positive number." },
+      "effectiveMonth":{ "required": true,  "message": "Effective month is required." },
+      "description":   { "required": false, "maxLength": 500, "message": "Description cannot exceed 500 characters." }
+    },
+
+    "bonusEntry": {
+      "employee":      { "required": true, "message": "Please select an employee." },
+      "type":          { "required": true, "message": "Please select a bonus type." },
+      "amount":        { "required": true, "numeric": true, "min": 1, "max": 10000000, "message": "Amount is required and must be a positive number." },
+      "effectiveMonth":{ "required": true, "message": "Effective month is required." }
+    },
+
+    "deductionEntry": {
+      "employee": { "required": true, "message": "Please select an employee." },
+      "type":     { "required": true, "message": "Please enter a deduction reason." },
+      "amount":   { "required": true, "numeric": true, "min": 1, "max": 10000000, "message": "Amount is required and must be a positive number." }
+    },
+
+    "recoveryEntry": {
+      "employee":       { "required": true, "message": "Please select an employee." },
+      "recoveryAmount": { "required": true, "numeric": true, "min": 1, "max": 10000000, "message": "Recovery amount is required and must be a positive number." }
+    },
+
+    "reimbursement": {
+      "employee":    { "required": true,  "message": "Please select an employee." },
+      "amount":      { "required": true,  "numeric": true, "min": 1, "max": 500000, "notFuture": false, "message": "Amount is required and must be between 1 and 5,00,000." },
+      "paymentDate": { "required": true,  "notFuture": true, "message": "Payment date is required and cannot be a future date." },
+      "notes":       { "required": false, "maxLength": 500, "message": "Notes cannot exceed 500 characters." }
+    },
+
+    "runPayrollEntry": {
+      "amount":      { "required": true,  "numeric": true, "min": 1, "max": 10000000, "message": "Amount is required and must be a positive number." },
+      "paymentDate": { "required": true,  "message": "Payment date is required." },
+      "notes":       { "required": false, "maxLength": 500, "message": "Notes cannot exceed 500 characters." }
+    },
+
+    "runPayrollSalary": {
+      "amount":      { "required": true, "numeric": true, "min": 1, "max": 10000000, "message": "Payment amount is required and must be a positive number." },
+      "paymentDate": { "required": true, "message": "Payment date is required." }
+    },
+
+    "runPayrollAdvance": {
+      "amount":      { "required": true,  "numeric": true, "min": 1, "max": 10000000, "message": "Advance amount is required and must be a positive number." },
+      "paymentDate": { "required": true,  "message": "Payment date is required." },
+      "notes":       { "required": false, "maxLength": 500, "message": "Notes cannot exceed 500 characters." }
+    }
+  },
+
+  "filters": {
+    "branches": [
+      { "value": "",            "label": "All Branches"   },
+      { "value": "bangalore",   "label": "Bangalore HQ"   },
+      { "value": "mumbai",      "label": "Mumbai Office"  },
+      { "value": "delhi",       "label": "Delhi Branch"   },
+      { "value": "new_york",    "label": "New York HQ"    },
+      { "value": "london",      "label": "London Office"  }
+    ],
+    "departments": [
+      { "value": "",            "label": "All Departments"   },
+      { "value": "engineering", "label": "Engineering"       },
+      { "value": "sales",       "label": "Sales"             },
+      { "value": "marketing",   "label": "Marketing"         },
+      { "value": "hr",          "label": "HR"                },
+      { "value": "finance",     "label": "Finance"           },
+      { "value": "operations",  "label": "Operations"        }
+    ],
+    "employeeTypes": [
+      { "value": "",           "label": "All Types"   },
+      { "value": "full_time",  "label": "Full-Time"   },
+      { "value": "contractor", "label": "Contractor"  },
+      { "value": "intern",     "label": "Intern"      }
+    ],
+    "regimeTypes": [
+      { "value": "old", "label": "Old Regime" },
+      { "value": "new", "label": "New Regime" }
+    ],
+    "sortOptions": [
+      { "value": "name",       "label": "Sort by name"       },
+      { "value": "department", "label": "Sort by department" },
+      { "value": "status",     "label": "Sort by status"     },
+      { "value": "tdsAmount",  "label": "Sort by TDS amount" }
+    ]
+  }
+}

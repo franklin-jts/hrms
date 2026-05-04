@@ -7,6 +7,7 @@ import { useDispatch, useSelector } from "react-redux";
 import DatePicker from "react-datepicker";
 import { MdClear } from 'react-icons/md';
 import TableSkeleton from "../../../../components/table/TableSkeleton.js";
+import MonthPicker from "../MonthPicker/index.js";
 
 // Services --------------------------------------------------------
 import {
@@ -393,13 +394,10 @@ const TDS = () => {
                 />
               </Form.Group>
               <Form.Group>
-                <Form.Control
-                  type="month"
-                  name="selectedDate"
+                <MonthPicker
                   value={selectedDate}
                   max={maxMonth}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  className="universal-input"
+                  onChange={(val) => setSelectedDate(val)}
                 />
               </Form.Group>
               {/* <Form.Group>

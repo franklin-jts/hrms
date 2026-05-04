@@ -5,13 +5,14 @@ import 'react-toastify/dist/ReactToastify.css';
 import { AgGridReact } from 'ag-grid-react';
 import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-quartz.css';
+import MonthPicker from '../MonthPicker/index.js';
 import {
   FaSearch, FaPlus, FaEye, FaEdit, FaTrash, FaCheck, FaTimes,
   FaFileExcel, FaFileDownload, FaCheckDouble, FaGift, FaHandHoldingUsd,
   FaClock, FaUndoAlt, FaFileInvoiceDollar, FaExclamationTriangle,
   FaUserCircle, FaCloudUploadAlt, FaSave, FaPaperPlane, FaMinus,
   FaTrophy, FaChartLine, FaCheckCircle, FaExclamationCircle,
-  FaPlusCircle, FaMinusCircle
+  FaPlusCircle, FaMinusCircle, FaWallet
 } from 'react-icons/fa';
 import {
   commonSaveData,
@@ -40,6 +41,21 @@ import {
 } from '../../../../services/config';
 import { saveUpdateIncentive, initIncentiveState } from '../../../../redux/slices/incentiveSlice';
 import './IncentivesAdvances.css';
+import {
+  getAdvanceStatusOptions, getIncentiveCategories, getAdvanceCategories,
+  getBonusTypes, getDeductionTypes, getAdvanceBranches, getAdvanceDepartments,
+} from '../../payrollDB';
+import { validatePayrollForm, isFormValid } from '../../payrollValidation';
+
+const AI = {
+  statusOptions:        getAdvanceStatusOptions(),
+  incentiveCategories:  getIncentiveCategories(),
+  advanceCategories:    getAdvanceCategories(),
+  bonusTypes:           getBonusTypes(),
+  deductionTypes:       getDeductionTypes(),
+  branches:             getAdvanceBranches(),
+  departments:          getAdvanceDepartments(),
+};
 
 const IncentivesAdvances = () => {
   const user = JSON.parse(localStorage.getItem('user_data')) || {};
@@ -94,8 +110,10 @@ const IncentivesAdvances = () => {
   const [bonusData, setBonusData] = useState({ type: 'Festival Bonus', amount: '', effectiveMonth: defaultMonth, notes: '' });
   const [deductionData, setDeductionData] = useState({ type: 'Asset Damage', amount: '', recoveryMode: 'Current Payroll (Full)', remarks: '' });
   const [recoveryData, setRecoveryData] = useState({ advanceCase: '', recoveryAmount: '' });
+  const [pettyCashData, setPettyCashData] = useState({ amount: '', date: new Date().toISOString().split('T')[0], purpose: '', notes: '' });
   const [internalComments, setInternalComments] = useState('');
   const [uploadedFile, setUploadedFile] = useState(null);
+  const [formErrors, setFormErrors] = useState({});
 
   // ── Helpers ──────────────────────────────────────────────
   const getSelectedDate = () => `${selectedMonth}-01`;
@@ -443,6 +461,7 @@ const IncentivesAdvances = () => {
       case 'recovery': return 'type-recovery';
       case 'bonus': return 'type-bonus';
       case 'deduction': return 'type-deduction';
+      case 'petty-cash': return 'type-petty-cash';
       default: return 'type-incentive';
     }
   };
@@ -454,6 +473,7 @@ const IncentivesAdvances = () => {
       case 'bonus': return <FaTrophy className="text-xs" />;
       case 'deduction': return <FaMinus className="text-xs" />;
       case 'recovery': return <FaUndoAlt className="text-xs" />;
+      case 'petty-cash': return <FaWallet className="text-xs" />;
       default: return <FaGift className="text-xs" />;
     }
   };
@@ -648,30 +668,51 @@ const IncentivesAdvances = () => {
           <div className="filter-controls">
 
             {/* Month */}
-            <div className="field-wrap field-month">
-              <span className="fi-left">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              </span>
-              <select className="filter-select" value={selectedMonth} onChange={(e) => setSelectedMonth(e.target.value)}>
-                <option value="2026-04">April 2026</option>
-                <option value="2026-03">March 2026</option>
-                <option value="2026-02">February 2026</option>
-              </select>
-              <span className="fi-right">
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-              </span>
-            </div>
+           {/* Month */}
+<div className="field-wrap field-month" style={{ position: "relative" }}>
+  <span style={{
+    position: "absolute",
+    left: 9,
+    top: "50%",
+    transform: "translateY(-50%)",
+    pointerEvents: "none",
+    zIndex: 1,
+    display: "flex",
+    alignItems: "center",
+    color: "var(--pay-text-muted, #888)",
+  }}>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <rect x="3" y="4" width="18" height="18" rx="2"/>
+      <line x1="16" y1="2" x2="16" y2="6"/>
+      <line x1="8" y1="2" x2="8" y2="6"/>
+      <line x1="3" y1="10" x2="21" y2="10"/>
+    </svg>
+  </span>
+  <input
+    type="month"
+    className="filter-select"
+    value={selectedMonth}
+    onChange={(e) => setSelectedMonth(e.target.value)}
+    onClick={(e) => {
+      try { e.target.showPicker(); } catch (_) {}
+    }}
+    onFocus={(e) => {
+      try { e.target.showPicker(); } catch (_) {}
+    }}
+    style={{
+      paddingLeft: "28px",
+      paddingRight: "10px",
+      cursor: "pointer",
+      colorScheme: "dark",          /* makes the native picker match dark UI */
+    }}
+  />
+</div>
 
             {/* Branch */}
             <div className="field-wrap field-branch">
-              <span className="fi-left">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-              </span>
               <select className="filter-select" value={selectedBranch} onChange={(e) => setSelectedBranch(e.target.value)}>
                 <option value="">All Branches</option>
-                <option value="bangalore">Bangalore HQ</option>
-                <option value="mumbai">Mumbai Office</option>
-                <option value="delhi">Delhi Branch</option>
+                {AI.branches.map(b => <option key={b.value} value={b.value}>{b.label}</option>)}
               </select>
               <span className="fi-right">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
@@ -680,14 +721,9 @@ const IncentivesAdvances = () => {
 
             {/* Department */}
             <div className="field-wrap field-dept">
-              <span className="fi-left">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-              </span>
               <select className="filter-select" value={selectedDepartment} onChange={(e) => setSelectedDepartment(e.target.value)}>
                 <option value="">All Departments</option>
-                <option value="engineering">Engineering</option>
-                <option value="sales">Sales</option>
-                <option value="marketing">Marketing</option>
+                {AI.departments.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
               </select>
               <span className="fi-right">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
@@ -696,16 +732,9 @@ const IncentivesAdvances = () => {
 
             {/* Status */}
             <div className="field-wrap field-status">
-              <span className="fi-left">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
-              </span>
               <select className="filter-select" value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)}>
                 <option value="all">All Status</option>
-                <option value="pending">Pending</option>
-                <option value="approved">Approved</option>
-                <option value="processed">Processed</option>
-                <option value="recovered">Recovered</option>
-                <option value="rejected">Rejected</option>
+                {AI.statusOptions.map(s => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
               </select>
               <span className="fi-right">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
@@ -720,9 +749,10 @@ const IncentivesAdvances = () => {
               <input
                 type="text"
                 placeholder="Search employee..."
-                className="search-input"
+                className="filter-select"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                style={{ paddingLeft: "26px", paddingRight: "10px", cursor: "text" }}
               />
             </div>
           </div>
@@ -821,17 +851,48 @@ const IncentivesAdvances = () => {
                   animateRows={true}
                   pagination={true}
                   paginationPageSize={10}
-                  suppressPaginationPanel={true}
+                  paginationPageSizeSelector={[10, 20, 50, 100]}
                 />
               </div>
-              <div className="table-footer">
-                <div>Showing 1–{filteredTransactions.length} of {transactions.length} entries</div>
-                <div className="pagination">
-                  <button className="pagination-btn">Previous</button>
-                  <button className="pagination-btn active">1</button>
-                  <button className="pagination-btn">2</button>
-                  <button className="pagination-btn">3</button>
-                  <button className="pagination-btn">Next</button>
+
+              {/* ── Entry Type Distribution — below the table ── */}
+              <div className="chart-card" style={{ marginTop: 16 }}>
+                <div className="chart-card-title">Entry Type Distribution</div>
+                <div className="donut-wrap">
+                  <div className="donut-svg-wrap">
+                    <svg viewBox="0 0 160 160" className="donut-svg">
+                      <circle cx="80" cy="80" r="60" fill="none" stroke="var(--pay-surface-2)" strokeWidth="20" />
+                      <circle cx="80" cy="80" r="60" fill="none" stroke="#4ADE80" strokeWidth="20"
+                        strokeDasharray="165.9 211.1" strokeDashoffset="0" />
+                      <circle cx="80" cy="80" r="60" fill="none" stroke="#F59E0B" strokeWidth="20"
+                        strokeDasharray="82.9 294.1" strokeDashoffset="-165.9" />
+                      <circle cx="80" cy="80" r="60" fill="none" stroke="#8660F8" strokeWidth="20"
+                        strokeDasharray="49.0 328.0" strokeDashoffset="-248.8" />
+                      <circle cx="80" cy="80" r="60" fill="none" stroke="#EF4444" strokeWidth="20"
+                        strokeDasharray="30.2 346.8" strokeDashoffset="-297.8" />
+                      <circle cx="80" cy="80" r="60" fill="none" stroke="#3B82F6" strokeWidth="20"
+                        strokeDasharray="49.0 328.0" strokeDashoffset="-328.0" />
+                    </svg>
+                    <div className="donut-center-text">
+                      <div className="donut-center-num">128</div>
+                      <div className="donut-center-label">Total</div>
+                    </div>
+                  </div>
+                  <div className="donut-legend">
+                    {[
+                      { label: 'Incentives', pct: '44%', color: '#4ADE80' },
+                      { label: 'Advances',   pct: '22%', color: '#F59E0B' },
+                      { label: 'Bonus',      pct: '13%', color: '#8660F8' },
+                      { label: 'Deductions', pct: '8%',  color: '#EF4444' },
+                      { label: 'Recoveries', pct: '13%', color: '#3B82F6' },
+                    ].map(l => (
+                      <div key={l.label} className="donut-legend-row">
+                        <span className="chart-legend-dot" style={{ background: l.color }} />
+                        <span className="donut-legend-label">{l.label}</span>
+                        <span className="donut-legend-pct">{l.pct}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
@@ -1009,109 +1070,6 @@ const IncentivesAdvances = () => {
         </div>
       </main>
 
-      {/* ── Charts Section ── */}
-      <section className="charts-section">
-
-        {/* Vertical Bar Chart */}
-        <div className="chart-card">
-          <div className="chart-card-title">Incentives vs Advances by Department</div>
-          <div className="vbar-chart">
-            <div className="vbar-y-axis">
-              {[100, 75, 50, 25, 0].map(v => (
-                <div key={v} className="vbar-y-label">{v}%</div>
-              ))}
-            </div>
-            <div className="vbar-grid">
-              {/* horizontal grid lines */}
-              {[0, 1, 2, 3, 4].map(i => (
-                <div key={i} className="vbar-grid-line" style={{ bottom: `${i * 25}%` }} />
-              ))}
-              {/* bars */}
-              {[
-                { dept: 'Eng', incentive: 70, advance: 30 },
-                { dept: 'Sales', incentive: 85, advance: 50 },
-                { dept: 'Mktg', incentive: 45, advance: 20 },
-                { dept: 'Fin', incentive: 30, advance: 60 },
-                { dept: 'HR', incentive: 55, advance: 15 },
-                { dept: 'Ops', incentive: 60, advance: 40 },
-              ].map(d => (
-                <div key={d.dept} className="vbar-group">
-                  <div className="vbar-bars">
-                    <div className="vbar-bar-wrap">
-                      <span className="vbar-val">{d.incentive}%</span>
-                      <div className="vbar-bar vbar-incentive" style={{ height: `${d.incentive}%` }} />
-                    </div>
-                    <div className="vbar-bar-wrap">
-                      <span className="vbar-val">{d.advance}%</span>
-                      <div className="vbar-bar vbar-advance" style={{ height: `${d.advance}%` }} />
-                    </div>
-                  </div>
-                  <div className="vbar-dept-label">{d.dept}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="chart-legend" style={{ marginTop: 12 }}>
-            <div className="chart-legend-item">
-              <span className="chart-legend-dot" style={{ background: '#8660F8' }} />
-              <span>Incentives</span>
-            </div>
-            <div className="chart-legend-item">
-              <span className="chart-legend-dot" style={{ background: '#F59E0B' }} />
-              <span>Advances</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Donut Chart */}
-        <div className="chart-card">
-          <div className="chart-card-title">Entry Type Distribution</div>
-          <div className="donut-wrap">
-            <div className="donut-svg-wrap">
-              <svg viewBox="0 0 160 160" className="donut-svg">
-                {/* circumference = 2 * π * 60 ≈ 377 */}
-                <circle cx="80" cy="80" r="60" fill="none" stroke="var(--pay-surface-2)" strokeWidth="20" />
-                {/* Incentives 44% → 165.9 */}
-                <circle cx="80" cy="80" r="60" fill="none" stroke="#4ADE80" strokeWidth="20"
-                  strokeDasharray="165.9 211.1" strokeDashoffset="0" />
-                {/* Advances 22% → 82.9 */}
-                <circle cx="80" cy="80" r="60" fill="none" stroke="#F59E0B" strokeWidth="20"
-                  strokeDasharray="82.9 294.1" strokeDashoffset="-165.9" />
-                {/* Bonus 13% → 49.0 */}
-                <circle cx="80" cy="80" r="60" fill="none" stroke="#8660F8" strokeWidth="20"
-                  strokeDasharray="49.0 328.0" strokeDashoffset="-248.8" />
-                {/* Deductions 8% → 30.2 */}
-                <circle cx="80" cy="80" r="60" fill="none" stroke="#EF4444" strokeWidth="20"
-                  strokeDasharray="30.2 346.8" strokeDashoffset="-297.8" />
-                {/* Recoveries 13% → 49.0 */}
-                <circle cx="80" cy="80" r="60" fill="none" stroke="#3B82F6" strokeWidth="20"
-                  strokeDasharray="49.0 328.0" strokeDashoffset="-328.0" />
-              </svg>
-              <div className="donut-center-text">
-                <div className="donut-center-num">128</div>
-                <div className="donut-center-label">Total</div>
-              </div>
-            </div>
-            <div className="donut-legend">
-              {[
-                { label: 'Incentives', pct: '44%', color: '#4ADE80' },
-                { label: 'Advances', pct: '22%', color: '#F59E0B' },
-                { label: 'Bonus', pct: '13%', color: '#8660F8' },
-                { label: 'Deductions', pct: '8%', color: '#EF4444' },
-                { label: 'Recoveries', pct: '13%', color: '#3B82F6' },
-              ].map(l => (
-                <div key={l.label} className="donut-legend-row">
-                  <span className="chart-legend-dot" style={{ background: l.color }} />
-                  <span className="donut-legend-label">{l.label}</span>
-                  <span className="donut-legend-pct">{l.pct}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-      </section>
-
       {/* -- ADD NEW ADJUSTMENT � Full Modal -- */}
       {showAddModal && (
         <div className="modal-overlay" onClick={() => setShowAddModal(false)}>
@@ -1177,7 +1135,7 @@ const IncentivesAdvances = () => {
                   {selectedEntryType === 'incentive' && (
                     <>
                       <div className="form-grid">
-                        <div><label>Incentive Category</label><select value={incentiveData.category} onChange={(e) => setIncentiveData({ ...incentiveData, category: e.target.value })}>{['Performance', 'Attendance', 'Referral', 'Sales', 'Festival', 'Spot Award', 'Custom'].map(o => <option key={o}>{o}</option>)}</select></div>
+                        <div><label>Incentive Category</label><select value={incentiveData.category} onChange={(e) => setIncentiveData({ ...incentiveData, category: e.target.value })}>{AI.incentiveCategories.map(o => <option key={o}>{o}</option>)}</select></div>
                         <div><label>Amount (?)</label><input type="number" placeholder="Enter amount" value={incentiveData.amount} onChange={(e) => setIncentiveData({ ...incentiveData, amount: e.target.value })} /></div>
                         <div><label>Effective Month</label><select value={incentiveData.effectiveMonth} onChange={(e) => setIncentiveData({ ...incentiveData, effectiveMonth: e.target.value })}>{['April 2026', 'May 2026', 'June 2026'].map(o => <option key={o}>{o}</option>)}</select></div>
                         <div><label>Recurring</label><select value={incentiveData.recurring} onChange={(e) => setIncentiveData({ ...incentiveData, recurring: e.target.value })}>{['One Time', 'Monthly', 'Quarterly'].map(o => <option key={o}>{o}</option>)}</select></div>
@@ -1190,7 +1148,7 @@ const IncentivesAdvances = () => {
                   {selectedEntryType === 'advance' && (
                     <>
                       <div className="form-grid">
-                        <div><label>Advance Category</label><select value={advanceData.category} onChange={(e) => setAdvanceData({ ...advanceData, category: e.target.value })}>{['Salary Advance', 'Emergency', 'Medical', 'Travel', 'Other'].map(o => <option key={o}>{o}</option>)}</select></div>
+                        <div><label>Advance Category</label><select value={advanceData.category} onChange={(e) => setAdvanceData({ ...advanceData, category: e.target.value })}>{AI.advanceCategories.map(o => <option key={o}>{o}</option>)}</select></div>
                         <div><label>Advance Amount (?)</label><input type="number" placeholder="Enter amount" value={advanceData.amount} onChange={(e) => setAdvanceData({ ...advanceData, amount: e.target.value })} /></div>
                         <div><label>Disbursement Date</label><input type="date" value={advanceData.disbursementDate} onChange={(e) => setAdvanceData({ ...advanceData, disbursementDate: e.target.value })} /></div>
                         <div><label>Recovery Start Month</label><select value={advanceData.recoveryStartMonth} onChange={(e) => setAdvanceData({ ...advanceData, recoveryStartMonth: e.target.value })}>{['May 2026', 'June 2026', 'July 2026'].map(o => <option key={o}>{o}</option>)}</select></div>
@@ -1205,7 +1163,7 @@ const IncentivesAdvances = () => {
                   {selectedEntryType === 'bonus' && (
                     <>
                       <div className="form-grid">
-                        <div><label>Bonus Type</label><select value={bonusData.type} onChange={(e) => setBonusData({ ...bonusData, type: e.target.value })}>{['Festival Bonus', 'Annual Bonus', 'Performance Bonus', 'Retention Bonus'].map(o => <option key={o}>{o}</option>)}</select></div>
+                        <div><label>Bonus Type</label><select value={bonusData.type} onChange={(e) => setBonusData({ ...bonusData, type: e.target.value })}>{AI.bonusTypes.map(o => <option key={o}>{o}</option>)}</select></div>
                         <div><label>Amount (?)</label><input type="number" placeholder="Enter amount" value={bonusData.amount} onChange={(e) => setBonusData({ ...bonusData, amount: e.target.value })} /></div>
                       </div>
                       <div className="mt-3"><label>Effective Month</label><select value={bonusData.effectiveMonth} onChange={(e) => setBonusData({ ...bonusData, effectiveMonth: e.target.value })}>{['April 2026', 'May 2026', 'June 2026'].map(o => <option key={o}>{o}</option>)}</select></div>
@@ -1215,7 +1173,7 @@ const IncentivesAdvances = () => {
                   {selectedEntryType === 'deduction' && (
                     <>
                       <div className="form-grid">
-                        <div><label>Deduction Type</label><select value={deductionData.type} onChange={(e) => setDeductionData({ ...deductionData, type: e.target.value })}>{['Asset Damage', 'Fine', 'Uniform Cost', 'Loan Recovery', 'Other'].map(o => <option key={o}>{o}</option>)}</select></div>
+                        <div><label>Deduction Type</label><select value={deductionData.type} onChange={(e) => setDeductionData({ ...deductionData, type: e.target.value })}>{AI.deductionTypes.map(o => <option key={o}>{o}</option>)}</select></div>
                         <div><label>Amount (?)</label><input type="number" placeholder="Enter amount" value={deductionData.amount} onChange={(e) => setDeductionData({ ...deductionData, amount: e.target.value })} /></div>
                       </div>
                       <div className="mt-3"><label>Recovery Mode</label><select value={deductionData.recoveryMode} onChange={(e) => setDeductionData({ ...deductionData, recoveryMode: e.target.value })}>{['Current Payroll (Full)', 'Installments'].map(o => <option key={o}>{o}</option>)}</select></div>

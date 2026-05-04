@@ -544,45 +544,50 @@ const Dashboard = () => {
     ];
 
     return (
-        <div>
-            {/* Filters */}
-            <div className="d-flex align-items-center justify-content-between gap-2 mb-4 top-header-db" style={{ marginTop: "-20px" }}>
-                <div className="d-flex align-items-center gap-3">
-                    <div className="d-flex align-items-center gap-1">
-                        <span className="color-white font-weight-200 font-14">Financial Year:</span>
-                        <FinancialYear selectedYear={state.financialYear} setSelectedYear={setSelectedYear} />
+        <div className="tds-dashboard-wrap" style={{ padding: "0", boxSizing: "border-box", width: "100%", minWidth: 0, overflowX: "hidden" }}>
+
+            {/* ── Filters ── */}
+            <div className="top-header-db" style={{ padding: "8px 12px", marginBottom: "12px" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", justifyContent: "space-between" }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px" }}>
+                        <div className="d-flex align-items-center gap-1">
+                            <span className="color-white font-weight-200" style={{ fontSize: "11px", whiteSpace: "nowrap" }}>Financial Year:</span>
+                            <FinancialYear selectedYear={state.financialYear} setSelectedYear={setSelectedYear} />
+                        </div>
+                        <div className="d-flex align-items-center gap-1">
+                            <span className="color-white font-weight-200" style={{ fontSize: "11px", whiteSpace: "nowrap" }}>Department:</span>
+                            <DepartmentList name="departmentId" value={state.departmentId} onChange={handleInputChange} />
+                        </div>
+                        <div className="d-flex align-items-center gap-1">
+                            <span className="color-white font-weight-200" style={{ fontSize: "11px", whiteSpace: "nowrap" }}>Regime Type:</span>
+                            <RegimetList name="regimeType" value={state.regimeType} onChange={handleInputChange} />
+                        </div>
+                        <div className="d-flex align-items-center gap-1">
+                            <span className="color-white font-weight-200" style={{ fontSize: "11px", whiteSpace: "nowrap" }}>Location:</span>
+                            <BranchList name="branchId" value={state.branchId} onChange={handleInputChange} />
+                        </div>
                     </div>
-                    <div className="d-flex align-items-center gap-1">
-                        <span className="color-white font-weight-200 font-14">Department:</span>
-                        <DepartmentList name="departmentId" value={state.departmentId} onChange={handleInputChange} />
-                    </div>
-                    <div className="d-flex align-items-center gap-1">
-                        <span className="color-white font-weight-200 font-14">Regime Type:</span>
-                        <RegimetList name="regimeType" value={state.regimeType} onChange={handleInputChange} />
-                    </div>
-                    <div className="d-flex align-items-center gap-1">
-                        <span className="color-white font-weight-200 font-14">Location:</span>
-                        <BranchList name="branchId" value={state.branchId} onChange={handleInputChange} />
-                    </div>
-                </div>
-                <div className="d-flex align-items-center gap-3">
-                    <button style={{ height: "35px" }} className="border-radius-8px d-flex align-items-center gap-2 universal-btn no-wrap-text" onClick={applyFilters}>
-                        <Filter /> Apply Filters
-                    </button>
-                    {(state.financialYear !== currentFynencialYear() || state.departmentId || state.regimeType !== "old" || state.branchId) && (
-                        <button style={{ height: "35px" }} className="border-radius-8px d-flex align-items-center gap-2 universal-sec-btn" onClick={clearAllFilter}>
-                            <Cross /> Clear
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+                        <button style={{ height: "28px", fontSize: "11px", padding: "0 10px" }} className="border-radius-8px d-flex align-items-center gap-1 universal-btn no-wrap-text" onClick={applyFilters}>
+                            <Filter /> Apply Filters
                         </button>
-                    )}
+                        {(state.financialYear !== currentFynencialYear() || state.departmentId || state.regimeType !== "old" || state.branchId) && (
+                            <button style={{ height: "28px", fontSize: "11px", padding: "0 10px" }} className="border-radius-8px d-flex align-items-center gap-1 universal-sec-btn" onClick={clearAllFilter}>
+                                <Cross /> Clear
+                            </button>
+                        )}
+                    </div>
                 </div>
             </div>
 
-            {/* YOUR EXACT CARD DESIGN FROM THE IMAGE */}
-            {loading ? (
+            {/* ── Content area with padding ── */}
+            <div style={{ padding: "0 12px 16px 12px" }}>
+
+            {/* YOUR EXACT CARD DESIGN FROM THE IMAGE */}            {loading ? (
                 <div className="text-center py-5"><div className="spinner-border text-purple" /></div>
             ) : (
-                <div className="stats-wrapper mb-4">
-                    <div className="d-flex align-items-center justify-content-between gap-2">
+                <div className="stats-wrapper mb-3">
+                    <div className="stats-grid">
                         <div className="stat-box box-1">
                             <FaFileAlt className="stat-icon text-purple" />
                             <h2 className="font-weight-200 text-purple">{tdsAllRecord.totalTDSSubmitted}</h2>
@@ -630,20 +635,22 @@ const Dashboard = () => {
             )}
 
             {/* Slab-wise + Deduction Breakdown */}
-            <Row className="mt-4">
-                <Col sm="8">
-                    <div className="setting-border height-auto p-4">
-                        <div className="d-flex align-items-center justify-content-between mb-4">
-                            <h3 className="text-purple font-weight-200 mb-0">Slab-wise Tax Distribution</h3>
-                            <div className="d-flex gap-2">
+            <Row className="mt-3 g-3">
+                <Col xs="12" md="8">
+                    <div className="setting-border height-auto p-3">
+                        <div className="d-flex align-items-center justify-content-between mb-3">
+                            <h5 className="text-purple font-weight-200 mb-0" style={{ fontSize: "13px" }}>Slab-wise Tax Distribution</h5>
+                            <div className="d-flex gap-1">
                                 <button
-                                    className={`border-radius-8px px-4 py-2 ${regimeType === "old" ? "universal-btn" : "universal-sec-btn"}`}
+                                    className={`border-radius-8px px-3 py-1 ${regimeType === "old" ? "universal-btn" : "universal-sec-btn"}`}
+                                    style={{ fontSize: "11px" }}
                                     onClick={() => setState(prev => ({ ...prev, regimeType: "old" }))}
                                 >
                                     Old Regime
                                 </button>
                                 <button
-                                    className={`border-radius-8px px-4 py-2 ${regimeType === "new" ? "universal-btn" : "universal-sec-btn"}`}
+                                    className={`border-radius-8px px-3 py-1 ${regimeType === "new" ? "universal-btn" : "universal-sec-btn"}`}
+                                    style={{ fontSize: "11px" }}
                                     onClick={() => setState(prev => ({ ...prev, regimeType: "new" }))}
                                 >
                                     New Regime
@@ -653,23 +660,25 @@ const Dashboard = () => {
                         {tdsAllRecord.deductionBreakdown?.length > 0 ? (
                             <BarChart regimeType={regimeType} data={tdsAllRecord.deductionBreakdown} />
                         ) : (
-                            <div className="text-center py-5">
-                                <p className="color-gray">No slab-wise data available</p>
+                            <div className="text-center py-3">
+                                <p className="color-gray" style={{ fontSize: "12px" }}>No slab-wise data available</p>
                             </div>
                         )}
                     </div>
                 </Col>
-                <Col sm="4">
-                    <div className="setting-border height-auto p-4">
-                        <div className="d-flex align-items-center justify-content-between mb-4">
-                            <h3 className="text-purple font-weight-200 mb-0">Deduction Breakdown</h3>
+                <Col xs="12" md="4">
+                    <div className="setting-border height-auto p-3">
+                        <div className="d-flex align-items-center justify-content-between mb-3">
+                            <h5 className="text-purple font-weight-200 mb-0" style={{ fontSize: "13px" }}>Deduction Breakdown</h5>
                             <CircleInfo class_name="color-gray" />
                         </div>
                         {tdsAllRecord.deductionBreakdown?.length > 0 ? (
-                            <DeductionBreakDown data={tdsAllRecord.deductionBreakdown} />
+                            <div style={{ width: "100%", maxWidth: "100%", overflow: "hidden" }}>
+                                <DeductionBreakDown data={tdsAllRecord.deductionBreakdown} />
+                            </div>
                         ) : (
-                            <div className="text-center py-5">
-                                <p className="color-gray">Deduction breakdown not available</p>
+                            <div className="text-center py-3">
+                                <p className="color-gray" style={{ fontSize: "12px" }}>Deduction breakdown not available</p>
                             </div>
                         )}
                     </div>
@@ -677,102 +686,88 @@ const Dashboard = () => {
             </Row>
 
             {/* PAN Compliance + Processing Time Trends */}
-            <Row className="mt-4">
-                <Col sm="6">
-                    <div className="setting-border height-auto p-4">
-                        <div className="d-flex align-items-center justify-content-between mb-4">
-                            <h3 className="text-purple font-weight-200 mb-0">Rent ₹1L Compliance</h3>
-                            <span className="color-gray font-weight-200">PAN Status</span>
+            <Row className="mt-3 g-3">
+                <Col xs="12" md="6">
+                    <div className="setting-border height-auto p-3">
+                        <div className="d-flex align-items-center justify-content-between mb-2">
+                            <h5 className="text-purple font-weight-200 mb-0" style={{ fontSize: "13px" }}>Rent ₹1L Compliance</h5>
+                            <span className="color-gray font-weight-200" style={{ fontSize: "11px" }}>PAN Status</span>
                         </div>
-                        <Row className="g-3">
-                            <Col sm="6">
-                                <div className="p-4 rounded text-center" style={{ background: "rgba(43, 3, 60, 0.1)" }}>
-                                    <h2 className="text-green font-weight-200 mb-2" style={{ fontSize: "36px" }}>
+                        <Row className="g-2">
+                            <Col xs="6">
+                                <div className="p-2 rounded text-center" style={{ background: "rgba(43, 3, 60, 0.1)" }}>
+                                    <h4 className="text-green font-weight-200 mb-1" style={{ fontSize: "22px" }}>
                                         {tdsAllRecord.panPresentPercentage}%
-                                    </h2>
-                                    <p className="color-gray small mb-1" style={{ fontSize: "14px" }}>PAN Present</p>
-                                    <p className="text-green" style={{ fontSize: "16px", fontWeight: "500" }}>
+                                    </h4>
+                                    <p className="color-gray mb-0" style={{ fontSize: "11px" }}>PAN Present</p>
+                                    <p className="text-green mb-0" style={{ fontSize: "12px", fontWeight: "500" }}>
                                         {tdsAllRecord.panPresentCount} Employees
                                     </p>
                                 </div>
                             </Col>
-                            <Col sm="6">
-                                <div className="p-4 rounded text-center" style={{ background: "rgba(49, 6, 90, 0.1)" }}>
-                                    <h2 className="text-red font-weight-200 mb-2" style={{ fontSize: "36px" }}>
+                            <Col xs="6">
+                                <div className="p-2 rounded text-center" style={{ background: "rgba(49, 6, 90, 0.1)" }}>
+                                    <h4 className="text-red font-weight-200 mb-1" style={{ fontSize: "22px" }}>
                                         {tdsAllRecord.panMissingPercentage}%
-                                    </h2>
-                                    <p className="color-gray small mb-1" style={{ fontSize: "14px" }}>PAN Missing</p>
-                                    <p className="text-red" style={{ fontSize: "16px", fontWeight: "600" }}>
+                                    </h4>
+                                    <p className="color-gray mb-0" style={{ fontSize: "11px" }}>PAN Missing</p>
+                                    <p className="text-red mb-0" style={{ fontSize: "12px", fontWeight: "600" }}>
                                         {tdsAllRecord.panMissingCount} Employees
                                     </p>
                                 </div>
                             </Col>
                         </Row>
-                        <div className="mt-4">
+                        <div className="mt-2">
                             <ProgressBar
                                 now={tdsAllRecord.panPresentPercentage}
-                                style={{ height: "10px", backgroundColor: "#f0f0f0" }}
+                                style={{ height: "7px", backgroundColor: "#f0f0f0" }}
                                 className="custom-progress"
                             />
-                            <div className="d-flex justify-content-between mt-3">
-                                <span className="color-gray small font-weight-600">Compliant</span>
-                                <span className="color-gray small font-weight-600">Non-Compliant</span>
+                            <div className="d-flex justify-content-between mt-1">
+                                <span className="color-gray font-weight-600" style={{ fontSize: "10px" }}>Compliant</span>
+                                <span className="color-gray font-weight-600" style={{ fontSize: "10px" }}>Non-Compliant</span>
                             </div>
                         </div>
                     </div>
                 </Col>
-                <Col sm="6">
-                    <div className="setting-border height-auto p-4">
-                        <div className="d-flex align-items-center justify-content-between mb-4">
-                            <h3 className="text-purple font-weight-200 mb-0">Processing Time Trends</h3>
-                            <span className="color-gray font-weight-200">Last 6 months</span>
+                <Col xs="12" md="6">
+                    <div className="setting-border height-auto p-3" style={{ overflow: "hidden" }}>
+                        <div className="d-flex align-items-center justify-content-between mb-2">
+                            <h5 className="text-purple font-weight-200 mb-0" style={{ fontSize: "13px" }}>Processing Time Trends</h5>
+                            <span className="color-gray font-weight-200" style={{ fontSize: "11px" }}>Last 6 months</span>
                         </div>
-                        <div
-                            style={{
-                                height: "360px",           // ← Medium size (was 280px)
-                                width: "100%",
-                                padding: "10px 0",
-                                background: "rgba(30, 30, 50, 0.3)",
-                                borderRadius: "12px",
-                                margin: "16px 0"
-                            }}
-                        >
-                            <div style={{ height: "100%", width: "100%" }}>
-                                {tdsAllRecord.processingTrends.length > 0 ? (
-                                    <BarChart
-                                        data={tdsAllRecord.processingTrends}
-                                    // You can also pass height prop if your BarChart component supports it
-                                    />
-                                ) : (
-                                    <div className="h-100 d-flex align-items-center justify-content-center">
-                                        <p className="color-gray">No trend data available yet</p>
-                                    </div>
-                                )}
-                            </div>
+                        <div style={{ height: "200px", width: "100%", background: "rgba(30, 30, 50, 0.3)", borderRadius: "8px", padding: "6px 0", overflow: "hidden" }}>
+                            {tdsAllRecord.processingTrends.length > 0 ? (
+                                <BarChart data={tdsAllRecord.processingTrends} />
+                            ) : (
+                                <div className="h-100 d-flex align-items-center justify-content-center">
+                                    <p className="color-gray" style={{ fontSize: "12px" }}>No trend data available yet</p>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </Col>
             </Row>
 
             {/* Export Section */}
-            <div className="setting-border height-auto mt-4 mb-4 p-4">
-                <div className="d-flex align-items-center justify-content-between gap-2">
+            <div className="setting-border height-auto mt-3 mb-3 p-3">
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
                     <div>
-                        <h3 className="text-purple font-weight-200 mb-1">Export Reports</h3>
-                        <h5 className="color-gray font-weight-200">Download comprehensive reports in your preferred format</h5>
+                        <h5 className="text-purple font-weight-200 mb-0" style={{ fontSize: "13px" }}>Export Reports</h5>
+                        <p className="color-gray font-weight-200 mb-0" style={{ fontSize: "11px" }}>Download in your preferred format</p>
                     </div>
-                    <div className="d-flex align-items-center gap-2" style={{ position: "relative", top: "10px" }}>
-                        <button className="d-flex align-items-center justify-content-center gap-2 mb-4 universal-btn-red border-radius-8px" onClick={() => handleExport("PDF")} disabled={isExporting || tdsEmpList.length === 0}>
-                            <FilePdf /> {isExporting ? "Exporting..." : "Export PDF"}
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px" }}>
+                        <button style={{ fontSize: "11px", padding: "4px 10px" }} className="d-flex align-items-center gap-1 universal-btn-red border-radius-8px" onClick={() => handleExport("PDF")} disabled={isExporting || tdsEmpList.length === 0}>
+                            <FilePdf /> PDF
                         </button>
-                        <button className="d-flex align-items-center justify-content-center gap-2 mb-4 universal-btn-green border-radius-8px" onClick={() => handleExport("XLSX")} disabled={isExporting || tdsEmpList.length === 0}>
-                            <FileExcel /> {isExporting ? "Exporting..." : "Export XLSX"}
+                        <button style={{ fontSize: "11px", padding: "4px 10px" }} className="d-flex align-items-center gap-1 universal-btn-green border-radius-8px" onClick={() => handleExport("XLSX")} disabled={isExporting || tdsEmpList.length === 0}>
+                            <FileExcel /> XLSX
                         </button>
-                        <button className="d-flex align-items-center justify-content-center gap-2 mb-4 universal-btn-info border-radius-8px" onClick={() => handleExport("CSV")} disabled={isExporting || tdsEmpList.length === 0}>
-                            <FileCsv /> {isExporting ? "Exporting..." : "Export CSV"}
+                        <button style={{ fontSize: "11px", padding: "4px 10px" }} className="d-flex align-items-center gap-1 universal-btn-info border-radius-8px" onClick={() => handleExport("CSV")} disabled={isExporting || tdsEmpList.length === 0}>
+                            <FileCsv /> CSV
                         </button>
-                        <button className="d-flex align-items-center justify-content-center gap-2 mb-4 universal-btn border-radius-8px" onClick={() => handleExport("Bulk")} disabled={isExporting || tdsEmpList.length === 0}>
-                            <Download /> {isExporting ? "Exporting..." : "Bulk Export"}
+                        <button style={{ fontSize: "11px", padding: "4px 10px" }} className="d-flex align-items-center gap-1 universal-btn border-radius-8px" onClick={() => handleExport("Bulk")} disabled={isExporting || tdsEmpList.length === 0}>
+                            <Download /> Bulk Export
                         </button>
                     </div>
                 </div>
@@ -780,20 +775,25 @@ const Dashboard = () => {
 
             {/* Employee Table */}
             <Widgets
-                icon={<span className="color-white font-weight-200">Employee Details</span>}
+                icon={<span className="color-white font-weight-200" style={{ fontSize: "12px" }}>Employee Details</span>}
                 button={
-                    <div className="d-flex align-items-center gap-3">
+                    <div className="d-flex align-items-center gap-2" style={{ flexWrap: "wrap" }}>
                         <div style={{ position: "relative" }}>
                             <Search class_name={"search-absolute"} />
                             <input
                                 placeholder="Search Employees..."
                                 className="universal-input padding-left-35-px on-focus-outline-none"
-                                style={{ width: "300px" }}
+                                style={{ width: "180px", fontSize: "11px", height: "28px" }}
                                 value={searchText}
                                 onChange={(e) => setSearchText(e.target.value)}
                             />
                         </div>
-                        <Form.Select className="universal-input on-focus-outline-none" style={{ width: "300px" }} value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                        <Form.Select
+                            className="universal-input on-focus-outline-none"
+                            style={{ width: "160px", fontSize: "11px", height: "28px", padding: "0 8px" }}
+                            value={sortBy}
+                            onChange={(e) => setSortBy(e.target.value)}
+                        >
                             <option value="name">Sort by name</option>
                             <option value="department">Sort by department</option>
                             <option value="status">Sort by status</option>
@@ -803,47 +803,45 @@ const Dashboard = () => {
                 }
                 body={
                     <>
-                        <div className="ag-theme-quartz custom-grid mt-2" style={{ height: "calc(100vh - 320px)", width: "100%" }}>
+                        <div className="ag-theme-quartz custom-grid mt-2" style={{ height: "calc(100vh - 380px)", width: "100%" }}>
                             {empListLoading ? (
                                 <TableSkeleton />
                             ) : tdsEmpList.length > 0 ? (
-                               <AgGridReact
-    rowData={tdsEmpList}
-    columnDefs={columnDefs}
-    pagination={true}
-    paginationPageSize={paginationPageSize}
-    paginationPageSizeSelector={paginationPageSizeSelector}
-    onGridReady={onGridReady}
-    domLayout="normal"
-    defaultColDef={{
-        resizable: true,
-        sortable: true,
-        filter: true,
-        cellStyle: {
-            display: "flex",
-            alignItems: "center",
-            padding: "0 12px",
-            fontSize: "14px",
-            lineHeight: "1.4",
-        },
-    }}
-    rowHeight={68}
-    headerHeight={48}
-    suppressHorizontalScroll={false}
-    animateRows={true}
-    className="ag-theme-quartz"
-    onFirstDataRendered={(params) => {
-        setTimeout(() => {
-            params.api.sizeColumnsToFit();
-        }, 100);
-    }}
-    onGridSizeChanged={(params) => {
-        params.api.sizeColumnsToFit();
-    }}
-/>
+                                <AgGridReact
+                                    rowData={tdsEmpList}
+                                    columnDefs={columnDefs}
+                                    pagination={true}
+                                    paginationPageSize={paginationPageSize}
+                                    paginationPageSizeSelector={paginationPageSizeSelector}
+                                    onGridReady={onGridReady}
+                                    domLayout="normal"
+                                    defaultColDef={{
+                                        resizable: true,
+                                        sortable: true,
+                                        filter: true,
+                                        cellStyle: {
+                                            display: "flex",
+                                            alignItems: "center",
+                                            padding: "0 8px",
+                                            fontSize: "12px",
+                                            lineHeight: "1.3",
+                                        },
+                                    }}
+                                    rowHeight={48}
+                                    headerHeight={36}
+                                    suppressHorizontalScroll={false}
+                                    animateRows={true}
+                                    className="ag-theme-quartz"
+                                    onFirstDataRendered={(params) => {
+                                        setTimeout(() => { params.api.sizeColumnsToFit(); }, 100);
+                                    }}
+                                    onGridSizeChanged={(params) => {
+                                        params.api.sizeColumnsToFit();
+                                    }}
+                                />
                             ) : (
-                                <div className="text-center py-5">
-                                    <p className="color-gray">No employee records found</p>
+                                <div className="text-center py-4">
+                                    <p className="color-gray" style={{ fontSize: "12px" }}>No employee records found</p>
                                 </div>
                             )}
                         </div>
@@ -855,6 +853,7 @@ const Dashboard = () => {
                     </>
                 }
             />
+            </div>{/* end content padding div */}
         </div>
     );
 };

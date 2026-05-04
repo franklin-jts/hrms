@@ -10,6 +10,7 @@ import { HiOutlineArrowNarrowLeft } from "react-icons/hi";
 import ButtonCom from "../../../../components/button/button";
 import { LiaRupeeSignSolid } from "react-icons/lia";
 import CustomPagination from "../../../../components/CustomPagination";
+import MonthPicker from "../MonthPicker/index.js";
 import Modal from "react-bootstrap/Modal";
 
 import { TfiMenuAlt } from "react-icons/tfi";
@@ -86,6 +87,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { dateCalendarClasses } from "@mui/x-date-pickers";
 
 import { HasPermission } from "../../../../services/hasPermission";
+import { getDefaultPayrollRecord } from '../../payrollDB';
 
 // Constant variables ---------------------------------
 const paginationPageSize = 100;
@@ -118,16 +120,7 @@ const RunPayroll = () => {
   const maxMonth = `${year}-${month_}`; // YYYY-MM
 
   const [runPayrollList, setRunPayrollList] = useState([
-    {
-      month: month,
-      payrollFinalized: "Yes",
-      ctc: "25550/per month",
-      payable: "25550",
-      totalSalary: "25550",
-      paid: "yes",
-      pending: "no",
-      slipShared: "Yes",
-    },
+    { ...getDefaultPayrollRecord(), month },
   ]);
 
   const [state, setState] = useState({
@@ -854,14 +847,10 @@ const RunPayroll = () => {
                 <span className="color-white">Salary Pending For</span>
                 <Form>
                   <Form.Group>
-                    <Form.Control
-                      type="month"
-                      name="selectedDate"
+                    <MonthPicker
                       value={state.selectedDate}
                       max={maxMonth}
-                      onChange={handleDate}
-                      placeholder="March 2025"
-                      className="universal-input-one"
+                      onChange={(val) => handleDate({ target: { name: "selectedDate", value: val } })}
                     />
                   </Form.Group>
                 </Form>

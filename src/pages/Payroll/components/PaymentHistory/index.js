@@ -9,6 +9,8 @@ import CustomPagination from "../../../../components/CustomPagination";
 import TableSkeleton from "../../../../components/table/TableSkeleton.js";
 import { MdClear } from 'react-icons/md';
 import { getPaymentHistoryPath } from "../../../../services/config";
+import { getPaymentStatusMap } from '../../payrollDB';
+import MonthPicker from "../MonthPicker/index.js";
 
 import {
   savePaymentHistory,
@@ -253,13 +255,10 @@ const PaymentHistory = () => {
     {
       headerName: "Status",
       cellRenderer: (rowData) => {
+        const statusMap = getPaymentStatusMap();
         return (
           <span>
-            {rowData.data.status
-              ? rowData.data.status == "1"
-                ? "Active"
-                : "InActive"
-              : "-"}
+            {rowData.data.status ? (statusMap[rowData.data.status] || rowData.data.status) : "-"}
           </span>
         );
       },
@@ -379,17 +378,10 @@ const PaymentHistory = () => {
               />
 
               <Form.Group>
-                <Form.Control
-                  type="month"
-                  name="selectedDate"
+                <MonthPicker
                   value={state.selectedDate}
                   max={maxMonth}
-                  onChange={handleInputChange}
-                  className="universal-input color-white"
-                  style={{
-                    width: "200px",
-                    backgroundColor: "transparent",
-                  }}
+                  onChange={(val) => handleInputChange({ target: { name: "selectedDate", value: val } })}
                 />
               </Form.Group>
 

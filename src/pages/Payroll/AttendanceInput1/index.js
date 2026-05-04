@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from "react";
+import "../components/Advance/IncentivesAdvances.css";
+import MonthPicker from "../components/MonthPicker/index.js";
 
 const C = {
   bg: "var(--bg-page)",
   surface: "var(--bg-card)",
-  elevated: "var(--bg-table-hdr)",
+  elevated: "var(--pay-surface-2)",
   accent: "var(--primary)",
   accentHover: "var(--primary-hover)",
   muted: "var(--text-muted)",
@@ -22,7 +24,7 @@ const s = {
     boxShadow: "0 4px 20px rgba(0,0,0,0.2)",
   },
   elevated: {
-    background: "var(--bg-table-hdr)",
+    background: "var(--pay-surface-2)",
     border: "1px solid var(--border)",
     borderRadius: 8,
   },
@@ -109,7 +111,7 @@ const s = {
    fontSize: 12,
     fontFamily: "var(--font)",
     outline: "none",
-    width: "100%",
+    width: "20%",
     boxSizing: "border-box",
   },
   select: {
@@ -393,7 +395,7 @@ const PlotlyBarChart = () => {
   useEffect(() => {
     const load = () => {
       if (!window.Plotly || !ref.current) return;
-      window.Plotly.newPlot(ref.current, [{ type: "bar", x: ["Engineering","Sales","Marketing","Product","HR","Finance","Design","Operations"], y: [23.5,22.8,21.2,22.1,22.9,22.5,23.1,23.4], marker: { color: "rgba(134,96,248,0.85)", line: { color: "rgba(134,96,248,1)", width: 1 } }, hovertemplate: "<b>%{x}</b><br>Avg Days: %{y}<extra></extra>" }], { paper_bgcolor: "transparent", plot_bgcolor: "transparent", font: { color: "#9B97B2", size: 10, family: "inherit" }, margin: { t: 10, r: 10, b: 40, l: 30 }, xaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, yaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, hoverlabel: { bgcolor: "#1E1A3A", bordercolor: "rgba(134,96,248,0.4)", font: { color: "#fff", size: 11 } } }, { displayModeBar: false, responsive: true });
+      window.Plotly.newPlot(ref.current, [{ type: "bar", x: ["Engineering","Sales","Marketing","Product","HR","Finance","Design","Operations"], y: [23.5,22.8,21.2,22.1,22.9,22.5,23.1,23.4], marker: { color: "rgba(134,96,248,0.85)", line: { color: "rgba(134,96,248,1)", width: 1 } }, hovertemplate: "<b>%{x}</b><br>Avg Days: %{y}<extra></extra>" }], { paper_bgcolor: "transparent", plot_bgcolor: "transparent", font: { color: "#9B97B2", size: 10, family: "inherit" }, margin: { t: 10, r: 10, b: 40, l: 30 }, xaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, yaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, hoverlabel: { bgcolor: getComputedStyle(document.documentElement).getPropertyValue('--pay-surface').trim() || "#ffffff", bordercolor: "rgba(134,96,248,0.4)", font: { color: getComputedStyle(document.documentElement).getPropertyValue('--pay-text').trim() || "#111827", size: 11 } } }, { displayModeBar: false, responsive: true });
     };
     if (window.Plotly) load();
     else { const sc = document.createElement("script"); sc.src = "https://cdn.plot.ly/plotly-2.26.0.min.js"; sc.onload = load; document.head.appendChild(sc); }
@@ -410,7 +412,7 @@ const PlotlyLineChart = () => {
       window.Plotly.newPlot(ref.current, [
         { type: "scatter", mode: "lines+markers", name: "LOP Days", x: ["Jul","Aug","Sep","Oct"], y: [98,112,116,124], line: { color: "#EF4444", width: 2 }, marker: { color: "#EF4444", size: 6 }, hovertemplate: "%{x}: <b>%{y}</b><extra>LOP Days</extra>" },
         { type: "scatter", mode: "lines+markers", name: "OT Hours / 10", x: ["Jul","Aug","Sep","Oct"], y: [115,122,124,128], line: { color: "#F59E0B", width: 2 }, marker: { color: "#F59E0B", size: 6 }, hovertemplate: "%{x}: <b>%{y}</b><extra>OT Hours/10</extra>" },
-      ], { paper_bgcolor: "transparent", plot_bgcolor: "transparent", font: { color: "#9B97B2", size: 10, family: "inherit" }, margin: { t: 10, r: 10, b: 40, l: 36 }, xaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, yaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, legend: { orientation: "h", x: 0, y: 1.15, font: { size: 10, color: "#9B97B2" }, bgcolor: "transparent" }, hoverlabel: { bgcolor: "#1E1A3A", bordercolor: "rgba(134,96,248,0.4)", font: { color: "#fff", size: 11 } } }, { displayModeBar: false, responsive: true });
+      ], { paper_bgcolor: "transparent", plot_bgcolor: "transparent", font: { color: "#9B97B2", size: 10, family: "inherit" }, margin: { t: 10, r: 10, b: 40, l: 36 }, xaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, yaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, legend: { orientation: "h", x: 0, y: 1.15, font: { size: 10, color: "#9B97B2" }, bgcolor: "transparent" }, hoverlabel: { bgcolor: getComputedStyle(document.documentElement).getPropertyValue('--pay-surface').trim() || "#ffffff", bordercolor: "rgba(134,96,248,0.4)", font: { color: getComputedStyle(document.documentElement).getPropertyValue('--pay-text').trim() || "#111827", size: 11 } } }, { displayModeBar: false, responsive: true });
     };
     if (window.Plotly) load();
     else { const sc = document.createElement("script"); sc.src = "https://cdn.plot.ly/plotly-2.26.0.min.js"; sc.onload = load; document.head.appendChild(sc); }
@@ -471,6 +473,10 @@ const DrawerPanel = ({ open, onClose }) => (
 
 const AttendanceInputs = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const todayD = new Date();
+  const [selectedMonth, setSelectedMonth] = useState(
+    `${todayD.getFullYear()}-${String(todayD.getMonth() + 1).padStart(2, '0')}`
+  );
   const kpis = [
     { icon: "fa-solid fa-calendar-check", iconColor: C.accent,   label: "Total Days",    value: 31,       tag: "0",      tagColor: C.muted    },
     { icon: "fa-solid fa-user-check",      iconColor: C.success,  label: "Present",       value: "19,842", tag: "94%",    tagColor: C.success  },
@@ -497,14 +503,64 @@ const AttendanceInputs = () => {
           <button style={{ ...s.btnPrimary, padding: "8px 18px", fontSize: 12, animation: "pulse-glow 2s ease-in-out infinite" }}><i className="fa-solid fa-arrow-right" style={{fontSize: 12 }} />Send to Payroll</button>
         </div>
       </div>
-      <div style={{ ...s.card, padding: 12, display: "flex", flexWrap: "wrap", gap: 10 }}>
-        {["October 2023","All Branches","All Departments","All Shifts","All Types"].map(placeholder => (
-          <select key={placeholder} style={{ ...s.select, flex: "1 1 120px",fontSize: 12, padding: "6px 10px" }}><option>{placeholder}</option></select>
-        ))}
-        <div style={{ flex: "2 1 200px", position: "relative" }}>
-          <i className="fa-solid fa-search" style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: C.muted,fontSize: 12 }} />
-          <input placeholder="Search by Employee ID or Name" style={{ ...s.input, paddingLeft: 32,fontSize: 12, padding: "6px 10px 6px 32px" }} />
-        </div>
+      <div className="filter-controls" style={{ background: "var(--pay-surface)", border: "1px solid var(--pay-border)", borderRadius: 12, padding: "8px 12px", marginBottom: 0, flexWrap: "nowrap", overflowX: "auto", display: "flex", alignItems: "center", gap: 8 }}>
+
+          {/* Month */}
+          <div style={{ flex: "0 0 auto", minWidth: 0 }}>
+            <MonthPicker
+              value={selectedMonth}
+              onChange={(val) => setSelectedMonth(val)}
+            />
+          </div>
+
+          {/* Branch */}
+          <div className="field-wrap" style={{ flex: "0 0 130px", minWidth: 0 }}>
+            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
+              <option>All Branches</option>
+            </select>
+            <span className="fi-right">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+          </div>
+
+          {/* Department */}
+          <div className="field-wrap" style={{ flex: "0 0 145px", minWidth: 0 }}>
+            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
+              <option>All Departments</option>
+            </select>
+            <span className="fi-right">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+          </div>
+
+          {/* Shift */}
+          <div className="field-wrap" style={{ flex: "0 0 120px", minWidth: 0 }}>
+            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
+              <option>All Shifts</option>
+            </select>
+            <span className="fi-right">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+          </div>
+
+          {/* Type */}
+          <div className="field-wrap" style={{ flex: "0 0 115px", minWidth: 0 }}>
+            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
+              <option>All Types</option>
+            </select>
+            <span className="fi-right">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+          </div>
+
+          {/* Search */}
+          <div className="field-wrap search-input-wrapper" style={{ flex: "1 1 180px", minWidth: 0 }}>
+            <span className="fi-left">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </span>
+            <input className="filter-select" placeholder="Search by Employee ID or Name" style={{ width: "100%", fontSize: 11, padding: "6px 12px 6px 26px", cursor: "text" }} />
+          </div>
+
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 10 }}>
         {kpis.map(k => <KpiCard key={k.label} {...k} />)}
@@ -923,6 +979,10 @@ const queueData = [
 
 const ApprovalQueue = () => {
   const [selected, setSelected] = useState([]);
+  const todayAQ = new Date();
+  const [approvalMonth, setApprovalMonth] = useState(
+    `${todayAQ.getFullYear()}-${String(todayAQ.getMonth() + 1).padStart(2, '0')}`
+  );
   const toggleRow = (idx) => setSelected(p => p.includes(idx) ? p.filter(i => i !== idx) : [...p, idx]);
   const toggleAll = () => setSelected(selected.length === queueData.length ? [] : queueData.map((_, i) => i));
   return (
@@ -944,23 +1004,71 @@ const ApprovalQueue = () => {
           <button style={{ ...s.btnPrimary, boxShadow: "0 0 18px rgba(134,96,248,0.35)" }}><i className="fa-solid fa-check-double" />Bulk Approve</button>
         </div>
       </div>
-      <div style={{ ...s.card, padding: 16, marginBottom: 16 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 12, marginBottom: 14 }}>
-          {[["Month","April 2026"],["Branch","All Branches"],["Department","All Departments"],["Shift","All Shifts"],["Issue Type","All Issues"],["Priority","All Priority"]].map(([label,val]) => (
-            <div key={label}>
-              <label style={{fontSize: 12, color: C.muted, display: "block", marginBottom: 4 }}>{label}</label>
-              <select style={{ ...s.select, width: "100%" }}><option>{val}</option></select>
-            </div>
-          ))}
+      <div style={{ ...s.card, padding: 12, marginBottom: 16 }}>
+        {/* Filter row */}
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 12 }}>
+          {/* Month picker */}
+          <MonthPicker
+            value={approvalMonth}
+            onChange={(val) => setApprovalMonth(val)}
+          />
+          {/* Branch */}
+          <div className="field-wrap" style={{ flex: "0 0 130px", minWidth: 0 }}>
+            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
+              <option>All Branches</option>
+            </select>
+            <span className="fi-right">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+          </div>
+          {/* Department */}
+          <div className="field-wrap" style={{ flex: "0 0 145px", minWidth: 0 }}>
+            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
+              <option>All Departments</option>
+            </select>
+            <span className="fi-right">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+          </div>
+          {/* Shift */}
+          <div className="field-wrap" style={{ flex: "0 0 120px", minWidth: 0 }}>
+            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
+              <option>All Shifts</option>
+            </select>
+            <span className="fi-right">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+          </div>
+          {/* Issue Type */}
+          <div className="field-wrap" style={{ flex: "0 0 120px", minWidth: 0 }}>
+            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
+              <option>All Issues</option>
+            </select>
+            <span className="fi-right">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+          </div>
+          {/* Priority */}
+          <div className="field-wrap" style={{ flex: "0 0 115px", minWidth: 0 }}>
+            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
+              <option>All Priority</option>
+            </select>
+            <span className="fi-right">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+          </div>
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-          <div style={{ position: "relative" }}>
-            <i className="fa-solid fa-search" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: C.muted,fontSize: 12 }} />
-            <input placeholder="Search employee, ID, issue..." style={{ ...s.input, paddingLeft: 36, width: 300 }} />
+        {/* Search + toggles row */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+          <div className="field-wrap search-input-wrapper" style={{ flex: "1 1 260px", minWidth: 0 }}>
+            <span className="fi-left">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </span>
+            <input className="filter-select" placeholder="Search employee, ID, issue..." style={{ width: "100%", fontSize: 11, padding: "6px 12px 6px 26px", cursor: "text" }} />
           </div>
           <div style={{ display: "flex", gap: 16 }}>
             {["Only Urgent","Only Today"].map(l => (
-              <label key={l} style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer",fontSize: 12, color: C.muted }}>
+              <label key={l} style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: 11, color: C.muted }}>
                 <input type="checkbox" style={{ accentColor: C.accent }} />{l}
               </label>
             ))}

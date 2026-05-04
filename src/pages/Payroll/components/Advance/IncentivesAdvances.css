@@ -44,8 +44,8 @@
   background: var(--pay-surface);
   border: 1px solid var(--pay-border);
   border-radius: 14px;
-  padding: 14px 16px;
-  margin-bottom: 20px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
 }
 
 /* ═══════════════════════════════════════════════════
@@ -58,8 +58,8 @@
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 8px;
+  margin-bottom: 10px;
   overflow-x: auto;
 }
 
@@ -67,14 +67,22 @@
 .filter-controls .field-wrap {
   position: relative;
   flex: 0 0 auto;
-  min-width: 130px;
+  min-width: 0;
   display: block;
 }
 
+/* Named field widths */
+.filter-controls .field-month  { flex: 0 0 148px; }
+.filter-controls .field-branch { flex: 0 0 125px; }
+.filter-controls .field-dept   { flex: 0 0 140px; }
+.filter-controls .field-status { flex: 0 0 115px; }
+.filter-controls .field-type   { flex: 0 0 110px; }
+.filter-controls .field-date   { flex: 0 0 148px; }
+
 /* Search stretches */
 .filter-controls .field-search {
-  flex: 1 1 200px;
-  min-width: 160px;
+  flex: 1 1 160px;
+  min-width: 140px;
 }
 
 /* The select itself */
@@ -84,10 +92,9 @@
   background: var(--pay-surface-2);
   border: 1px solid var(--pay-border);
   border-radius: 8px;
-  /* left pad for icon, right pad for chevron */
-  padding: 8px 28px 8px 30px;
+  padding: 6px 22px 6px 10px;
   color: var(--pay-text);
-  font-size: 12px;
+  font-size: 11px;
   font-family: 'Outfit', sans-serif;
   cursor: pointer;
   appearance: none;
@@ -100,6 +107,19 @@
   outline: none;
   border-color: var(--pay-accent);
   box-shadow: 0 0 0 3px rgba(134, 96, 248, 0.1);
+}
+
+/* Month input — hide browser default calendar icon, use our own fi-left */
+input[type="month"].filter-select::-webkit-calendar-picker-indicator {
+  display: none !important;
+  -webkit-appearance: none;
+}
+input[type="month"].filter-select {
+  color: var(--pay-text);
+  colorscheme: dark;
+}
+.light input[type="month"].filter-select {
+  colorscheme: light;
 }
 
 /* Left icon inside field-wrap */
@@ -137,9 +157,9 @@
   background: var(--pay-surface-2);
   border: 1px solid var(--pay-border);
   border-radius: 8px;
-  padding: 8px 12px 8px 30px;
+  padding: 6px 12px 6px 28px;
   color: var(--pay-text);
-  font-size: 12px;
+  font-size: 11px;
   font-family: 'Outfit', sans-serif;
   box-sizing: border-box;
 }
@@ -1863,3 +1883,45 @@
 .light .employee-item.selected { background: rgba(134, 96, 248, 0.08); }
 .light .type-btn.active { box-shadow: 0 0 14px rgba(134, 96, 248, 0.25); }
 
+
+
+
+
+
+
+
+/* ── Month Picker native input styling ── */
+input[type="month"] {
+  color-scheme: dark;
+}
+input[type="month"]:focus {
+  outline: none;
+  border-color: #8660F8 !important;
+  box-shadow: 0 0 0 2px rgba(134,96,248,0.2);
+}
+input[type="month"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.6) sepia(1) saturate(3) hue-rotate(220deg);
+  cursor: pointer;
+  opacity: 0.7;
+}
+input[type="month"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+input[type="month"]::-webkit-datetime-edit {
+  color: #e2dff7;
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+}
+input[type="month"]::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
+}
+input[type="month"]::-webkit-datetime-edit-month-field,
+input[type="month"]::-webkit-datetime-edit-year-field {
+  color: #e2dff7;
+}
+input[type="month"]::-webkit-datetime-edit-month-field:focus,
+input[type="month"]::-webkit-datetime-edit-year-field:focus {
+  background: rgba(134,96,248,0.25);
+  color: #fff;
+  border-radius: 3px;
+}
