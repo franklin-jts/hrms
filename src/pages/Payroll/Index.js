@@ -285,13 +285,13 @@ const Payroll = () => {
   }, [getData]);
 
   const tabs = [
-    { tab: "Payroll Summary", path: "payroll-summary", isAccess: HasPermission("Payroll Summary", "view") },
-    { tab: "Run Payroll", path: "run-payroll", isAccess: HasPermission("Run Payroll", "view") },
-    { tab: "Attendance Input", path: "attendance-input", isAccess: HasPermission("Attendance Input", "view") },
-    { tab: "Advance & Incentive", path: "advance", isAccess: HasPermission("Advance", "view") },
-    { tab: "Reimbursement", path: "reimbursement", isAccess: HasPermission("Reimbursement", "view") },
-    { tab: "TDS", path: "tds", isAccess: HasPermission("TDS", "view") },
-    { tab: "Payment History", path: "payment-history", isAccess: HasPermission("Payment History", "view") },
+    { tab: "Attendance Input",    path: "attendance-input",      isAccess: HasPermission("Attendance Input", "view") },
+    { tab: "Advance & Incentive", path: "advance",               isAccess: HasPermission("Advance", "view") },
+    { tab: "Reimbursement",       path: "reimbursement",         isAccess: HasPermission("Reimbursement", "view") },
+    { tab: "TDS",                 path: "tds",                   isAccess: HasPermission("TDS", "view") },
+    { tab: "Payroll Summary",     path: "payroll-summary",       isAccess: HasPermission("Payroll Summary", "view") },
+    { tab: "Run Payroll",         path: "run-payroll",           isAccess: HasPermission("Run Payroll", "view") },
+    { tab: "Payment History",     path: "payment-history",       isAccess: HasPermission("Payment History", "view") },
     { tab: "Payroll Configuration", path: "payroll-configurations", isAccess: HasPermission("Payroll Configurations", "view") },
   ];
 
