@@ -7,7 +7,7 @@ import {
   getKpiCards, getPayrollTrend, getComplianceStatus, getCriticalAlerts,
   getStatutoryCompliance, getPayoutDistribution, getQuickInsights,
   getGrossPayrollBreakdown, getEmployeePayrollStatus, getDepartmentPayrollSummary,
-  getFilterBranches, getFilterDepartments, getFilterEmployeeTypes,
+  getFilterEmployeeTypes,
   withFallback,
 } from '../../payrollDB';
 
@@ -25,14 +25,14 @@ const FALLBACK = {
   departmentPayrollSummary:getDepartmentPayrollSummary(),
 };
 
-// ── Filter option lists from JSON ─────────────────────────────────────────────
-const BRANCHES    = getFilterBranches();
-const DEPARTMENTS = getFilterDepartments();
+// ── Filter option lists from JSON (fallback only) ─────────────────────────────
 const EMP_TYPES   = getFilterEmployeeTypes();
 
 const PayrollSummary = ({ onNavigate }) => {
   const dispatch    = useDispatch();
   const commonStore = useSelector((state) => state.common);
+  const branchList     = useSelector(s => s.branch?.brnGetData     || []);
+  const departmentList = useSelector(s => s.department?.depGetData || []);
   const user        = JSON.parse(localStorage.getItem("user_data")) || {};
 
   const trendChartRef     = useRef(null);
@@ -392,7 +392,7 @@ const PayrollSummary = ({ onNavigate }) => {
               onChange={e => setFilterBranch(e.target.value)}
               style={{ width: "100%", background: "var(--input-bg)", border: "1px solid var(--input-border)", borderRadius: "var(--radius-default)", color: "var(--input-color)", padding: "8px 32px 8px 12px", fontSize: 12, fontFamily: "var(--font, 'Outfit', sans-serif)", outline: "none", appearance: "none", cursor: "pointer" }}
             >
-              {BRANCHES.map(b => <option key={b.value} value={b.value}>{b.label}</option>)}
+              {[{ value: "", label: "All Branches" }, ...branchList.map(b => ({ value: String(b.branchId), label: b.branch_name }))].map(b => <option key={b.value} value={b.value}>{b.label}</option>)}
             </select>
             <i className="fa-solid fa-chevron-down" style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", fontSize: 10, color: "var(--text-muted)", zIndex: 1, pointerEvents: "none" }} />
           </div>
@@ -404,7 +404,7 @@ const PayrollSummary = ({ onNavigate }) => {
               onChange={e => setFilterDept(e.target.value)}
               style={{ width: "100%", background: "var(--input-bg)", border: "1px solid var(--input-border)", borderRadius: "var(--radius-default)", color: "var(--input-color)", padding: "8px 32px 8px 12px", fontSize: 12, fontFamily: "var(--font, 'Outfit', sans-serif)", outline: "none", appearance: "none", cursor: "pointer" }}
             >
-              {DEPARTMENTS.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
+              {[{ value: "", label: "All Departments" }, ...departmentList.map(d => ({ value: String(d.departmentId), label: d.department_name }))].map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
             </select>
             <i className="fa-solid fa-chevron-down" style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", fontSize: 10, color: "var(--text-muted)", zIndex: 1, pointerEvents: "none" }} />
           </div>

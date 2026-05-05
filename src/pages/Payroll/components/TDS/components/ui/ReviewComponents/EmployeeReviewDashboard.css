@@ -434,32 +434,34 @@
 
 /* tabs */
 .erd-tabs {
-    padding: 10px;
+    padding: 4px 10px 0 10px;
     border-bottom: 1px solid gray;
     display: flex;
     justify-content: start;
     gap: 12px;
     margin-bottom: 12px;
-    overflow-x: scroll;
+    overflow-x: auto;
 }
 
 .erd-tab {
     background: transparent;
     border: none;
+    border-bottom: 2px solid transparent;
     color: #cfd2de;
-    padding-bottom: 8px;
+    padding: 8px 4px 10px 4px;
     font-size: 14px;
     font-weight: 300;
-    /* white-space: pre-line; */
     line-height: 16px;
     text-align: center;
-    /* min-width: 84px; */
-
+    text-decoration: none;
+    cursor: pointer;
+    margin-bottom: -1px;
 }
 
 .erd-tab.active {
     border-bottom: 2px solid #7c3aed;
     color: #efe9ff;
+    text-decoration: none;
 }
 
 /* cards grid */

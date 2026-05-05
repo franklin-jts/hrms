@@ -971,12 +971,13 @@ input[type="month"].filter-select {
   inset: 0;
   background: rgba(0, 0, 0, 0.75);
   backdrop-filter: blur(4px);
-  z-index: 1000;
+  z-index: 9999;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
   animation: fadeIn 0.2s ease;
+  overflow: hidden;
 }
 
 @keyframes fadeIn {
@@ -991,7 +992,8 @@ input[type="month"].filter-select {
   border-radius: 18px;
   width: 100%;
   max-width: 1100px;
-  max-height: 92vh;
+  height: 90vh;
+  max-height: 90vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;

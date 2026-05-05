@@ -91,13 +91,13 @@ const TDSModuleLayout = () => {
       {/* ── Top bar ── */}
       <div style={{
         display        : "flex",
-        alignItems     : "center",
+        alignItems     : "stretch",
         justifyContent : "space-between",
         width          : "100%",
         minWidth       : 0,
         boxSizing      : "border-box",
         padding        : "0 12px",
-        height         : "40px",
+        height         : "44px",
         flexShrink     : 0,
         backgroundColor: bg,
         borderBottom   : `1px solid ${border}`,
@@ -112,6 +112,7 @@ const TDSModuleLayout = () => {
           flex       : 1,
           overflow   : "hidden",
           gap        : "2px",
+          height     : "100%",
         }}>
           {/* Title */}
           <div style={{
@@ -122,6 +123,7 @@ const TDSModuleLayout = () => {
             paddingRight : "10px",
             marginRight  : "6px",
             borderRight  : `1px solid ${border}`,
+            height       : "100%",
           }}>
             <IoSettings style={{ fontSize: "13px", color: accent }} />
             <span style={{ fontSize: "12px", fontWeight: 700, color: text, whiteSpace: "nowrap" }}>
@@ -133,17 +135,21 @@ const TDSModuleLayout = () => {
           {pages.map((item) => {
             const active = activeMenu === item.id;
             return (
-              <div key={item.id} style={{ position: "relative", flexShrink: 0 }}>
+              <div key={item.id} style={{ position: "relative", flexShrink: 0, height: "44px", display: "flex", alignItems: "center" }}>
                 <button onClick={() => handleTabClick(item)} style={{
-                  background : "none",
-                  border     : "none",
-                  color      : active ? accent : muted,
-                  fontSize   : "11px",
-                  fontWeight : active ? 600 : 400,
-                  padding    : "4px 8px",
-                  cursor     : "pointer",
-                  whiteSpace : "nowrap",
-                  lineHeight : "1",
+                  background     : "none",
+                  border         : "none",
+                  color          : active ? accent : muted,
+                  fontSize       : "11px",
+                  fontWeight     : active ? 600 : 400,
+                  padding        : "4px 8px",
+                  cursor         : "pointer",
+                  whiteSpace     : "nowrap",
+                  lineHeight     : "1",
+                  textDecoration : "none",
+                  height         : "100%",
+                  display        : "flex",
+                  alignItems     : "center",
                 }}>
                   {item.label}
                 </button>
@@ -164,7 +170,7 @@ const TDSModuleLayout = () => {
         </div>
 
         {/* Right: last updated + refresh — never shrink below content */}
-        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0, alignSelf: "center" }}>
           <div style={{
             display         : "flex",
             alignItems      : "center",

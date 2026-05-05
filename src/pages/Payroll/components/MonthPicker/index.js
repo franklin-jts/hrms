@@ -27,8 +27,20 @@ const MonthPicker = ({ value, onChange, max, min, style = {} }) => {
         </svg>
       </span>
 
+      <style>{`
+        .payroll-month-picker::-webkit-calendar-picker-indicator {
+          opacity: 0.5;
+          cursor: pointer;
+          filter: invert(1);
+        }
+        .payroll-month-picker::-webkit-inner-spin-button {
+          display: none;
+        }
+      `}</style>
+
       <input
         type="month"
+        className="payroll-month-picker"
         value={value || ''}
         max={max}
         min={min}
@@ -47,8 +59,6 @@ const MonthPicker = ({ value, onChange, max, min, style = {} }) => {
           height:        30,
           minWidth:      140,
           colorScheme:   'dark',
-          appearance:    'none',
-          WebkitAppearance: 'none',
         }}
       />
     </div>

@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from "react";
+import { useSelector } from "react-redux";
 import "../components/Advance/IncentivesAdvances.css";
 import MonthPicker from "../components/MonthPicker/index.js";
+import { getAttendanceFallbackEmployees } from "../payrollDB";
+import CustomPagination from "../../../components/CustomPagination";
 
 const C = {
   bg: "var(--bg-page)",
@@ -334,14 +337,30 @@ const Nav = ({ activeTab, setActiveTab }) => {
 // ════════════════════════════════════════════════════════════════════════════
 // PAGE 1 — ATTENDANCE INPUTS
 // ════════════════════════════════════════════════════════════════════════════
-const procEmployees = [
-  { name: "Sarah Jenkins", empId: "EMP-2401", dept: "Engineering", present: 23, lop: 1, ot: 16, payable: 23.5, source: "System",    sourceColor: C.accent,   status: "Ready",    updated: "2h ago",  avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-5.jpg" },
-  { name: "Marcus Chen",   empId: "EMP-1823", dept: "Sales",       present: 22, lop: 2, ot:  8, payable: 22,   source: "Manager",   sourceColor: "#C084FC",   status: "Review",   updated: "5h ago",  avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg" },
-  { name: "Raj Kumar",     empId: "EMP-3102", dept: "Marketing",   present: 21, lop: 3, ot: 12, payable: 21.5, source: "Manual",    sourceColor: C.warning,   status: "Blocked",  updated: "1d ago",  avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-4.jpg" },
-  { name: "Emma Wilson",   empId: "EMP-2945", dept: "Operations",  present: 24, lop: 0, ot:  4, payable: 24,   source: "Manager",   sourceColor: "#C084FC",   status: "Approved", updated: "3h ago",  avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-6.jpg" },
-  { name: "David Park",    empId: "EMP-1567", dept: "Finance",     present: 22, lop: 1, ot:  6, payable: 22.5, source: "Corrected", sourceColor: C.warning,   status: "Ready",    updated: "6h ago",  avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-9.jpg" },
-  { name: "Kavya Reddy",   empId: "EMP-2134", dept: "Finance",     present: 20, lop: 2, ot: 10, payable: 20.5, source: "System",    sourceColor: C.accent,    status: "Review",   updated: "8h ago",  avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-7.jpg" },
-];
+
+const SOURCE_COLOR_MAP = {
+  System:    "var(--primary)",
+  Manager:   "#C084FC",
+  Manual:    "var(--color-warning)",
+  Corrected: "var(--color-warning)",
+  Imported:  "#22D3EE",
+};
+
+// Build procEmployees from JSON — used as the base dataset
+const BASE_EMPLOYEES = getAttendanceFallbackEmployees().map(e => ({
+  name:        e.name,
+  empId:       e.empId,
+  dept:        e.dept,
+  present:     e.present,
+  lop:         e.lop,
+  ot:          e.ot,
+  payable:     e.payable,
+  source:      e.source,
+  sourceColor: SOURCE_COLOR_MAP[e.source] || "var(--primary)",
+  status:      e.status,
+  updated:     e.updated,
+  avatar:      e.avatar,
+}));
 
 const KpiCard = ({ icon, iconColor, label, value, tag, tagColor, glow }) => (
   <div style={{ ...s.card, padding: 10, position: "relative", overflow: "hidden", boxShadow: glow ? `0 0 12px ${glow}` : s.card.boxShadow }}>
@@ -390,21 +409,27 @@ const ApprovalKpiCard = ({ icon, iconColor, borderColor, value, label, glow }) =
   );
 };
 
-const PlotlyBarChart = () => {
+const PlotlyBarChart = ({ onBarClick }) => {
   const ref = useRef(null);
   useEffect(() => {
     const load = () => {
       if (!window.Plotly || !ref.current) return;
       window.Plotly.newPlot(ref.current, [{ type: "bar", x: ["Engineering","Sales","Marketing","Product","HR","Finance","Design","Operations"], y: [23.5,22.8,21.2,22.1,22.9,22.5,23.1,23.4], marker: { color: "rgba(134,96,248,0.85)", line: { color: "rgba(134,96,248,1)", width: 1 } }, hovertemplate: "<b>%{x}</b><br>Avg Days: %{y}<extra></extra>" }], { paper_bgcolor: "transparent", plot_bgcolor: "transparent", font: { color: "#9B97B2", size: 10, family: "inherit" }, margin: { t: 10, r: 10, b: 40, l: 30 }, xaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, yaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, hoverlabel: { bgcolor: getComputedStyle(document.documentElement).getPropertyValue('--pay-surface').trim() || "#ffffff", bordercolor: "rgba(134,96,248,0.4)", font: { color: getComputedStyle(document.documentElement).getPropertyValue('--pay-text').trim() || "#111827", size: 11 } } }, { displayModeBar: false, responsive: true });
+      if (onBarClick) {
+        ref.current.on('plotly_click', (data) => {
+          const dept = data.points[0]?.x;
+          if (dept) onBarClick(dept);
+        });
+      }
     };
     if (window.Plotly) load();
     else { const sc = document.createElement("script"); sc.src = "https://cdn.plot.ly/plotly-2.26.0.min.js"; sc.onload = load; document.head.appendChild(sc); }
     return () => { if (ref.current && window.Plotly) window.Plotly.purge(ref.current); };
-  }, []);
-  return <div ref={ref} style={{ height: 220 }} />;
+  }, [onBarClick]);
+  return <div ref={ref} style={{ height: 220, cursor: 'pointer' }} />;
 };
 
-const PlotlyLineChart = () => {
+const PlotlyLineChart = ({ onPointClick }) => {
   const ref = useRef(null);
   useEffect(() => {
     const load = () => {
@@ -413,12 +438,18 @@ const PlotlyLineChart = () => {
         { type: "scatter", mode: "lines+markers", name: "LOP Days", x: ["Jul","Aug","Sep","Oct"], y: [98,112,116,124], line: { color: "#EF4444", width: 2 }, marker: { color: "#EF4444", size: 6 }, hovertemplate: "%{x}: <b>%{y}</b><extra>LOP Days</extra>" },
         { type: "scatter", mode: "lines+markers", name: "OT Hours / 10", x: ["Jul","Aug","Sep","Oct"], y: [115,122,124,128], line: { color: "#F59E0B", width: 2 }, marker: { color: "#F59E0B", size: 6 }, hovertemplate: "%{x}: <b>%{y}</b><extra>OT Hours/10</extra>" },
       ], { paper_bgcolor: "transparent", plot_bgcolor: "transparent", font: { color: "#9B97B2", size: 10, family: "inherit" }, margin: { t: 10, r: 10, b: 40, l: 36 }, xaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, yaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, legend: { orientation: "h", x: 0, y: 1.15, font: { size: 10, color: "#9B97B2" }, bgcolor: "transparent" }, hoverlabel: { bgcolor: getComputedStyle(document.documentElement).getPropertyValue('--pay-surface').trim() || "#ffffff", bordercolor: "rgba(134,96,248,0.4)", font: { color: getComputedStyle(document.documentElement).getPropertyValue('--pay-text').trim() || "#111827", size: 11 } } }, { displayModeBar: false, responsive: true });
+      if (onPointClick) {
+        ref.current.on('plotly_click', (data) => {
+          const month = data.points[0]?.x;
+          if (month) onPointClick(month);
+        });
+      }
     };
     if (window.Plotly) load();
     else { const sc = document.createElement("script"); sc.src = "https://cdn.plot.ly/plotly-2.26.0.min.js"; sc.onload = load; document.head.appendChild(sc); }
     return () => { if (ref.current && window.Plotly) window.Plotly.purge(ref.current); };
-  }, []);
-  return <div ref={ref} style={{ height: 220 }} />;
+  }, [onPointClick]);
+  return <div ref={ref} style={{ height: 220, cursor: 'pointer' }} />;
 };
 
 const DrawerPanel = ({ open, onClose }) => (
@@ -472,11 +503,111 @@ const DrawerPanel = ({ open, onClose }) => (
 );
 
 const AttendanceInputs = () => {
+  const branchList     = useSelector(s => s.branch?.brnGetData     || []);
+  const departmentList = useSelector(s => s.department?.depGetData || []);
+  const shiftList      = useSelector(s => s.shift?.shiftGetData   || []);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const todayD = new Date();
   const [selectedMonth, setSelectedMonth] = useState(
     `${todayD.getFullYear()}-${String(todayD.getMonth() + 1).padStart(2, '0')}`
   );
+  const [selectedBranch, setSelectedBranch]     = useState('');
+  const [selectedDept,   setSelectedDept]       = useState('');
+  const [selectedShift,  setSelectedShift]      = useState('');
+  const [selectedType,   setSelectedType]       = useState('');
+  const [searchQuery,    setSearchQuery]         = useState('');
+
+  // ── New feature state ──
+  const [isLocked,          setIsLocked]          = useState(false);
+  const [showLockConfirm,   setShowLockConfirm]   = useState(false);
+  const [showUnlockConfirm, setShowUnlockConfirm] = useState(false);
+  const [pendingCount,      setPendingCount]       = useState(127);
+  const [approvedCount,     setApprovedCount]      = useState(342);
+  const [exceptionModal,    setExceptionModal]     = useState(null); // null | 'missing' | 'ot' | 'absences'
+  const [deptModal,         setDeptModal]          = useState(null); // null | dept name
+  const [trendModal,        setTrendModal]         = useState(null); // null | month name
+  const [importedQueue,     setImportedQueue]      = useState([]);
+  const [toast,             setToast]              = useState(null); // { msg, type }
+  const fileInputRef = useRef(null);
+
+  // ── Toast helper ──
+  const showToast = (msg, type = 'success') => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  // ── Auto Resolve ──
+  const handleAutoResolve = () => {
+    const resolved = pendingCount;
+    setPendingCount(0);
+    setApprovedCount(a => a + resolved);
+    showToast(`Auto Resolved ${resolved} pending cases successfully`);
+  };
+
+  // ── Lock Attendance ──
+  const handleLockConfirm = () => {
+    setIsLocked(true);
+    setShowLockConfirm(false);
+    showToast('Attendance locked for ' + selectedMonth);
+  };
+
+  // ── Unlock Attendance ──
+  const handleUnlockConfirm = () => {
+    setIsLocked(false);
+    setShowUnlockConfirm(false);
+    showToast('Attendance unlocked for ' + selectedMonth, 'warning');
+  };
+
+  // ── Exception employees by type ──
+  const getExceptionEmployees = (type) => {
+    const all = BASE_EMPLOYEES;
+    if (type === 'missing')   return all.filter(e => e.lop > 2).slice(0, 8);
+    if (type === 'ot')        return all.filter(e => e.ot > 10).slice(0, 6);
+    if (type === 'absences')  return all.filter(e => e.status === 'Review' || e.status === 'Blocked').slice(0, 4);
+    return [];
+  };
+
+  // ── Dept chart employees ──
+  const getDeptEmployees = (dept) => BASE_EMPLOYEES.filter(e => e.dept === dept);
+
+  // ── Trend modal employees ──
+  const getTrendEmployees = () => BASE_EMPLOYEES.slice(0, 8);
+
+  // ── Bulk import handler ──
+  const handleFileUpload = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    // Simulate parsing — add first 3 BASE_EMPLOYEES as imported records
+    const imported = BASE_EMPLOYEES.slice(0, 3).map(emp => ({
+      ...emp,
+      source: 'Imported',
+      sourceColor: '#22D3EE',
+      status: 'Pending',
+      issue: 'Imported Correction',
+      detail: 'Uploaded via bulk import',
+      date: new Date().toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }),
+      day: new Date().toLocaleDateString('en-US', { weekday: 'long' }),
+      priority: 'Medium',
+      by: 'HR Admin',
+      ago: 'Just now',
+      avatar: emp.avatar,
+      name: emp.name,
+      empId: emp.empId,
+      dept: emp.dept,
+    }));
+    setImportedQueue(prev => [...prev, ...imported]);
+    showToast(`${imported.length} records imported to Approval Queue`);
+    e.target.value = '';
+  };
+
+  // Filter employees from JSON based on selected filters
+  const procEmployees = BASE_EMPLOYEES.filter(emp => {
+    if (selectedDept   && emp.dept.toLowerCase() !== selectedDept.toLowerCase())   return false;
+    if (selectedType   && emp.source.toLowerCase() !== selectedType.toLowerCase()) return false;
+    if (searchQuery    && !emp.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+                          !emp.empId.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+    return true;
+  });
   const kpis = [
     { icon: "fa-solid fa-calendar-check", iconColor: C.accent,   label: "Total Days",    value: 31,       tag: "0",      tagColor: C.muted    },
     { icon: "fa-solid fa-user-check",      iconColor: C.success,  label: "Present",       value: "19,842", tag: "94%",    tagColor: C.success  },
@@ -496,10 +627,25 @@ const AttendanceInputs = () => {
           <p style={{ color: "var(--text-muted)", margin: 0, fontSize: 12 }}>Verify payable days, LOP & OT before running payroll for 842 employees</p>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <button style={{ ...s.btnGhost, padding: "6px 12px",fontSize: 12 }}><i className="fa-solid fa-file-import" style={{fontSize: 12 }} />Import Corrections</button>
+          <button style={{ ...s.btnGhost, padding: "6px 12px",fontSize: 12 }} onClick={() => fileInputRef.current?.click()}><i className="fa-solid fa-file-import" style={{fontSize: 12 }} />Import Corrections</button>
+          <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls" style={{ display: 'none' }} onChange={handleFileUpload} />
           <button style={{ ...s.btnGhost, padding: "6px 12px",fontSize: 12 }}><i className="fa-solid fa-file-excel" style={{fontSize: 12 }} />Export Excel</button>
           <button style={{ ...s.btnSecondary, padding: "6px 14px",fontSize: 12 }}><i className="fa-solid fa-calculator" style={{fontSize: 12 }} />Recalculate</button>
-          <button style={{ ...s.btnSecondary, padding: "6px 14px",fontSize: 12 }}><i className="fa-solid fa-wand-magic-sparkles" style={{fontSize: 12 }} />Auto Resolve</button>
+          <button
+            style={{
+              ...s.btnSecondary,
+              padding: "6px 14px",
+              fontSize: 12,
+              color: isLocked ? '#4ADE80' : 'var(--pay-text, #e2dff7)',
+              borderColor: isLocked ? 'rgba(74,222,128,0.4)' : 'rgba(134,96,248,0.3)',
+              background: isLocked ? 'rgba(74,222,128,0.08)' : 'rgba(134,96,248,0.08)',
+            }}
+            onClick={() => isLocked ? setShowUnlockConfirm(true) : setShowLockConfirm(true)}
+          >
+            <i className={`fa-solid ${isLocked ? 'fa-lock' : 'fa-lock-open'}`} style={{ fontSize: 12, color: isLocked ? '#4ADE80' : 'var(--pay-text, #e2dff7)' }} />
+            {isLocked ? 'Locked' : 'Lock Attendance'}
+          </button>
+          <button style={{ ...s.btnSecondary, padding: "6px 14px",fontSize: 12 }} onClick={handleAutoResolve}><i className="fa-solid fa-wand-magic-sparkles" style={{fontSize: 12 }} />Auto Resolve</button>
           <button style={{ ...s.btnPrimary, padding: "8px 18px", fontSize: 12, animation: "pulse-glow 2s ease-in-out infinite" }}><i className="fa-solid fa-arrow-right" style={{fontSize: 12 }} />Send to Payroll</button>
         </div>
       </div>
@@ -515,8 +661,9 @@ const AttendanceInputs = () => {
 
           {/* Branch */}
           <div className="field-wrap" style={{ flex: "0 0 130px", minWidth: 0 }}>
-            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
-              <option>All Branches</option>
+            <select className="filter-select" value={selectedBranch} onChange={e => setSelectedBranch(e.target.value)} style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
+              <option value="">All Branches</option>
+              {branchList.map(b => <option key={b.branchId} value={b.branchId}>{b.branch_name}</option>)}
             </select>
             <span className="fi-right">
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
@@ -525,8 +672,9 @@ const AttendanceInputs = () => {
 
           {/* Department */}
           <div className="field-wrap" style={{ flex: "0 0 145px", minWidth: 0 }}>
-            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
-              <option>All Departments</option>
+            <select className="filter-select" value={selectedDept} onChange={e => setSelectedDept(e.target.value)} style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
+              <option value="">All Departments</option>
+              {departmentList.map(d => <option key={d.departmentId} value={d.departmentId}>{d.department_name}</option>)}
             </select>
             <span className="fi-right">
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
@@ -535,8 +683,9 @@ const AttendanceInputs = () => {
 
           {/* Shift */}
           <div className="field-wrap" style={{ flex: "0 0 120px", minWidth: 0 }}>
-            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
-              <option>All Shifts</option>
+            <select className="filter-select" value={selectedShift} onChange={e => setSelectedShift(e.target.value)} style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
+              <option value="">All Shifts</option>
+              {shiftList.map(sh => <option key={sh.shiftId} value={sh.shiftId}>{sh.shiftName}</option>)}
             </select>
             <span className="fi-right">
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
@@ -545,8 +694,12 @@ const AttendanceInputs = () => {
 
           {/* Type */}
           <div className="field-wrap" style={{ flex: "0 0 115px", minWidth: 0 }}>
-            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
-              <option>All Types</option>
+            <select className="filter-select" value={selectedType} onChange={e => setSelectedType(e.target.value)} style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
+              <option value="">All Types</option>
+              <option value="System">System</option>
+              <option value="Manager">Manager</option>
+              <option value="Manual">Manual</option>
+              <option value="Corrected">Corrected</option>
             </select>
             <span className="fi-right">
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
@@ -558,7 +711,7 @@ const AttendanceInputs = () => {
             <span className="fi-left">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             </span>
-            <input className="filter-select" placeholder="Search by Employee ID or Name" style={{ width: "100%", fontSize: 11, padding: "6px 12px 6px 26px", cursor: "text" }} />
+            <input className="filter-select" placeholder="Search by Employee ID or Name" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} style={{ width: "100%", fontSize: 11, padding: "6px 12px 6px 26px", cursor: "text" }} />
           </div>
 
       </div>
@@ -566,9 +719,9 @@ const AttendanceInputs = () => {
         {kpis.map(k => <KpiCard key={k.label} {...k} />)}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
-        <ApprovalKpiCard icon="fa-circle-exclamation" iconColor={C.error}   borderColor={C.error}   value={23}  label="Needs Immediate Action" />
-        <ApprovalKpiCard icon="fa-clock"              iconColor={C.warning} borderColor={C.warning} value={127} label="Total Pending Cases" />
-        <ApprovalKpiCard icon="fa-check-double"       iconColor={C.success} borderColor={C.success} value={342} label="Approved This Month" glow="rgba(74,222,128,0.2)" />
+        <ApprovalKpiCard icon="fa-circle-exclamation" iconColor={C.error}   borderColor={C.error}   value={23}           label="Needs Immediate Action" />
+        <ApprovalKpiCard icon="fa-clock"              iconColor={C.warning} borderColor={C.warning} value={pendingCount} label="Total Pending Cases" />
+        <ApprovalKpiCard icon="fa-check-double"       iconColor={C.success} borderColor={C.success} value={approvedCount} label="Approved This Month" glow="rgba(74,222,128,0.2)" />
       </div>
       <div style={{ ...s.card, padding: 16, borderLeft: `4px solid ${C.error}`, boxShadow: "0 0 16px rgba(239,68,68,0.15)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
@@ -582,7 +735,11 @@ const AttendanceInputs = () => {
           <button style={{ ...s.btnGhost, padding: "4px 10px", fontSize: 10 }}>Resolve All</button>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
-          {[["fa-user-clock",C.error,"Missing Punch Records","8 employees"],["fa-clock-rotate-left",C.warning,"Excess OT Hours","6 employees"],["fa-ban",C.error,"Unapproved Absences","4 employees"]].map(([icon,color,title,sub]) => (
+          {[
+            ["fa-user-clock",      C.error,   "Missing Punch Records", "8 employees", "missing"],
+            ["fa-clock-rotate-left",C.warning, "Excess OT Hours",       "6 employees", "ot"],
+            ["fa-ban",             C.error,   "Unapproved Absences",   "4 employees", "absences"],
+          ].map(([icon,color,title,sub,type]) => (
             <div key={title} style={{ ...s.elevated, padding: 12, borderLeft: `2px solid ${color}`, borderRadius: 10 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
                 <div style={{ width: 32, height: 32, borderRadius: "50%", background: `${color}18`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -593,7 +750,7 @@ const AttendanceInputs = () => {
                   <div style={{ fontSize: 9, color: C.muted }}>{sub}</div>
                 </div>
               </div>
-              <button style={{ ...s.btnSecondary, width: "100%", justifyContent: "center", padding: "5px 10px", fontSize: 10 }}>Review & Fix</button>
+              <button onClick={() => setExceptionModal(type)} style={{ ...s.btnSecondary, width: "100%", justifyContent: "center", padding: "5px 10px", fontSize: 10 }}>Review & Fix</button>
             </div>
           ))}
         </div>
@@ -601,17 +758,17 @@ const AttendanceInputs = () => {
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
         <div style={{ ...s.card, padding: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-            <div><div style={{ fontWeight: 600,fontSize: 12 }}>Department-wise Payable Days</div><div style={{ color: C.muted, fontSize: 10, marginTop: 2 }}>Average payable days by department</div></div>
+            <div><div style={{ fontWeight: 600,fontSize: 12 }}>Department-wise Payable Days</div><div style={{ color: C.muted, fontSize: 10, marginTop: 2 }}>Average payable days by department — click a bar to see employees</div></div>
             <button style={{ ...s.btnGhost, padding: "4px 10px", fontSize: 10 }}>View Details</button>
           </div>
-          <PlotlyBarChart />
+          <PlotlyBarChart onBarClick={(dept) => setDeptModal(dept)} />
         </div>
         <div style={{ ...s.card, padding: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-            <div><div style={{ fontWeight: 600,fontSize: 12 }}>LOP & OT Trends</div><div style={{ color: C.muted, fontSize: 10, marginTop: 2 }}>Monthly comparison of LOP days and OT hours</div></div>
+            <div><div style={{ fontWeight: 600,fontSize: 12 }}>LOP & OT Trends</div><div style={{ color: C.muted, fontSize: 10, marginTop: 2 }}>Click a point to see employee details</div></div>
             <button style={{ ...s.btnGhost, padding: "4px 10px", fontSize: 10 }}>Export Data</button>
           </div>
-          <PlotlyLineChart />
+          <PlotlyLineChart onPointClick={(month) => setTrendModal(month)} />
         </div>
       </div>
       <div style={{ ...s.card, padding: 16 }}>
@@ -677,68 +834,168 @@ const AttendanceInputs = () => {
           </div>
         </div>
       </div>
-      <div style={{ ...s.card, overflow: "hidden" }}>
-        <div style={{ padding: "12px 16px", borderBottom: `1px solid ${C.border}`, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-          <div>
-            <div style={{ fontWeight: 600, fontSize: 12 }}>Employee Attendance Inputs</div>
-            <div style={{ color: C.muted, fontSize: 10, marginTop: 2 }}>Payable days calculation with LOP and overtime adjustments</div>
-          </div>
-          <div style={{ display: "flex", gap: 6 }}>
-            {["Lock Attendance","Bulk Approve","Export"].map(l => <button key={l} style={{ ...s.btnGhost, padding: "4px 10px", fontSize: 10 }}>{l}</button>)}
-          </div>
-        </div>
-        <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
-            <thead>
-              <tr style={{ background: C.elevated }}>
-                {["","Employee","Dept","Present","LOP","OT Hrs","Payable","Source","Status","Updated","Actions"].map(h => (
-                  <th key={h} style={{ padding: "8px 12px", textAlign: h === "Actions" ? "right" : "left", fontSize: 9, fontWeight: 600, color: C.muted, borderBottom: `1px solid ${C.border}`, whiteSpace: "nowrap" }}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {procEmployees.map((emp, i) => (
-                <tr key={i} onClick={() => setDrawerOpen(true)} style={{ cursor: "pointer", transition: "background 0.15s", borderBottom: `1px solid rgba(169,163,201,0.05)` }} onMouseEnter={e => e.currentTarget.style.background = "rgba(134,96,248,0.05)"} onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
-                  <td style={{ padding: "8px 12px" }}><input type="checkbox" onClick={e => e.stopPropagation()} style={{ accentColor: C.accent, width: 12, height: 12 }} /></td>
-                  <td style={{ padding: "8px 12px" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <img src={emp.avatar} style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover", border: `1px solid rgba(134,96,248,0.2)` }} alt="" />
-                      <div><div style={{ fontWeight: 600,fontSize: 12 }}>{emp.name}</div><div style={{ fontSize: 9, color: C.muted }}>{emp.empId}</div></div>
-                    </div>
-                  </td>
-                  <td style={{ padding: "8px 12px", fontSize: 10 }}>{emp.dept}</td>
-                  <td style={{ padding: "8px 12px", fontWeight: 600, color: C.success,fontSize: 12 }}>{emp.present}</td>
-                  <td style={{ padding: "8px 12px", fontWeight: 600, color: C.error,fontSize: 12 }}>{emp.lop}</td>
-                  <td style={{ padding: "8px 12px", fontWeight: 600, color: "#60A5FA",fontSize: 12 }}>{emp.ot}</td>
-                  <td style={{ padding: "8px 12px", fontWeight: 700,fontSize: 12 }}>{emp.payable}</td>
-                  <td style={{ padding: "8px 12px" }}><span style={{ fontSize: 9, padding: "2px 6px", borderRadius: 12, background: `${emp.sourceColor}18`, color: emp.sourceColor, border: `1px solid ${emp.sourceColor}40` }}>{emp.source}</span></td>
-                  <td style={{ padding: "8px 12px" }}><StatusChip status={emp.status} /></td>
-                  <td style={{ padding: "8px 12px", fontSize: 9, color: C.muted }}>{emp.updated}</td>
-                  <td style={{ padding: "8px 12px", textAlign: "right" }}>
-                    <div style={{ display: "flex", gap: 4, justifyContent: "flex-end" }}>
-                      {["eye","pen-to-square","clock-rotate-left"].map(icon => (
-                        <button key={icon} onClick={e => { e.stopPropagation(); if (icon === "eye") setDrawerOpen(true); }} style={{ width: 24, height: 24, borderRadius: "50%", background: C.elevated, border: "none", color: C.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                          <i className={`fa-solid fa-${icon}`} style={{ fontSize: 9 }} />
-                        </button>
-                      ))}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div style={{ padding: "8px 16px", borderTop: `1px solid ${C.border}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span style={{ fontSize: 10, color: C.muted }}>Showing 1–6 of 842 employees</span>
-          <div style={{ display: "flex", gap: 4 }}>
-            {["‹","1","2","3","...","141","›"].map((p, i) => (
-              <button key={i} style={{ width: 24, height: 24, borderRadius: 4, fontSize: 10, fontWeight: 600, cursor: "pointer", background: p === "1" ? C.accent : C.elevated, color: p === "1" ? "#fff" : C.muted, border: "none" }}>{p}</button>
-            ))}
-          </div>
-        </div>
-      </div>
       <DrawerPanel open={drawerOpen} onClose={() => setDrawerOpen(false)} />
       <style>{`@keyframes pulse-glow { 0%,100% { box-shadow: 0 0 10px rgba(134,96,248,0.3); } 50% { box-shadow: 0 0 18px rgba(134,96,248,0.5); } }`}</style>
+
+      {/* ── Toast ── */}
+      {toast && (
+        <div style={{ position: 'fixed', bottom: 24, right: 24, zIndex: 99999, background: toast.type === 'success' ? 'rgba(74,222,128,0.15)' : 'rgba(239,68,68,0.15)', border: `1px solid ${toast.type === 'success' ? 'rgba(74,222,128,0.4)' : 'rgba(239,68,68,0.4)'}`, borderRadius: 10, padding: '12px 20px', color: toast.type === 'success' ? '#4ADE80' : '#EF4444', fontSize: 13, fontWeight: 500, backdropFilter: 'blur(8px)', boxShadow: '0 8px 32px rgba(0,0,0,0.3)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <i className={`fa-solid ${toast.type === 'success' ? 'fa-circle-check' : 'fa-circle-xmark'}`} />
+          {toast.msg}
+        </div>
+      )}
+
+      {/* ── Lock Confirm Modal ── */}
+      {showLockConfirm && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setShowLockConfirm(false)}>
+          <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16, padding: 28, maxWidth: 400, width: '90%', boxShadow: '0 24px 64px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+              <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'rgba(245,158,11,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <i className="fa-solid fa-lock" style={{ color: C.warning, fontSize: 18 }} />
+              </div>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 14 }}>Lock Attendance</div>
+                <div style={{ fontSize: 11, color: C.muted }}>This action cannot be undone</div>
+              </div>
+            </div>
+            <p style={{ fontSize: 12, color: C.muted, marginBottom: 20 }}>Are you sure you want to lock attendance for <strong style={{ color: 'var(--text-primary)' }}>{selectedMonth}</strong>? No further modifications will be allowed.</p>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <button style={{ ...s.btnGhost, padding: '7px 16px', fontSize: 12 }} onClick={() => setShowLockConfirm(false)}>Cancel</button>
+              <button style={{ ...s.btnPrimary, padding: '7px 16px', fontSize: 12, background: C.warning, boxShadow: 'none' }} onClick={handleLockConfirm}>
+                <i className="fa-solid fa-lock" /> Lock Attendance
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Unlock Confirm Modal ── */}
+      {showUnlockConfirm && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setShowUnlockConfirm(false)}>
+          <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16, padding: 28, maxWidth: 400, width: '90%', boxShadow: '0 24px 64px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+              <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'rgba(239,68,68,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <i className="fa-solid fa-lock-open" style={{ color: C.error, fontSize: 18 }} />
+              </div>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 13 }}>Unlock Attendance</div>
+                <div style={{ fontSize: 11, color: C.muted }}>This will allow modifications again</div>
+              </div>
+            </div>
+            <p style={{ fontSize: 12, color: C.muted, marginBottom: 20 }}>Are you sure you want to unlock attendance for <strong style={{ color: 'var(--text-primary)' }}>{selectedMonth}</strong>? Employees will be able to make changes.</p>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <button style={{ ...s.btnGhost, padding: '7px 16px', fontSize: 12 }} onClick={() => setShowUnlockConfirm(false)}>Cancel</button>
+              <button style={{ ...s.btnPrimary, padding: '7px 16px', fontSize: 12, background: C.error, boxShadow: 'none' }} onClick={handleUnlockConfirm}>
+                <i className="fa-solid fa-lock-open" /> Unlock Attendance
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Exception Review & Fix Modal ── */}
+      {exceptionModal && (() => {
+        const titles = { missing: 'Missing Punch Records', ot: 'Excess OT Hours', absences: 'Unapproved Absences' };
+        const emps = getExceptionEmployees(exceptionModal);
+        return (
+          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setExceptionModal(null)}>
+            <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16, padding: 0, maxWidth: 680, width: '100%', maxHeight: '80vh', display: 'flex', flexDirection: 'column', boxShadow: '0 24px 64px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
+              <div style={{ padding: '18px 24px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ fontWeight: 700, fontSize: 13 }}>{titles[exceptionModal]}</div>
+                <button onClick={() => setExceptionModal(null)} style={{ ...s.elevated, width: 32, height: 32, borderRadius: '50%', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.muted }}><i className="fa-solid fa-xmark" /></button>
+              </div>
+              <div style={{ overflowY: 'auto', padding: '16px 24px', flex: 1 }}>
+                {emps.map((emp, i) => (
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid rgba(169,163,201,0.08)' }}>
+                    <img src={emp.avatar} style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover' }} alt="" />
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 600, fontSize: 12 }}>{emp.name}</div>
+                      <div style={{ fontSize: 10, color: C.muted }}>{emp.dept} · {emp.empId}</div>
+                    </div>
+                    <div style={{ fontSize: 10, color: C.muted, minWidth: 80 }}>
+                      {exceptionModal === 'missing' && `LOP: ${emp.lop} days`}
+                      {exceptionModal === 'ot'      && `OT: ${emp.ot} hrs`}
+                      {exceptionModal === 'absences'&& `Status: ${emp.status}`}
+                    </div>
+                    <button onClick={() => { showToast(`Fixed: ${emp.name}`); setExceptionModal(null); }} style={{ ...s.btnPrimary, padding: '5px 12px', fontSize: 10, boxShadow: 'none' }}>Fix</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ── Department Chart Modal ── */}
+      {deptModal && (() => {
+        const emps = getDeptEmployees(deptModal);
+        return (
+          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setDeptModal(null)}>
+            <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16, maxWidth: 640, width: '100%', maxHeight: '80vh', display: 'flex', flexDirection: 'column', boxShadow: '0 24px 64px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
+              <div style={{ padding: '18px 24px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ fontWeight: 700, fontSize: 13 }}>{deptModal} — Payable Days</div>
+                <button onClick={() => setDeptModal(null)} style={{ ...s.elevated, width: 32, height: 32, borderRadius: '50%', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.muted }}><i className="fa-solid fa-xmark" /></button>
+              </div>
+              <div style={{ overflowY: 'auto', padding: '16px 24px', flex: 1 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
+                  <thead><tr style={{ background: C.elevated }}>{['Employee','LOP Days','OT Hours','Payable Days'].map(h => <th key={h} style={{ padding: '8px 12px', textAlign: 'left', fontSize: 10, fontWeight: 600, color: C.muted }}>{h}</th>)}</tr></thead>
+                  <tbody>
+                    {emps.map((emp, i) => (
+                      <tr key={i} style={{ borderBottom: '1px solid rgba(169,163,201,0.06)' }}>
+                        <td style={{ padding: '8px 12px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <img src={emp.avatar} style={{ width: 28, height: 28, borderRadius: '50%' }} alt="" />
+                            <div><div style={{ fontWeight: 600, fontSize: 11 }}>{emp.name}</div><div style={{ fontSize: 9, color: C.muted }}>{emp.empId}</div></div>
+                          </div>
+                        </td>
+                        <td style={{ padding: '8px 12px', color: C.error, fontWeight: 600, fontSize: 11 }}>{emp.lop}</td>
+                        <td style={{ padding: '8px 12px', color: '#60A5FA', fontWeight: 600, fontSize: 11 }}>{emp.ot}</td>
+                        <td style={{ padding: '8px 12px', fontWeight: 700, fontSize: 11 }}>{emp.payable}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ── Trend Modal ── */}
+      {trendModal && (() => {
+        const emps = getTrendEmployees();
+        return (
+          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setTrendModal(null)}>
+            <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16, maxWidth: 680, width: '100%', maxHeight: '80vh', display: 'flex', flexDirection: 'column', boxShadow: '0 24px 64px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
+              <div style={{ padding: '18px 24px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ fontWeight: 700, fontSize: 13 }}>LOP & OT Details — {trendModal}</div>
+                <button onClick={() => setTrendModal(null)} style={{ ...s.elevated, width: 32, height: 32, borderRadius: '50%', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.muted }}><i className="fa-solid fa-xmark" /></button>
+              </div>
+              <div style={{ overflowY: 'auto', padding: '16px 24px', flex: 1 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
+                  <thead><tr style={{ background: C.elevated }}>{['Employee','Department','LOP Days','OT Hours'].map(h => <th key={h} style={{ padding: '8px 12px', textAlign: 'left', fontSize: 10, fontWeight: 600, color: C.muted }}>{h}</th>)}</tr></thead>
+                  <tbody>
+                    {emps.map((emp, i) => (
+                      <tr key={i} style={{ borderBottom: '1px solid rgba(169,163,201,0.06)' }}>
+                        <td style={{ padding: '8px 12px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <img src={emp.avatar} style={{ width: 28, height: 28, borderRadius: '50%' }} alt="" />
+                            <div><div style={{ fontWeight: 600, fontSize: 11 }}>{emp.name}</div><div style={{ fontSize: 9, color: C.muted }}>{emp.empId}</div></div>
+                          </div>
+                        </td>
+                        <td style={{ padding: '8px 12px', color: C.muted, fontSize: 11 }}>{emp.dept}</td>
+                        <td style={{ padding: '8px 12px', color: C.error, fontWeight: 600, fontSize: 11 }}>{emp.lop}</td>
+                        <td style={{ padding: '8px 12px', color: '#60A5FA', fontWeight: 600, fontSize: 11 }}>{emp.ot}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
     </div>
   );
 };
@@ -770,41 +1027,227 @@ const dayColors = {
   half:    { bg: "rgba(168,85,247,0.1)",   color: "#A855F7", border: "rgba(168,85,247,0.25)" },
 };
 
+// Per-day punch details — keyed by day number string
+const DAY_DETAILS = {
+  "01": { in: "09:02 AM", out: "06:15 PM", worked: "9h 13m", note: null,          badge: null },
+  "02": { in: "09:10 AM", out: "06:30 PM", worked: "9h 20m", note: null,          badge: null },
+  "03": { in: "09:42 AM", out: "06:45 PM", worked: "9h 03m", note: "Late 42 min", badge: "Late Mark" },
+  "04": { in: "—",        out: "—",        worked: "—",       note: "Public Holiday", badge: "Holiday" },
+  "05": { in: "—",        out: "—",        worked: "—",       note: "Weekly Off",  badge: "Week Off" },
+  "06": { in: "—",        out: "—",        worked: "—",       note: "Weekly Off",  badge: "Week Off" },
+  "07": { in: "09:05 AM", out: "06:20 PM", worked: "9h 15m", note: null,          badge: null },
+  "08": { in: "09:18 AM", out: "—",        worked: "—",       note: "Missing punch out", badge: "Missing Punch" },
+  "09": { in: "09:00 AM", out: "06:00 PM", worked: "9h 00m", note: null,          badge: null },
+  "10": { in: "—",        out: "—",        worked: "—",       note: "Approved Leave", badge: "Leave" },
+  "11": { in: "—",        out: "—",        worked: "—",       note: "Weekly Off",  badge: "Week Off" },
+  "12": { in: "—",        out: "—",        worked: "—",       note: "Weekly Off",  badge: "Week Off" },
+  "14": { in: "09:08 AM", out: "06:25 PM", worked: "9h 17m", note: null,          badge: null },
+  "15": { in: "09:01 AM", out: "06:10 PM", worked: "9h 09m", note: null,          badge: null },
+  "16": { in: "09:03 AM", out: "06:18 PM", worked: "9h 15m", note: null,          badge: null },
+  "17": { in: "09:00 AM", out: "06:00 PM", worked: "9h 00m", note: null,          badge: null },
+  "18": { in: "09:50 AM", out: "07:10 PM", worked: "9h 20m", note: "Late 50 min", badge: "Late Mark" },
+  "19": { in: "—",        out: "—",        worked: "—",       note: "Weekly Off",  badge: "Week Off" },
+  "20": { in: "—",        out: "—",        worked: "—",       note: "Weekly Off",  badge: "Week Off" },
+  "21": { in: "09:05 AM", out: "06:15 PM", worked: "9h 10m", note: null,          badge: null },
+  "22": { in: "09:02 AM", out: "06:20 PM", worked: "9h 18m", note: null,          badge: null },
+  "23": { in: "—",        out: "—",        worked: "—",       note: "LOP — Unapproved absence", badge: "LOP" },
+  "24": { in: "09:00 AM", out: "06:00 PM", worked: "9h 00m", note: null,          badge: null },
+  "25": { in: "09:07 AM", out: "06:22 PM", worked: "9h 15m", note: null,          badge: null },
+  "26": { in: "—",        out: "—",        worked: "—",       note: "Weekly Off",  badge: "Week Off" },
+  "27": { in: "—",        out: "—",        worked: "—",       note: "Weekly Off",  badge: "Week Off" },
+  "28": { in: "09:04 AM", out: "06:18 PM", worked: "9h 14m", note: null,          badge: null },
+  "29": { in: "09:01 AM", out: "06:05 PM", worked: "9h 04m", note: null,          badge: null },
+  "30": { in: "09:00 AM", out: "06:00 PM", worked: "9h 00m", note: null,          badge: null },
+};
+
+const WEEKDAYS = ["","Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const getDayName = (d) => {
+  // April 2026: 1st is Wednesday (day 3)
+  const dayNum = parseInt(d);
+  const weekday = ((dayNum + 1) % 7); // offset for April 2026
+  return WEEKDAYS[weekday] || "";
+};
+
 const DetailReview = () => {
-  const [selectedDay, setSelectedDay] = useState("08");
+  const [selectedDay,      setSelectedDay]      = useState("08");
+  const [empIndex,         setEmpIndex]         = useState(0);
+  const [empStatuses,      setEmpStatuses]      = useState({});   // { empId: 'Hold'|'Approved'|'Saved' }
+  const [currentCompleted, setCurrentCompleted] = useState(false); // must save/approve before Next
+  const [showRequestModal, setShowRequestModal] = useState(false);
+  const [showResolveModal, setShowResolveModal] = useState(false);
+  const [drToast,          setDrToast]          = useState(null);
+  const [lopAdj,           setLopAdj]           = useState("1");
+  const [otAdj,            setOtAdj]            = useState("8.0");
+  const [payAdj,           setPayAdj]           = useState("29");
+
+  const employees = BASE_EMPLOYEES;
+  const emp       = employees[empIndex] || employees[0];
+  const empStatus = empStatuses[emp.empId] || emp.status || 'Pending';
+
+  const drShowToast = (msg, type = 'success') => {
+    setDrToast({ msg, type });
+    setTimeout(() => setDrToast(null), 3000);
+  };
+
+  const handleHold = () => {
+    setEmpStatuses(p => ({ ...p, [emp.empId]: 'Hold' }));
+    setCurrentCompleted(true);
+    drShowToast(`${emp.name} marked as Hold`);
+  };
+
+  const handleSaveChanges = () => {
+    setCurrentCompleted(true);
+    drShowToast(`Changes saved for ${emp.name}`);
+  };
+
+  const handleApprove = () => {
+    setEmpStatuses(p => ({ ...p, [emp.empId]: 'Approved' }));
+    setCurrentCompleted(true);
+    drShowToast(`Attendance approved for ${emp.name}`);
+  };
+
+  const handleNext = () => {
+    if (!currentCompleted) {
+      drShowToast('Please save changes or approve attendance before moving to next employee', 'error');
+      return;
+    }
+    const next = (empIndex + 1) % employees.length;
+    setEmpIndex(next);
+    setCurrentCompleted(false);
+    setSelectedDay("08");
+    setLopAdj("1");
+    setOtAdj("8.0");
+    setPayAdj("29");
+  };
+
+  // Selected day info
+  const selDayData = dayData.find(d => d.d === selectedDay) || dayData[0];
+  const selDayColor = dayColors[selDayData.type] || dayColors.present;
+
   return (
     <div style={{ maxWidth: 1500, margin: "0 auto", padding: "24px" }}>
+
+      {/* ── DR Toast ── */}
+      {drToast && (
+        <div style={{ position: 'fixed', bottom: 90, right: 24, zIndex: 99999, background: drToast.type === 'success' ? 'rgba(74,222,128,0.15)' : 'rgba(239,68,68,0.15)', border: `1px solid ${drToast.type === 'success' ? 'rgba(74,222,128,0.4)' : 'rgba(239,68,68,0.4)'}`, borderRadius: 10, padding: '10px 18px', color: drToast.type === 'success' ? '#4ADE80' : '#EF4444', fontSize: 12, fontWeight: 500, backdropFilter: 'blur(8px)', boxShadow: '0 8px 32px rgba(0,0,0,0.3)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <i className={`fa-solid ${drToast.type === 'success' ? 'fa-circle-check' : 'fa-circle-xmark'}`} />
+          {drToast.msg}
+        </div>
+      )}
+
+      {/* ── Open Requests Modal ── */}
+      {showRequestModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setShowRequestModal(false)}>
+          <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16, maxWidth: 520, width: '100%', boxShadow: '0 24px 64px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ fontWeight: 700, fontSize: 13 }}>Open Requests — {emp.name}</div>
+              <button onClick={() => setShowRequestModal(false)} style={{ ...s.elevated, width: 30, height: 30, borderRadius: '50%', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.muted }}><i className="fa-solid fa-xmark" style={{ fontSize: 11 }} /></button>
+            </div>
+            <div style={{ padding: '16px 20px' }}>
+              {[
+                { date: '08 Apr', type: 'Missing Punch', detail: 'Forgot to punch out — requested 06:40 PM', status: 'Pending' },
+                { date: '18 Apr', type: 'Late Mark',     detail: 'Traffic delay — arrived 09:45 AM',         status: 'Pending' },
+                { date: '23 Apr', type: 'LOP Dispute',   detail: 'Was on approved WFH, marked LOP',          status: 'Pending' },
+              ].map((req, i) => (
+                <div key={i} style={{ ...s.elevated, padding: 12, borderRadius: 10, marginBottom: 10, borderLeft: `3px solid ${C.warning}` }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <span style={{ fontWeight: 600, fontSize: 12 }}>{req.date} — {req.type}</span>
+                    <StatusChip status={req.status} />
+                  </div>
+                  <div style={{ fontSize: 11, color: C.muted, marginBottom: 8 }}>{req.detail}</div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button onClick={() => { drShowToast(`Approved: ${req.type}`); setShowRequestModal(false); }} style={{ ...s.btnSuccess, padding: '4px 10px', fontSize: 10 }}><i className="fa-solid fa-check" />Approve</button>
+                    <button onClick={() => { drShowToast(`Rejected: ${req.type}`, 'error'); setShowRequestModal(false); }} style={{ ...s.btnDanger, padding: '4px 10px', fontSize: 10 }}><i className="fa-solid fa-xmark" />Reject</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Resolve Modal ── */}
+      {showResolveModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setShowResolveModal(false)}>
+          <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16, maxWidth: 520, width: '100%', boxShadow: '0 24px 64px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ fontWeight: 700, fontSize: 13 }}>Resolve Issues — {emp.name}</div>
+              <button onClick={() => setShowResolveModal(false)} style={{ ...s.elevated, width: 30, height: 30, borderRadius: '50%', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.muted }}><i className="fa-solid fa-xmark" style={{ fontSize: 11 }} /></button>
+            </div>
+            <div style={{ padding: '16px 20px' }}>
+              {[
+                { icon: 'fa-circle-exclamation', color: C.error,   label: 'Missing Punches (2)',  action: 'Mark Present', fix: 'Mark both days as present' },
+                { icon: 'fa-clock',              color: C.warning, label: 'Late Marks (3)',        action: 'Waive Late',   fix: 'Waive late marks for this month' },
+                { icon: 'fa-calendar-minus',     color: '#60A5FA', label: 'Half Days (1)',         action: 'Convert Full', fix: 'Convert half day to full day' },
+                { icon: 'fa-file-pen',           color: '#C084FC', label: 'Pending Requests (1)', action: 'Auto Approve', fix: 'Auto-approve pending regularization' },
+              ].map((item, i) => (
+                <div key={i} style={{ ...s.elevated, padding: 12, borderRadius: 10, marginBottom: 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{ width: 32, height: 32, borderRadius: 8, background: `${item.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <i className={`fa-solid ${item.icon}`} style={{ color: item.color, fontSize: 12 }} />
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: 12 }}>{item.label}</div>
+                      <div style={{ fontSize: 10, color: C.muted }}>{item.fix}</div>
+                    </div>
+                  </div>
+                  <button onClick={() => { drShowToast(`Resolved: ${item.label}`); setShowResolveModal(false); }} style={{ ...s.btnPrimary, padding: '5px 12px', fontSize: 10, boxShadow: 'none', whiteSpace: 'nowrap' }}>{item.action}</button>
+                </div>
+              ))}
+              <button onClick={() => { drShowToast('All issues resolved'); setShowResolveModal(false); setCurrentCompleted(true); }} style={{ ...s.btnPrimary, width: '100%', justifyContent: 'center', marginTop: 4 }}>
+                <i className="fa-solid fa-wand-magic-sparkles" /> Resolve All Issues
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
               <h2 style={{ margin: 0, fontSize: 12, fontWeight: 700 }}>Attendance Detail Review</h2>
-              <StatusChip status="Pending" />
+              <StatusChip status={empStatus} />
+              <span style={{ fontSize: 10, color: C.muted }}>({empIndex + 1} / {employees.length})</span>
             </div>
             <div style={{ color: C.muted, fontSize: 12 }}>Verify employee attendance, payable days, punches & exceptions</div>
           </div>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
-          <button style={s.btnGhost}>Hold</button>
-          <button style={s.btnSecondary}><i className="fa-solid fa-chevron-right" />Next Employee</button>
-          <button style={s.btnPrimary}><i className="fa-solid fa-check" />Approve Attendance</button>
+          <button
+            style={{ ...s.btnGhost, color: empStatus === 'Hold' ? C.warning : undefined, borderColor: empStatus === 'Hold' ? 'rgba(245,158,11,0.4)' : undefined }}
+            onClick={handleHold}
+          >
+            <i className="fa-solid fa-pause" style={{ fontSize: 11 }} />
+            {empStatus === 'Hold' ? 'On Hold' : 'Hold'}
+          </button>
+          <button
+            style={{ ...s.btnSecondary, opacity: currentCompleted ? 1 : 0.5, cursor: currentCompleted ? 'pointer' : 'not-allowed' }}
+            onClick={handleNext}
+            title={!currentCompleted ? 'Save or approve current employee first' : 'Next Employee'}
+          >
+            <i className="fa-solid fa-chevron-right" />Next Employee
+          </button>
+          <button style={s.btnPrimary} onClick={handleApprove}>
+            <i className="fa-solid fa-check" />Approve Attendance
+          </button>
         </div>
       </div>
       <div style={{ ...s.card, padding: 20, marginBottom: 20 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-4.jpg" style={{ width: 72, height: 72, borderRadius: 12, objectFit: "cover", border: "2px solid rgba(134,96,248,0.3)" }} alt="" />
+            <img src={emp.avatar} style={{ width: 72, height: 72, borderRadius: 12, objectFit: "cover", border: "2px solid rgba(134,96,248,0.3)" }} alt="" />
             <div>
-              <div style={{ fontWeight: 700,fontSize: 12, marginBottom: 4 }}>Arun Kumar</div>
+              <div style={{ fontWeight: 700,fontSize: 12, marginBottom: 4 }}>{emp.name}</div>
               <div style={{ display: "flex", gap: 20, color: C.muted, fontSize: 12, flexWrap: "wrap" }}>
-                {[["fa-id-badge","EMP-2401",C.accent],["fa-briefcase","Engineer",null],["fa-location-dot","Bangalore",null],["fa-clock","General Shift",null]].map(([icon,text,color]) => (
+                {[["fa-id-badge", emp.empId, C.accent],["fa-briefcase", emp.dept, null],["fa-location-dot","Bangalore",null],["fa-clock","General Shift",null]].map(([icon,text,color]) => (
                   <span key={text} style={{ display: "flex", alignItems: "center", gap: 5 }}><i className={`fa-solid ${icon}`} style={{ color: color || C.muted }} />{text}</span>
                 ))}
               </div>
             </div>
           </div>
           <div style={{ display: "flex", gap: 12 }}>
-            {[["Present",23,C.success],["LOP",1,C.error],["OT","8h",C.accent],["Payable",29,"#fff"]].map(([l,v,c]) => (
+            {[["Present", emp.present, C.success],["LOP", emp.lop, C.error],["OT", `${emp.ot}h`, C.accent],["Payable", emp.payable, "#fff"]].map(([l,v,c]) => (
               <div key={l} style={{ ...s.elevated, padding: "10px 18px", textAlign: "center", borderLeft: `2px solid ${c}` }}>
                 <div style={{ fontSize: 10, color: C.muted, marginBottom: 2 }}>{l}</div>
                 <div style={{ fontSize: 22, fontWeight: 700, color: c }}>{v}</div>
@@ -835,13 +1278,13 @@ const DetailReview = () => {
               </div>
             ))}
             <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-              <button style={{ ...s.btnGhost, flex: 1, justifyContent: "center",fontSize: 12 }}>Open Requests</button>
-              <button style={{ ...s.btnSuccess, flex: 1, justifyContent: "center",fontSize: 12 }}>Resolve</button>
+              <button onClick={() => setShowRequestModal(true)} style={{ ...s.btnGhost, flex: 1, justifyContent: "center",fontSize: 12 }}>Open Requests</button>
+              <button onClick={() => setShowResolveModal(true)} style={{ ...s.btnSuccess, flex: 1, justifyContent: "center",fontSize: 12 }}>Resolve</button>
             </div>
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ ...s.card, padding: "10px 12px", maxWidth: 340 }}>
+          <div style={{ ...s.card, padding: "10px 12px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, flexWrap: "wrap", gap: 4 }}>
               <div style={{ fontWeight: 600, fontSize: 10 }}>Monthly Calendar — April 2026</div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -868,25 +1311,44 @@ const DetailReview = () => {
           </div>
           <div style={{ ...s.card, padding: 20 }}>
             <div style={{ fontWeight: 600,fontSize: 12, marginBottom: 14, display: "flex", alignItems: "center", gap: 8 }}><i className="fa-solid fa-calendar-day" style={{ color: C.accent }} />Selected Day Details</div>
-            <div style={{ ...s.elevated, padding: 16, borderRadius: 10, marginBottom: 14, borderLeft: `4px solid ${C.error}` }}>
+            <div style={{ ...s.elevated, padding: 16, borderRadius: 10, marginBottom: 14, borderLeft: `4px solid ${selDayColor.color}` }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 8 }}>
-                <span style={{ fontWeight: 700,fontSize: 12 }}>08 April 2026 - Tuesday</span>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <span style={{fontSize: 12, padding: "4px 10px", borderRadius: 20, background: "rgba(239,68,68,0.1)", color: C.error, border: `1px solid rgba(239,68,68,0.3)`, fontWeight: 600 }}>Missing Punch</span>
-                  <span style={{fontSize: 12, padding: "4px 10px", borderRadius: 20, background: "rgba(245,158,11,0.1)", color: C.warning, border: `1px solid rgba(245,158,11,0.3)`, fontWeight: 600 }}>HR Corrected</span>
+                <span style={{ fontWeight: 700, fontSize: 12 }}>
+                  {selectedDay} April 2026 — {getDayName(selectedDay)}
+                </span>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {/* Type badge */}
+                  <span style={{ fontSize: 11, padding: "3px 9px", borderRadius: 20, background: `${selDayColor.color}18`, color: selDayColor.color, border: `1px solid ${selDayColor.border}`, fontWeight: 600, textTransform: 'capitalize' }}>
+                    {selDayData.type.charAt(0).toUpperCase() + selDayData.type.slice(1)}
+                  </span>
+                  {/* Extra badge if any */}
+                  {DAY_DETAILS[selectedDay]?.badge && DAY_DETAILS[selectedDay].badge !== selDayData.type.charAt(0).toUpperCase() + selDayData.type.slice(1) && (
+                    <span style={{ fontSize: 11, padding: "3px 9px", borderRadius: 20, background: "rgba(245,158,11,0.1)", color: C.warning, border: "1px solid rgba(245,158,11,0.3)", fontWeight: 600 }}>
+                      {DAY_DETAILS[selectedDay].badge}
+                    </span>
+                  )}
                 </div>
               </div>
+              {/* Punch details grid */}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 12, fontSize: 12 }}>
-                {[["Clock In","09:18 AM",C.success],["Clock Out","06:40 PM",C.warning],["Worked Hours","8h 12m","#fff"],["Late By","18 minutes",C.warning]].map(([l,v,c]) => (
-                  <div key={l}><div style={{ color: C.muted, marginBottom: 3 }}>{l}</div><div style={{ fontWeight: 600, color: c }}>{v}</div></div>
+                {[
+                  ["Clock In",      DAY_DETAILS[selectedDay]?.in      || "—", C.success],
+                  ["Clock Out",     DAY_DETAILS[selectedDay]?.out     || "—", C.warning],
+                  ["Worked Hours",  DAY_DETAILS[selectedDay]?.worked  || "—", "#fff"],
+                  ["Note",          DAY_DETAILS[selectedDay]?.note    || "Normal Day", C.muted],
+                ].map(([l, v, c]) => (
+                  <div key={l}>
+                    <div style={{ color: C.muted, marginBottom: 3, fontSize: 10 }}>{l}</div>
+                    <div style={{ fontWeight: 600, color: c, fontSize: 11 }}>{v}</div>
+                  </div>
                 ))}
               </div>
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button style={s.btnSuccess}><i className="fa-solid fa-check" />Approve Correction</button>
-              <button style={s.btnSecondary}><i className="fa-solid fa-circle-check" />Mark Present</button>
-              <button style={s.btnGhost}><i className="fa-solid fa-calendar-minus" />Half Day</button>
-              <button style={s.btnDanger}><i className="fa-solid fa-ban" />Mark LOP</button>
+              <button onClick={() => { drShowToast(`Correction approved for day ${selectedDay}`); setCurrentCompleted(true); }} style={s.btnSuccess}><i className="fa-solid fa-check" />Approve Correction</button>
+              <button onClick={() => { drShowToast(`Day ${selectedDay} marked as Present`); }} style={s.btnSecondary}><i className="fa-solid fa-circle-check" />Mark Present</button>
+              <button onClick={() => { drShowToast(`Day ${selectedDay} marked as Half Day`); }} style={s.btnGhost}><i className="fa-solid fa-calendar-minus" />Half Day</button>
+              <button onClick={() => { drShowToast(`Day ${selectedDay} marked as LOP`, 'error'); }} style={s.btnDanger}><i className="fa-solid fa-ban" />Mark LOP</button>
             </div>
           </div>
           <div style={{ ...s.card, padding: 20 }}>
@@ -918,14 +1380,59 @@ const DetailReview = () => {
             </div>
           </div>
           <div style={{ ...s.card, padding: 16 }}>
-            <div style={{ fontWeight: 600,fontSize: 12, marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}><i className="fa-solid fa-pen-to-square" style={{ color: C.accent }} />Manual Adjustments</div>
-            {[["OT Hours","8.0"],["LOP Days","1"],["Payable Override","29"]].map(([l,v]) => (
-              <div key={l} style={{ marginBottom: 12 }}>
-                <label style={{fontSize: 12, color: C.muted, display: "block", marginBottom: 4 }}>{l}</label>
-                <input defaultValue={v} style={s.input} />
+            {/* Header with monthly badge */}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
+              <div style={{ fontWeight: 600, fontSize: 12, display: "flex", alignItems: "center", gap: 8 }}>
+                <i className="fa-solid fa-pen-to-square" style={{ color: C.accent }} />
+                Manual Adjustments
+              </div>
+              <span style={{ fontSize: 9, fontWeight: 700, padding: "2px 8px", borderRadius: 10, background: "rgba(134,96,248,0.15)", color: C.accent, border: "1px solid rgba(134,96,248,0.3)", letterSpacing: "0.04em" }}>
+                MONTHLY
+              </span>
+            </div>
+            <div style={{ fontSize: 10, color: C.muted, marginBottom: 14, padding: "6px 8px", background: "rgba(134,96,248,0.06)", borderRadius: 6, borderLeft: `2px solid rgba(134,96,248,0.3)` }}>
+              <i className="fa-solid fa-circle-info" style={{ color: C.accent, marginRight: 5, fontSize: 9 }} />
+              These adjustments apply to <strong style={{ color: "var(--text-primary)" }}>{emp.name}</strong> for the entire month of April 2026.
+            </div>
+
+            {[["OT Hours", otAdj, setOtAdj, "fa-clock", C.accent, "Total overtime hours for the month"],
+              ["LOP Days", lopAdj, setLopAdj, "fa-calendar-minus", C.error, "Loss of pay days for the month"],
+              ["Payable Override", payAdj, setPayAdj, "fa-calendar-check", C.success, "Override calculated payable days"]
+            ].map(([label, val, setter, icon, color, hint]) => (
+              <div key={label} style={{ marginBottom: 14 }}>
+                <label style={{ fontSize: 11, color: C.muted, display: "flex", alignItems: "center", gap: 5, marginBottom: 5 }}>
+                  <i className={`fa-solid ${icon}`} style={{ color, fontSize: 10 }} />
+                  {label}
+                </label>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <input
+                    type="number"
+                    value={val}
+                    onChange={e => setter(e.target.value)}
+                    style={{ ...s.input, flex: 1, fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}
+                  />
+                  <span style={{ fontSize: 9, color: C.muted, minWidth: 60, lineHeight: 1.3 }}>{hint}</span>
+                </div>
               </div>
             ))}
-            <button style={{ ...s.btnPrimary, width: "100%", justifyContent: "center", marginTop: 4 }}><i className="fa-solid fa-floppy-disk" />Save Adjustments</button>
+
+            {/* Summary preview */}
+            <div style={{ ...s.elevated, padding: "10px 12px", borderRadius: 8, marginBottom: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: 11, color: C.muted }}>Effective Payable Days</span>
+              <span style={{ fontSize: 16, fontWeight: 700, color: C.accent }}>
+                {Math.max(0, parseFloat(payAdj) || 0)}
+              </span>
+            </div>
+
+            <button
+              onClick={() => {
+                handleSaveChanges();
+                drShowToast(`Monthly adjustments saved for ${emp.name} — April 2026`);
+              }}
+              style={{ ...s.btnPrimary, width: "100%", justifyContent: "center", marginTop: 4 }}
+            >
+              <i className="fa-solid fa-floppy-disk" />Apply Monthly Adjustments
+            </button>
           </div>
           <div style={{ ...s.card, padding: 16 }}>
             <div style={{ fontWeight: 600,fontSize: 12, marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}><i className="fa-solid fa-clock-rotate-left" style={{ color: C.muted }} />Audit Trail</div>
@@ -954,9 +1461,15 @@ const DetailReview = () => {
             </div>
           </div>
           <div style={{ display: "flex", gap: 10 }}>
-            <button style={s.btnSecondary}><i className="fa-solid fa-floppy-disk" />Save Changes</button>
-            <button style={s.btnPrimary}><i className="fa-solid fa-check-double" />Approve Attendance</button>
-            <button style={s.btnSecondary}><i className="fa-solid fa-chevron-right" />Next Employee</button>
+            <button style={s.btnSecondary} onClick={handleSaveChanges}><i className="fa-solid fa-floppy-disk" />Save Changes</button>
+            <button style={s.btnPrimary}   onClick={handleApprove}><i className="fa-solid fa-check-double" />Approve Attendance</button>
+            <button
+              style={{ ...s.btnSecondary, opacity: currentCompleted ? 1 : 0.5, cursor: currentCompleted ? 'pointer' : 'not-allowed' }}
+              onClick={handleNext}
+              title={!currentCompleted ? 'Save or approve current employee first' : 'Next Employee'}
+            >
+              <i className="fa-solid fa-chevron-right" />Next Employee
+            </button>
           </div>
         </div>
       </div>
@@ -978,15 +1491,174 @@ const queueData = [
 ];
 
 const ApprovalQueue = () => {
+  const branchList     = useSelector(s => s.branch?.brnGetData     || []);
+  const departmentList = useSelector(s => s.department?.depGetData || []);
+  const shiftList      = useSelector(s => s.shift?.shiftGetData   || []);
   const [selected, setSelected] = useState([]);
+  const [toast, setToast] = useState(null);
+  const [showBulkModal, setShowBulkModal] = useState(false);
+  const [queuePage, setQueuePage] = useState(0);
+  const [queuePageSize, setQueuePageSize] = useState(10);
   const todayAQ = new Date();
   const [approvalMonth, setApprovalMonth] = useState(
     `${todayAQ.getFullYear()}-${String(todayAQ.getMonth() + 1).padStart(2, '0')}`
   );
   const toggleRow = (idx) => setSelected(p => p.includes(idx) ? p.filter(i => i !== idx) : [...p, idx]);
-  const toggleAll = () => setSelected(selected.length === queueData.length ? [] : queueData.map((_, i) => i));
+  const toggleAll = () => {
+    if (selected.length === queueData.length) {
+      setSelected([]);
+    } else {
+      setSelected(queueData.map((_, i) => i));
+      setShowBulkModal(true);
+    }
+  };
+
+  const showToast = (msg, type = 'success') => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const handleBulkApprove = () => {
+    if (selected.length === 0) {
+      showToast('Please select at least one item to approve', 'error');
+      return;
+    }
+    setShowBulkModal(true);
+  };
+
+  const confirmBulkApprove = () => {
+    showToast(`${selected.length} ${selected.length === 1 ? 'case' : 'cases'} approved successfully`);
+    setSelected([]);
+    setShowBulkModal(false);
+  };
+
   return (
     <div style={{ maxWidth: 1500, margin: "0 auto", padding: "24px 24px 120px" }}>
+
+      {/* ── Toast ── */}
+      {toast && (
+        <div style={{
+          position: 'fixed', top: 20, right: 20, zIndex: 9999,
+          background: toast.type === 'error' ? 'rgba(239,68,68,0.95)' : toast.type === 'warning' ? 'rgba(245,158,11,0.95)' : 'rgba(74,222,128,0.95)',
+          color: '#fff', padding: '12px 20px', borderRadius: 12,
+          boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
+          fontSize: 13, fontWeight: 600,
+          display: 'flex', alignItems: 'center', gap: 10,
+        }}>
+          <i className={`fa-solid fa-${toast.type === 'error' ? 'circle-xmark' : toast.type === 'warning' ? 'circle-exclamation' : 'circle-check'}`} />
+          {toast.msg}
+        </div>
+      )}
+
+      {/* ── Bulk Action Modal (triggered by select all or bulk approve) ── */}
+      {showBulkModal && (
+        <div onClick={() => setShowBulkModal(false)} style={{
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)',
+          backdropFilter: 'blur(6px)', zIndex: 1000,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <div onClick={e => e.stopPropagation()} style={{
+            background: 'var(--bg-card)', border: '1px solid var(--border)',
+            borderRadius: 16, width: 460, boxShadow: '0 24px 64px rgba(0,0,0,0.5)',
+            overflow: 'hidden',
+          }}>
+            {/* Header */}
+            <div style={{
+              padding: '18px 20px', borderBottom: '1px solid var(--border)',
+              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{
+                  width: 36, height: 36, borderRadius: '50%',
+                  background: 'rgba(134,96,248,0.15)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}>
+                  <i className="fa-solid fa-list-check" style={{ color: C.accent, fontSize: 14 }} />
+                </div>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 14 }}>Bulk Action</div>
+                  <div style={{ fontSize: 11, color: C.muted }}>{selected.length} {selected.length === 1 ? 'case' : 'cases'} selected</div>
+                </div>
+              </div>
+              <button onClick={() => setShowBulkModal(false)} style={{
+                width: 30, height: 30, borderRadius: '50%', border: 'none',
+                background: 'var(--pay-surface-2)', cursor: 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.muted,
+              }}>
+                <i className="fa-solid fa-xmark" style={{ fontSize: 12 }} />
+              </button>
+            </div>
+
+            {/* Selected employees preview */}
+            <div style={{ padding: '16px 20px 0' }}>
+              <div style={{
+                background: 'var(--pay-surface-2)', borderRadius: 10,
+                padding: '10px 14px', maxHeight: 180, overflowY: 'auto',
+              }}>
+                {selected.map((i, idx) => (
+                  <div key={i} style={{
+                    display: 'flex', alignItems: 'center', gap: 10,
+                    padding: '6px 0',
+                    borderBottom: idx !== selected.length - 1 ? '1px solid rgba(169,163,201,0.08)' : 'none',
+                  }}>
+                    <img src={queueData[i].avatar} style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover' }} alt="" />
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 12, fontWeight: 600 }}>{queueData[i].name}</div>
+                      <div style={{ fontSize: 11, color: C.muted }}>{queueData[i].issue}</div>
+                    </div>
+                    <StatusChip status={queueData[i].priority} />
+                  </div>
+                ))}
+              </div>
+
+              <div style={{
+                background: 'rgba(134,96,248,0.08)', border: '1px solid rgba(134,96,248,0.2)',
+                borderRadius: 8, padding: '10px 14px', margin: '14px 0',
+                display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: C.muted,
+              }}>
+                <i className="fa-solid fa-circle-info" style={{ color: C.accent }} />
+                Choose an action to apply to all selected cases.
+              </div>
+            </div>
+
+            {/* Action buttons */}
+            <div style={{ padding: '0 20px 20px', display: 'flex', gap: 10 }}>
+              <button onClick={() => {
+                showToast(`${selected.length} ${selected.length === 1 ? 'case' : 'cases'} put on hold`,'warning');
+                setSelected([]); setShowBulkModal(false);
+              }} style={{
+                flex: 1, padding: '10px 0', borderRadius: 10, border: '1px solid rgba(245,158,11,0.3)',
+                background: 'rgba(245,158,11,0.1)', color: C.warning,
+                cursor: 'pointer', fontWeight: 600, fontSize: 12,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+              }}>
+                <i className="fa-solid fa-pause" />Hold All
+              </button>
+              <button onClick={() => {
+                showToast(`${selected.length} ${selected.length === 1 ? 'case' : 'cases'} rejected`, 'error');
+                setSelected([]); setShowBulkModal(false);
+              }} style={{
+                flex: 1, padding: '10px 0', borderRadius: 10, border: '1px solid rgba(239,68,68,0.3)',
+                background: 'rgba(239,68,68,0.1)', color: C.error,
+                cursor: 'pointer', fontWeight: 600, fontSize: 12,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+              }}>
+                <i className="fa-solid fa-xmark" />Reject All
+              </button>
+              <button onClick={confirmBulkApprove} style={{
+                flex: 1, padding: '10px 0', borderRadius: 10, border: 'none',
+                background: `linear-gradient(135deg, ${C.accent}, #6b4cd4)`,
+                color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: 12,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                boxShadow: '0 4px 15px rgba(134,96,248,0.4)',
+              }}>
+                <i className="fa-solid fa-check-double" />Approve All
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20, flexWrap: "wrap", gap: 14 }}>
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 6 }}>
@@ -1001,7 +1673,11 @@ const ApprovalQueue = () => {
         <div style={{ display: "flex", gap: 10 }}>
           <button style={s.btnGhost}><i className="fa-solid fa-file-export" />Export Queue</button>
           <button style={s.btnGhost}><i className="fa-solid fa-rotate" />Refresh</button>
-          <button style={{ ...s.btnPrimary, boxShadow: "0 0 18px rgba(134,96,248,0.35)" }}><i className="fa-solid fa-check-double" />Bulk Approve</button>
+          <button style={{ ...s.btnSecondary }}><i className="fa-solid fa-wand-magic-sparkles" />Run Auto Solve</button>
+          <button style={{ ...s.btnPrimary, boxShadow: "0 0 18px rgba(134,96,248,0.35)" }} onClick={handleBulkApprove}>
+            <i className="fa-solid fa-check-double" />
+            Bulk Approve{selected.length > 0 ? ` (${selected.length})` : ''}
+          </button>
         </div>
       </div>
       <div style={{ ...s.card, padding: 12, marginBottom: 16 }}>
@@ -1013,58 +1689,49 @@ const ApprovalQueue = () => {
             onChange={(val) => setApprovalMonth(val)}
           />
           {/* Branch */}
-          <div className="field-wrap" style={{ flex: "0 0 130px", minWidth: 0 }}>
-            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
-              <option>All Branches</option>
+          <div className="field-wrap has-right-icon" style={{ flex: "0 0 130px", minWidth: 0 }}>
+            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 28px 6px 10px" }}>
+              <option value="">All Branches</option>
+              {branchList.map(b => <option key={b.branchId} value={b.branchId}>{b.branch_name}</option>)}
             </select>
-            <span className="fi-right">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-            </span>
+            <span className="field-icon-right" />
           </div>
           {/* Department */}
-          <div className="field-wrap" style={{ flex: "0 0 145px", minWidth: 0 }}>
-            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
-              <option>All Departments</option>
+          <div className="field-wrap has-right-icon" style={{ flex: "0 0 145px", minWidth: 0 }}>
+            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 28px 6px 10px" }}>
+              <option value="">All Departments</option>
+              {departmentList.map(d => <option key={d.departmentId} value={d.departmentId}>{d.department_name}</option>)}
             </select>
-            <span className="fi-right">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-            </span>
+            <span className="field-icon-right" />
           </div>
           {/* Shift */}
-          <div className="field-wrap" style={{ flex: "0 0 120px", minWidth: 0 }}>
-            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
-              <option>All Shifts</option>
+          <div className="field-wrap has-right-icon" style={{ flex: "0 0 120px", minWidth: 0 }}>
+            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 28px 6px 10px" }}>
+              <option value="">All Shifts</option>
+              {shiftList.map(sh => <option key={sh.shiftId} value={sh.shiftId}>{sh.shiftName}</option>)}
             </select>
-            <span className="fi-right">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-            </span>
+            <span className="field-icon-right" />
           </div>
           {/* Issue Type */}
-          <div className="field-wrap" style={{ flex: "0 0 120px", minWidth: 0 }}>
-            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
+          <div className="field-wrap has-right-icon" style={{ flex: "0 0 120px", minWidth: 0 }}>
+            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 28px 6px 10px" }}>
               <option>All Issues</option>
             </select>
-            <span className="fi-right">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-            </span>
+            <span className="field-icon-right" />
           </div>
           {/* Priority */}
-          <div className="field-wrap" style={{ flex: "0 0 115px", minWidth: 0 }}>
-            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 24px 6px 10px" }}>
+          <div className="field-wrap has-right-icon" style={{ flex: "0 0 115px", minWidth: 0 }}>
+            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 28px 6px 10px" }}>
               <option>All Priority</option>
             </select>
-            <span className="fi-right">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-            </span>
+            <span className="field-icon-right" />
           </div>
         </div>
         {/* Search + toggles row */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-          <div className="field-wrap search-input-wrapper" style={{ flex: "1 1 260px", minWidth: 0 }}>
-            <span className="fi-left">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            </span>
-            <input className="filter-select" placeholder="Search employee, ID, issue..." style={{ width: "100%", fontSize: 11, padding: "6px 12px 6px 26px", cursor: "text" }} />
+          <div className="field-wrap field-search" style={{ flex: "0 0 220px", minWidth: 0 }}>
+            <span className="field-icon" />
+            <input placeholder="Search employee, ID, issue..." style={{ width: "100%", fontSize: 11, padding: "6px 12px 6px 30px", cursor: "text", boxSizing: "border-box", background: "var(--input-bg)", border: "1px solid var(--input-border)", borderRadius: 8, color: "var(--input-color)", fontFamily: "var(--font)", outline: "none" }} />
           </div>
           <div style={{ display: "flex", gap: 16 }}>
             {["Only Urgent","Only Today"].map(l => (
@@ -1119,12 +1786,14 @@ const ApprovalQueue = () => {
           </table>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 16px", borderTop: `1px solid ${C.border}` }}>
-          <span style={{ fontSize: 12, color: C.muted }}>Showing 1–6 of 127 cases</span>
-          <div style={{ display: "flex", gap: 6 }}>
-            {["Previous","1","2","3","Next"].map((p, i) => (
-              <button key={i} style={{ padding: "6px 14px", borderRadius: 8, fontSize: 12, fontWeight: 600, border: "none", cursor: "pointer", background: p === "1" ? C.accent : C.elevated, color: p === "1" ? "#fff" : C.muted }}>{p}</button>
-            ))}
-          </div>
+          <span style={{ fontSize: 12, color: C.muted }}>Showing {queuePage * queuePageSize + 1}–{Math.min((queuePage + 1) * queuePageSize, 127)} of 127 cases</span>
+          <CustomPagination
+            total={127}
+            page={queuePage}
+            pageSize={queuePageSize}
+            onPageChange={setQueuePage}
+            onPageSizeChange={(s) => { setQueuePageSize(s); setQueuePage(0); }}
+          />
         </div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16, marginBottom: 16 }}>
@@ -1161,22 +1830,7 @@ const ApprovalQueue = () => {
           ))}
         </div>
       </div>
-      {selected.length > 0 && (
-        <div style={{ position: "fixed", bottom: 70, left: 0, right: 0, background: `linear-gradient(to right, ${C.accent}, #6b4cd4)`, padding: "14px 24px", zIndex: 99 }}>
-          <div style={{ maxWidth: 1500, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <button onClick={() => setSelected([])} style={{ background: "transparent", border: "none", color: "#fff", cursor: "pointer",fontSize: 12 }}><i className="fa-solid fa-xmark" /></button>
-              <span style={{ color: "#fff", fontWeight: 700,fontSize: 12 }}>{selected.length} Cases Selected</span>
-            </div>
-            <div style={{ display: "flex", gap: 10 }}>
-              {["Hold All","Reject All"].map(l => <button key={l} style={{ padding: "10px 20px", borderRadius: 20, background: "rgba(255,255,255,0.15)", color: "#fff", border: "none", cursor: "pointer", fontWeight: 600,fontSize: 12 }}>{l}</button>)}
-              <button style={{ padding: "10px 20px", borderRadius: 20, background: "#fff", color: C.accent, border: "none", cursor: "pointer", fontWeight: 700,fontSize: 12 }}>
-                <i className="fa-solid fa-check-double" style={{ marginRight: 6 }} />Approve All
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {selected.length > 0 && null}
       <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "rgba(15,11,36,0.97)", backdropFilter: "blur(12px)", borderTop: `1px solid ${C.border}`, padding: "14px 24px", zIndex: 40 }}>
         <div style={{ maxWidth: 1500, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 20 }}>

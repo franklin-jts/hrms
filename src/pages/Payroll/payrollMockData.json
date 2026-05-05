@@ -332,5 +332,436 @@
       { "value": "status",     "label": "Sort by status"     },
       { "value": "tdsAmount",  "label": "Sort by TDS amount" }
     ]
-  }
-}
+  },
+
+  "employees": [
+    {
+      "staffId": "JST001", "employeeId": "EMP-1001", "staffName": "Aarav Sharma",
+      "department": "Engineering", "jobTitle": "Software Engineer", "branch": "Bangalore HQ",
+      "grossSalary": 95000, "netSalary": 78500,
+      "avatar": "https://i.pravatar.cc/40?img=1",
+      "status": "Active", "joinDate": "15 Mar 2021", "email": "aarav.sharma@company.com", "phone": "9876543201",
+      "salaryCountDays": { "presentDays": 24, "lopDays": 1, "otHours": 8, "payableDays": 24.5, "earnedSalary": 92500, "reimburseAmount": 2000, "tdsAmount": 8500, "pfAmount": 1800, "esiAmount": 0 },
+      "payrollStatus": "Processed", "expenseType": "Travel", "policyCheck": "within", "submittedDate": "05 Apr 2026"
+    },
+    {
+      "staffId": "JST002", "employeeId": "EMP-1002", "staffName": "Priya Nair",
+      "department": "HR", "jobTitle": "HR Manager", "branch": "Mumbai Office",
+      "grossSalary": 72000, "netSalary": 60200,
+      "avatar": "https://i.pravatar.cc/40?img=2",
+      "status": "Active", "joinDate": "10 Jun 2019", "email": "priya.nair@company.com", "phone": "9876543202",
+      "salaryCountDays": { "presentDays": 25, "lopDays": 0, "otHours": 4, "payableDays": 25, "earnedSalary": 72000, "reimburseAmount": 1500, "tdsAmount": 5200, "pfAmount": 1800, "esiAmount": 0 },
+      "payrollStatus": "Processed", "expenseType": "Food", "policyCheck": "within", "submittedDate": "04 Apr 2026"
+    },
+    {
+      "staffId": "JST003", "employeeId": "EMP-1003", "staffName": "Rohan Mehta",
+      "department": "Sales", "jobTitle": "Sales Executive", "branch": "Delhi Branch",
+      "grossSalary": 45000, "netSalary": 38200,
+      "avatar": "https://i.pravatar.cc/40?img=3",
+      "status": "Active", "joinDate": "22 Jan 2022", "email": "rohan.mehta@company.com", "phone": "9876543203",
+      "salaryCountDays": { "presentDays": 22, "lopDays": 3, "otHours": 0, "payableDays": 22, "earnedSalary": 39000, "reimburseAmount": 3000, "tdsAmount": 1200, "pfAmount": 1800, "esiAmount": 750 },
+      "payrollStatus": "Pending", "expenseType": "Fuel", "policyCheck": "warning", "submittedDate": "06 Apr 2026"
+    },
+    {
+      "staffId": "JST004", "employeeId": "EMP-1004", "staffName": "Sneha Iyer",
+      "department": "Finance", "jobTitle": "Financial Analyst", "branch": "Bangalore HQ",
+      "grossSalary": 68000, "netSalary": 56800,
+      "avatar": "https://i.pravatar.cc/40?img=4",
+      "status": "Active", "joinDate": "05 Aug 2020", "email": "sneha.iyer@company.com", "phone": "9876543204",
+      "salaryCountDays": { "presentDays": 23, "lopDays": 2, "otHours": 6, "payableDays": 23.5, "earnedSalary": 65000, "reimburseAmount": 1000, "tdsAmount": 4800, "pfAmount": 1800, "esiAmount": 0 },
+      "payrollStatus": "Review", "expenseType": "Other", "policyCheck": "exceeded", "submittedDate": "07 Apr 2026"
+    },
+    {
+      "staffId": "JST005", "employeeId": "EMP-1005", "staffName": "Vikram Patel",
+      "department": "Operations", "jobTitle": "Operations Manager", "branch": "Mumbai Office",
+      "grossSalary": 85000, "netSalary": 70500,
+      "avatar": "https://i.pravatar.cc/40?img=5",
+      "status": "Active", "joinDate": "18 Nov 2018", "email": "vikram.patel@company.com", "phone": "9876543205",
+      "salaryCountDays": { "presentDays": 25, "lopDays": 0, "otHours": 12, "payableDays": 25, "earnedSalary": 85000, "reimburseAmount": 2500, "tdsAmount": 7200, "pfAmount": 1800, "esiAmount": 0 },
+      "payrollStatus": "Processed", "expenseType": "Travel", "policyCheck": "within", "submittedDate": "03 Apr 2026"
+    },
+    {
+      "staffId": "JST006", "employeeId": "EMP-1006", "staffName": "Ananya Krishnan",
+      "department": "Marketing", "jobTitle": "Marketing Specialist", "branch": "Bangalore HQ",
+      "grossSalary": 52000, "netSalary": 44100,
+      "avatar": "https://i.pravatar.cc/40?img=6",
+      "status": "Active", "joinDate": "30 Apr 2021", "email": "ananya.krishnan@company.com", "phone": "9876543206",
+      "salaryCountDays": { "presentDays": 24, "lopDays": 1, "otHours": 2, "payableDays": 24, "earnedSalary": 50000, "reimburseAmount": 1800, "tdsAmount": 2600, "pfAmount": 1800, "esiAmount": 750 },
+      "payrollStatus": "Processed", "expenseType": "Food", "policyCheck": "within", "submittedDate": "05 Apr 2026"
+    },
+    {
+      "staffId": "JST007", "employeeId": "EMP-1007", "staffName": "Karan Gupta",
+      "department": "Engineering", "jobTitle": "Senior Developer", "branch": "Delhi Branch",
+      "grossSalary": 110000, "netSalary": 90200,
+      "avatar": "https://i.pravatar.cc/40?img=7",
+      "status": "Active", "joinDate": "12 Feb 2017", "email": "karan.gupta@company.com", "phone": "9876543207",
+      "salaryCountDays": { "presentDays": 25, "lopDays": 0, "otHours": 20, "payableDays": 25, "earnedSalary": 110000, "reimburseAmount": 3000, "tdsAmount": 12000, "pfAmount": 1800, "esiAmount": 0 },
+      "payrollStatus": "Processed", "expenseType": "Travel", "policyCheck": "within", "submittedDate": "02 Apr 2026"
+    },
+    {
+      "staffId": "JST008", "employeeId": "EMP-1008", "staffName": "Divya Reddy",
+      "department": "HR", "jobTitle": "HR Executive", "branch": "Mumbai Office",
+      "grossSalary": 38000, "netSalary": 32400,
+      "avatar": "https://i.pravatar.cc/40?img=8",
+      "status": "Active", "joinDate": "14 Sep 2022", "email": "divya.reddy@company.com", "phone": "9876543208",
+      "salaryCountDays": { "presentDays": 23, "lopDays": 2, "otHours": 0, "payableDays": 23, "earnedSalary": 35000, "reimburseAmount": 500, "tdsAmount": 800, "pfAmount": 1800, "esiAmount": 750 },
+      "payrollStatus": "Pending", "expenseType": "Other", "policyCheck": "within", "submittedDate": "08 Apr 2026"
+    },
+    {
+      "staffId": "JST009", "employeeId": "EMP-1009", "staffName": "Arjun Singh",
+      "department": "Sales", "jobTitle": "Sales Manager", "branch": "Bangalore HQ",
+      "grossSalary": 78000, "netSalary": 64800,
+      "avatar": "https://i.pravatar.cc/40?img=9",
+      "status": "Active", "joinDate": "07 Jul 2019", "email": "arjun.singh@company.com", "phone": "9876543209",
+      "salaryCountDays": { "presentDays": 24, "lopDays": 1, "otHours": 5, "payableDays": 24, "earnedSalary": 75000, "reimburseAmount": 4000, "tdsAmount": 6200, "pfAmount": 1800, "esiAmount": 0 },
+      "payrollStatus": "Review", "expenseType": "Fuel", "policyCheck": "warning", "submittedDate": "06 Apr 2026"
+    },
+    {
+      "staffId": "JST010", "employeeId": "EMP-1010", "staffName": "Meera Joshi",
+      "department": "Finance", "jobTitle": "Accounts Manager", "branch": "Delhi Branch",
+      "grossSalary": 62000, "netSalary": 52100,
+      "avatar": "https://i.pravatar.cc/40?img=10",
+      "status": "Active", "joinDate": "25 Mar 2020", "email": "meera.joshi@company.com", "phone": "9876543210",
+      "salaryCountDays": { "presentDays": 25, "lopDays": 0, "otHours": 3, "payableDays": 25, "earnedSalary": 62000, "reimburseAmount": 1200, "tdsAmount": 4100, "pfAmount": 1800, "esiAmount": 0 },
+      "payrollStatus": "Processed", "expenseType": "Travel", "policyCheck": "within", "submittedDate": "04 Apr 2026"
+    },
+    {
+      "staffId": "JST011", "employeeId": "EMP-1011", "staffName": "Rahul Verma",
+      "department": "Engineering", "jobTitle": "DevOps Engineer", "branch": "Bangalore HQ",
+      "grossSalary": 88000, "netSalary": 72600,
+      "avatar": "https://i.pravatar.cc/40?img=11",
+      "status": "Active", "joinDate": "03 Oct 2020", "email": "rahul.verma@company.com", "phone": "9876543211",
+      "salaryCountDays": { "presentDays": 24, "lopDays": 1, "otHours": 10, "payableDays": 24.5, "earnedSalary": 85000, "reimburseAmount": 2200, "tdsAmount": 8000, "pfAmount": 1800, "esiAmount": 0 },
+      "payrollStatus": "Processed", "expenseType": "Food", "policyCheck": "within", "submittedDate": "05 Apr 2026"
+    },
+    {
+      "staffId": "JST012", "employeeId": "EMP-1012", "staffName": "Pooja Desai",
+      "department": "Marketing", "jobTitle": "Content Strategist", "branch": "Mumbai Office",
+      "grossSalary": 48000, "netSalary": 40800,
+      "avatar": "https://i.pravatar.cc/40?img=12",
+      "status": "Active", "joinDate": "19 May 2021", "email": "pooja.desai@company.com", "phone": "9876543212",
+      "salaryCountDays": { "presentDays": 22, "lopDays": 3, "otHours": 0, "payableDays": 22, "earnedSalary": 42000, "reimburseAmount": 1600, "tdsAmount": 1800, "pfAmount": 1800, "esiAmount": 750 },
+      "payrollStatus": "Pending", "expenseType": "Other", "policyCheck": "exceeded", "submittedDate": "09 Apr 2026"
+    },
+    {
+      "staffId": "JST013", "employeeId": "EMP-1013", "staffName": "Suresh Kumar",
+      "department": "Operations", "jobTitle": "Logistics Coordinator", "branch": "Delhi Branch",
+      "grossSalary": 32000, "netSalary": 27500,
+      "avatar": "https://i.pravatar.cc/40?img=13",
+      "status": "Active", "joinDate": "11 Dec 2022", "email": "suresh.kumar@company.com", "phone": "9876543213",
+      "salaryCountDays": { "presentDays": 21, "lopDays": 4, "otHours": 6, "payableDays": 21.5, "earnedSalary": 28000, "reimburseAmount": 800, "tdsAmount": 0, "pfAmount": 1800, "esiAmount": 750 },
+      "payrollStatus": "Review", "expenseType": "Fuel", "policyCheck": "warning", "submittedDate": "10 Apr 2026"
+    },
+    {
+      "staffId": "JST014", "employeeId": "EMP-1014", "staffName": "Nisha Agarwal",
+      "department": "Engineering", "jobTitle": "QA Engineer", "branch": "Bangalore HQ",
+      "grossSalary": 58000, "netSalary": 49200,
+      "avatar": "https://i.pravatar.cc/40?img=14",
+      "status": "Active", "joinDate": "28 Feb 2021", "email": "nisha.agarwal@company.com", "phone": "9876543214",
+      "salaryCountDays": { "presentDays": 25, "lopDays": 0, "otHours": 4, "payableDays": 25, "earnedSalary": 58000, "reimburseAmount": 1000, "tdsAmount": 3200, "pfAmount": 1800, "esiAmount": 0 },
+      "payrollStatus": "Processed", "expenseType": "Travel", "policyCheck": "within", "submittedDate": "04 Apr 2026"
+    },
+    {
+      "staffId": "JST015", "employeeId": "EMP-1015", "staffName": "Amit Tiwari",
+      "department": "Sales", "jobTitle": "Business Development Executive", "branch": "Mumbai Office",
+      "grossSalary": 42000, "netSalary": 35800,
+      "avatar": "https://i.pravatar.cc/40?img=15",
+      "status": "Active", "joinDate": "16 Aug 2022", "email": "amit.tiwari@company.com", "phone": "9876543215",
+      "salaryCountDays": { "presentDays": 23, "lopDays": 2, "otHours": 0, "payableDays": 23, "earnedSalary": 38500, "reimburseAmount": 2800, "tdsAmount": 900, "pfAmount": 1800, "esiAmount": 750 },
+      "payrollStatus": "Pending", "expenseType": "Fuel", "policyCheck": "within", "submittedDate": "07 Apr 2026"
+    },
+    {
+      "staffId": "JST016", "employeeId": "EMP-1016", "staffName": "Kavitha Menon",
+      "department": "HR", "jobTitle": "Talent Acquisition Lead", "branch": "Bangalore HQ",
+      "grossSalary": 65000, "netSalary": 54600,
+      "avatar": "https://i.pravatar.cc/40?img=16",
+      "status": "Active", "joinDate": "09 Jan 2020", "email": "kavitha.menon@company.com", "phone": "9876543216",
+      "salaryCountDays": { "presentDays": 24, "lopDays": 1, "otHours": 2, "payableDays": 24, "earnedSalary": 62500, "reimburseAmount": 1400, "tdsAmount": 4500, "pfAmount": 1800, "esiAmount": 0 },
+      "payrollStatus": "Processed", "expenseType": "Food", "policyCheck": "within", "submittedDate": "05 Apr 2026"
+    },
+    {
+      "staffId": "JST017", "employeeId": "EMP-1017", "staffName": "Deepak Rao",
+      "department": "Finance", "jobTitle": "Senior Accountant", "branch": "Delhi Branch",
+      "grossSalary": 75000, "netSalary": 62400,
+      "avatar": "https://i.pravatar.cc/40?img=17",
+      "status": "Active", "joinDate": "20 Apr 2018", "email": "deepak.rao@company.com", "phone": "9876543217",
+      "salaryCountDays": { "presentDays": 25, "lopDays": 0, "otHours": 0, "payableDays": 25, "earnedSalary": 75000, "reimburseAmount": 1000, "tdsAmount": 6000, "pfAmount": 1800, "esiAmount": 0 },
+      "payrollStatus": "Processed", "expenseType": "Other", "policyCheck": "within", "submittedDate": "03 Apr 2026"
+    },
+    {
+      "staffId": "JST018", "employeeId": "EMP-1018", "staffName": "Sunita Pillai",
+      "department": "Operations", "jobTitle": "Supply Chain Analyst", "branch": "Mumbai Office",
+      "grossSalary": 55000, "netSalary": 46500,
+      "avatar": "https://i.pravatar.cc/40?img=18",
+      "status": "Active", "joinDate": "02 Jun 2021", "email": "sunita.pillai@company.com", "phone": "9876543218",
+      "salaryCountDays": { "presentDays": 24, "lopDays": 1, "otHours": 8, "payableDays": 24.5, "earnedSalary": 53000, "reimburseAmount": 1700, "tdsAmount": 2900, "pfAmount": 1800, "esiAmount": 750 },
+      "payrollStatus": "Review", "expenseType": "Travel", "policyCheck": "warning", "submittedDate": "08 Apr 2026"
+    },
+    {
+      "staffId": "JST019", "employeeId": "EMP-1019", "staffName": "Nikhil Bose",
+      "department": "Engineering", "jobTitle": "Full Stack Developer", "branch": "Bangalore HQ",
+      "grossSalary": 98000, "netSalary": 80800,
+      "avatar": "https://i.pravatar.cc/40?img=19",
+      "status": "Active", "joinDate": "17 Jul 2019", "email": "nikhil.bose@company.com", "phone": "9876543219",
+      "salaryCountDays": { "presentDays": 25, "lopDays": 0, "otHours": 14, "payableDays": 25, "earnedSalary": 98000, "reimburseAmount": 2600, "tdsAmount": 10200, "pfAmount": 1800, "esiAmount": 0 },
+      "payrollStatus": "Processed", "expenseType": "Food", "policyCheck": "within", "submittedDate": "04 Apr 2026"
+    },
+    {
+      "staffId": "JST020", "employeeId": "EMP-1020", "staffName": "Rekha Choudhary",
+      "department": "Marketing", "jobTitle": "Brand Manager", "branch": "Delhi Branch",
+      "grossSalary": 82000, "netSalary": 68200,
+      "avatar": "https://i.pravatar.cc/40?img=20",
+      "status": "Active", "joinDate": "23 Sep 2017", "email": "rekha.choudhary@company.com", "phone": "9876543220",
+      "salaryCountDays": { "presentDays": 24, "lopDays": 1, "otHours": 6, "payableDays": 24.5, "earnedSalary": 79500, "reimburseAmount": 3200, "tdsAmount": 7500, "pfAmount": 1800, "esiAmount": 0 },
+      "payrollStatus": "Processed", "expenseType": "Travel", "policyCheck": "within", "submittedDate": "05 Apr 2026"
+    }
+  ],
+
+  "advanceTransactions": [
+    {
+      "id": "JST001", "staffId": "JST001", "staffName": "Aarav Sharma", "employeeId": "EMP-1001",
+      "department": "Engineering", "avatar": "https://i.pravatar.cc/40?img=1",
+      "entryType": "advance", "reason": "Medical emergency advance", "amount": 25000,
+      "recoveryPlan": "5 EMIs of ?5,000", "date": "01 Apr 2026", "createdBy": "HR Admin",
+      "status": "approved", "payrollMonth": "Apr 2026",
+      "employee": { "name": "Aarav Sharma", "id": "EMP-1001", "department": "Engineering", "avatar": "https://i.pravatar.cc/40?img=1" }
+    },
+    {
+      "id": "JST002", "staffId": "JST002", "staffName": "Priya Nair", "employeeId": "EMP-1002",
+      "department": "HR", "avatar": "https://i.pravatar.cc/40?img=2",
+      "entryType": "incentive", "reason": "Q1 Performance Incentive", "amount": 15000,
+      "recoveryPlan": "N/A", "date": "31 Mar 2026", "createdBy": "Finance Team",
+      "status": "processed", "payrollMonth": "Mar 2026",
+      "employee": { "name": "Priya Nair", "id": "EMP-1002", "department": "HR", "avatar": "https://i.pravatar.cc/40?img=2" }
+    },
+    {
+      "id": "JST003", "staffId": "JST003", "staffName": "Rohan Mehta", "employeeId": "EMP-1003",
+      "department": "Sales", "avatar": "https://i.pravatar.cc/40?img=3",
+      "entryType": "bonus", "reason": "Festival Bonus - Holi", "amount": 10000,
+      "recoveryPlan": "N/A", "date": "25 Mar 2026", "createdBy": "HR Admin",
+      "status": "processed", "payrollMonth": "Mar 2026",
+      "employee": { "name": "Rohan Mehta", "id": "EMP-1003", "department": "Sales", "avatar": "https://i.pravatar.cc/40?img=3" }
+    },
+    {
+      "id": "JST004", "staffId": "JST004", "staffName": "Sneha Iyer", "employeeId": "EMP-1004",
+      "department": "Finance", "avatar": "https://i.pravatar.cc/40?img=4",
+      "entryType": "deduction", "reason": "Asset damage - laptop screen", "amount": 8000,
+      "recoveryPlan": "Lump sum", "date": "10 Apr 2026", "createdBy": "IT Admin",
+      "status": "approved", "payrollMonth": "Apr 2026",
+      "employee": { "name": "Sneha Iyer", "id": "EMP-1004", "department": "Finance", "avatar": "https://i.pravatar.cc/40?img=4" }
+    },
+    {
+      "id": "JST005", "staffId": "JST005", "staffName": "Vikram Patel", "employeeId": "EMP-1005",
+      "department": "Operations", "avatar": "https://i.pravatar.cc/40?img=5",
+      "entryType": "advance", "reason": "Home renovation advance", "amount": 50000,
+      "recoveryPlan": "10 EMIs of ?5,000", "date": "02 Apr 2026", "createdBy": "HR Admin",
+      "status": "pending", "payrollMonth": "Apr 2026",
+      "employee": { "name": "Vikram Patel", "id": "EMP-1005", "department": "Operations", "avatar": "https://i.pravatar.cc/40?img=5" }
+    },
+    {
+      "id": "JST006", "staffId": "JST006", "staffName": "Ananya Krishnan", "employeeId": "EMP-1006",
+      "department": "Marketing", "avatar": "https://i.pravatar.cc/40?img=6",
+      "entryType": "incentive", "reason": "Referral Bonus - 2 hires", "amount": 8000,
+      "recoveryPlan": "N/A", "date": "28 Mar 2026", "createdBy": "HR Admin",
+      "status": "processed", "payrollMonth": "Mar 2026",
+      "employee": { "name": "Ananya Krishnan", "id": "EMP-1006", "department": "Marketing", "avatar": "https://i.pravatar.cc/40?img=6" }
+    },
+    {
+      "id": "JST007", "staffId": "JST007", "staffName": "Karan Gupta", "employeeId": "EMP-1007",
+      "department": "Engineering", "avatar": "https://i.pravatar.cc/40?img=7",
+      "entryType": "bonus", "reason": "Annual Performance Bonus", "amount": 40000,
+      "recoveryPlan": "N/A", "date": "31 Mar 2026", "createdBy": "Finance Team",
+      "status": "processed", "payrollMonth": "Mar 2026",
+      "employee": { "name": "Karan Gupta", "id": "EMP-1007", "department": "Engineering", "avatar": "https://i.pravatar.cc/40?img=7" }
+    },
+    {
+      "id": "JST008", "staffId": "JST008", "staffName": "Divya Reddy", "employeeId": "EMP-1008",
+      "department": "HR", "avatar": "https://i.pravatar.cc/40?img=8",
+      "entryType": "recovery", "reason": "Recovery of previous advance", "amount": 5000,
+      "recoveryPlan": "EMI 3 of 5", "date": "05 Apr 2026", "createdBy": "Finance Team",
+      "status": "recovered", "payrollMonth": "Apr 2026",
+      "employee": { "name": "Divya Reddy", "id": "EMP-1008", "department": "HR", "avatar": "https://i.pravatar.cc/40?img=8" }
+    },
+    {
+      "id": "JST009", "staffId": "JST009", "staffName": "Arjun Singh", "employeeId": "EMP-1009",
+      "department": "Sales", "avatar": "https://i.pravatar.cc/40?img=9",
+      "entryType": "incentive", "reason": "Sales target achieved - 120%", "amount": 20000,
+      "recoveryPlan": "N/A", "date": "01 Apr 2026", "createdBy": "Sales Head",
+      "status": "approved", "payrollMonth": "Apr 2026",
+      "employee": { "name": "Arjun Singh", "id": "EMP-1009", "department": "Sales", "avatar": "https://i.pravatar.cc/40?img=9" }
+    },
+    {
+      "id": "JST010", "staffId": "JST010", "staffName": "Meera Joshi", "employeeId": "EMP-1010",
+      "department": "Finance", "avatar": "https://i.pravatar.cc/40?img=10",
+      "entryType": "advance", "reason": "Education loan advance", "amount": 30000,
+      "recoveryPlan": "6 EMIs of ?5,000", "date": "03 Apr 2026", "createdBy": "HR Admin",
+      "status": "pending", "payrollMonth": "Apr 2026",
+      "employee": { "name": "Meera Joshi", "id": "EMP-1010", "department": "Finance", "avatar": "https://i.pravatar.cc/40?img=10" }
+    },
+    {
+      "id": "JST011", "staffId": "JST011", "staffName": "Rahul Verma", "employeeId": "EMP-1011",
+      "department": "Engineering", "avatar": "https://i.pravatar.cc/40?img=11",
+      "entryType": "bonus", "reason": "Spot Award - Critical bug fix", "amount": 5000,
+      "recoveryPlan": "N/A", "date": "15 Mar 2026", "createdBy": "Tech Lead",
+      "status": "processed", "payrollMonth": "Mar 2026",
+      "employee": { "name": "Rahul Verma", "id": "EMP-1011", "department": "Engineering", "avatar": "https://i.pravatar.cc/40?img=11" }
+    },
+    {
+      "id": "JST012", "staffId": "JST012", "staffName": "Pooja Desai", "employeeId": "EMP-1012",
+      "department": "Marketing", "avatar": "https://i.pravatar.cc/40?img=12",
+      "entryType": "deduction", "reason": "Uniform cost recovery", "amount": 2000,
+      "recoveryPlan": "Lump sum", "date": "08 Apr 2026", "createdBy": "HR Admin",
+      "status": "approved", "payrollMonth": "Apr 2026",
+      "employee": { "name": "Pooja Desai", "id": "EMP-1012", "department": "Marketing", "avatar": "https://i.pravatar.cc/40?img=12" }
+    },
+    {
+      "id": "JST013", "staffId": "JST013", "staffName": "Suresh Kumar", "employeeId": "EMP-1013",
+      "department": "Operations", "avatar": "https://i.pravatar.cc/40?img=13",
+      "entryType": "advance", "reason": "Travel advance for client visit", "amount": 12000,
+      "recoveryPlan": "Lump sum next month", "date": "07 Apr 2026", "createdBy": "Ops Manager",
+      "status": "approved", "payrollMonth": "Apr 2026",
+      "employee": { "name": "Suresh Kumar", "id": "EMP-1013", "department": "Operations", "avatar": "https://i.pravatar.cc/40?img=13" }
+    },
+    {
+      "id": "JST014", "staffId": "JST014", "staffName": "Nisha Agarwal", "employeeId": "EMP-1014",
+      "department": "Engineering", "avatar": "https://i.pravatar.cc/40?img=14",
+      "entryType": "incentive", "reason": "Attendance Incentive - Full month", "amount": 3000,
+      "recoveryPlan": "N/A", "date": "01 Apr 2026", "createdBy": "HR Admin",
+      "status": "processed", "payrollMonth": "Apr 2026",
+      "employee": { "name": "Nisha Agarwal", "id": "EMP-1014", "department": "Engineering", "avatar": "https://i.pravatar.cc/40?img=14" }
+    },
+    {
+      "id": "JST015", "staffId": "JST015", "staffName": "Amit Tiwari", "employeeId": "EMP-1015",
+      "department": "Sales", "avatar": "https://i.pravatar.cc/40?img=15",
+      "entryType": "recovery", "reason": "Recovery of travel advance", "amount": 12000,
+      "recoveryPlan": "Lump sum", "date": "05 Apr 2026", "createdBy": "Finance Team",
+      "status": "rejected", "payrollMonth": "Apr 2026",
+      "employee": { "name": "Amit Tiwari", "id": "EMP-1015", "department": "Sales", "avatar": "https://i.pravatar.cc/40?img=15" }
+    }
+  ],
+
+  "reimbursementClaims": [
+    {
+      "staffId": "JST001", "staffName": "Aarav Sharma", "employeeId": "EMP-1001",
+      "department": "Engineering", "avatar": "https://i.pravatar.cc/40?img=1",
+      "expenseType": "Travel", "amount": 2200, "policyCheck": "within",
+      "policyLabel": "Within Limit", "submittedDate": "05 Apr 2026", "paymentDate": "12 Apr 2026",
+      "status": "Approved", "notes": "Client visit to Pune office"
+    },
+    {
+      "staffId": "JST002", "staffName": "Priya Nair", "employeeId": "EMP-1002",
+      "department": "HR", "avatar": "https://i.pravatar.cc/40?img=2",
+      "expenseType": "Food", "amount": 1400, "policyCheck": "within",
+      "policyLabel": "Within Limit", "submittedDate": "04 Apr 2026", "paymentDate": "11 Apr 2026",
+      "status": "Approved", "notes": "Team lunch during onboarding session"
+    },
+    {
+      "staffId": "JST003", "staffName": "Rohan Mehta", "employeeId": "EMP-1003",
+      "department": "Sales", "avatar": "https://i.pravatar.cc/40?img=3",
+      "expenseType": "Fuel", "amount": 3200, "policyCheck": "exceeded",
+      "policyLabel": "Limit Exceeded", "submittedDate": "06 Apr 2026", "paymentDate": null,
+      "status": "Review", "notes": "Multiple client visits in Delhi NCR"
+    },
+    {
+      "staffId": "JST004", "staffName": "Sneha Iyer", "employeeId": "EMP-1004",
+      "department": "Finance", "avatar": "https://i.pravatar.cc/40?img=4",
+      "expenseType": "Other", "amount": 1100, "policyCheck": "within",
+      "policyLabel": "Within Limit", "submittedDate": "07 Apr 2026", "paymentDate": "14 Apr 2026",
+      "status": "Approved", "notes": "Office stationery purchase"
+    },
+    {
+      "staffId": "JST005", "staffName": "Vikram Patel", "employeeId": "EMP-1005",
+      "department": "Operations", "avatar": "https://i.pravatar.cc/40?img=5",
+      "expenseType": "Travel", "amount": 2500, "policyCheck": "within",
+      "policyLabel": "Within Limit", "submittedDate": "03 Apr 2026", "paymentDate": "10 Apr 2026",
+      "status": "Approved", "notes": "Warehouse inspection trip"
+    },
+    {
+      "staffId": "JST006", "staffName": "Ananya Krishnan", "employeeId": "EMP-1006",
+      "department": "Marketing", "avatar": "https://i.pravatar.cc/40?img=6",
+      "expenseType": "Food", "amount": 1800, "policyCheck": "warning",
+      "policyLabel": "Near Limit", "submittedDate": "05 Apr 2026", "paymentDate": null,
+      "status": "Pending", "notes": "Campaign launch dinner"
+    },
+    {
+      "staffId": "JST007", "staffName": "Karan Gupta", "employeeId": "EMP-1007",
+      "department": "Engineering", "avatar": "https://i.pravatar.cc/40?img=7",
+      "expenseType": "Travel", "amount": 2400, "policyCheck": "within",
+      "policyLabel": "Within Limit", "submittedDate": "02 Apr 2026", "paymentDate": "09 Apr 2026",
+      "status": "Approved", "notes": "Conference attendance in Hyderabad"
+    },
+    {
+      "staffId": "JST008", "staffName": "Divya Reddy", "employeeId": "EMP-1008",
+      "department": "HR", "avatar": "https://i.pravatar.cc/40?img=8",
+      "expenseType": "Other", "amount": 600, "policyCheck": "within",
+      "policyLabel": "Within Limit", "submittedDate": "08 Apr 2026", "paymentDate": null,
+      "status": "Pending", "notes": "HR event supplies"
+    },
+    {
+      "staffId": "JST009", "staffName": "Arjun Singh", "employeeId": "EMP-1009",
+      "department": "Sales", "avatar": "https://i.pravatar.cc/40?img=9",
+      "expenseType": "Fuel", "amount": 2900, "policyCheck": "warning",
+      "policyLabel": "Near Limit", "submittedDate": "06 Apr 2026", "paymentDate": null,
+      "status": "Review", "notes": "Field sales visits - North region"
+    },
+    {
+      "staffId": "JST010", "staffName": "Meera Joshi", "employeeId": "EMP-1010",
+      "department": "Finance", "avatar": "https://i.pravatar.cc/40?img=10",
+      "expenseType": "Travel", "amount": 1900, "policyCheck": "within",
+      "policyLabel": "Within Limit", "submittedDate": "04 Apr 2026", "paymentDate": "11 Apr 2026",
+      "status": "Approved", "notes": "Audit meeting in Mumbai"
+    },
+    {
+      "staffId": "JST011", "staffName": "Rahul Verma", "employeeId": "EMP-1011",
+      "department": "Engineering", "avatar": "https://i.pravatar.cc/40?img=11",
+      "expenseType": "Food", "amount": 1200, "policyCheck": "within",
+      "policyLabel": "Within Limit", "submittedDate": "05 Apr 2026", "paymentDate": "12 Apr 2026",
+      "status": "Approved", "notes": "Working lunch during sprint"
+    },
+    {
+      "staffId": "JST012", "staffName": "Pooja Desai", "employeeId": "EMP-1012",
+      "department": "Marketing", "avatar": "https://i.pravatar.cc/40?img=12",
+      "expenseType": "Other", "amount": 1600, "policyCheck": "exceeded",
+      "policyLabel": "Limit Exceeded", "submittedDate": "09 Apr 2026", "paymentDate": null,
+      "status": "Rejected", "notes": "Personal expense incorrectly submitted"
+    },
+    {
+      "staffId": "JST013", "staffName": "Suresh Kumar", "employeeId": "EMP-1013",
+      "department": "Operations", "avatar": "https://i.pravatar.cc/40?img=13",
+      "expenseType": "Fuel", "amount": 2100, "policyCheck": "within",
+      "policyLabel": "Within Limit", "submittedDate": "10 Apr 2026", "paymentDate": null,
+      "status": "Pending", "notes": "Delivery route fuel reimbursement"
+    },
+    {
+      "staffId": "JST014", "staffName": "Nisha Agarwal", "employeeId": "EMP-1014",
+      "department": "Engineering", "avatar": "https://i.pravatar.cc/40?img=14",
+      "expenseType": "Travel", "amount": 1700, "policyCheck": "within",
+      "policyLabel": "Within Limit", "submittedDate": "04 Apr 2026", "paymentDate": "11 Apr 2026",
+      "status": "Approved", "notes": "Testing lab visit in Whitefield"
+    },
+    {
+      "staffId": "JST015", "staffName": "Amit Tiwari", "employeeId": "EMP-1015",
+      "department": "Sales", "avatar": "https://i.pravatar.cc/40?img=15",
+      "expenseType": "Fuel", "amount": 2700, "policyCheck": "within",
+      "policyLabel": "Within Limit", "submittedDate": "07 Apr 2026", "paymentDate": null,
+      "status": "Pending", "notes": "Client meetings across Noida"
+    }
+  ],
+
+  "paymentHistoryRecords": [
+    { "id": "PAY-001", "staffId": "JST001", "staffName": "Aarav Sharma",    "employeeId": "EMP-1001", "paymentDate": "05 Apr 2026", "payrollType": "Monthly Salary", "amountPaid": 78500, "status": "Paid",    "transactionId": "TXN-20260405-001", "utrNumber": "UTR2026040500001", "paidBy": "Finance Team", "month": "Mar 2026" },
+    { "id": "PAY-002", "staffId": "JST002", "staffName": "Priya Nair",       "employeeId": "EMP-1002", "paymentDate": "05 Apr 2026", "payrollType": "Monthly Salary", "amountPaid": 60200, "status": "Paid",    "transactionId": "TXN-20260405-002", "utrNumber": "UTR2026040500002", "paidBy": "Finance Team", "month": "Mar 2026" },
+    { "id": "PAY-003", "staffId": "JST003", "staffName": "Rohan Mehta",      "employeeId": "EMP-1003", "paymentDate": "05 Apr 2026", "payrollType": "Monthly Salary", "amountPaid": 38200, "status": "Pending", "transactionId": "TXN-20260405-003", "utrNumber": null,                "paidBy": "Finance Team", "month": "Mar 2026" },
+    { "id": "PAY-004", "staffId": "JST004", "staffName": "Sneha Iyer",       "employeeId": "EMP-1004", "paymentDate": "05 Apr 2026", "payrollType": "Monthly Salary", "amountPaid": 56800, "status": "Paid",    "transactionId": "TXN-20260405-004", "utrNumber": "UTR2026040500004", "paidBy": "Finance Team", "month": "Mar 2026" },
+    { "id": "PAY-005", "staffId": "JST005", "staffName": "Vikram Patel",     "employeeId": "EMP-1005", "paymentDate": "05 Apr 2026", "payrollType": "Monthly Salary", "amountPaid": 70500, "status": "Paid",    "transactionId": "TXN-20260405-005", "utrNumber": "UTR2026040500005", "paidBy": "Finance Team", "month": "Mar 2026" },
+    { "id": "PAY-006", "staffId": "JST006", "staffName": "Ananya Krishnan",  "employeeId": "EMP-1006", "paymentDate": "05 Apr 2026", "payrollType": "Monthly Salary", "amountPaid": 44100, "status": "Paid",    "transactionId": "TXN-20260405-006", "utrNumber": "UTR2026040500006", "paidBy": "Finance Team", "month": "Mar 2026" },
+    { "id": "PAY-007", "staffId": "JST007", "staffName": "Karan Gupta",      "employeeId": "EMP-1007", "paymentDate": "05 Apr 2026", "payrollType": "Monthly Salary", "amountPaid": 90200, "status": "Paid",    "transactionId": "TXN-20260405-007", "utrNumber": "UTR2026040500007", "paidBy": "Finance Team", "month": "Mar 2026" },
+    { "id": "PAY-008", "staffId": "JST008", "staffName": "Divya Reddy",      "employeeId": "EMP-1008", "paymentDate": "05 Apr 2026", "payrollType": "Monthly Salary", "amountPaid": 32400, "status": "Failed",  "transactionId": "TXN-20260405-008", "utrNumber": null,                "paidBy": "Finance Team", "month": "Mar 2026" },
+    { "id": "PAY-009", "staffId": "JST009", "staffName": "Arjun Singh",      "employeeId": "EMP-1009", "paymentDate": "05 Apr 2026", "payrollType": "Monthly Salary", "amountPaid": 64800, "status": "Paid",    "transactionId": "TXN-20260405-009", "utrNumber": "UTR2026040500009", "paidBy": "Finance Team", "month": "Mar 2026" },
+    { "id": "PAY-010", "staffId": "JST010", "staffName": "Meera Joshi",      "employeeId": "EMP-1010", "paymentDate": "05 Apr 2026", "payrollType": "Monthly Salary", "amountPaid": 52100, "status": "Paid",    "transactionId": "TXN-20260405-010", "utrNumber": "UTR2026040500010", "paidBy": "Finance Team", "month": "Mar 2026" },
+    { "id": "PAY-011", "staffId": "JST011", "staffName": "Rahul Verma",      "employeeId": "EMP-1011", "paymentDate": "05 Apr 2026", "payrollType": "Monthly Salary", "amountPaid": 72600, "status": "Paid",    "transactionId": "TXN-20260405-011", "utrNumber": "UTR2026040500011", "paidBy": "Finance Team", "month": "Mar 2026" },
+    { "id": "PAY-012", "staffId": "JST012", "staffName": "Pooja Desai",      "employeeId": "EMP-1012", "paymentDate": "05 Apr 2026", "payrollType": "Monthly Salary", "amountPaid": 40800, "status": "Pending", "transactionId": "TXN-20260405-012", "utrNumber": null,                "paidBy": "Finance Team", "month": "Mar 2026" },
+    { "id": "PAY-013", "staffId": "JST013", "staffName": "Suresh Kumar",     "employeeId": "EMP-1013", "paymentDate": "05 Apr 2026", "payrollType": "Monthly Salary", "amountPaid": 27500, "status": "Paid",    "transactionId": "TXN-20260405-013", "utrNumber": "UTR2026040500013", "paidBy": "Finance Team", "month": "Mar 2026" },
+    { "id": "PAY-014", "staffId": "JST014", "staffName": "Nisha Agarwal",    "employeeId": "EMP-1014", "paymentDate": "05 Apr 2026", "payrollType": "Monthly Salary", "amountPaid": 49200, "status": "Paid",    "transactionId": "TXN-20260405-014", "utrNumber": "UTR2026040500014", "paidBy": "Finance Team", "month": "Mar 2026" },
+    { "id": "PAY-015", "staffId": "JST015", "staffName": "Amit Tiwari",      "employeeId": "EMP-1015", "paymentDate": "05 Apr 2026", "payrollType": "Monthly Salary", "amountPaid": 35800, "status": "Paid",    "transactionId": "TXN-20260405-015", "utrNumber": "UTR2026040500015", "paidBy": "Finance Team", "month": "Mar 2026" }
+  ]}

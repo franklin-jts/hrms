@@ -24,6 +24,7 @@ import { fetchData, initShiftState } from "../../../../redux/slices/shiftsSlice"
 import { commonSaveData, initCommonState } from "../../../../redux/slices/commonSlice";
 
 import { HasPermission } from "../../../../services/hasPermission.js";
+import { getReimbursementClaims, getMockEmployees, withFallback } from "../../payrollDB";
 import {
   getInitials,
   getInitialColor,
@@ -456,13 +457,15 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
   const reimburseStore = useSelector((st) => st.reimburse);
   const commonStore   = useSelector((st) => st.common);
 
-  const [reimbursementList,    setReimbursementList]    = useState([]);
-  const [reimbursementListOne, setReimbursementListOne] = useState([]);
+  const [reimbursementList,    setReimbursementList]    = useState(getReimbursementClaims());
+  const [reimbursementListOne, setReimbursementListOne] = useState(getReimbursementClaims());
   const [branch, setBranch]           = useState([]);
   const [shift,  setShift]            = useState([]);
-  const [maxMonth, setMaxMonth]       = useState("");
+  const todayRM = new Date();
+  const defaultMonthRM = `${todayRM.getFullYear()}-${String(todayRM.getMonth() + 1).padStart(2, "0")}`;
+  const [maxMonth, setMaxMonth]       = useState(defaultMonthRM);
   const [grandTotals, setGrandTotals] = useState({ totalCTC: 0, totalPayrollFinalized: 0, totalReimbursement: 0 });
-  const [filterState, setFilterState] = useState({ payrollMonth: "", branch: "", shiftId: "", search: "", status: "All", type: "All" });
+  const [filterState, setFilterState] = useState({ payrollMonth: defaultMonthRM, branch: "", shiftId: "", search: "", status: "All", type: "All" });
   const [activeTab,       setActiveTab]       = useState("All");
   const [selectedRows,    setSelectedRows]    = useState([]);
   const [policyDrawer,    setPolicyDrawer]    = useState({ open: false, employee: null });
@@ -522,13 +525,19 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
     const base = Array.isArray(reimbursementList) ? reimbursementList : [];
     return base.filter(r => {
       const status = rowStatuses[r.staffId] || r.status || "Pending";
-      const matchTab  = activeTab === "All" || status === activeTab;
+      const matchTab    = activeTab === "All" || status === activeTab;
       const matchSearch = !filterState.search ||
         (r.staffName || "").toLowerCase().includes(filterState.search.toLowerCase()) ||
         (r.employeeId || "").toLowerCase().includes(filterState.search.toLowerCase());
-      return matchTab && matchSearch;
+      const matchBranch = !filterState.branch ||
+        (r.branch || "").toLowerCase().includes(filterState.branch.toLowerCase());
+      const matchDept   = !filterState.department ||
+        (r.department || "").toLowerCase().includes(filterState.department.toLowerCase());
+      const matchType   = filterState.type === "All" || !filterState.type ||
+        (r.expenseType || "").toLowerCase() === filterState.type.toLowerCase();
+      return matchTab && matchSearch && matchBranch && matchDept && matchType;
     });
-  }, [reimbursementList, activeTab, filterState.search, rowStatuses]);
+  }, [reimbursementList, activeTab, filterState, rowStatuses]);
 
   // ── Selection helpers ──
   const toggleSelect    = (id) => setSelectedRows(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
@@ -643,7 +652,6 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
       <div style={{ flex: "0 0 148px", minWidth: 0 }}>
         <MonthPicker
           value={filterState.payrollMonth}
-          max={maxMonth}
           onChange={val => setFilterState(p => ({ ...p, payrollMonth: val }))}
         />
       </div>
@@ -655,7 +663,7 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
           value={filterState.branch}
           onChange={e => setFilterState(p => ({ ...p, branch: e.target.value }))}>
           <option value="">All Branches</option>
-          {(branchState?.branchData || []).map(b => <option key={b._id} value={b._id}>{b.branchName}</option>)}
+          {(branchState?.brnGetData || []).map(b => <option key={b.branchId} value={b.branchId}>{b.branch_name}</option>)}
         </select>
         <i className="fa-solid fa-chevron-down" style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", fontSize: 9, color: C.muted, pointerEvents: "none" }} />
       </div>
@@ -667,7 +675,7 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
           value={filterState.shiftId}
           onChange={e => setFilterState(p => ({ ...p, shiftId: e.target.value }))}>
           <option value="">All Shifts</option>
-          {(shiftState?.shiftData || []).map(sh => <option key={sh._id} value={sh._id}>{sh.shiftName}</option>)}
+          {(shiftState?.shiftGetData || []).map(sh => <option key={sh.shiftId} value={sh.shiftId}>{sh.shiftName}</option>)}
         </select>
         <i className="fa-solid fa-chevron-down" style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", fontSize: 9, color: C.muted, pointerEvents: "none" }} />
       </div>
@@ -739,7 +747,7 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
 </section>
 
         {/* ── KPI CARDS ── */}
-        <section style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, padding: "16px 24px 0" }}>
+        <section style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16, padding: "16px 24px 0" }}>
           <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
             <div style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(134,96,248,0.1)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12 }}>
               <i className="fa-solid fa-receipt" style={{ color: C.purple }} />
@@ -784,10 +792,10 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
         </section>
 
         {/* ── MAIN BODY ── */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 20, padding: "16px 24px 24px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: 16, padding: "16px 24px 24px", minWidth: 0, overflow: "hidden" }}>
 
           {/* LEFT — claims table */}
-          <div>
+          <div style={{ minWidth: 0, overflow: "hidden" }}>
             {/* Bulk action bar */}
             {selectedCount > 0 && (
               <div style={{ background: "rgba(134,96,248,0.1)", border: `1px solid rgba(134,96,248,0.3)`, borderRadius: 14, padding: "12px 16px", marginBottom: 12, display: "flex", alignItems: "center", justifyContent: "space-between", boxShadow: "0 0 20px rgba(134,96,248,0.1)" }}>
@@ -813,7 +821,7 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
             )}
 
             {/* Table card */}
-            <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden" }}>
+            <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden", minWidth: 0 }}>
               <div style={{ padding: "16px 20px", borderBottom: `1px solid ${C.border}` }}>
                 <h2 style={{ fontSize: 12, fontWeight: 600, margin: "0 0 14px" }}>Reimbursement Claims</h2>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -1076,10 +1084,33 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
   </div>
 </div>
             </div>
+
+            {/* ── RECENT ACTIVITY — below table ── */}
+            <section style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20, marginTop: 16 }}>
+              <h2 style={{ fontSize: 14, fontWeight: 700, marginBottom: 16 }}>Recent Activity</h2>
+              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                {[
+                  { icon: "fa-check",        iconBg: "rgba(34,197,94,0.1)",  iconColor: "#22c55e", text: <><strong>Sarah</strong> approved Fuel claim <strong style={{ color: C.purple }}>₹850</strong></>,         time: "2 hours ago"  },
+                  { icon: "fa-xmark",        iconBg: "rgba(239,68,68,0.1)",  iconColor: "#ef4444", text: <><strong>Finance</strong> rejected duplicate bill <strong style={{ color: C.purple }}>₹1,200</strong></>,  time: "5 hours ago"  },
+                  { icon: "fa-gear",         iconBg: "rgba(59,130,246,0.1)", iconColor: "#3b82f6", text: <><strong>Admin</strong> updated Manager travel limit</>,                                                    time: "Yesterday"    },
+                  { icon: "fa-file-invoice", iconBg: `rgba(134,96,248,0.1)`, iconColor: C.purple,  text: <>Airport transfer claim submitted by <strong>Arun</strong></>,                                             time: "2 days ago"   },
+                ].map((item, i) => (
+                  <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
+                    <div style={{ width: 32, height: 32, borderRadius: "50%", background: item.iconBg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 2 }}>
+                      <i className={`fa-solid ${item.icon}`} style={{ color: item.iconColor, fontSize: 12 }} />
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <p style={{ fontSize: 13, margin: 0 }}>{item.text}</p>
+                      <p style={{ fontSize: 11, color: C.muted, margin: "4px 0 0" }}>{item.time}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
           </div>
 
           {/* RIGHT — insight cards */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0, overflow: "hidden" }}>
 
             {/* Today Pending Actions */}
             <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
@@ -1211,28 +1242,6 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
           </div>
         </div>
 
-        {/* ── RECENT ACTIVITY ── */}
-        <section style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, margin: "0 24px 24px", padding: 20 }}>
-          <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 20 }}>Recent Activity</h2>
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            {[
-              { icon: "fa-check",        iconBg: "rgba(34,197,94,0.1)",  iconColor: "#22c55e", text: <><strong>Sarah</strong> approved Fuel claim <strong style={{ color: C.purple }}>₹850</strong></>,         time: "2 hours ago"  },
-              { icon: "fa-xmark",        iconBg: "rgba(239,68,68,0.1)",  iconColor: "#ef4444", text: <><strong>Finance</strong> rejected duplicate bill <strong style={{ color: C.purple }}>₹1,200</strong></>,  time: "5 hours ago"  },
-              { icon: "fa-gear",         iconBg: "rgba(59,130,246,0.1)", iconColor: "#3b82f6", text: <><strong>Admin</strong> updated Manager travel limit</>,                                                    time: "Yesterday"    },
-              { icon: "fa-file-invoice", iconBg: `rgba(134,96,248,0.1)`, iconColor: C.purple,  text: <>Airport transfer claim submitted by <strong>Arun</strong></>,                                             time: "2 days ago"   },
-            ].map((item, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
-                <div style={{ width: 32, height: 32, borderRadius: "50%", background: item.iconBg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 2 }}>
-                  <i className={`fa-solid ${item.icon}`} style={{ color: item.iconColor, fontSize: 12 }} />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <p style={{ fontSize: 13, margin: 0 }}>{item.text}</p>
-                  <p style={{ fontSize: 11, color: C.muted, margin: "4px 0 0" }}>{item.time}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
       </div>
 
       {/* ── OVERLAYS ── */}

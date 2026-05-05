@@ -4,6 +4,7 @@ import { Button, Form } from "react-bootstrap";
 import { useLocation } from "react-router-dom";
 import { useGlobalToast } from "../../../../stopOldToastGlobally";
 import Widgets from "../../../../components/Widgets/index";
+import CustomPagination from "../../../../components/CustomPagination";
 import { getCapitalizeWord, getInitials, getInitialColor, getCurrentDate, downloadCSV } from "../../../../services/commonServices";
 import { HasPermission } from "../../../../services/hasPermission";
 import { useDispatch, useSelector } from "react-redux";
@@ -13,7 +14,10 @@ const RunPayroll = () => {
   const customToast = useGlobalToast();
   const location = useLocation();
   const dispatch = useDispatch();
-  const commonStore = useSelector((state) => state.common);
+  const commonStore = useSelector(s => s.common);
+  const branchList     = useSelector(s => s.branch?.brnGetData     || []);
+  const departmentList = useSelector(s => s.department?.depGetData || []);
+  const shiftList      = useSelector(s => s.shift?.shiftGetData   || []);
 
   const queryParams = new URLSearchParams(location.search);
   const staffName = queryParams.get("staffName");
@@ -27,6 +31,8 @@ const RunPayroll = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedEmployees, setSelectedEmployees] = useState([]);
   const [showPostRun, setShowPostRun] = useState(false);
+  const [runPayrollPage, setRunPayrollPage] = useState(0);
+  const [runPayrollPageSize, setRunPayrollPageSize] = useState(10);
 
   // KPI Data
   const kpiData = [
@@ -183,9 +189,8 @@ const employeeRows = [
           <div className="field-wrap field-branch has-right-icon" style={{ flex: "1 1 150px" }}>
             <i className="field-icon fa-solid fa-building" />
             <select className="universal-input" style={{ width: "100%" }} value={selectedBranch} onChange={(e) => setSelectedBranch(e.target.value)}>
-              <option>All Branches</option>
-              <option>New York HQ</option>
-              <option>London Office</option>
+              <option value="">All Branches</option>
+              {branchList.map(b => <option key={b.branchId} value={b.branchId}>{b.branch_name}</option>)}
             </select>
             <i className="field-icon-right fa-solid fa-chevron-down" />
           </div>
@@ -193,10 +198,8 @@ const employeeRows = [
           <div className="field-wrap field-dept has-right-icon" style={{ flex: "1 1 150px" }}>
             <i className="field-icon fa-solid fa-users" />
             <select className="universal-input" style={{ width: "100%" }} value={selectedDepartment} onChange={(e) => setSelectedDepartment(e.target.value)}>
-              <option>All Departments</option>
-              <option>Engineering</option>
-              <option>Sales</option>
-              <option>Marketing</option>
+              <option value="">All Departments</option>
+              {departmentList.map(d => <option key={d.departmentId} value={d.departmentId}>{d.department_name}</option>)}
             </select>
             <i className="field-icon-right fa-solid fa-chevron-down" />
           </div>
@@ -469,16 +472,14 @@ const employeeRows = [
             fontSize: 11,
             color: "var(--text-muted)"
           }}>
-            <span>Showing 1-5 of 842 employees</span>
-            <div style={{ display: "flex", gap: 4 }}>
-              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--pay-surface-2)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}><i className="fa-solid fa-chevron-left" style={{ fontSize: 10 }}></i></button>
-              <button className="page-btn active" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--primary)", color: "#fff", border: "none", cursor: "pointer", fontSize: 11 }}>1</button>
-              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--pay-surface-2)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}>2</button>
-              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--pay-surface-2)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}>3</button>
-              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--pay-surface-2)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}>...</button>
-              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--pay-surface-2)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}>169</button>
-              <button className="page-btn" style={{ width: 28, height: 28, borderRadius: 4, background: "var(--pay-surface-2)", border: "1px solid var(--border)", cursor: "pointer", fontSize: 11 }}><i className="fa-solid fa-chevron-right" style={{ fontSize: 10 }}></i></button>
-            </div>
+            <span>Showing {runPayrollPage * runPayrollPageSize + 1}–{Math.min((runPayrollPage + 1) * runPayrollPageSize, 842)} of 842 employees</span>
+            <CustomPagination
+              total={842}
+              page={runPayrollPage}
+              pageSize={runPayrollPageSize}
+              onPageChange={setRunPayrollPage}
+              onPageSizeChange={(s) => { setRunPayrollPageSize(s); setRunPayrollPage(0); }}
+            />
           </div>
         </div>
 

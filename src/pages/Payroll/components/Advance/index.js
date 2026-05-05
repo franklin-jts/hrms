@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react';
+import ReactDOM from 'react-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -44,6 +45,7 @@ import './IncentivesAdvances.css';
 import {
   getAdvanceStatusOptions, getIncentiveCategories, getAdvanceCategories,
   getBonusTypes, getDeductionTypes, getAdvanceBranches, getAdvanceDepartments,
+  getAdvanceTransactions, getMockEmployees, withFallback,
 } from '../../payrollDB';
 import { validatePayrollForm, isFormValid } from '../../payrollValidation';
 
@@ -62,6 +64,9 @@ const IncentivesAdvances = () => {
   const dispatch = useDispatch();
   const commonStore = useSelector((state) => state.common);
   const incentiveStore = useSelector((state) => state.incentive);
+  const branchList     = useSelector(s => s.branch?.brnGetData     || []);
+  const departmentList = useSelector(s => s.department?.depGetData || []);
+  const shiftList      = useSelector(s => s.shifts?.shiftGetData   || []);
 
   // ── AG Grid ref ──
   const gridRef = useRef(null);
@@ -80,13 +85,24 @@ const IncentivesAdvances = () => {
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedRows, setSelectedRows] = useState([]);
 
-  // API-driven state — replaces all mock data
-  const [transactions, setTransactions] = useState([]);
+  // API-driven state — JSON fallback until API responds
+  const [transactions, setTransactions] = useState(getAdvanceTransactions());
   const [kpis, setKpis] = useState({
     totalIncentives: 0, totalAdvances: 0, pendingApprovals: 0,
     totalRecoveries: 0, activeAdvances: 0, exceptions: 0,
   });
-  const [employeesList, setEmployeesList] = useState([]);
+  const [employeesList, setEmployeesList] = useState(
+    getMockEmployees().map(e => ({
+      staffId:     e.staffId,
+      id:          e.employeeId,
+      name:        e.staffName,
+      department:  e.department,
+      designation: e.jobTitle,
+      branch:      e.branch,
+      grossSalary: e.grossSalary,
+      avatar:      e.avatar,
+    }))
+  );
   const [staffAdvanceSnapshot, setStaffAdvanceSnapshot] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -232,7 +248,7 @@ const IncentivesAdvances = () => {
       emp.id.toLowerCase().includes(employeeSearchTerm.toLowerCase())
     ), [employeesList, employeeSearchTerm]);
 
-  // Filtered transactions based on tabs and search
+  // Filtered transactions based on tabs, search, branch, department, status
   const filteredTransactions = useMemo(() => {
     let filtered = Array.isArray(transactions) ? transactions : [];
     if (activeTab !== 'all') filtered = filtered.filter(t => t.entryType === activeTab);
@@ -241,8 +257,14 @@ const IncentivesAdvances = () => {
       (t.employee?.id || t.employeeId || '').toLowerCase().includes(searchQuery.toLowerCase())
     );
     if (selectedStatus !== 'all') filtered = filtered.filter(t => t.status === selectedStatus);
+    if (selectedBranch) filtered = filtered.filter(t =>
+      (t.employee?.branch || t.branch || '').toLowerCase().includes(selectedBranch.toLowerCase())
+    );
+    if (selectedDepartment) filtered = filtered.filter(t =>
+      (t.employee?.department || t.department || '').toLowerCase().includes(selectedDepartment.toLowerCase())
+    );
     return filtered;
-  }, [transactions, activeTab, searchQuery, selectedStatus]);
+  }, [transactions, activeTab, searchQuery, selectedStatus, selectedBranch, selectedDepartment]);
 
   // EMI Preview
   const emiPreview = useMemo(() => {
@@ -712,7 +734,7 @@ const IncentivesAdvances = () => {
             <div className="field-wrap field-branch">
               <select className="filter-select" value={selectedBranch} onChange={(e) => setSelectedBranch(e.target.value)}>
                 <option value="">All Branches</option>
-                {AI.branches.map(b => <option key={b.value} value={b.value}>{b.label}</option>)}
+                {branchList.map(b => <option key={b.branchId} value={b.branchId}>{b.branch_name}</option>)}
               </select>
               <span className="fi-right">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
@@ -723,7 +745,7 @@ const IncentivesAdvances = () => {
             <div className="field-wrap field-dept">
               <select className="filter-select" value={selectedDepartment} onChange={(e) => setSelectedDepartment(e.target.value)}>
                 <option value="">All Departments</option>
-                {AI.departments.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
+                {departmentList.map(d => <option key={d.departmentId} value={d.departmentId}>{d.department_name}</option>)}
               </select>
               <span className="fi-right">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
@@ -824,6 +846,7 @@ const IncentivesAdvances = () => {
                   <button className={`tab-button ${activeTab === 'recovery' ? 'active' : ''}`} onClick={() => setActiveTab('recovery')}>Recoveries</button>
                   <button className={`tab-button ${activeTab === 'bonus' ? 'active' : ''}`} onClick={() => setActiveTab('bonus')}>Bonus</button>
                   <button className={`tab-button ${activeTab === 'deduction' ? 'active' : ''}`} onClick={() => setActiveTab('deduction')}>Penalties</button>
+                  <button className={`tab-button ${activeTab === 'petty-cash' ? 'active' : ''}`} onClick={() => setActiveTab('petty-cash')}>Petty Cash</button>
                 </div>
                 <div className="bulk-actions">
                   <label className="checkbox-label">
@@ -925,6 +948,7 @@ const IncentivesAdvances = () => {
                       <option value="bonus">Bonus</option>
                       <option value="recovery">Recovery</option>
                       <option value="deduction">Deduction</option>
+                      <option value="petty-cash">Petty Cash</option>
                     </select>
                   </div>
 
@@ -1071,7 +1095,7 @@ const IncentivesAdvances = () => {
       </main>
 
       {/* -- ADD NEW ADJUSTMENT � Full Modal -- */}
-      {showAddModal && (
+      {showAddModal && ReactDOM.createPortal(
         <div className="modal-overlay" onClick={() => setShowAddModal(false)}>
           <div className="full-modal" onClick={(e) => e.stopPropagation()}>
             <div className="full-modal-header">
@@ -1082,7 +1106,7 @@ const IncentivesAdvances = () => {
               <div className="full-modal-header-actions">
                 <button className="btn-secondary"><FaSave /> Save Draft</button>
                 <button className="btn-primary" onClick={handleSubmitEntry}><FaPaperPlane /> Submit</button>
-                <button className="full-modal-close" onClick={() => setShowAddModal(false)}>�</button>
+                <button className="full-modal-close" onClick={() => setShowAddModal(false)}><FaTimes /></button>
               </div>
             </div>
             <div className="full-modal-body">
@@ -1125,7 +1149,7 @@ const IncentivesAdvances = () => {
                 <div className="modal-section">
                   <h4 className="section-title"><span className="step-badge">2</span> Select Adjustment Type</h4>
                   <div className="type-buttons">
-                    {[{ key: 'incentive', icon: <FaGift />, label: 'Incentive' }, { key: 'advance', icon: <FaHandHoldingUsd />, label: 'Advance' }, { key: 'bonus', icon: <FaTrophy />, label: 'Bonus' }, { key: 'recovery', icon: <FaUndoAlt />, label: 'Recovery' }, { key: 'deduction', icon: <FaMinusCircle />, label: 'Deduction' }].map(t => (
+                    {[{ key: 'incentive', icon: <FaGift />, label: 'Incentive' }, { key: 'advance', icon: <FaHandHoldingUsd />, label: 'Advance' }, { key: 'bonus', icon: <FaTrophy />, label: 'Bonus' }, { key: 'recovery', icon: <FaUndoAlt />, label: 'Recovery' }, { key: 'deduction', icon: <FaMinusCircle />, label: 'Deduction' }, { key: 'petty-cash', icon: <FaWallet />, label: 'Petty Cash' }].map(t => (
                       <button key={t.key} className={`type-btn ${selectedEntryType === t.key ? 'active' : ''}`} onClick={() => setSelectedEntryType(t.key)}>{t.icon}{t.label}</button>
                     ))}
                   </div>
@@ -1182,11 +1206,63 @@ const IncentivesAdvances = () => {
                   )}
                   {selectedEntryType === 'recovery' && (
                     <>
-                      <div className="mt-3"><label>Select Existing Advance Case</label><select value={recoveryData.advanceCase} onChange={(e) => setRecoveryData({ ...recoveryData, advanceCase: e.target.value })}><option value="ADV-2024-001">ADV-2024-001 � Emergency Advance ?15,000</option><option value="ADV-2024-002">ADV-2024-002 � Medical Advance ?8,000</option></select></div>
-                      <div className="recovery-summary-row mt-3">{[['Total Advance', '?15,000'], ['Recovered So Far', '?6,000'], ['Outstanding', '?9,000']].map(([l, v]) => <div key={l} className="recovery-summary-cell"><div className="recovery-summary-label">{l}</div><div className="recovery-summary-val">{v}</div></div>)}</div>
+                      <div className="mt-3"><label>Select Existing Advance Case</label><select value={recoveryData.advanceCase} onChange={(e) => setRecoveryData({ ...recoveryData, advanceCase: e.target.value })}><option value="ADV-2024-001">ADV-2024-001 — Emergency Advance ₹15,000</option><option value="ADV-2024-002">ADV-2024-002 — Medical Advance ₹8,000</option></select></div>
+                      <div className="recovery-summary-row mt-3">{[['Total Advance', '₹15,000'], ['Recovered So Far', '₹6,000'], ['Outstanding', '₹9,000']].map(([l, v]) => <div key={l} className="recovery-summary-cell"><div className="recovery-summary-label">{l}</div><div className="recovery-summary-val">{v}</div></div>)}</div>
                       <div className="form-grid mt-3">
-                        <div><label>Recovery This Month (?)</label><input type="number" placeholder="Enter amount" value={recoveryData.recoveryAmount} onChange={(e) => setRecoveryData({ ...recoveryData, recoveryAmount: e.target.value })} /></div>
-                        <div><label>Remaining Balance (?)</label><input type="text" readOnly placeholder="Auto calculated" value={recoveryData.recoveryAmount ? `?${(9000 - parseFloat(recoveryData.recoveryAmount || 0)).toLocaleString()}` : ''} /></div>
+                        <div><label>Recovery This Month (₹)</label><input type="number" placeholder="Enter amount" value={recoveryData.recoveryAmount} onChange={(e) => setRecoveryData({ ...recoveryData, recoveryAmount: e.target.value })} /></div>
+                        <div><label>Remaining Balance (₹)</label><input type="text" readOnly placeholder="Auto calculated" value={recoveryData.recoveryAmount ? `₹${(9000 - parseFloat(recoveryData.recoveryAmount || 0)).toLocaleString()}` : ''} /></div>
+                      </div>
+                    </>
+                  )}
+                  {selectedEntryType === 'petty-cash' && (
+                    <>
+                      <div className="form-grid">
+                        <div>
+                          <label className="form-label">Petty Cash Type</label>
+                          <select
+                            className="form-select"
+                            value={pettyCashData.purpose}
+                            onChange={(e) => setPettyCashData({ ...pettyCashData, purpose: e.target.value })}
+                          >
+                            <option value="">Select type</option>
+                            <option value="Office Supplies">Office Supplies</option>
+                            <option value="Travel & Conveyance">Travel & Conveyance</option>
+                            <option value="Meals & Entertainment">Meals & Entertainment</option>
+                            <option value="Courier & Postage">Courier & Postage</option>
+                            <option value="Miscellaneous">Miscellaneous</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="form-label">Amount (₹)</label>
+                          <input
+                            type="number"
+                            className="form-input"
+                            placeholder="Enter amount"
+                            value={pettyCashData.amount}
+                            onChange={(e) => setPettyCashData({ ...pettyCashData, amount: e.target.value })}
+                          />
+                        </div>
+                      </div>
+                      <div className="form-grid mt-3">
+                        <div>
+                          <label className="form-label">Month</label>
+                          <input
+                            type="month"
+                            className="form-input"
+                            value={pettyCashData.date}
+                            onChange={(e) => setPettyCashData({ ...pettyCashData, date: e.target.value })}
+                          />
+                        </div>
+                        <div>
+                          <label className="form-label">Remarks</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="Add remarks..."
+                            value={pettyCashData.notes}
+                            onChange={(e) => setPettyCashData({ ...pettyCashData, notes: e.target.value })}
+                          />
+                        </div>
                       </div>
                     </>
                   )}
@@ -1240,7 +1316,7 @@ const IncentivesAdvances = () => {
             </div>
           </div>
         </div>
-      )}
+      , document.body)}
       {/* Bottom Status Bar */}
       <div className="bottom-status-bar">
         <div className="status-left">

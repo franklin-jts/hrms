@@ -9,7 +9,7 @@ import CustomPagination from "../../../../components/CustomPagination";
 import TableSkeleton from "../../../../components/table/TableSkeleton.js";
 import { MdClear } from 'react-icons/md';
 import { getPaymentHistoryPath } from "../../../../services/config";
-import { getPaymentStatusMap } from '../../payrollDB';
+import { getPaymentStatusMap, getPaymentHistoryRecords } from '../../payrollDB';
 import MonthPicker from "../MonthPicker/index.js";
 
 import {
@@ -68,8 +68,8 @@ const PaymentHistory = () => {
 
   const [maxMonth, setMaxMonth] = useState("");
 
-  const [paymentHistory, setPaymentHistory] = useState([]);
-  const [paymentHistoryOne, setPaymentHistoryOne] = useState([]);
+  const [paymentHistory, setPaymentHistory] = useState(getPaymentHistoryRecords());
+  const [paymentHistoryOne, setPaymentHistoryOne] = useState(getPaymentHistoryRecords());
   const [branch, setBranch] = useState([]);
   const [depart, setDepart] = useState([]);
   const [shift, setShift] = useState([]);
@@ -86,6 +86,18 @@ const PaymentHistory = () => {
   });
   const [searchQuery, setSearchQuery] = useState("");
   const [gridApi, setGridApi] = useState(null);
+
+  // ── Filtered payment history — applies search + month filter reactively ──
+  const filteredPaymentHistory = useMemo(() => {
+    let list = Array.isArray(paymentHistoryOne) ? paymentHistoryOne : [];
+    if (searchQuery) {
+      list = list.filter(r =>
+        (r.staffName || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (r.employeeId || '').toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+    return list;
+  }, [paymentHistoryOne, searchQuery]);
 
   const onGridReady = (params) => {
     setGridApi(params.api);
@@ -464,7 +476,7 @@ const PaymentHistory = () => {
                     <TableSkeleton />
                   ) : (
                     <AgGridReact
-                      rowData={Array.isArray(paymentHistory) ? paymentHistory : []}
+                      rowData={filteredPaymentHistory}
                       columnDefs={columns}
                       pagination={true}
                       paginationPageSize={paginationPageSize}
@@ -493,8 +505,3 @@ export default PaymentHistory;
 
 
 
-/*
-
-TDS UI fields 1. Search box 2. Month, Salary Type, Branch, Department, Join Date, Leave Date -  filters 3. Employee Name 4. Job title5. Tax Regime 6. Earnings7. Excemptions8. Deductions9. Standard Deduction10. Taxable Income11. Taxable Liability12. Total
-
-*/

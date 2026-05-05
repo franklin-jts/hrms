@@ -29,7 +29,26 @@ export const getAttendanceKpis            = ()  => db.attendanceInput.kpis;
 export const getApprovalQueueKpis         = ()  => db.attendanceInput.approvalQueueKpis;
 export const getAttendanceStatusOptions   = ()  => db.attendanceInput.statusOptions;
 export const getAttendanceSourceOptions   = ()  => db.attendanceInput.sourceOptions;
-export const getAttendanceFallbackEmployees = () => db.attendanceInput.employees;
+export const getAttendanceFallbackEmployees = () => {
+  // Use the full employees array (20 records) and map to attendance fields
+  return (db.employees || []).map(e => ({
+    name:    e.staffName,
+    empId:   e.employeeId,
+    dept:    e.department,
+    present: e.salaryCountDays?.presentDays  ?? 22,
+    lop:     e.salaryCountDays?.lopDays      ?? 1,
+    ot:      e.salaryCountDays?.otHours      ?? 4,
+    payable: e.salaryCountDays?.payableDays  ?? 22,
+    source:  e.payrollStatus === 'Processed' ? 'System'
+           : e.payrollStatus === 'Review'    ? 'Manager'
+           : 'Manual',
+    status:  e.payrollStatus === 'Processed' ? 'Ready'
+           : e.payrollStatus === 'Review'    ? 'Review'
+           : 'Pending',
+    updated: '2h ago',
+    avatar:  e.avatar,
+  }));
+};
 export const getAttendanceBarChartData    = ()  => db.attendanceInput.barChartData;
 export const getAttendanceLineChartData   = ()  => db.attendanceInput.lineChartData;
 
@@ -59,6 +78,12 @@ export const getDefaultPayrollRecord      = ()  => db.runPayroll.defaultPayrollR
 // ── Payment History ───────────────────────────────────────────────────────────
 export const getPaymentHistoryColumns     = ()  => db.paymentHistory.columns;
 export const getPaymentStatusMap          = ()  => db.paymentHistory.statusMap;
+export const getPaymentHistoryRecords     = ()  => db.paymentHistoryRecords || [];
+
+// ── Employees (shared across modules) ────────────────────────────────────────
+export const getMockEmployees             = ()  => db.employees || [];
+export const getAdvanceTransactions       = ()  => db.advanceTransactions || [];
+export const getReimbursementClaims       = ()  => db.reimbursementClaims || [];
 
 // ── Shared Filters ────────────────────────────────────────────────────────────
 export const getFilterBranches            = ()  => db.filters.branches;

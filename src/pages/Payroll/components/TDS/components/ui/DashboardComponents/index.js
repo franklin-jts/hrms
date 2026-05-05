@@ -548,8 +548,8 @@ const Dashboard = () => {
 
             {/* ── Filters ── */}
             <div className="top-header-db" style={{ padding: "8px 12px", marginBottom: "12px" }}>
-                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", justifyContent: "space-between" }}>
-                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", justifyContent: "space-between", minWidth: 0 }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", minWidth: 0, flex: 1 }}>
                         <div className="d-flex align-items-center gap-1">
                             <span className="color-white font-weight-200" style={{ fontSize: "11px", whiteSpace: "nowrap" }}>Financial Year:</span>
                             <FinancialYear selectedYear={state.financialYear} setSelectedYear={setSelectedYear} />
@@ -581,7 +581,7 @@ const Dashboard = () => {
             </div>
 
             {/* ── Content area with padding ── */}
-            <div style={{ padding: "0 12px 16px 12px" }}>
+            <div style={{ padding: "0 12px 16px 12px", overflowX: "hidden", width: "100%", boxSizing: "border-box" }}>
 
             {/* YOUR EXACT CARD DESIGN FROM THE IMAGE */}            {loading ? (
                 <div className="text-center py-5"><div className="spinner-border text-purple" /></div>
