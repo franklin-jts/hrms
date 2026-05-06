@@ -1,10 +1,12 @@
-/**
- * MonthPicker — clean native input[type="month"] with custom styling
- * Reliable, no custom dropdown logic, works everywhere.
- */
-import React from 'react';
-
 const MonthPicker = ({ value, onChange, max, min, style = {} }) => {
+  const handleClick = (e) => {
+    try { e.target.showPicker(); } catch (_) {}
+  };
+
+  const handleFocus = (e) => {
+    try { e.target.showPicker(); } catch (_) {}
+  };
+
   return (
     <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', ...style }}>
       {/* Calendar icon */}
@@ -45,6 +47,8 @@ const MonthPicker = ({ value, onChange, max, min, style = {} }) => {
         max={max}
         min={min}
         onChange={(e) => onChange(e.target.value)}
+        onClick={handleClick}
+        onFocus={handleFocus}
         style={{
           background:    'var(--pay-surface-2, #1e1a3a)',
           border:        '1px solid rgba(134,96,248,0.3)',

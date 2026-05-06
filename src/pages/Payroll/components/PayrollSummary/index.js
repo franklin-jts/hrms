@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { commonGetData, initCommonState } from "../../../../redux/slices/commonSlice";
 import { getPayrollSummaryDashboardPath } from "../../../../services/config";
+import MonthPicker from "../MonthPicker/index.js";
 import CustomPagination from "../../../../components/CustomPagination";
 import {
   getKpiCards, getPayrollTrend, getComplianceStatus, getCriticalAlerts,
@@ -375,13 +376,11 @@ const PayrollSummary = ({ onNavigate }) => {
         <div style={{ background: "var(--pay-surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 16, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
 
           {/* Month */}
-          <div style={{ flex: "1 1 160px", position: "relative" }}>
-            <i className="fa-regular fa-calendar" style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", fontSize: 12, color: "var(--text-muted)", zIndex: 1, pointerEvents: "none" }} />
-            <input
-              type="month"
+          <div style={{ flex: "1 1 160px" }}>
+            <MonthPicker
               value={filterMonth}
-              onChange={e => setFilterMonth(e.target.value)}
-              style={{ width: "100%", background: "var(--input-bg)", border: "1px solid var(--input-border)", borderRadius: "var(--radius-default)", color: "var(--input-color)", padding: "8px 12px 8px 30px", fontSize: 12, fontFamily: "var(--font, 'Outfit', sans-serif)", outline: "none", cursor: "pointer", boxSizing: "border-box" }}
+              onChange={val => setFilterMonth(val)}
+              style={{ width: "100%" }}
             />
           </div>
 
