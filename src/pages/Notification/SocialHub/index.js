@@ -66,6 +66,19 @@ const handleActiveTab = (item) => {
 
   const isSystemTab = activeTab === "leave" || activeTab === "offsite" || activeTab === "regularisation" || activeTab === "halfDay"
 
+  // ── Filter posts by search query ──
+  const filteredSocialData = serachHubs.trim()
+    ? socialData.filter((post) => {
+        const q = serachHubs.toLowerCase()
+        return (
+          (post.subject         || "").toLowerCase().includes(q) ||
+          (post.announceTypeDesc || "").toLowerCase().includes(q) ||
+          (post.announceTypeName || "").toLowerCase().includes(q) ||
+          (post.announceType     || "").toLowerCase().includes(q)
+        )
+      })
+    : socialData
+
   return (
     <div
       className='section-sosial-hub'
@@ -79,6 +92,7 @@ const handleActiveTab = (item) => {
             <div className='hub-search-container'>
               <input
                 value={serachHubs}
+                onChange={(e) => setSerachHubs(e.target.value)}
                 placeholder='Search posts, tags or people'
                 className='universal-input'
               />
@@ -127,9 +141,23 @@ const handleActiveTab = (item) => {
 
               {/* Main feed — takes up flexible space */}
               <div style={{ flex: 1, minWidth: 0 }}>
-                {Array.isArray(socialData) && socialData.length > 0 && (
-                  <MainContent socialData={socialData} />
-                )}
+                {Array.isArray(filteredSocialData) && filteredSocialData.length > 0 ? (
+                  <MainContent socialData={filteredSocialData} />
+                ) : serachHubs.trim() ? (
+                  <div style={{
+                    display: "flex", flexDirection: "column",
+                    alignItems: "center", justifyContent: "center",
+                    padding: "60px 20px", gap: "12px", opacity: 0.6
+                  }}>
+                    <span style={{ fontSize: "40px" }}>🔍</span>
+                    <p style={{ color: "var(--primary-text-color)", fontSize: "15px", margin: 0 }}>
+                      No results for "<strong>{serachHubs}</strong>"
+                    </p>
+                    <p style={{ color: "var(--secondary-text-color)", fontSize: "13px", margin: 0 }}>
+                      Try searching by subject, tag or post content
+                    </p>
+                  </div>
+                ) : null}
               </div>
 
               {/* Right bar — fixed width */}
