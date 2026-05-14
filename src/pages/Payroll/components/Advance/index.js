@@ -431,7 +431,8 @@ const IncentivesAdvances = () => {
     }
   };
 
-  // ── NEW: Approve single advance ───────────────────────────
+  // ── NEW: Edit advance entry ──────────────────────────────
+  // ── Approve single advance ────────────────────────────────
   const handleApproveRow = useCallback((advanceId) => {
     dispatch(commonSaveData({
       path: approveAdvancePath,
@@ -439,7 +440,25 @@ const IncentivesAdvances = () => {
     }));
   }, [user.user_id]);
 
-  // ── NEW: Delete advance entry ─────────────────────────────
+  // ── Edit advance entry ────────────────────────────────────
+  const handleEditRow = useCallback((row) => {
+    const emp = employeesList.find(e => e.staffId === row.staffId) || null;
+    setSelectedEmployeeForEntry(emp);
+    setSelectedEntryType(row.entryType || 'advance');
+    if (row.entryType === 'advance') {
+      setAdvanceData(prev => ({ ...prev, category: row.reason || 'Salary Advance', amount: row.amount || '', notes: row.notes || '' }));
+    } else if (row.entryType === 'incentive') {
+      setIncentiveData(prev => ({ ...prev, category: row.reason || 'Performance', amount: row.amount || '', description: row.notes || '' }));
+    } else if (row.entryType === 'bonus') {
+      setBonusData(prev => ({ ...prev, type: row.reason || 'Festival Bonus', amount: row.amount || '', notes: row.notes || '' }));
+    } else if (row.entryType === 'deduction') {
+      setDeductionData(prev => ({ ...prev, type: row.reason || '', amount: row.amount || '', remarks: row.notes || '' }));
+    }
+    // dispatch update when submitted — handled in handleSubmitEntry via updateAdvancePath
+    setShowAddModal(true);
+  }, [employeesList]);
+
+  // ── Delete advance entry ──────────────────────────────────
   const handleDeleteRow = useCallback((advanceId) => {
     dispatch(commonSaveData({
       path: deleteAdvancePath,
@@ -648,7 +667,7 @@ const IncentivesAdvances = () => {
       cellRenderer: (params) => (
         <div className="action-buttons-cell">
           <button className="action-btn" title="View"    onClick={(e) => e.stopPropagation()}><FaEye /></button>
-          <button className="action-btn" title="Edit"    onClick={(e) => e.stopPropagation()}><FaEdit /></button>
+          <button className="action-btn" title="Edit"    onClick={(e) => { e.stopPropagation(); handleEditRow(params.data); }}><FaEdit /></button>
           <button className="action-btn success" title="Approve" onClick={(e) => { e.stopPropagation(); handleApproveRow(params.data.id); }}><FaCheck /></button>
           <button className="action-btn error"   title="Delete"  onClick={(e) => { e.stopPropagation(); handleDeleteRow(params.data.id); }}><FaTrash /></button>
         </div>
@@ -928,17 +947,41 @@ const IncentivesAdvances = () => {
               <div className="quick-add-card">
                 <h3 className="card-title"><FaPlusCircle /> Add Adjustment</h3>
                 <div className="card-body">
-                  <div>
+                  <div style={{ position: 'relative' }}>
                     <label className="form-label">Select Employee</label>
-                    <select className="form-select" value={selectedEmployeeForEntry?.id || ''} onChange={(e) => {
-                      const emp = employeesList.find(emp => emp.id === e.target.value);
-                      setSelectedEmployeeForEntry(emp);
-                    }}>
-                      <option value="">Search employee...</option>
-                      {employeesList.map(emp => (
-                        <option key={emp.id} value={emp.id}>{emp.name} - {emp.id}</option>
-                      ))}
-                    </select>
+                    <div style={{ position: 'relative' }}>
+                      <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--pay-text-muted, #888)', display: 'flex', alignItems: 'center' }}>
+                        <FaSearch style={{ fontSize: 12 }} />
+                      </span>
+                      <input
+                        type="text"
+                        className="form-select"
+                        style={{ paddingLeft: 30, appearance: 'none', WebkitAppearance: 'none' }}
+                        placeholder="Search employee..."
+                        value={employeeSearchTerm}
+                        onChange={(e) => setEmployeeSearchTerm(e.target.value)}
+                      />
+                    </div>
+                    {employeeSearchTerm && filteredEmployees.length > 0 && (
+                      <div style={{
+                        position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 100,
+                        background: 'var(--pay-surface, #1a1040)', border: '1px solid var(--pay-border, #2d2060)',
+                        borderRadius: 8, maxHeight: 180, overflowY: 'auto', boxShadow: '0 8px 24px rgba(0,0,0,0.3)'
+                      }}>
+                        {filteredEmployees.map(emp => (
+                          <div
+                            key={emp.id}
+                            onClick={() => { setSelectedEmployeeForEntry(emp); setEmployeeSearchTerm(emp.name); }}
+                            style={{ padding: '8px 12px', cursor: 'pointer', fontSize: 13, color: 'var(--pay-text, #fff)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}
+                            onMouseEnter={e => e.currentTarget.style.background = 'rgba(134,96,248,0.15)'}
+                            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                          >
+                            <span style={{ fontWeight: 600 }}>{emp.name}</span>
+                            <span style={{ color: 'var(--pay-text-muted, #888)', marginLeft: 8, fontSize: 11 }}>{emp.id}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <div>
                     <label className="form-label">Entry Type</label>

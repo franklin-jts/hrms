@@ -1,7 +1,7 @@
 import "./payroll.css";
 import React, { useCallback, useEffect, useState, useRef } from "react";
 import ButtonCom from "../../components/button/button";
-import { Form, Col, Row, Button } from "react-bootstrap";
+import { Form, Col, Row, Button, Modal } from "react-bootstrap";
 import { IoIosAdd } from "react-icons/io";
 import { FiInfo } from "react-icons/fi";
 import { RiDeleteBin5Line } from "react-icons/ri";
@@ -92,6 +92,11 @@ const SalaryTemplate = () => {
   const [customEmpPF, setCustomEmpPF] = useState(false);
   const [earnings, setEarnings] = useState([]);
   const [deductions, setDeductions] = useState([]);
+  
+  // Modal states for adding custom allowance
+  const [showAddAllowanceModal, setShowAddAllowanceModal] = useState(false);
+  const [customAllowanceName, setCustomAllowanceName] = useState("");
+  const [customAllowanceError, setCustomAllowanceError] = useState("");
 
   const getAllowance = useCallback(() => {
     dispatch(commonGetDataOne(getAllowanceListPath));
@@ -174,10 +179,9 @@ const SalaryTemplate = () => {
 
     setEarnings((prevEarnings) => {
       if (value === 4) {
-        return [
-          ...prevEarnings,
-          { id: value, head: "", calculation: "", calculationType: "" },
-        ];
+        // Open modal instead of adding inline
+        setShowAddAllowanceModal(true);
+        return prevEarnings;
       }
 
       const isPresent = prevEarnings.some((earning) => earning.id === value);
@@ -190,6 +194,30 @@ const SalaryTemplate = () => {
 
       return prevEarnings;
     });
+  };
+
+  // Handle adding custom allowance from modal
+  const handleAddCustomAllowance = () => {
+    if (!customAllowanceName.trim()) {
+      setCustomAllowanceError("Allowance name is required");
+      return;
+    }
+
+    setEarnings((prevEarnings) => [
+      ...prevEarnings,
+      { id: Date.now(), head: customAllowanceName, calculation: "", calculationType: "" },
+    ]);
+
+    // Reset and close modal
+    setCustomAllowanceName("");
+    setCustomAllowanceError("");
+    setShowAddAllowanceModal(false);
+  };
+
+  const handleCloseAllowanceModal = () => {
+    setCustomAllowanceName("");
+    setCustomAllowanceError("");
+    setShowAddAllowanceModal(false);
   };
 
   const updateEarnings = (index, e) => {
@@ -1333,6 +1361,48 @@ const SalaryTemplate = () => {
           ></button>
         </Form>
       </div>
+
+      {/* Modal for Adding Custom Allowance */}
+      <Modal show={showAddAllowanceModal} onHide={handleCloseAllowanceModal} centered size="sm">
+        <Modal.Header closeButton>
+          <Modal.Title>Add Custom Allowance</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <Form>
+            <Form.Group className="mb-3">
+              <Form.Label>Allowance Name</Form.Label>
+              <Form.Control
+                type="text"
+                placeholder="Enter allowance name (e.g., Special Bonus, Performance Allowance)"
+                value={customAllowanceName}
+                onChange={(e) => {
+                  setCustomAllowanceName(e.target.value);
+                  setCustomAllowanceError("");
+                }}
+                isInvalid={!!customAllowanceError}
+              />
+              <Form.Control.Feedback type="invalid">
+                {customAllowanceError}
+              </Form.Control.Feedback>
+            </Form.Group>
+          </Form>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={handleCloseAllowanceModal}>
+            Cancel
+          </Button>
+          <Button 
+            variant="primary" 
+            onClick={handleAddCustomAllowance}
+            style={{
+              background: "linear-gradient(135deg, #8660F8 0%, #5b3fd4 100%)",
+              border: "none",
+            }}
+          >
+            Add Allowance
+          </Button>
+        </Modal.Footer>
+      </Modal>
 
       <ToastContainer
         position="top-right"

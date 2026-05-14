@@ -1,6 +1,6 @@
 /* Dashboard dark theme (pure CSS) */
 :root {
-    --bg: #0c0e16a3;
+    --bg: linear-gradient(135deg, #0d0b1e 0%, #1a1040 50%, #0f0d2a 100%);
     --bg2: #0f1120;
     --card: #121428;
     --card2: #161835;
@@ -22,7 +22,7 @@
 }
 
 .light {
-    --bg: #e1e3ef;
+    --bg: linear-gradient(135deg, #f0eeff 0%, #e8e4f8 50%, #ede9ff 100%);
     --bg2: #f0f1fa;
     --card: #F0F2F8;
     --card2: #F0F2F8;

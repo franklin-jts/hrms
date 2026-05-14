@@ -84,10 +84,8 @@ import {
   initPaymentState,
 } from "../../../../redux/slices/paymentHistory";
 import { useDispatch, useSelector } from "react-redux";
-import { dateCalendarClasses } from "@mui/x-date-pickers";
 
 import { HasPermission } from "../../../../services/hasPermission";
-import { getDefaultPayrollRecord } from '../../payrollDB';
 
 // Constant variables ---------------------------------
 const paginationPageSize = 100;
@@ -109,7 +107,7 @@ const RunPayroll = () => {
   const userId = queryParams.get("user");
   const staffName = queryParams.get("staffName");
   const staffId = queryParams.get("staffId");
-  const month = queryParams.get("month");
+  const monthFromUrl = queryParams.get("month");
   const [payment, setPayment] = useState("");
 
   const today = new Date().toISOString().split("T")[0];
@@ -118,10 +116,6 @@ const RunPayroll = () => {
   const month_ = (today_.getMonth() + 1).toString().padStart(2, "0"); // getMonth() is 0-indexed
 
   const maxMonth = `${year}-${month_}`; // YYYY-MM
-
-  const [runPayrollList, setRunPayrollList] = useState([
-    { ...getDefaultPayrollRecord(), month },
-  ]);
 
   const [state, setState] = useState({
     userId: user.user_id,
@@ -261,34 +255,33 @@ const RunPayroll = () => {
   );
   // Functions ---------------------------
 
-  const getIndividualPaymentHistory = (date) => {
-    const data = {
-      path: getPaymentHistoryPath,
-      data: {
-        userId: state.userId,
-        staffId: state.staffId,
-        // selectedDate: date + "-01",
-      },
-    };
-    const d = {
-      path: calculateEarnedSalaryPath,
-      data: {
-        userId: state.userId,
-        staffId: state.staffId,
-        selectedDate: date + "-01",
-      },
-    };
-    dispatch(savePaymentHistory(data));
-    dispatch(calculateSalary(d));
-  };
+  const getIndividualPaymentHistory = useCallback((date) => {
+    const uid = user.user_id;
+    const sid = staffId;
+    if (!uid || !sid) return;
 
-  useEffect(() => {
-    setState((prev) => ({
-      ...prev,
-      selectedDate: `${year}-${month_}`,
+    // Fetch payment history list
+    dispatch(savePaymentHistory({
+      path: getPaymentHistoryPath,
+      data: { userId: uid, staffId: sid },
     }));
 
-    getIndividualPaymentHistory(`${year}-${month_}`);
+    // Calculate earned salary for the selected month
+    dispatch(calculateSalary({
+      path: calculateEarnedSalaryPath,
+      data: { userId: uid, staffId: sid, selectedDate: date + "-01" },
+    }));
+  }, [staffId, user.user_id]);
+
+  useEffect(() => {
+    const defaultSel =
+      monthFromUrl && /^\d{4}-\d{2}$/.test(monthFromUrl) ? monthFromUrl : `${year}-${month_}`;
+    setState((prev) => ({
+      ...prev,
+      selectedDate: defaultSel,
+    }));
+
+    getIndividualPaymentHistory(defaultSel);
   }, []);
 
   // useEffect(() => {
@@ -296,38 +289,20 @@ const RunPayroll = () => {
   // }, [state.selectedDate]);
 
   const handleDate = ({ target: { name, value } }) => {
-    setState((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-
-    const data = {
-      path: savePaymentHistoryPath,
-      data: {
-        userId: user.user_id,
-        selectedDate: `${value}-01`,
-        branchId: "",
-        shiftId: "",
-        staffId: "",
-      },
-    };
-    console.log(data);
-    dispatch(commonSaveData(data));
-
+    setState((prev) => ({ ...prev, [name]: value }));
     getIndividualPaymentHistory(value);
   };
 
-  const getAttendanceList = (path) => {
-    const data = {
+  const getAttendanceList = useCallback((path) => {
+    dispatch(saveAttendance({
       path: path,
       data: {
-        userId,
-        staffId,
+        userId: user.user_id,
+        staffId: staffId,
         paymentDate: "",
       },
-    };
-    dispatch(saveAttendance(data));
-  };
+    }));
+  }, [staffId, user.user_id]);
 
   const getDifferentTypeData = (type) => {
     let path = null;
@@ -579,30 +554,32 @@ const RunPayroll = () => {
     }
 
     if (paymentStore.salarySuccess) {
-      if (
-        paymentStore.salaryData.staffDetails[0]?.salaryCountDays
-          ?.finalizePayrollStaff == "0"
-      ) {
-        setFinalize(false);
-      } else if (
-        paymentStore.salaryData.staffDetails[0]?.salaryCountDays
-          ?.finalizePayrollStaff == "1"
-      ) {
-        setFinalize(true);
-      }
+      const salaryData = paymentStore.salaryData;
 
-      setStaffDetails(paymentStore.salaryData.staffDetails);
-      setPaymentSummary(paymentStore.salaryData.summary);
-      setPayment(paymentStore.salaryData.summary.OverallCostToCompany);
+      // Handle both nesting shapes: { staffDetails, summary } or { data: { staffDetails, summary } }
+      const details = salaryData?.staffDetails || salaryData?.data?.staffDetails || [];
+      const summary = salaryData?.summary || salaryData?.data?.summary || {};
+
+      const finalizeFlag = details[0]?.salaryCountDays?.finalizePayrollStaff;
+      if (finalizeFlag === "0") setFinalize(false);
+      else if (finalizeFlag === "1") setFinalize(true);
+
+      setStaffDetails(details);
+      setPaymentSummary(summary);
+      setPayment(summary?.OverallCostToCompany || summary?.overallCostToCompany || "0");
       dispatch(initPaymentState());
     }
 
     if (paymentStore.paymentGetSuccess) {
-      setSalarySummary(paymentStore.paymentGetData.data);
+      // API returns { data: { regularPay, weekOffPay, holidayPay, ... } }
+      const raw = paymentStore.paymentGetData;
+      setSalarySummary(raw?.data || raw || {});
     }
 
     if (paymentStore.paymentSuccess) {
-      setPaymentList(paymentStore.paymentData);
+      // API returns array of payment history records
+      const records = paymentStore.paymentData;
+      setPaymentList(Array.isArray(records) ? records : records?.data || []);
     }
   }, [commonStore, attendanceStore, paymentStore, dispatch]);
 
@@ -798,11 +775,13 @@ const RunPayroll = () => {
   return (
     <div
       className="run-payroll-section"
-      style={{ backgroundColor: "transparent" }}
       onClick={hideDropdown}
     >
      <div 
-  onClick={() => window.location.href = "/payroll"}
+  onClick={() => {
+    sessionStorage.setItem("payrollTab", "run-payroll");
+    window.location.href = "/payroll";
+  }}
   style={{ 
     textDecoration: "none", 
     cursor: "pointer",

@@ -1,7 +1,7 @@
 import "../../../setting/Salary/payroll.css";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState, useRef, useMemo } from "react";
 import ButtonCom from "../../../components/button/button";
-import { Form, Col, Row, Button } from "react-bootstrap";
+import { Form, Col, Row, Button, Modal } from "react-bootstrap";
 import { IoIosAdd } from "react-icons/io";
 import { FiInfo } from "react-icons/fi";
 import { RiDeleteBin5Line } from "react-icons/ri";
@@ -10,7 +10,7 @@ import { BiRupee } from "react-icons/bi";
 import Tooltip from "@mui/material/Tooltip";
 import Zoom from "@mui/material/Zoom";
 import { IoInformationCircleOutline } from "react-icons/io5";
-import Select from "react-select";
+import Select, { components as RSComponents } from "react-select";
 import makeAnimated from "react-select/animated";
 import FormControl from "@mui/material/FormControl";
 import Switch from "@mui/material/Switch";
@@ -41,24 +41,75 @@ import Widgets from "../../../components/Widgets";
 
 const animatedComponents = makeAnimated();
 
-const customStyles = {
-  control: (provided) => ({
-    ...provided,
-    border: "none", // Remove border
-    boxShadow: "none",
-    backgroundColor: "transparent", // Change control background color
+/** Preset rows only — custom allowance opens from menu footer (modal). */
+const ALLOWANCE_PRESET_OPTIONS = [
+  { value: 1, label: "Special Allowance" },
+  { value: 2, label: "Dearness Allowance" },
+];
+
+const addAllowanceSelectStyles = {
+  container: (base) => ({ ...base, width: "100%", maxWidth: 280, minWidth: 240 }),
+  control: (base, state) => ({
+    ...base,
+    minHeight: 44,
+    borderRadius: 12,
+    border: "1px solid rgba(255,255,255,0.16)",
+    boxShadow: state.isFocused
+      ? "0 0 0 2px rgba(134,96,248,0.45)"
+      : "0 2px 10px rgba(0,0,0,0.25)",
+    background: "linear-gradient(135deg, #8660F8 0%, #6b46d4 100%)",
+    cursor: "pointer",
   }),
-  menu: (provided) => ({
-    ...provided,
-    backgroundColor: "transparent", // Dropdown menu background
+  valueContainer: (base) => ({ ...base, padding: "2px 4px 2px 12px" }),
+  singleValue: (base) => ({ ...base, color: "#fff", fontWeight: 600 }),
+  placeholder: (base) => ({
+    ...base,
+    color: "rgba(255,255,255,0.95)",
+    margin: 0,
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    fontWeight: 600,
+    fontSize: 14,
   }),
-  option: (provided, state) => ({
-    ...provided,
-    backgroundColor: state.isFocused ? "#080808" : "#080808", // Hover and normal background
+  input: (base) => ({ ...base, color: "#fff" }),
+  indicatorsContainer: (base) => ({ ...base, height: 44 }),
+  dropdownIndicator: (base) => ({
+    ...base,
     color: "#fff",
+    padding: "0 10px",
+  }),
+  indicatorSeparator: () => ({ display: "none" }),
+  menuPortal: (base) => ({ ...base, zIndex: 10050 }),
+  menu: (base) => ({
+    ...base,
+    backgroundColor: "#2b2647",
+    borderRadius: 12,
+    border: "1px solid rgba(134,96,248,0.28)",
+    boxShadow: "0 16px 40px rgba(0,0,0,0.45)",
+    marginTop: 6,
+    overflow: "hidden",
+    minWidth: "100%",
+  }),
+  menuList: (base) => ({ ...base, padding: 6, maxHeight: 280 }),
+  option: (base, state) => ({
+    ...base,
+    cursor: "pointer",
+    borderRadius: 8,
+    margin: "2px 0",
+    padding: "10px 14px",
+    fontSize: 13,
+    fontWeight: 500,
+    color: "#f0eef7",
+    textShadow: "none",
+    backgroundColor: state.isSelected
+      ? "rgba(134,96,248,0.38)"
+      : state.isFocused
+        ? "rgba(134,96,248,0.2)"
+        : "transparent",
+    ":active": { backgroundColor: "rgba(134,96,248,0.28)" },
   }),
 };
-
 
 const SALARY_COMPONENTS = [
   { value: "BasicPay", label: "Basic Pay" },
@@ -95,20 +146,10 @@ const SalaryTemplate = ({ onChange }) => {
   const [editModelId] = useState(() => editModelData?.payrollModelId || null);
 
   const [validated, setValidated] = useState(false);
-  const [allowance] = useState([
-    {
-      value: 1,
-      label: "Special Allowance",
-    },
-    {
-      value: 2,
-      label: "Dearness Allowance",
-    },
-    {
-      value: 3,
-      label: "Add Allowance +",
-    },
-  ]);
+  const [showAddAllowanceModal, setShowAddAllowanceModal] = useState(false);
+  const [customAllowanceName, setCustomAllowanceName] = useState("");
+  const [customAllowanceError, setCustomAllowanceError] = useState("");
+  const addAllowanceSelectRef = useRef(null);
   const [calendarMonthList, setCalendarMonthList] = useState([
     {
       id: 1,
@@ -423,20 +464,6 @@ const SalaryTemplate = ({ onChange }) => {
     const { value, label } = e;
 
     setEarnings((prevEarnings) => {
-      if (value === 3) {
-        return [
-          ...prevEarnings,
-          {
-            id: value,
-            head: "",
-            calculation: "",
-            calculationType: "",
-            type: "",
-            salaryType: "",
-          },
-        ];
-      }
-
       const isPresent = prevEarnings.some((earning) => earning.id === value);
       if (!isPresent) {
         return [
@@ -455,6 +482,83 @@ const SalaryTemplate = ({ onChange }) => {
       return prevEarnings;
     });
   };
+
+  // Handle adding custom allowance from modal
+  const handleAddCustomAllowance = () => {
+    if (!customAllowanceName.trim()) {
+      setCustomAllowanceError("Allowance name is required");
+      return;
+    }
+
+    setEarnings((prevEarnings) => [
+      ...prevEarnings,
+      {
+        id: Date.now(),
+        head: customAllowanceName,
+        calculation: "",
+        calculationType: "",
+        type: "",
+        salaryType: "",
+      },
+    ]);
+
+    // Reset and close modal
+    setCustomAllowanceName("");
+    setCustomAllowanceError("");
+    setShowAddAllowanceModal(false);
+  };
+
+  const handleCloseAllowanceModal = () => {
+    setCustomAllowanceName("");
+    setCustomAllowanceError("");
+    setShowAddAllowanceModal(false);
+  };
+
+  const addAllowanceSelectComponents = useMemo(
+    () => ({
+      ...animatedComponents,
+      MenuList: (props) => (
+        <RSComponents.MenuList {...props}>
+          {props.children}
+          <div
+            style={{
+              borderTop: "1px solid rgba(255,255,255,0.1)",
+              margin: "4px 6px 2px",
+              paddingTop: 6,
+            }}
+          >
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setShowAddAllowanceModal(true);
+                queueMicrotask(() => addAllowanceSelectRef.current?.blur());
+              }}
+              style={{
+                width: "100%",
+                textAlign: "left",
+                border: "none",
+                borderRadius: 8,
+                padding: "10px 12px",
+                background: "rgba(134,96,248,0.14)",
+                color: "#e8e4ff",
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              <IoIosAdd size={20} style={{ flexShrink: 0 }} aria-hidden />
+              Add custom allowance…
+            </button>
+          </div>
+        </RSComponents.MenuList>
+      ),
+    }),
+    []
+  );
 
   const updateEarnings = (index, e) => {
     const { name, value } = e.target;
@@ -1722,31 +1826,36 @@ const SalaryTemplate = ({ onChange }) => {
               <Row className="gray-bg-4 mt-2 mb-3">
                 <div className="d-flex align-items-center justify-content-between">
                   <h3 className="color-white"> Other Allowance</h3>
-                  <FormControl style={{ width: "220px" }} required>
+                  <FormControl style={{ width: "100%", maxWidth: 280, minWidth: 240 }} required>
                     <Select
-                      styles={customStyles}
-                      value={"Add Allowance"}
-                      closeMenuOnSelect={true}
-                      components={animatedComponents}
-                      options={allowance}
+                      ref={addAllowanceSelectRef}
+                      instanceId="payroll-config-add-allowance"
+                      styles={addAllowanceSelectStyles}
+                      value={null}
+                      isClearable={false}
+                      isSearchable={false}
+                      blurInputOnSelect
+                      closeMenuOnSelect
+                      menuPosition="fixed"
+                      menuPortalTarget={
+                        typeof document !== "undefined" ? document.body : null
+                      }
+                      components={addAllowanceSelectComponents}
+                      options={ALLOWANCE_PRESET_OPTIONS}
                       onChange={addEarningsField}
                       placeholder={
-                        <div
-                          className="add-text"
+                        <span
                           style={{
-                            display: "flex",
+                            display: "inline-flex",
                             alignItems: "center",
-                            backgroundColor: "transparent",
-                            color: "#fff",
-                            marginTop: "-10px",
+                            gap: 8,
                           }}
                         >
-                          <IoIosAdd className="add-icon" style={{ color: "#fff" }} /> Add
-                          Allowance
-                        </div>
+                          <IoIosAdd size={22} aria-hidden />
+                          Add allowance
+                        </span>
                       }
-                      style={{ border: "none" }}
-                      className="universal-btn color-white height_40"
+                      classNamePrefix="ps-add-allowance"
                     />
                   </FormControl>
 
@@ -2573,6 +2682,55 @@ const SalaryTemplate = ({ onChange }) => {
           </div>
         }
       />
+
+      {/* Modal for Adding Custom Allowance */}
+      <Modal
+        show={showAddAllowanceModal}
+        onHide={handleCloseAllowanceModal}
+        centered
+        size="sm"
+        dialogClassName="payroll-add-custom-allowance-modal"
+        contentClassName="payroll-add-custom-allowance-modal__content"
+      >
+        <Modal.Header closeButton className="py-2 px-3">
+          <Modal.Title className="fs-6 mb-0">Add Custom Allowance</Modal.Title>
+        </Modal.Header>
+        <Modal.Body className="py-3 px-3">
+          <Form.Group className="mb-0">
+            <Form.Label className="small text-uppercase text-muted mb-2">Allowance name</Form.Label>
+            <Form.Control
+              type="text"
+              size="sm"
+              placeholder="e.g. Special Bonus, Performance Allowance"
+              value={customAllowanceName}
+              onChange={(e) => {
+                setCustomAllowanceName(e.target.value);
+                setCustomAllowanceError("");
+              }}
+              isInvalid={!!customAllowanceError}
+            />
+            <Form.Control.Feedback type="invalid">
+              {customAllowanceError}
+            </Form.Control.Feedback>
+          </Form.Group>
+        </Modal.Body>
+        <Modal.Footer className="py-2 px-3 justify-content-end gap-2">
+          <Button variant="secondary" size="sm" onClick={handleCloseAllowanceModal}>
+            Cancel
+          </Button>
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={handleAddCustomAllowance}
+            style={{
+              background: "linear-gradient(135deg, #8660F8 0%, #5b3fd4 100%)",
+              border: "none",
+            }}
+          >
+            Add Allowance
+          </Button>
+        </Modal.Footer>
+      </Modal>
 
       <ToastContainer
         position="top-right"

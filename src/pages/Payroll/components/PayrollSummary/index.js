@@ -1,102 +1,398 @@
-import { useEffect, useRef, useState, useMemo } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { commonGetData, initCommonState } from "../../../../redux/slices/commonSlice";
-import { getPayrollSummaryDashboardPath } from "../../../../services/config";
+import { useEffect, useRef, useState, useMemo, useCallback } from "react";
+import { useSelector } from "react-redux";
+import axios from "axios";
+import {
+  getPayrollSummaryDashboardPath,
+  getEarningDetailsPath,
+  getStatutoryComplianceDetailsPath,
+} from "../../../../services/config";
+import { config } from "../../../../services/configHeader";
+import { useGlobalToast } from "../../../../stopOldToastGlobally";
 import MonthPicker from "../MonthPicker/index.js";
 import CustomPagination from "../../../../components/CustomPagination";
-import {
-  getKpiCards, getPayrollTrend, getComplianceStatus, getCriticalAlerts,
-  getStatutoryCompliance, getPayoutDistribution, getQuickInsights,
-  getGrossPayrollBreakdown, getEmployeePayrollStatus, getDepartmentPayrollSummary,
-  getFilterEmployeeTypes,
-  withFallback,
-} from '../../payrollDB';
 
-// ── JSON fallbacks ────────────────────────────────────────────────────────────
-const FALLBACK = {
-  kpiCards:                getKpiCards(),
-  payrollTrend:            getPayrollTrend(),
-  complianceStatus:        getComplianceStatus(),
-  criticalAlerts:          getCriticalAlerts(),
-  statutoryCompliance:     getStatutoryCompliance(),
-  payoutDistribution:      getPayoutDistribution(),
-  quickInsights:           getQuickInsights(),
-  grossPayrollBreakdown:   getGrossPayrollBreakdown(),
-  employeePayrollStatus:   getEmployeePayrollStatus(),
-  departmentPayrollSummary:getDepartmentPayrollSummary(),
+const baseUrl = process.env.REACT_APP_BASE_URI;
+
+const DEFAULT_COLORS = ["#8660F8", "#F59E0B", "#4ADE80", "#3B82F6", "#A855F7", "#EC4899"];
+
+const asArray = (x) => (Array.isArray(x) ? x : x != null ? [x] : []);
+
+const pick = (obj, keys, fallback = "") => {
+  if (!obj || typeof obj !== "object") return fallback;
+  for (const k of keys) {
+    if (obj[k] != null && obj[k] !== "") return obj[k];
+  }
+  return fallback;
 };
 
-// ── Filter option lists from JSON (fallback only) ─────────────────────────────
-const EMP_TYPES   = getFilterEmployeeTypes();
+const unwrapResponse = (res) => {
+  const body = res?.data;
+  if (body == null) return null;
+  if (body.data !== undefined) return body.data;
+  return body;
+};
+
+const emptyPS = () => ({
+  kpiCards: [],
+  payrollTrend: { months: [], values: [] },
+  complianceStatus: [],
+  criticalAlerts: [],
+  statutoryCompliance: [],
+  payoutDistribution: [],
+  quickInsights: [],
+  grossPayrollBreakdown: { labels: [], values: [], colors: [] },
+  employeePayrollStatus: [],
+  departmentPayrollSummary: [],
+});
+
+const EMP_TYPES = [
+  { value: "", label: "All Types" },
+  { value: "full_time", label: "Full-Time" },
+  { value: "contractor", label: "Contractor" },
+];
+
+function normalizeStatutoryItem(raw) {
+  const title = pick(raw, ["title", "name", "statutoryName", "complianceType"], "—");
+  const sub = pick(raw, ["sub", "subtitle", "description", "componentName"], "");
+  const amount = pick(raw, ["amount", "totalAmount", "value"], null);
+  const due = pick(raw, ["due", "dueDate", "period"], "—");
+  const status = pick(raw, ["status", "label"], "—");
+  const statusRaw = String(status).toLowerCase();
+  let statusColor = "accent";
+  if (statusRaw.includes("pend") || statusRaw.includes("draft")) statusColor = "warning";
+  else if (statusRaw.includes("filed") || statusRaw.includes("clear") || statusRaw.includes("paid") || statusRaw.includes("complete")) statusColor = "success";
+  else if (statusRaw.includes("fail") || statusRaw.includes("overdue")) statusColor = "error";
+  const amtStr =
+    amount == null || amount === ""
+      ? "—"
+      : typeof amount === "number"
+        ? `₹${amount.toLocaleString("en-IN")}`
+        : String(amount);
+  return {
+    bl: pick(raw, ["bl", "borderColor"], "var(--primary)"),
+    icon: pick(raw, ["icon"], "fa-solid fa-file-invoice-dollar"),
+    ibg: pick(raw, ["ibg"], "rgba(134,96,248,0.1)"),
+    ic: pick(raw, ["ic"], "var(--primary)"),
+    title,
+    sub,
+    amount: amtStr,
+    due,
+    status,
+    statusColor,
+  };
+}
+
+function normalizeComplianceRow(raw) {
+  return {
+    icon: pick(raw, ["icon"], "fa-solid fa-shield-halved"),
+    ibg: pick(raw, ["ibg"], "rgba(74,222,128,0.1)"),
+    ic: pick(raw, ["ic"], "var(--color-success)"),
+    title: pick(raw, ["title", "name"], "—"),
+    sub: pick(raw, ["sub", "subtitle"], ""),
+    label: pick(raw, ["label", "status"], "—"),
+    cc: pick(raw, ["cc", "statusColor"], "success"),
+  };
+}
+
+function normalizeEmployeeRow(raw) {
+  const name = pick(raw, ["name", "staffName", "employeeName"], "—");
+  const id = pick(raw, ["id", "employeeId", "empCode"], "—");
+  const role = pick(raw, ["role", "jobTitle", "designation"], "—");
+  const gross = pick(raw, ["gross", "grossPay", "grossSalary", "CostToCompany"], null);
+  const deductions = pick(raw, ["deductions", "totalDeduction"], null);
+  const net = pick(raw, ["net", "netPay", "netSalary"], null);
+  const st = pick(raw, ["status", "payrollStatus"], "—");
+  const stl = String(st).toLowerCase();
+  let statusColor = "accent";
+  if (stl.includes("review") || stl.includes("pend")) statusColor = "warning";
+  if (stl.includes("hold") || stl.includes("fail")) statusColor = "error";
+  if (stl.includes("ready") || stl.includes("process") || stl.includes("complete")) statusColor = "success";
+  const fmt = (v) =>
+    v == null || v === ""
+      ? "—"
+      : typeof v === "number"
+        ? `₹${v.toLocaleString("en-IN")}`
+        : String(v);
+  const initials =
+    pick(raw, ["initials"], "") ||
+    String(name)
+      .split(/\s+/)
+      .map((w) => w[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
+  return {
+    name,
+    id,
+    role,
+    gross: fmt(gross),
+    deductions: fmt(deductions),
+    net: fmt(net),
+    status: String(st),
+    statusColor,
+    avatar: raw.avatar || null,
+    initials,
+    departmentId: String(raw.departmentId ?? raw.department_id ?? ""),
+    branchId: String(raw.branchId ?? raw.branch_id ?? ""),
+    deptName: pick(raw, ["deptName", "department", "department_name"], ""),
+  };
+}
+
+function normalizeDepartmentRow(raw) {
+  const fmt = (v) =>
+    v == null || v === ""
+      ? "—"
+      : typeof v === "number"
+        ? `₹${v.toLocaleString("en-IN")}`
+        : String(v);
+  return {
+    icon: pick(raw, ["icon"], "fa-solid fa-building"),
+    ibg: pick(raw, ["ibg"], "rgba(134,96,248,0.1)"),
+    ic: pick(raw, ["ic"], "var(--primary)"),
+    name: pick(raw, ["name", "department", "department_name"], "—"),
+    employeeCount: pick(raw, ["employeeCount", "employees", "count"], "—"),
+    gross: fmt(pick(raw, ["gross", "grossPayroll", "grossSalary"], null)),
+    benefits: fmt(pick(raw, ["benefits", "benefitsAmount"], null)),
+    deductions: fmt(pick(raw, ["deductions", "deductionTotal"], null)),
+    net: fmt(pick(raw, ["net", "netPayroll", "netSalary"], null)),
+    status: pick(raw, ["status"], "—"),
+    statusColor: pick(raw, ["statusColor"], "success"),
+    pctOfTotal: (() => {
+      const p = pick(raw, ["pctOfTotal", "percentage", "pct"], null);
+      if (p == null || p === "") return "—";
+      if (typeof p === "number") return `${p}%`;
+      return String(p);
+    })(),
+  };
+}
+
+function normalizeKpi(raw) {
+  return {
+    icon: pick(raw, ["icon"], "fa-solid fa-wallet"),
+    iconColor: pick(raw, ["iconColor"], "var(--primary)"),
+    glow: pick(raw, ["glow"], "rgba(134,96,248,0.12)"),
+    label: pick(raw, ["label"], "—"),
+    badge: pick(raw, ["badge"], ""),
+    badgeColor: pick(raw, ["badgeColor"], "accent"),
+    value: pick(raw, ["value"], "—"),
+    sub: pick(raw, ["sub"], ""),
+  };
+}
+
+function normalizePayout(raw) {
+  return {
+    icon: pick(raw, ["icon"], "fa-solid fa-check-circle"),
+    ic: pick(raw, ["ic"], "var(--color-success)"),
+    ibg: pick(raw, ["ibg"], "rgba(74,222,128,0.1)"),
+    grad: pick(raw, ["grad"], "linear-gradient(to right,#4ADE80,#86efac)"),
+    label: pick(raw, ["label"], "—"),
+    sub: pick(raw, ["sub"], ""),
+    count: pick(raw, ["count"], "—"),
+    pl: pick(raw, ["pl"], ""),
+    pct: Number(pick(raw, ["pct", "percent"], 0)) || 0,
+  };
+}
+
+function normalizeInsight(raw) {
+  return {
+    icon: pick(raw, ["icon"], "fa-solid fa-bolt"),
+    grad: pick(raw, ["grad"], "linear-gradient(135deg,var(--primary),#7c3aed)"),
+    shadow: pick(raw, ["shadow"], "rgba(134,96,248,0.2)"),
+    label: pick(raw, ["label"], "—"),
+    value: pick(raw, ["value"], "—"),
+    trend: pick(raw, ["trend"], ""),
+    tc: pick(raw, ["tc", "trendColor"], "var(--text-muted)"),
+  };
+}
+
+function normalizeAlert(raw) {
+  return {
+    icon: pick(raw, ["icon"], "fa-solid fa-circle-exclamation"),
+    ic: pick(raw, ["ic"], "var(--color-warning)"),
+    bl: pick(raw, ["bl"], "var(--color-warning)"),
+    title: pick(raw, ["title"], "—"),
+    sub: pick(raw, ["sub"], ""),
+  };
+}
+
+function normalizeBreakdown(raw) {
+  if (!raw || typeof raw !== "object") return { labels: [], values: [], colors: [] };
+  if (Array.isArray(raw.labels) && Array.isArray(raw.values)) {
+    const colors = Array.isArray(raw.colors) ? raw.colors : DEFAULT_COLORS;
+    return {
+      labels: raw.labels,
+      values: raw.values.map((v) => Number(v) || 0),
+      colors: colors.slice(0, raw.labels.length),
+    };
+  }
+  const list = asArray(raw.items || raw.rows);
+  if (list.length && typeof list[0] === "object") {
+    const labels = list.map((r) => pick(r, ["label", "name", "component"], "?"));
+    const values = list.map((r) => Number(pick(r, ["value", "amount", "monthlyAmount"], 0)) || 0);
+    return { labels, values, colors: DEFAULT_COLORS.slice(0, labels.length) };
+  }
+  return { labels: [], values: [], colors: [] };
+}
+
+function normalizeTrend(raw) {
+  if (!raw || typeof raw !== "object") return { months: [], values: [] };
+  if (Array.isArray(raw.months) && Array.isArray(raw.values)) {
+    return { months: raw.months, values: raw.values.map((v) => Number(v) || 0) };
+  }
+  const list = asArray(raw.series || raw.points || raw.data);
+  if (list.length && typeof list[0] === "object") {
+    return {
+      months: list.map((r) => pick(r, ["month", "label", "name"], "")),
+      values: list.map((r) => Number(pick(r, ["value", "amount"], 0)) || 0),
+    };
+  }
+  return { months: [], values: [] };
+}
+
+function mergePayrollSummaryPayload(dashboard, earning, statutoryRaw) {
+  const d = Array.isArray(dashboard)
+    ? { employeePayrollStatus: dashboard }
+    : dashboard && typeof dashboard === "object" && !Array.isArray(dashboard)
+      ? dashboard
+      : {};
+  const e = Array.isArray(earning)
+    ? { employeePayrollStatus: earning }
+    : earning && typeof earning === "object" && !Array.isArray(earning)
+      ? earning
+      : {};
+
+  let statutoryList = [];
+  if (Array.isArray(statutoryRaw)) {
+    statutoryList = statutoryRaw;
+  } else if (statutoryRaw && typeof statutoryRaw === "object") {
+    statutoryList = asArray(
+      statutoryRaw.statutoryCompliance ??
+        statutoryRaw.statutoryDetails ??
+        statutoryRaw.list ??
+        statutoryRaw.data
+    );
+  }
+
+  const fromDashboardStat = asArray(d.statutoryCompliance).map(normalizeStatutoryItem);
+  const statutoryCompliance =
+    statutoryList.length > 0 ? statutoryList.map(normalizeStatutoryItem) : fromDashboardStat;
+
+  const earningBreakdown = normalizeBreakdown(
+    e.grossPayrollBreakdown || e.breakdown || e.payrollBreakdown
+  );
+  const dashboardBreakdown = normalizeBreakdown(d.grossPayrollBreakdown);
+  const grossPayrollBreakdown =
+    dashboardBreakdown.labels.length > 0
+      ? dashboardBreakdown
+      : earningBreakdown.labels.length > 0
+        ? earningBreakdown
+        : { labels: [], values: [], colors: [] };
+
+  const kpiFrom = asArray(d.kpiCards?.length ? d.kpiCards : e.kpiCards);
+
+  return {
+    kpiCards: kpiFrom.map(normalizeKpi),
+    payrollTrend: normalizeTrend(d.payrollTrend || e.payrollTrend),
+    complianceStatus: asArray(d.complianceStatus || e.complianceStatus).map(normalizeComplianceRow),
+    criticalAlerts: asArray(d.criticalAlerts || e.criticalAlerts).map(normalizeAlert),
+    statutoryCompliance,
+    payoutDistribution: asArray(d.payoutDistribution || e.payoutDistribution).map(normalizePayout),
+    quickInsights: asArray(d.quickInsights || e.quickInsights).map(normalizeInsight),
+    grossPayrollBreakdown,
+    employeePayrollStatus: asArray(
+      d.employeePayrollStatus || e.employeePayrollStatus || e.employees || d.employees
+    ).map(normalizeEmployeeRow),
+    departmentPayrollSummary: asArray(
+      d.departmentPayrollSummary || e.departmentPayrollSummary || d.departments || e.departments
+    ).map(normalizeDepartmentRow),
+  };
+}
 
 const PayrollSummary = ({ onNavigate }) => {
-  const dispatch    = useDispatch();
-  const commonStore = useSelector((state) => state.common);
-  const branchList     = useSelector(s => s.branch?.brnGetData     || []);
-  const departmentList = useSelector(s => s.department?.depGetData || []);
-  const user        = JSON.parse(localStorage.getItem("user_data")) || {};
+  const customToast = useGlobalToast();
+  const branchList = useSelector((s) => s.branch?.brnGetData || []);
+  const departmentList = useSelector((s) => s.department?.depGetData || []);
+  const user = JSON.parse(localStorage.getItem("user_data") || "{}") || {};
 
-  const trendChartRef     = useRef(null);
+  const trendChartRef = useRef(null);
   const breakdownChartRef = useRef(null);
 
-  // ── Live data state — starts from JSON fallback ───────────────────────────
-  const [PS, setPS] = useState(FALLBACK);
+  const [PS, setPS] = useState(() => emptyPS());
+  const [loading, setLoading] = useState(false);
 
-  // ── Filter state ──────────────────────────────────────────────────────────
   const today = new Date();
   const defaultMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
-  const [filterMonth,  setFilterMonth]  = useState(defaultMonth);
+  const [filterMonth, setFilterMonth] = useState(defaultMonth);
   const [filterBranch, setFilterBranch] = useState("");
-  const [filterDept,   setFilterDept]   = useState("");
-  const [filterType,   setFilterType]   = useState("");
+  const [filterDept, setFilterDept] = useState("");
+  const [filterType, setFilterType] = useState("");
   const [filterSearch, setFilterSearch] = useState("");
 
-  // ── Derived: filtered employee rows ──────────────────────────────────────
+  const monthLabel = useMemo(() => {
+    const [y, m] = filterMonth.split("-");
+    if (!y || !m) return "";
+    return new Date(Number(y), Number(m) - 1, 1).toLocaleString("default", {
+      month: "long",
+      year: "numeric",
+    });
+  }, [filterMonth]);
+
   const filteredEmployees = useMemo(() => {
     let rows = PS.employeePayrollStatus;
     const q = filterSearch.trim().toLowerCase();
     if (q) {
-      rows = rows.filter(r =>
-        r.name.toLowerCase().includes(q) ||
-        r.id.toLowerCase().includes(q) ||
-        r.role.toLowerCase().includes(q)
+      rows = rows.filter(
+        (r) =>
+          String(r.name).toLowerCase().includes(q) ||
+          String(r.id).toLowerCase().includes(q) ||
+          String(r.role).toLowerCase().includes(q) ||
+          String(r.deptName || "").toLowerCase().includes(q)
       );
     }
-    // department filter maps to role keyword (best-effort on JSON data)
     if (filterDept) {
-      rows = rows.filter(r =>
-        r.role.toLowerCase().includes(filterDept.toLowerCase()) ||
-        r.id.toLowerCase().startsWith(filterDept.slice(0, 3).toUpperCase())
+      const deptName = (
+        departmentList.find((d) => String(d.departmentId) === filterDept) || {}
+      ).department_name;
+      rows = rows.filter(
+        (r) =>
+          String(r.departmentId) === filterDept ||
+          (deptName && String(r.deptName || r.role || "").toLowerCase().includes(String(deptName).toLowerCase()))
       );
+    }
+    if (filterBranch) {
+      rows = rows.filter((r) => !r.branchId || String(r.branchId) === filterBranch);
     }
     return rows;
-  }, [PS.employeePayrollStatus, filterSearch, filterDept]);
+  }, [PS.employeePayrollStatus, filterSearch, filterDept, filterBranch, departmentList]);
 
-  // ── Derived: filtered department rows ────────────────────────────────────
   const filteredDepts = useMemo(() => {
     let rows = PS.departmentPayrollSummary;
     if (filterDept) {
-      rows = rows.filter(r =>
-        r.name.toLowerCase().includes(filterDept.toLowerCase())
+      const deptName = (
+        departmentList.find((d) => String(d.departmentId) === filterDept) || {}
+      ).department_name;
+      rows = rows.filter(
+        (r) =>
+          String(r.name).toLowerCase().includes(String(filterDept).toLowerCase()) ||
+          (deptName && String(r.name).toLowerCase().includes(String(deptName).toLowerCase()))
       );
     }
     if (filterSearch.trim()) {
       const q = filterSearch.trim().toLowerCase();
-      rows = rows.filter(r => r.name.toLowerCase().includes(q));
+      rows = rows.filter((r) => r.name.toLowerCase().includes(q));
     }
     return rows;
-  }, [PS.departmentPayrollSummary, filterDept, filterSearch]);
+  }, [PS.departmentPayrollSummary, filterDept, filterSearch, departmentList]);
 
-  // ── Derived: filtered statutory compliance ────────────────────────────────
   const filteredStatutory = useMemo(() => {
     if (!filterSearch.trim()) return PS.statutoryCompliance;
     const q = filterSearch.trim().toLowerCase();
-    return PS.statutoryCompliance.filter(s =>
-      s.title.toLowerCase().includes(q) || s.sub.toLowerCase().includes(q)
+    return PS.statutoryCompliance.filter(
+      (s) =>
+        String(s.title).toLowerCase().includes(q) || String(s.sub || "").toLowerCase().includes(q)
     );
   }, [PS.statutoryCompliance, filterSearch]);
 
-  // ── Clear all filters ─────────────────────────────────────────────────────
   const clearFilters = () => {
     setFilterMonth(defaultMonth);
     setFilterBranch("");
@@ -107,20 +403,21 @@ const PayrollSummary = ({ onNavigate }) => {
     setDeptPage(0);
   };
 
-  const hasActiveFilter = filterBranch || filterDept || filterType || filterSearch ||
-    filterMonth !== defaultMonth;
+  const hasActiveFilter =
+    filterBranch || filterDept || filterType || filterSearch || filterMonth !== defaultMonth;
 
-  // ── Pagination state for employee & department tables ─────────────────────
-  const [empPage,     setEmpPage]     = useState(0);
+  const [empPage, setEmpPage] = useState(0);
   const [empPageSize, setEmpPageSize] = useState(10);
-  const [deptPage,    setDeptPage]    = useState(0);
-  const [deptPageSize,setDeptPageSize]= useState(10);
+  const [deptPage, setDeptPage] = useState(0);
+  const [deptPageSize, setDeptPageSize] = useState(10);
 
-  // Reset to page 0 when filters change
-  useEffect(() => { setEmpPage(0); }, [filterSearch, filterDept, filterBranch, filterType]);
-  useEffect(() => { setDeptPage(0); }, [filterSearch, filterDept]);
+  useEffect(() => {
+    setEmpPage(0);
+  }, [filterSearch, filterDept, filterBranch, filterType]);
+  useEffect(() => {
+    setDeptPage(0);
+  }, [filterSearch, filterDept]);
 
-  // ── Paginated slices ──────────────────────────────────────────────────────
   const pagedEmployees = useMemo(() => {
     const start = empPage * empPageSize;
     return filteredEmployees.slice(start, start + empPageSize);
@@ -131,35 +428,61 @@ const PayrollSummary = ({ onNavigate }) => {
     return filteredDepts.slice(start, start + deptPageSize);
   }, [filteredDepts, deptPage, deptPageSize]);
 
-  // ── Fetch payroll summary on mount ────────────────────────────────────────
-  useEffect(() => {
-    dispatch(commonGetData(
-      `${getPayrollSummaryDashboardPath}?userId=${user.user_id}`
-    ));
-  }, [dispatch, user.user_id]);
+  const loadPayrollSummary = useCallback(async () => {
+    if (!user.user_id || !baseUrl) return;
+    setLoading(true);
+    const qs = new URLSearchParams({
+      userId: String(user.user_id),
+      selectedDate: `${filterMonth}-01`,
+      branchId: filterBranch || "",
+      departmentId: filterDept || "",
+      employeeType: filterType || "",
+    }).toString();
+    try {
+      const results = await Promise.allSettled([
+        axios.get(`${baseUrl}${getPayrollSummaryDashboardPath}?${qs}`, config),
+        axios.get(`${baseUrl}${getEarningDetailsPath}?${qs}`, config),
+        axios.get(`${baseUrl}${getStatutoryComplianceDetailsPath}?${qs}`, config),
+      ]);
+      const dash =
+        results[0].status === "fulfilled" ? unwrapResponse(results[0].value) : null;
+      const earn =
+        results[1].status === "fulfilled" ? unwrapResponse(results[1].value) : null;
+      const stat =
+        results[2].status === "fulfilled" ? unwrapResponse(results[2].value) : null;
 
-  // ── Handle API response ───────────────────────────────────────────────────
+      const failed = results.filter((r) => r.status === "rejected");
+      if (failed.length === results.length) {
+        const err = failed[0].reason;
+        const msg =
+          err?.response?.data?.message ||
+          err?.response?.data?.msg ||
+          err?.message ||
+          "Failed to load payroll summary";
+        throw new Error(msg);
+      }
+      if (failed.length) {
+        customToast.error("Some payroll summary requests failed; showing partial data.");
+      }
+
+      const merged = mergePayrollSummaryPayload(dash, earn, stat);
+      setPS(merged);
+    } catch (err) {
+      const msg =
+        err?.response?.data?.message ||
+        err?.response?.data?.msg ||
+        err?.message ||
+        "Failed to load payroll summary";
+      customToast.error(msg);
+      setPS(emptyPS());
+    } finally {
+      setLoading(false);
+    }
+  }, [user.user_id, filterMonth, filterBranch, filterDept, filterType, customToast]);
+
   useEffect(() => {
-    if (commonStore.commonGetSuccess && commonStore.commonGetData) {
-      const api = commonStore.commonGetData;
-      setPS({
-        kpiCards:                withFallback(FALLBACK.kpiCards,                api.kpiCards),
-        payrollTrend:            withFallback(FALLBACK.payrollTrend,            api.payrollTrend),
-        complianceStatus:        withFallback(FALLBACK.complianceStatus,        api.complianceStatus),
-        criticalAlerts:          withFallback(FALLBACK.criticalAlerts,          api.criticalAlerts),
-        statutoryCompliance:     withFallback(FALLBACK.statutoryCompliance,     api.statutoryCompliance),
-        payoutDistribution:      withFallback(FALLBACK.payoutDistribution,      api.payoutDistribution),
-        quickInsights:           withFallback(FALLBACK.quickInsights,           api.quickInsights),
-        grossPayrollBreakdown:   withFallback(FALLBACK.grossPayrollBreakdown,   api.grossPayrollBreakdown),
-        employeePayrollStatus:   withFallback(FALLBACK.employeePayrollStatus,   api.employeePayrollStatus),
-        departmentPayrollSummary:withFallback(FALLBACK.departmentPayrollSummary,api.departmentPayrollSummary),
-      });
-      dispatch(initCommonState());
-    }
-    if (commonStore.commonGetError) {
-      dispatch(initCommonState());
-    }
-  }, [commonStore.commonGetSuccess, commonStore.commonGetError]);
+    loadPayrollSummary();
+  }, [loadPayrollSummary]);
 
   // Function to get CSS variable values
   const cssVar = (name) =>
@@ -167,22 +490,52 @@ const PayrollSummary = ({ onNavigate }) => {
 
   const initTrendChart = () => {
     if (!window.Plotly || !trendChartRef.current) return;
-    
+
     const primary = cssVar("--primary") || "#8660F8";
     const muted = cssVar("--text-muted") || "#A9A3C9";
     const bg = cssVar("--pay-surface") || "#ffffff";
-    
-    const data = [{
-      x: PS.payrollTrend.months,
-      y: PS.payrollTrend.values,
-      type: "scatter",
-      mode: "lines",
-      fill: "tozeroy",
-      line: { color: primary, width: 3, shape: "spline", smoothing: 1.3 },
-      fillcolor: "rgba(134,96,248,0.08)",
-      marker: { size: 6, color: bg, line: { color: primary, width: 2 } },
-    }];
-    
+    const months = PS.payrollTrend?.months || [];
+    const values = PS.payrollTrend?.values || [];
+
+    if (!months.length) {
+      window.Plotly.purge(trendChartRef.current);
+      window.Plotly.newPlot(
+        trendChartRef.current,
+        [],
+        {
+          margin: { t: 10, r: 10, b: 30, l: 40 },
+          paper_bgcolor: "transparent",
+          plot_bgcolor: "transparent",
+          annotations: [
+            {
+              text: "No trend data for this period",
+              xref: "paper",
+              yref: "paper",
+              x: 0.5,
+              y: 0.5,
+              showarrow: false,
+              font: { family: "Outfit, sans-serif", size: 13, color: muted },
+            },
+          ],
+        },
+        { responsive: true, displayModeBar: false }
+      );
+      return;
+    }
+
+    const data = [
+      {
+        x: months,
+        y: values,
+        type: "scatter",
+        mode: "lines",
+        fill: "tozeroy",
+        line: { color: primary, width: 3, shape: "spline", smoothing: 1.3 },
+        fillcolor: "rgba(134,96,248,0.08)",
+        marker: { size: 6, color: bg, line: { color: primary, width: 2 } },
+      },
+    ];
+
     const layout = {
       margin: { t: 10, r: 10, b: 30, l: 40 },
       plot_bgcolor: "transparent",
@@ -190,7 +543,7 @@ const PayrollSummary = ({ onNavigate }) => {
       xaxis: {
         showgrid: false,
         color: muted,
-        tickfont: { family: "Outfit, sans-serif", size: 11 }
+        tickfont: { family: "Outfit, sans-serif", size: 11 },
       },
       yaxis: {
         showgrid: true,
@@ -198,32 +551,71 @@ const PayrollSummary = ({ onNavigate }) => {
         color: muted,
         tickprefix: "₹",
         ticksuffix: "Cr",
-        tickfont: { family: "Outfit, sans-serif", size: 11 }
+        tickfont: { family: "Outfit, sans-serif", size: 11 },
       },
       hovermode: "x unified",
       showlegend: false,
     };
-    
+
     window.Plotly.newPlot(trendChartRef.current, data, layout, { responsive: true, displayModeBar: false });
   };
 
   const initBreakdownChart = () => {
     if (!window.Plotly || !breakdownChartRef.current) return;
-    
+
     const muted = cssVar("--text-muted") || "#A9A3C9";
     const textPrimary = cssVar("--text-primary") || "#E3E2EB";
-    
-    const data = [{
-      values: PS.grossPayrollBreakdown.values,
-      labels: PS.grossPayrollBreakdown.labels,
-      type: "pie",
-      hole: 0.5,
-      marker: { colors: PS.grossPayrollBreakdown.colors },
-      textinfo: "label+percent",
-      textfont: { family: "Outfit, sans-serif", size: 12, color: "#FFFFFF" },
-      hovertemplate: "<b>%{label}</b><br>₹%{value:,.0f}<br>%{percent}<extra></extra>",
-    }];
-    
+    const labels = PS.grossPayrollBreakdown?.labels || [];
+    const values = PS.grossPayrollBreakdown?.values || [];
+    const colors = PS.grossPayrollBreakdown?.colors || [];
+
+    if (!labels.length) {
+      window.Plotly.purge(breakdownChartRef.current);
+      window.Plotly.newPlot(
+        breakdownChartRef.current,
+        [],
+        {
+          margin: { t: 20, r: 20, b: 20, l: 20 },
+          paper_bgcolor: "transparent",
+          plot_bgcolor: "transparent",
+          annotations: [
+            {
+              text: "No earning breakdown for this period",
+              xref: "paper",
+              yref: "paper",
+              x: 0.5,
+              y: 0.5,
+              showarrow: false,
+              font: { family: "Outfit, sans-serif", size: 13, color: muted },
+            },
+          ],
+        },
+        { responsive: true, displayModeBar: false }
+      );
+      return;
+    }
+
+    const sum = values.reduce((a, b) => a + (Number(b) || 0), 0);
+    const totalLabel =
+      sum >= 1e7
+        ? `₹${(sum / 1e7).toFixed(2)}Cr`
+        : sum >= 1e5
+          ? `₹${(sum / 1e5).toFixed(2)}L`
+          : `₹${sum.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+
+    const data = [
+      {
+        values,
+        labels,
+        type: "pie",
+        hole: 0.5,
+        marker: { colors: colors.length ? colors : DEFAULT_COLORS },
+        textinfo: "label+percent",
+        textfont: { family: "Outfit, sans-serif", size: 12, color: "#FFFFFF" },
+        hovertemplate: "<b>%{label}</b><br>₹%{value:,.0f}<br>%{percent}<extra></extra>",
+      },
+    ];
+
     const layout = {
       margin: { t: 20, r: 20, b: 20, l: 20 },
       plot_bgcolor: "transparent",
@@ -234,25 +626,30 @@ const PayrollSummary = ({ onNavigate }) => {
         y: -0.1,
         x: 0.5,
         xanchor: "center",
-        font: { family: "Outfit, sans-serif", size: 11, color: muted }
+        font: { family: "Outfit, sans-serif", size: 11, color: muted },
       },
-      annotations: [{
-        text: "<b>₹1.24Cr</b><br><span style='font-size:11px;font-family:Outfit,sans-serif'>Total</span>",
-        x: 0.5,
-        y: 0.5,
-        font: { size: 13, family: "Outfit, sans-serif", color: textPrimary },
-        showarrow: false
-      }],
+      annotations: [
+        {
+          text: `<b>${totalLabel}</b><br><span style='font-size:11px;font-family:Outfit,sans-serif'>Total</span>`,
+          x: 0.5,
+          y: 0.5,
+          font: { size: 13, family: "Outfit, sans-serif", color: textPrimary },
+          showarrow: false,
+        },
+      ],
     };
-    
+
     window.Plotly.newPlot(breakdownChartRef.current, data, layout, { responsive: true, displayModeBar: false });
   };
 
-  // Load Plotly and initialize charts
+  // Load Plotly once, then draw charts (also redraw when PS updates)
   useEffect(() => {
     const loadScript = (src, id) =>
       new Promise((resolve) => {
-        if (document.getElementById(id)) { resolve(); return; }
+        if (document.getElementById(id)) {
+          resolve();
+          return;
+        }
         const s = document.createElement("script");
         s.src = src;
         s.id = id;
@@ -260,16 +657,26 @@ const PayrollSummary = ({ onNavigate }) => {
         document.head.appendChild(s);
       });
 
-    if (!document.getElementById("ps-plotly-js")) {
-      loadScript("https://cdn.plot.ly/plotly-3.1.1.min.js", "ps-plotly-js").then(() => {
+    const runCharts = () => {
+      if (window.Plotly && trendChartRef.current && breakdownChartRef.current) {
         initTrendChart();
         initBreakdownChart();
-      });
-    } else if (window.Plotly) {
-      initTrendChart();
-      initBreakdownChart();
+      }
+    };
+
+    if (!document.getElementById("ps-plotly-js")) {
+      loadScript("https://cdn.plot.ly/plotly-3.1.1.min.js", "ps-plotly-js").then(runCharts);
+    } else {
+      runCharts();
     }
   }, []);
+
+  useEffect(() => {
+    if (!window.Plotly || !trendChartRef.current || !breakdownChartRef.current) return;
+    initTrendChart();
+    initBreakdownChart();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- charts read latest PS from closure
+  }, [PS]);
 
   // Re-initialize charts when theme changes
   useEffect(() => {
@@ -282,11 +689,12 @@ const PayrollSummary = ({ onNavigate }) => {
 
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-theme", "class"]
+      attributeFilter: ["data-theme", "class"],
     });
 
     return () => observer.disconnect();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [PS]);
 
   // ── Shared table style helpers ───────────────────────────────────────────
   const thStyle = (alignRight = false) => ({
@@ -334,10 +742,39 @@ const PayrollSummary = ({ onNavigate }) => {
   };
 
   // ── Ghost button ─────────────────────────────────────────────────────────
-  const GhostBtn = ({ children }) => (
-    <button style={{ background: "transparent", color: "var(--text-muted)", padding: "6px 14px", borderRadius: 20, fontWeight: 500, fontSize: 12, fontFamily: "var(--font, 'Outfit', sans-serif)", border: "1px solid var(--border)", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, transition: "all 0.2s" }}
-      onMouseEnter={e => { e.currentTarget.style.background = "var(--pay-surface-2)"; e.currentTarget.style.color = "var(--text-primary)"; e.currentTarget.style.borderColor = "var(--primary)"; }}
-      onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--text-muted)"; e.currentTarget.style.borderColor = "var(--border)"; }}>
+  const GhostBtn = ({ children, onClick, disabled }) => (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      style={{
+        background: "transparent",
+        color: "var(--text-muted)",
+        padding: "6px 14px",
+        borderRadius: 20,
+        fontWeight: 500,
+        fontSize: 12,
+        fontFamily: "var(--font, 'Outfit', sans-serif)",
+        border: "1px solid var(--border)",
+        cursor: disabled ? "not-allowed" : "pointer",
+        opacity: disabled ? 0.55 : 1,
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 6,
+        transition: "all 0.2s",
+      }}
+      onMouseEnter={(e) => {
+        if (e.currentTarget.disabled) return;
+        e.currentTarget.style.background = "var(--pay-surface-2)";
+        e.currentTarget.style.color = "var(--text-primary)";
+        e.currentTarget.style.borderColor = "var(--primary)";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.background = "transparent";
+        e.currentTarget.style.color = "var(--text-muted)";
+        e.currentTarget.style.borderColor = "var(--border)";
+      }}
+    >
       {children}
     </button>
   );
@@ -354,7 +791,11 @@ const PayrollSummary = ({ onNavigate }) => {
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 24 }}>
           <div>
             <h1 style={{ fontSize: 15, fontWeight: 700, margin: "0 0 6px", color: "var(--text-primary)", fontFamily: "var(--font, 'Outfit', sans-serif)" }}>Payroll Summary</h1>
-            <p style={{ fontSize: 13, margin: 0, color: "var(--text-muted)", fontFamily: "var(--font, 'Outfit', sans-serif)" }}>Review, analyze, and finalize payroll for October 2023.</p>
+            <p style={{ fontSize: 13, margin: 0, color: "var(--text-muted)", fontFamily: "var(--font, 'Outfit', sans-serif)" }}>
+              {loading
+                ? "Loading summary from the server…"
+                : `Review, analyze, and finalize payroll for ${monthLabel || filterMonth}.`}
+            </p>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <button style={{ background: "transparent", color: "var(--text-muted)", padding: "8px 20px", borderRadius: 24, fontWeight: 500, fontSize: 13, fontFamily: "var(--font, 'Outfit', sans-serif)", border: "1px solid var(--border)", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8, transition: "all 0.2s" }}
@@ -444,7 +885,34 @@ const PayrollSummary = ({ onNavigate }) => {
         </div>
         {/* ── KPI Cards ── */}
         <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 18 }}>
-          {PS.kpiCards.map((k, i) => (
+          {loading && PS.kpiCards.length === 0 ? (
+            <div
+              style={{
+                gridColumn: "1 / -1",
+                padding: 24,
+                textAlign: "center",
+                color: "var(--text-muted)",
+                fontFamily: "var(--font, 'Outfit', sans-serif)",
+                fontSize: 13,
+              }}
+            >
+              Loading payroll summary…
+            </div>
+          ) : PS.kpiCards.length === 0 ? (
+            <div
+              style={{
+                gridColumn: "1 / -1",
+                padding: 24,
+                textAlign: "center",
+                color: "var(--text-muted)",
+                fontFamily: "var(--font, 'Outfit', sans-serif)",
+                fontSize: 13,
+              }}
+            >
+              No KPI cards returned for this period. Adjust filters or check the dashboard API.
+            </div>
+          ) : (
+            PS.kpiCards.map((k, i) => (
             <div key={i} style={{ background: "var(--pay-surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 18, position: "relative", overflow: "hidden", transition: "all 0.25s", cursor: "pointer" }}
               onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-4px)"; e.currentTarget.style.boxShadow = "0 12px 24px rgba(0,0,0,0.15)"; e.currentTarget.style.borderColor = "var(--primary)"; }}
               onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = ""; e.currentTarget.style.borderColor = ""; }}>
@@ -453,12 +921,13 @@ const PayrollSummary = ({ onNavigate }) => {
                 <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 500, color: "var(--text-muted)", fontFamily: "var(--font, 'Outfit', sans-serif)" }}>
                   <i className={k.icon} style={{ color: k.iconColor, fontSize: 12 }} /> {k.label}
                 </div>
-                <Chip label={k.badge} cc={k.badgeColor} />
+                {k.badge ? <Chip label={k.badge} cc={k.badgeColor} /> : <span style={{ minWidth: 8 }} />}
               </div>
               <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em", color: "var(--text-primary)", fontFamily: "var(--font, 'Outfit', sans-serif)" }}>{k.value}</div>
               <div style={{ fontSize: 10, marginTop: 4, color: "var(--text-muted)", fontFamily: "var(--font, 'Outfit', sans-serif)" }}>{k.sub}</div>
             </div>
-          ))}
+            ))
+          )}
         </section>
 
         {/* ── Trend + Compliance ── */}
@@ -492,7 +961,7 @@ const PayrollSummary = ({ onNavigate }) => {
             <div style={{ background: "var(--pay-surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 22 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
                 <h3 style={{ fontSize: 15, fontWeight: 600, margin: 0, color: "var(--text-primary)", fontFamily: "var(--font, 'Outfit', sans-serif)" }}>Critical Alerts</h3>
-                <div style={{ width: 22, height: 22, borderRadius: "50%", background: "rgba(239,68,68,0.15)", color: "var(--color-danger)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, fontFamily: "var(--font, 'Outfit', sans-serif)" }}>2</div>
+                <div style={{ width: 22, height: 22, borderRadius: "50%", background: "rgba(239,68,68,0.15)", color: "var(--color-danger)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, fontFamily: "var(--font, 'Outfit', sans-serif)" }}>{PS.criticalAlerts.length}</div>
               </div>
               {PS.criticalAlerts.map((a, i) => (
                 <div key={i} style={{ display: "flex", gap: 10, fontSize: 12, borderLeft: `2px solid ${a.bl}`, paddingLeft: 10, marginBottom: i === 0 ? 12 : 0, fontFamily: "var(--font, 'Outfit', sans-serif)" }}>
@@ -509,7 +978,7 @@ const PayrollSummary = ({ onNavigate }) => {
 
         {/* ── Statutory Compliance Cards ── */}
         <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 14 }}>
-          {PS.statutoryCompliance.map((s, i) => (
+          {filteredStatutory.map((s, i) => (
             <div key={i} style={{ background: "var(--pay-surface)", border: "1px solid var(--border)", borderRadius: 12, padding: 14, borderLeft: `3px solid ${s.bl}` }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
                 <div style={{ width: 34, height: 34, borderRadius: 8, background: s.ibg, display: "flex", alignItems: "center", justifyContent: "center", color: s.ic }}><i className={s.icon} style={{ fontSize: 14 }} /></div>
@@ -535,7 +1004,9 @@ const PayrollSummary = ({ onNavigate }) => {
                 <h3 style={{ fontSize: 15, fontWeight: 600, margin: 0, color: "var(--text-primary)", fontFamily: "var(--font, 'Outfit', sans-serif)" }}>Payout Distribution Status</h3>
                 <p style={{ fontSize: 11, margin: "4px 0 0", color: "var(--text-muted)", fontFamily: "var(--font, 'Outfit', sans-serif)" }}>Real-time payment processing overview</p>
               </div>
-              <GhostBtn><i className="fa-solid fa-rotate-right" style={{ fontSize: 11 }} /> Refresh</GhostBtn>
+              <GhostBtn onClick={() => loadPayrollSummary()} disabled={loading}>
+                <i className="fa-solid fa-rotate-right" style={{ fontSize: 11 }} /> Refresh
+              </GhostBtn>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
               {PS.payoutDistribution.map((p, i) => (
@@ -583,8 +1054,12 @@ const PayrollSummary = ({ onNavigate }) => {
               <h3 style={{ fontSize: 15, fontWeight: 600, margin: 0, color: "var(--text-primary)", fontFamily: "var(--font, 'Outfit', sans-serif)" }}>Gross Payroll Cost Breakdown</h3>
               <p style={{ fontSize: 11, margin: "4px 0 0", color: "var(--text-muted)", fontFamily: "var(--font, 'Outfit', sans-serif)" }}>Distribution of total payroll components</p>
             </div>
-            <select style={{ padding: "5px 10px", fontSize: 12, background: "var(--input-bg)", border: "1px solid var(--input-border)", borderRadius: 8, color: "var(--input-color)", fontFamily: "var(--font, 'Outfit', sans-serif)", outline: "none" }}>
-              <option>October 2023</option><option>Q3 2023</option><option>YTD</option>
+            <select
+              disabled
+              value={filterMonth}
+              style={{ padding: "5px 10px", fontSize: 12, background: "var(--input-bg)", border: "1px solid var(--input-border)", borderRadius: 8, color: "var(--input-color)", fontFamily: "var(--font, 'Outfit', sans-serif)", outline: "none", opacity: 0.85 }}
+            >
+              <option value={filterMonth}>{monthLabel || filterMonth}</option>
             </select>
           </div>
           <div ref={breakdownChartRef} style={{ width: "100%", height: 340 }} />

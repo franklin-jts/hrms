@@ -36,21 +36,66 @@ import { splitCamelCase } from "../../services/commonServices";
 import { ArrowBack } from "@mui/icons-material";
 import Widgets from "../../components/Widgets";
 
-const customStyles = {
-  control: (provided) => ({
-    ...provided,
-    border: "none", // Remove border
-    boxShadow: "none",
-    backgroundColor: "transparent", // Change control background color
+const addAllowanceSelectStyles = {
+  container: (base) => ({ ...base, width: "100%", maxWidth: 280, minWidth: 240 }),
+  control: (base, state) => ({
+    ...base,
+    minHeight: 44,
+    borderRadius: 12,
+    border: "1px solid rgba(255,255,255,0.16)",
+    boxShadow: state.isFocused
+      ? "0 0 0 2px rgba(134,96,248,0.45)"
+      : "0 2px 10px rgba(0,0,0,0.25)",
+    background: "linear-gradient(135deg, #8660F8 0%, #6b46d4 100%)",
+    cursor: "pointer",
   }),
-  menu: (provided) => ({
-    ...provided,
-    backgroundColor: "transparent", // Dropdown menu background
+  valueContainer: (base) => ({ ...base, padding: "2px 4px 2px 12px" }),
+  singleValue: (base) => ({ ...base, color: "#fff", fontWeight: 600 }),
+  placeholder: (base) => ({
+    ...base,
+    color: "rgba(255,255,255,0.95)",
+    margin: 0,
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    fontWeight: 600,
+    fontSize: 14,
   }),
-  option: (provided, state) => ({
-    ...provided,
-    backgroundColor: state.isFocused ? "#080808" : "#080808", // Hover and normal background
+  input: (base) => ({ ...base, color: "#fff" }),
+  indicatorsContainer: (base) => ({ ...base, height: 44 }),
+  dropdownIndicator: (base) => ({
+    ...base,
     color: "#fff",
+    padding: "0 10px",
+  }),
+  indicatorSeparator: () => ({ display: "none" }),
+  menuPortal: (base) => ({ ...base, zIndex: 10050 }),
+  menu: (base) => ({
+    ...base,
+    backgroundColor: "#2b2647",
+    borderRadius: 12,
+    border: "1px solid rgba(134,96,248,0.28)",
+    boxShadow: "0 16px 40px rgba(0,0,0,0.45)",
+    marginTop: 6,
+    overflow: "hidden",
+    minWidth: "100%",
+  }),
+  menuList: (base) => ({ ...base, padding: 6, maxHeight: 280 }),
+  option: (base, state) => ({
+    ...base,
+    cursor: "pointer",
+    borderRadius: 8,
+    margin: "2px 0",
+    padding: "10px 14px",
+    fontSize: 13,
+    fontWeight: 500,
+    color: "#f0eef7",
+    textShadow: "none",
+    backgroundColor: state.isSelected
+      ? "rgba(134,96,248,0.38)"
+      : state.isFocused
+        ? "rgba(134,96,248,0.2)"
+        : "transparent",
   }),
 };
 
@@ -76,7 +121,7 @@ const SalaryTemplate = ({ onChange }) => {
     },
     {
       value: 3,
-      label: "Add Allowance +",
+      label: "New allowance (blank row)",
     },
   ]);
   const [calendarMonthList, setCalendarMonthList] = useState([
@@ -1713,33 +1758,37 @@ const SalaryTemplate = ({ onChange }) => {
                   <Row className="gray-bg-4 mt-2 mb-3">
                     <div className="d-flex align-items-center justify-content-between">
                       <h3 className="color-white">Other Allowance</h3>
-                      <FormControl style={{ width: "220px" }} required>
-                        <Select
-                          styles={customStyles}
-                          value={"Add Allowance"}
-                          closeMenuOnSelect={true}
-                          components={animatedComponents}
-                          options={allowance}
-                          onChange={addEarningsField}
-                          placeholder={
-                            <div
-                              className="add-text"
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                backgroundColor: "transparent",
-                                color: "#fff",
-                                marginTop: "-10px",
-                              }}
-                            >
-                              <IoIosAdd className="add-icon color-white" /> Add
-                              Allowance
-                            </div>
-                          }
-                          style={{ border: "none" }}
-                          className="universal-btn color-white height_40"
-                        />
-                      </FormControl>
+                  <FormControl style={{ width: "100%", maxWidth: 280, minWidth: 240 }} required>
+                    <Select
+                      instanceId="settings-update-payroll-add-allowance"
+                      styles={addAllowanceSelectStyles}
+                      value={null}
+                      isClearable={false}
+                      isSearchable={false}
+                      blurInputOnSelect
+                      closeMenuOnSelect
+                      menuPosition="fixed"
+                      menuPortalTarget={
+                        typeof document !== "undefined" ? document.body : null
+                      }
+                      components={animatedComponents}
+                      options={allowance}
+                      onChange={addEarningsField}
+                      placeholder={
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 8,
+                          }}
+                        >
+                          <IoIosAdd size={22} aria-hidden />
+                          Add allowance
+                        </span>
+                      }
+                      classNamePrefix="ps-add-allowance"
+                    />
+                  </FormControl>
                     </div>
                     <Col sm="4" className="mt-2">
                       <Form.Group

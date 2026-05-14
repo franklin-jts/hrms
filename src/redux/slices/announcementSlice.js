@@ -272,7 +272,7 @@ export const ancemntGetDataThird = createAsyncThunk(
         return parseInt(accountType) === 2
             ? result
             : await axios
-                .post(url, data, config_)
+                .post(url, data, config)   // ✅ JSON content-type
                 .then((response) => {
                     return response;
                 })
@@ -309,7 +309,7 @@ export const ancemntGetDataFourth = createAsyncThunk(
         return parseInt(accountType) === 2
             ? result
             : await axios
-                .post(url, data, config_)
+                .post(url, data, config)   // ✅ JSON content-type
                 .then((response) => {
                     return response;
                 })

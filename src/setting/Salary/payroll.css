@@ -28,3 +28,29 @@
     color: #fff;
     border-radius: 7px;
   }
+
+/* ── Add Custom Allowance (Payroll Configuration) ─────────────────────────
+   Bootstrap .modal-dialog-centered sets min-height ~100vh for vertical centering,
+   which makes small modals look like a tall empty strip. Shrink to content. */
+.payroll-add-custom-allowance-modal.modal-dialog.modal-dialog-centered {
+  min-height: auto !important;
+  margin: 1.25rem auto;
+  align-items: center;
+}
+
+.payroll-add-custom-allowance-modal__content.modal-content {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.payroll-add-custom-allowance-modal__content .modal-header {
+  padding: 0.65rem 1rem;
+}
+
+.payroll-add-custom-allowance-modal__content .modal-body {
+  padding: 0.75rem 1rem;
+}
+
+.payroll-add-custom-allowance-modal__content .modal-footer {
+  padding: 0.55rem 1rem;
+}

@@ -52,18 +52,32 @@ export const getAdminRecordsPath = "getAdminRecords?userId=";
 export const passwordResetPath = "passwordReset";
 
 // Admin ================================================
-// Notification
+// Notification API Endpoints (16 endpoints)
 export const getNotificationsPath = "admin/getNotifications?userId=";
-export const notifyApproveRequestPath = "admin/notifyApproveRequest";
+export const saveNotificationRulePath = "admin/saveNotificationRule";
+export const getEmployeeAttendanceNotificationsPath = "admin/employeeAttendanceNotifications";
+
+// Announcement Endpoints
+export const saveAnnouncementPath = "admin/saveAnnouncement";
+export const announceEmpListPath = "admin/announceEmpList";
+export const announceEmpGroupPath = "admin/announceEmpGroup";
+export const recentDraftListPath = "admin/recentDraftList";
+export const getAnnouncementTitlePath = "admin/getAnnouncementTitle";
+export const getAnnouncementTypesPath = "admin/getAnnouncementTypes?userId=";
 export const createAnnouncementTypePath = "admin/createAnnouncementType";
-export const getAnnouncementTypesPath = "admin/getAnnouncementTypes?userId="
-export const updateAnnouncementTypePath = "admin/updateAnnouncementType"
-export const deleteAnnouncementTypePath = "admin/deleteAnnouncementType"
-export const announceEmpListPath = "admin/announceEmpList"
-export const announceEmpGroupPath = "admin/announceEmpGroup"
-export const saveAnnouncementPath = "admin/saveAnnouncement"
-export const recentDraftListPath = "admin/recentDraftList"
-export const getAnnouncementTitlePath = "admin/getAnnouncementTitle"
+export const updateAnnouncementTypePath = "admin/updateAnnouncementType";
+export const deleteAnnouncementTypePath = "admin/deleteAnnouncementType";
+export const employeeAnnouncementApiPath = "admin/announcementApi";
+
+// Approval & Request Notifications
+export const adminApprovalNotificationPath = "admin/adminApprovalNotification";
+export const notifyApproveRequestPath = "admin/notifyApproveRequest";
+
+// Mass Email Notification
+export const employeeDataSentAllMailPath = "admin/employeeDataSentAllMail";
+
+// Helper endpoints
+export const getNotificationRulePath = "admin/getNotificationRule?userId=";
 
 // Dashboard
 export const getDashboardDatas = "admin/getDashboardDatas";
@@ -178,17 +192,14 @@ export const getTDSValidationRulePath = "admin/getTDSValidationRule?userId="
 export const getTDSRecentActivityPath = "https://seeknow.in/hrmsapi/api/admin/getTDSRecentActivity"
 export const saveTDSValidationRulePath = "admin/saveTDSValidationRule"
 
-export const getNotificationRulePath = "admin/getNotificationRule?userId="
-export const saveNotificationRulePath = "admin/saveNotificationRule"
-
 export const getTDSDashboardDataPath = 'admin/getTDSDashboardData'
 export const getTDSDashboardPath = 'admin/getTDSDashboard'
 export const getEmployeePayrollRecordsPath = 'admin/getEmployeePayrollRecords'
 export const getTDSDeclarationFormPath = 'admin/getTDSDeclarationForm'
 export const tdsRequestFormPath = 'admin/tdsRequestForm'
 // pay roll summary 
-export const getEarningDetailsPath = "/admin/getEarningDetails";
-export const getStatutoryComplianceDetailsPath = "/admin/getStatutoryComplianceDetails";
+export const getEarningDetailsPath = "admin/getEarningDetails";
+export const getStatutoryComplianceDetailsPath = "admin/getStatutoryComplianceDetails";
 export const getPayrollSummaryDashboardPath = "admin/getPayrollSummaryDashboard";
 export const getPayrollKpiCardsPath          = "admin/getPayrollKpiCards";
 export const getPayrollTrendPath             = "admin/getPayrollTrend";

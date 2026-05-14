@@ -173,7 +173,7 @@ const MyTeam = () => {
     : [];
   const [accessModules, setAccessModules] = useState([]);
   useEffect(() => {
-    const splitArray = user.accessModules.split(",");
+    const splitArray = user.accessModules ? user.accessModules.split(",") : [];
     setAccessModules(splitArray);
   }, []);
 
@@ -224,7 +224,7 @@ const AttendanceSettings = () => {
     : [];
   const [accessModules, setAccessModules] = useState([]);
   useEffect(() => {
-    const splitArray = user.accessModules.split(",");
+    const splitArray = user.accessModules ? user.accessModules.split(",") : [];
     setAccessModules(splitArray);
   }, []);
 
