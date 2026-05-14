@@ -1871,7 +1871,7 @@ export default function App() {
   };
 
   return (
-    <div style={{ background: "var(--pay-bg)", color: "var(--pay-text)", height: "100vh", display: "flex", overflow: "hidden" }}>
+    <div style={{ background: "linear-gradient(135deg, #0d0b1e 0%, #1a1040 50%, #0f0d2a 100%)", color: "var(--pay-text)", height: "100vh", display: "flex", overflow: "hidden" }}>
       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
       {/* ── Hover-expand side nav — no isOpen prop needed ── */}
