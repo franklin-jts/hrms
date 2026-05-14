@@ -2,158 +2,220 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { ancemntSaveData, ancemntGetData, initAncemntState } from '../../redux/slices/announcementSlice'
 import { getAnnouncementTypesPath, deleteAnnouncementTypePath } from '../../services/config'
 import { useDispatch, useSelector } from 'react-redux'
-import { RiDeleteBinLine } from "react-icons/ri";
-import { PiPencilSimpleLineBold } from "react-icons/pi";
+import { RiDeleteBinLine } from "react-icons/ri"
+import { PiPencilSimpleLineBold } from "react-icons/pi"
+import { MdOutlineCategory } from "react-icons/md"
 
-const AnnouncementType = ({ announcementType, handleAnnouncementTitleId, setAnnouncementType, setAnnouncementTypeIcon, handleAnnTypeClicked, setIsEditAnnType, setCreateAnnType, handleEditAnnouncementType, isEditAnnTypeSuccess, setIsEditAnnTypeSuccess }) => {
+const AnnouncementType = ({
+  announcementType, handleAnnouncementTitleId, setAnnouncementType,
+  setAnnouncementTypeIcon, handleAnnTypeClicked, setIsEditAnnType,
+  setCreateAnnType, handleEditAnnouncementType, isEditAnnTypeSuccess, setIsEditAnnTypeSuccess
+}) => {
+  const user = JSON.parse(localStorage.getItem("user_data")) || {}
+  const dispatch = useDispatch()
+  const annStore = useSelector((state) => state.announce)
+  const [annTypeLict, setAnnTypeLict] = useState([])
+  const [hoveredId, setHoveredId] = useState(null)
 
-    const user = JSON.parse(localStorage.getItem("user_data")) || {}
+  const getAnnTypeList = () => {
+    dispatch(ancemntGetData(`${getAnnouncementTypesPath}${user.user_id}`))
+  }
 
-    const dispatch = useDispatch()
-    const annStore = useSelector((state) => state.announce)
+  useEffect(() => { getAnnTypeList() }, [])
 
-    const [annTypeLict, setAnnTypeLict] = useState([])
-
-    const getAnnTypeList = () => {
-        let path = `${getAnnouncementTypesPath}${user.user_id}`
-        dispatch(ancemntGetData(path))
+  useEffect(() => {
+    if (annStore.ancemntGetSuccess) {
+      setAnnTypeLict(annStore.ancemntGetData)
+      dispatch(initAncemntState())
     }
-
-    useEffect(() => {
-        getAnnTypeList()
-    }, [])
-
-    useEffect(() => {
-        if (annStore.ancemntGetSuccess) {
-            setAnnTypeLict(annStore.ancemntGetData)
-            dispatch(initAncemntState())
-        }
-        if (annStore.ancemntSuccess) {
-            getAnnTypeList()
-            dispatch(initAncemntState())
-        }
-
-        if (isEditAnnTypeSuccess == true) {
-            setAnnTypeLict([])
-            getAnnTypeList()
-            setIsEditAnnTypeSuccess(false)
-        }
-    }, [annStore, isEditAnnTypeSuccess])
-
-    const deleteAnnouncement = (id) => {
-        const formData = {
-            path: deleteAnnouncementTypePath,
-            data: {
-                userId: user.user_id,
-                announceId: id
-            }
-        }
-        dispatch(ancemntSaveData(formData))
+    if (annStore.ancemntSuccess) {
+      getAnnTypeList()
+      dispatch(initAncemntState())
     }
-
-    const editAnnouncement = (data) => {
-        handleEditAnnouncementType(data)
-        setIsEditAnnType(true)
-        setCreateAnnType(true)
+    if (isEditAnnTypeSuccess === true) {
+      setAnnTypeLict([])
+      getAnnTypeList()
+      setIsEditAnnTypeSuccess(false)
     }
+  }, [annStore, isEditAnnTypeSuccess])
 
-    return (
-        <>
-            <h3 className="color-white">Select Announcement Type</h3>
-            <span className="color-gray font-14 mb-4">Choose the type of announcement you want to create</span>
+  const deleteAnnouncement = (id) => {
+    dispatch(ancemntSaveData({
+      path: deleteAnnouncementTypePath,
+      data: { userId: user.user_id, announceId: id }
+    }))
+  }
 
-            <div className="announcements mt-4">
+  const editAnnouncement = (data) => {
+    handleEditAnnouncementType(data)
+    setIsEditAnnType(true)
+    setCreateAnnType(true)
+  }
 
+  return (
+    <div>
+      {/* Section header */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
+        <div style={{
+          width: 32, height: 32, borderRadius: '8px',
+          background: 'linear-gradient(135deg,#8660F8,#c4b5fd)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center'
+        }}>
+          <MdOutlineCategory style={{ color: '#fff', fontSize: 16 }} />
+        </div>
+        <div>
+          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: 'var(--primary-text-color)' }}>
+            Select Announcement Type
+          </h3>
+          <p style={{ margin: 0, fontSize: '12px', color: 'var(--secondary-text-color)' }}>
+            Choose the type of announcement you want to create
+          </p>
+        </div>
+      </div>
 
-                {
-                    annTypeLict?.map((item) => {
-                        return <div
-                            className="announcement-item"
-                            onClick={() => { setAnnouncementType(item.announceId); handleAnnouncementTitleId(item.announcementTitleId); setAnnouncementTypeIcon(item.announceIcon); handleAnnTypeClicked(item) }}
-                            key={item.announceId}
-                            style={{
-                                background: `linear-gradient(to right, ${item.colorCode}10 0%, ${item.colorCode}04 100%`,
-                                border: announcementType == item.announceId ? `1px solid ${item.colorCode}` : `1px solid ${item.colorCode}30`,
-                                // color: announcementType == item.announceId ? `${item.colorCode}99` : ``,
-                            }}
-                        >
-                            <div className='ann-acctions' style={{ width: "200px" }}>
-                                <button
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        deleteAnnouncement(item.announceId);
-                                    }}
-                                    className='ann-del'
-                                >
-                                    <RiDeleteBinLine />
-                                </button>
-                                <button
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        editAnnouncement(item);
-                                    }}
-                                    className='ann-edit'
-                                >
-                                    <PiPencilSimpleLineBold />
-                                </button>
-                            </div>
+      {/* Type cards grid */}
+      <div style={{
+        display: 'flex', flexWrap: 'wrap', gap: '14px',
+        marginTop: '16px'
+      }}>
+        {annTypeLict?.map((item) => {
+          const isSelected = announcementType === item.announceId
+          const isHovered = hoveredId === item.announceId
+          const color = item.colorCode || '#8660F8'
 
-                            <span className="icon"> <img src={item.announceIcon} /></span>
-                            <h3>{item.announceTypeName}</h3>
-                            <h5
-                            // style={{
-                            //     color: announcementType == item.announceId ? `${item.colorCode}99` : ``,
-                            // }}
-                            >{item.announceDesc}</h5>
-                        </div>
-                    }) || null
+          return (
+            <div
+              key={item.announceId}
+              onClick={() => {
+                setAnnouncementType(item.announceId)
+                handleAnnouncementTitleId(item.announcementTitleId)
+                setAnnouncementTypeIcon(item.announceIcon)
+                handleAnnTypeClicked(item)
+              }}
+              onMouseEnter={() => setHoveredId(item.announceId)}
+              onMouseLeave={() => setHoveredId(null)}
+              style={{
+                position: 'relative',
+                width: 'calc(20% - 12px)',
+                minWidth: '160px',
+                padding: '18px 14px',
+                borderRadius: '14px',
+                background: isSelected
+                  ? `linear-gradient(135deg, ${color}25 0%, ${color}10 100%)`
+                  : `linear-gradient(135deg, ${color}10 0%, ${color}05 100%)`,
+                border: isSelected
+                  ? `1.5px solid ${color}`
+                  : isHovered
+                    ? `1.5px solid ${color}80`
+                    : `1px solid ${color}30`,
+                cursor: 'pointer',
+                display: 'flex', flexDirection: 'column',
+                alignItems: 'center', justifyContent: 'center',
+                gap: '10px', overflow: 'hidden',
+                transition: 'all 0.2s ease',
+                transform: isHovered || isSelected ? 'translateY(-2px)' : 'translateY(0)',
+                boxShadow: isSelected
+                  ? `0 8px 24px ${color}30`
+                  : isHovered
+                    ? `0 4px 16px ${color}20`
+                    : '0 2px 8px rgba(0,0,0,0.1)',
+              }}
+            >
+              {/* Selected indicator */}
+              {isSelected && (
+                <div style={{
+                  position: 'absolute', top: 8, right: 8,
+                  width: 18, height: 18, borderRadius: '50%',
+                  background: color,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: '10px', color: '#fff', fontWeight: 700
+                }}>✓</div>
+              )}
+
+              {/* Action buttons — appear on hover */}
+              <div style={{
+                position: 'absolute', top: 6, left: 6,
+                display: 'flex', gap: '4px',
+                opacity: isHovered ? 1 : 0,
+                transition: 'opacity 0.2s ease'
+              }}>
+                <button
+                  onClick={(e) => { e.stopPropagation(); deleteAnnouncement(item.announceId) }}
+                  style={{
+                    width: 24, height: 24, borderRadius: '6px',
+                    background: '#EF444420', border: '1px solid #EF444440',
+                    color: '#F87171', cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: '12px'
+                  }}
+                >
+                  <RiDeleteBinLine />
+                </button>
+                <button
+                  onClick={(e) => { e.stopPropagation(); editAnnouncement(item) }}
+                  style={{
+                    width: 24, height: 24, borderRadius: '6px',
+                    background: '#8660F820', border: '1px solid #8660F840',
+                    color: '#c4b5fd', cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: '12px'
+                  }}
+                >
+                  <PiPencilSimpleLineBold />
+                </button>
+              </div>
+
+              {/* Glow bg */}
+              <div style={{
+                position: 'absolute', bottom: -20, right: -20,
+                width: 70, height: 70, borderRadius: '50%',
+                background: color, opacity: 0.06, filter: 'blur(16px)'
+              }} />
+
+              {/* Icon */}
+              <div style={{
+                width: 52, height: 52, borderRadius: '12px',
+                background: `${color}20`,
+                border: `1px solid ${color}40`,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}>
+                {item.announceIcon
+                  ? <img src={item.announceIcon} style={{ width: 30, height: 30, objectFit: 'contain' }} />
+                  : <span style={{ fontSize: '24px' }}>📢</span>
                 }
-                {/* <div
-                    className={announcementType == "festival" ? "announcement-item festival active" : "announcement-item festival"} onClick={() => setAnnouncementType("festival")}>
-                    <span className="icon"> <img src={"festival"} /></span>
-                    <h3>Festival</h3>
-                    <h5>Celebrate holidays</h5>
-                </div>
+              </div>
 
-                <div className={announcementType == "birthday" ? "announcement-item birthday active" : "announcement-item birthday"} onClick={() => setAnnouncementType("birthday")}>
-                    <span className="icon"><img src={"birthday"} /> </span>
-                    <h3>Birthday</h3>
-                    <h5>Team birthdays</h5>
-                </div>
-                <div className={announcementType == "anniversary" ? "announcement-item anniversary active" : "announcement-item anniversary"} onClick={() => setAnnouncementType("anniversary")}>
-                    <span className="icon"><img src={"aniversary"} /> </span>
-                    <h3>Work Anniversary</h3>
-                    <h5>Milestone celebrations</h5>
-                </div>
-                <div className={announcementType == "appreciation" ? "announcement-item appreciation active" : "announcement-item appreciation"} onClick={() => setAnnouncementType("appreciation")}>
-                    <span className="icon"><img src={"star"} /> </span>
-                    <h3>Employee Appreciation</h3>
-                    <h5>Recognition posts</h5>
-                </div>
+              {/* Text */}
+              <div style={{ textAlign: 'center' }}>
+                <h3 style={{
+                  margin: 0, fontSize: '13px', fontWeight: 600,
+                  color: isSelected ? color : 'var(--primary-text-color)',
+                  transition: 'color 0.2s'
+                }}>
+                  {item.announceTypeName}
+                </h3>
+                <p style={{
+                  margin: '4px 0 0', fontSize: '11px',
+                  color: 'var(--secondary-text-color)', lineHeight: 1.4
+                }}>
+                  {item.announceDesc}
+                </p>
+              </div>
 
-                <div className={announcementType == "onboarding" ? "announcement-item onboarding active" : "announcement-item onboarding"} onClick={() => setAnnouncementType("onboarding")}>
-                    <span className="icon"><img src={"onbording"} /> </span>
-                    <h3>Onboarding</h3>
-                    <h5>Welcome new hires</h5>
-                </div>
-                <div className={announcementType == "sales" ? "announcement-item sales active" : "announcement-item sales"} onClick={() => setAnnouncementType("sales")}>
-                    <span className="icon"><img src={"sales"} /></span>
-                    <h3>Sales/Promotion</h3>
-                    <h5>Business updates</h5>
-                </div>
-                <div className={announcementType == "gannouncement" ? "announcement-item gannouncement active" : "announcement-item gannouncement"} onClick={() => setAnnouncementType("gannouncement")}>
-                    <span className="icon"><img src={"announce"} /></span>
-                    <h3>General Announcement</h3>
-                    <h5>Company-wide updates</h5>
-                </div>
-                <div className={announcementType == "notice" ? "announcement-item notice active" : "announcement-item notice"} onClick={() => setAnnouncementType("notice")}>
-                    <span className="icon"><img src={"notice"} /></span>
-                    <h3>Urgent Notice</h3>
-                    <h5>Important alerts</h5>
-                </div> */}
+              {/* Bottom accent bar */}
+              <div style={{
+                position: 'absolute', bottom: 0, left: 0, right: 0,
+                height: '3px',
+                background: isSelected ? color : 'transparent',
+                borderRadius: '0 0 14px 14px',
+                transition: 'background 0.2s'
+              }} />
             </div>
-        </>
-    )
+          )
+        })}
+      </div>
+    </div>
+  )
 }
 
 export default AnnouncementType
