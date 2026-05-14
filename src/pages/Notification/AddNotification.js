@@ -235,17 +235,15 @@ const AddNotification = () => {
 
 
   const getTagEmpList = useCallback(() => {
+    if (!user.user_id) return   // guard — don't call if userId missing
+
     const path1 = {
       path: announceEmpListPath,
-      data: {
-        userId: user.user_id
-      }
+      data: { userId: user.user_id }
     }
     const path2 = {
       path: announceEmpGroupPath,
-      data: {
-        userId: user.user_id
-      }
+      data: { userId: user.user_id }
     }
 
     dispatch(ancemntGetDataThird(path1))
@@ -748,34 +746,97 @@ const AddNotification = () => {
         </section>
 
         <section className="noti-widget-bg mb-3" id="subject">
-          <h3 className="color-white">Add Subject</h3>
-          <span className="color-gray font-14 mb-4">Enter a subject line for your announcement (optional for some types)</span>
-
-          <h5 className="color-white font-weight-200 mt-4 mb-2">Subject Line</h5>
-          <input
-            name="annTypeSubject"
-            value={annTypeSubject}
-            onChange={handleAnnTypeSubject}
-            className="universal-input"
-            style={{ width: "100%" }}
-            placeholder="Enter subject (optional for some types)" />
-
-          <div className="d-flex align-items-center justify-content-start gap-4 mt-3">
-            <Form.Group>
-              <Form.Check name="subjectFlag" value={annTypeDataObj.subjectFlag} onChange={handleAnnTypeInputChange} label="Auto-generate subject based on type" className="color-gray font-14 font-weight-200" />
-            </Form.Group>
-            <Form.Group>
-              <Form.Check label="Mark as urgent" className="color-gray font-14 font-weight-200" />
-            </Form.Group>
+          {/* Section header */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
+            <div style={{ width: 32, height: 32, borderRadius: '8px', background: 'linear-gradient(135deg,#8660F8,#c4b5fd)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span style={{ color: '#fff', fontSize: 15 }}>✏️</span>
+            </div>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: 'var(--primary-text-color)' }}>Add Subject</h3>
+              <p style={{ margin: 0, fontSize: '12px', color: 'var(--secondary-text-color)' }}>Enter a subject line for your announcement</p>
+            </div>
           </div>
 
+          {/* Subject input */}
+          <div style={{ marginTop: '20px' }}>
+            <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--secondary-text-color)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: '8px' }}>
+              Subject Line
+            </label>
+            <div style={{ position: 'relative' }}>
+              <input
+                name="annTypeSubject"
+                value={annTypeSubject}
+                onChange={handleAnnTypeSubject}
+                className="universal-input"
+                style={{ width: '100%', paddingLeft: '16px', paddingRight: '80px' }}
+                placeholder="e.g. 🎉 Happy Diwali to all employees!"
+              />
+              {annTypeSubject && (
+                <span style={{
+                  position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)',
+                  fontSize: '11px', color: annTypeSubject.length > 80 ? '#F87171' : '#4ADE80',
+                  fontWeight: 600, background: 'var(--noti-widget-bg)',
+                  padding: '2px 6px', borderRadius: '6px'
+                }}>
+                  {annTypeSubject.length}/100
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Checkboxes */}
+          <div style={{ display: 'flex', gap: '12px', marginTop: '16px', flexWrap: 'wrap' }}>
+            {[
+              { name: 'subjectFlag', value: annTypeDataObj.subjectFlag, label: '⚡ Auto-generate subject based on type', onChange: handleAnnTypeInputChange },
+              { name: 'markUrgent', value: '', label: '🚨 Mark as urgent', onChange: () => {} },
+            ].map((item, i) => (
+              <label key={i} style={{
+                display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer',
+                padding: '8px 14px', borderRadius: '8px',
+                background: 'var(--noti-widget-bg)', border: '1px solid var(--noti-widget-border)',
+                fontSize: '13px', color: 'var(--secondary-text-color)',
+                transition: 'all 0.2s', userSelect: 'none'
+              }}>
+                <input
+                  type="checkbox"
+                  name={item.name}
+                  value={item.value}
+                  onChange={item.onChange}
+                  style={{
+                    width: '15px', height: '15px', minWidth: '15px',
+                    accentColor: '#8660F8', cursor: 'pointer',
+                    margin: 0
+                  }}
+                />
+                {item.label}
+              </label>
+            ))}
+          </div>
         </section>
 
         <section className="noti-widget-bg mb-3" id="content">
-          <h3 className="color-white">Body Content</h3>
-          <div className="d-flex align-items-center justify-content-between gap-2">
-            <span className="color-gray font-14 mb-4">Create your announcement content with rich formatting options</span>
-            <span><span className="color-gray font-14 mb-4">Character typed:</span><span className="color-white font-14 mb-4"> {descriptionCount}/250</span></span>
+          {/* Section header */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{ width: 32, height: 32, borderRadius: '8px', background: 'linear-gradient(135deg,#8660F8,#c4b5fd)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ color: '#fff', fontSize: 14 }}>📝</span>
+              </div>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: 'var(--primary-text-color)' }}>Body Content</h3>
+                <p style={{ margin: 0, fontSize: '12px', color: 'var(--secondary-text-color)' }}>Create your announcement with rich formatting</p>
+              </div>
+            </div>
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: '6px',
+              padding: '4px 12px', borderRadius: '20px',
+              background: descriptionCount > 200 ? '#EF444420' : descriptionCount > 100 ? '#EAB30820' : '#22C55E20',
+              border: `1px solid ${descriptionCount > 200 ? '#EF444440' : descriptionCount > 100 ? '#EAB30840' : '#22C55E40'}`,
+            }}>
+              <span style={{ fontSize: '12px', fontWeight: 700, color: descriptionCount > 200 ? '#F87171' : descriptionCount > 100 ? '#FDE047' : '#4ADE80' }}>
+                {descriptionCount}
+              </span>
+              <span style={{ fontSize: '12px', color: 'var(--secondary-text-color)' }}>/250</span>
+            </div>
           </div>
 
           <ReactQuill
@@ -786,417 +847,446 @@ const AddNotification = () => {
             placeholder="Write your announcement content here..."
             className="color-white mt-4"
           />
-          {/* <div className="mt-3 quick-template">
-            <h4 className="color-white mb-3">Quick Templates</h4>
-            <div className="templates">
-              <div className="template">
-                <h4 className="color-white">🎉 Festival Template</h4>
-                <span className="color-gray font-weight-200 font-12">Wishing everyone a joyous celebration...</span>
-              </div>
-              <div className="template">
-                <h4 className="color-white">🌟 Appreciation Template</h4>
-                <span className="color-gray font-weight-200 font-12">We're proud to recognize outstanding work...</span>
-              </div>
-            </div>
-          </div> */}
         </section>
 
         <section className="noti-widget-bg mb-3" id="tags">
-          <h3 className="color-white">Tag People</h3>
-          <span className="color-gray font-14 mb-4">Mention specific employees or teams (optional)</span>
+          {/* Section header */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
+            <div style={{ width: 32, height: 32, borderRadius: '8px', background: 'linear-gradient(135deg,#3B82F6,#93C5FD)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span style={{ color: '#fff', fontSize: 14 }}>👥</span>
+            </div>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: 'var(--primary-text-color)' }}>Tag People</h3>
+              <p style={{ margin: 0, fontSize: '12px', color: 'var(--secondary-text-color)' }}>Mention specific employees or teams (optional)</p>
+            </div>
+          </div>
 
-          <h5 className="color-white mt-4 mb-2">Tag Employees</h5>
-          {/* <input className="universal-input" style={{ width: "100%" }} placeholder="Type @ to mention employees..." /> */}
-
+          <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--secondary-text-color)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: '8px' }}>
+            Tag Employees
+          </label>
           <Select
             options={taggedEmpList}
-            // isMulti
             value={selectedOptions}
             onChange={handleChangeTag}
-            placeholder="Mention employee to tag..."
-            // className="universal-input"
+            placeholder="🔍 Search and mention employees..."
             classNamePrefix="custom"
             styles={theme}
           />
-          {
-            selectedTagEmp.list.length ?
-              <h5 className="color-white mt-4 mb-2">Tagged People</h5> : null
-          }
 
-          <div className="d-flex align-items-center justify-content-start gap-2">
-            {
-              selectedTagEmp.list?.map((item) => {
-                return <button type="button" className="tagged-people font-weight-200 color-white" key={item.value} onClick={() => handleRemoveTagEmp(item.value)}>
-                  {item.label} <RxCross2 className="cross-purple" />
-                </button>
-              })
-            }
-          </div>
-          {
-            taggedEmpGroupList.length ?
-              <h5 className="color-white  mt-4 mb-2">Quick Tag Groups</h5> : null
-          }
+          {selectedTagEmp.list.length > 0 && (
+            <div style={{ marginTop: '16px' }}>
+              <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--secondary-text-color)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: '10px' }}>
+                Tagged People ({selectedTagEmp.list.length})
+              </label>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {selectedTagEmp.list?.map((item) => (
+                  <button
+                    type="button"
+                    key={item.value}
+                    onClick={() => handleRemoveTagEmp(item.value)}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: '6px',
+                      padding: '5px 12px 5px 8px', borderRadius: '20px',
+                      background: '#3B82F620', border: '1px solid #3B82F640',
+                      color: '#93C5FD', fontSize: '13px', cursor: 'pointer',
+                      transition: 'all 0.2s'
+                    }}
+                  >
+                    <div style={{ width: 20, height: 20, borderRadius: '50%', background: '#3B82F640', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', fontWeight: 700, color: '#93C5FD' }}>
+                      {item.label?.charAt(0)?.toUpperCase()}
+                    </div>
+                    {item.label}
+                    <RxCross2 style={{ fontSize: 12, color: '#60A5FA' }} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
-          <div className="d-flex align-items-center justify-content-start gap-2">
-            {
-              taggedEmpGroupList?.map((item) => {
-                return <button className="tagged-people-group font-weight-200 color-white">@everyone </button>
-              })
-            }
-
-          </div>
+          {taggedEmpGroupList.length > 0 && (
+            <div style={{ marginTop: '16px' }}>
+              <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--secondary-text-color)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: '10px' }}>
+                Quick Tag Groups
+              </label>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {taggedEmpGroupList?.map((item, i) => (
+                  <button key={i} style={{ padding: '5px 14px', borderRadius: '20px', background: '#8660F820', border: '1px solid #8660F840', color: '#c4b5fd', fontSize: '13px', cursor: 'pointer' }}>
+                    @everyone
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
         <section className="noti-widget-bg mb-3" id="attach">
-          <h3 className="color-white">Attachments</h3>
-          <span className="color-gray font-14 mb-4">Upload images, documents, or other files (optional)</span>
-
-          <div
-            {...getRootProps()}
-            // style={{
-            //   background: isDragActive ? "#f0f8ff" : "#00000010",
-            // }}
-            className="dropzone mt-4"
-          >
-            <input {...getInputProps()} />
-            {isDragActive ? (
-              <p>Drop the files here...</p>
-            ) : (
-              <div className="dropzone-inner-layout">
-                <span> <FaCloudUploadAlt /> </span>
-                <h3 className="mt-4 color-white font-weight-200">Drag & drop some files here</h3>
-                <h5 className="mb-3 color-gray font-weight-200 font-14">or click to browse</h5>
-                <h4 className="color-gray font-weight-200">Supports: PDF, DOC, EXCEL . Max size: 10MB</h4>
-              </div>
+          {/* Section header */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
+            <div style={{ width: 32, height: 32, borderRadius: '8px', background: 'linear-gradient(135deg,#22C55E,#86EFAC)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span style={{ color: '#fff', fontSize: 14 }}>📎</span>
+            </div>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: 'var(--primary-text-color)' }}>Attachments</h3>
+              <p style={{ margin: 0, fontSize: '12px', color: 'var(--secondary-text-color)' }}>Upload images, documents, or other files (optional)</p>
+            </div>
+            {files.length > 0 && (
+              <span style={{ marginLeft: 'auto', padding: '3px 10px', borderRadius: '20px', background: '#22C55E20', border: '1px solid #22C55E40', fontSize: '12px', color: '#4ADE80', fontWeight: 600 }}>
+                {files.length} file{files.length > 1 ? 's' : ''} added
+              </span>
             )}
           </div>
 
-          {
-            files && files.length ? files.map((file) => {
-              const fileURL = URL.createObjectURL(file);
-              return <div className="image-preview mt-4" key={file.name}>
-                <div className="left-preview">
-                  <span> <FaImage /> </span>
-                  <div className="image-detail">
-                    <h3 className="color-white font-weight-200">{file.name}</h3>
-                    <h5 className="color-gray font-weight-200">{(file.size / (1024 * 1024)).toFixed(2)} MB Uploaded</h5>
+          {/* Dropzone */}
+          <div
+            {...getRootProps()}
+            style={{
+              border: `2px dashed ${isDragActive ? '#8660F8' : 'var(--ann-item-border)'}`,
+              borderRadius: '14px', padding: '40px 20px', textAlign: 'center',
+              cursor: 'pointer', transition: 'all 0.2s',
+              background: isDragActive ? '#8660F810' : 'var(--noti-widget-bg)',
+            }}
+          >
+            <input {...getInputProps()} />
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
+              <div style={{ width: 56, height: 56, borderRadius: '14px', background: isDragActive ? '#8660F830' : '#8660F815', border: `1px solid ${isDragActive ? '#8660F860' : '#8660F830'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '26px' }}>
+                <FaCloudUploadAlt style={{ color: isDragActive ? '#c4b5fd' : '#8660F8' }} />
+              </div>
+              <div>
+                <p style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: 'var(--primary-text-color)' }}>
+                  {isDragActive ? 'Drop files here...' : 'Drag & drop files here'}
+                </p>
+                <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--secondary-text-color)' }}>
+                  or <span style={{ color: '#8660F8', fontWeight: 600 }}>click to browse</span>
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                {['PDF', 'DOC', 'EXCEL', 'CSV'].map(t => (
+                  <span key={t} style={{ padding: '2px 8px', borderRadius: '6px', background: 'var(--noti-widget-bg)', border: '1px solid var(--ann-item-border)', fontSize: '11px', color: 'var(--secondary-text-color)' }}>{t}</span>
+                ))}
+                <span style={{ padding: '2px 8px', borderRadius: '6px', background: '#EAB30815', border: '1px solid #EAB30830', fontSize: '11px', color: '#FDE047' }}>Max 10MB</span>
+              </div>
+            </div>
+          </div>
+
+          {/* File list */}
+          {files.length > 0 && (
+            <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {files.map((file) => {
+                const fileURL = URL.createObjectURL(file)
+                return (
+                  <div key={file.name} style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    padding: '12px 14px', borderRadius: '10px',
+                    background: '#22C55E10', border: '1px solid #22C55E25',
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <div style={{ width: 36, height: 36, borderRadius: '8px', background: '#22C55E20', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <FaImage style={{ color: '#4ADE80', fontSize: 16 }} />
+                      </div>
+                      <div>
+                        <p style={{ margin: 0, fontSize: '13px', fontWeight: 600, color: 'var(--primary-text-color)' }}>{file.name}</p>
+                        <p style={{ margin: 0, fontSize: '11px', color: 'var(--secondary-text-color)' }}>{(file.size / (1024 * 1024)).toFixed(2)} MB</p>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <a href={fileURL} target="_blank" rel="noopener noreferrer" style={{ width: 32, height: 32, borderRadius: '8px', background: '#3B82F620', border: '1px solid #3B82F640', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <IoEyeOutline style={{ color: '#60A5FA', fontSize: 15 }} />
+                      </a>
+                      <button onClick={() => removeFile(file.name, file.size)} style={{ width: 32, height: 32, borderRadius: '8px', background: '#EF444420', border: '1px solid #EF444440', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+                        <RiDeleteBinLine style={{ color: '#F87171', fontSize: 15 }} />
+                      </button>
+                    </div>
                   </div>
-                </div>
-                <div className="right-preview">
-                  <span> <a href={fileURL} target="_blank" rel="noopener noreferrer">
-                    <IoEyeOutline className="see" />
-                  </a> </span>
-                  <span> <RiDeleteBinLine className="del" onClick={() => removeFile(file.name, file.size)} /> </span>
+                )
+              })}
+            </div>
+          )}
+
+          {/* Upload photo */}
+          {annTypeData.isEnableFile === "1" && (
+            <div style={{ marginTop: '16px', padding: '16px', borderRadius: '12px', background: '#9D7BFF10', border: '1px solid #9D7BFF25' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+                <FaCamera style={{ color: '#9D7BFF', fontSize: 18 }} />
+                <div>
+                  <p style={{ margin: 0, fontSize: '13px', fontWeight: 600, color: 'var(--primary-text-color)' }}>Upload Photo</p>
+                  <p style={{ margin: 0, fontSize: '11px', color: 'var(--secondary-text-color)' }}>For employee appreciation posts</p>
                 </div>
               </div>
-            }) : null
-          }
-
-          {
-            annTypeData.isEnableFile == "1" ?
-              <div className="photo-and-template mt-4">
-                <div className="photo-template">
-                  <h3 className="color-white font-weight-200"> <FaCamera className="camera" /> Upload Photo</h3>
-                  <h5 className="color-gray font-weight-200 font-14 mt-2">For employee appreciation posts</h5>
-                  <label type="button" className="up-photo mt-4" htmlFor="up-photo">Select Photo</label>
-                  <input type="file" name="announceBanner" id="up-photo" onChange={uploadEmpPhoto} style={{ display: "none" }} />
-                </div>
-                {/* <div className="photo-template">
-                  <h3 className="color-white font-weight-200"> <IoColorPaletteSharp className="design" /> Design Templates</h3>
-                  <h5 className="color-gray font-weight-200 font-14 mt-2">Pre-made announcement designs</h5>
-                  <label type="button" className="design-temp color-white mt-4" htmlFor="design-temp">Browse Templates</label>
-                  <input type="file" id="design-temp" onChange={browseTemplate} style={{ display: "none" }} />
-                </div> */}
-              </div> : null
-          }
+              <label htmlFor="up-photo" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 18px', borderRadius: '8px', background: '#9D7BFF20', border: '1px solid #9D7BFF50', color: '#c4b5fd', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+                Select Photo
+              </label>
+              <input type="file" name="announceBanner" id="up-photo" onChange={uploadEmpPhoto} style={{ display: 'none' }} />
+            </div>
+          )}
         </section>
 
         <section id="settings" className="p-0">
+          {/* Interaction Settings */}
           <div className="noti-widget-bg padding-2rem">
-            <h3 className="color-white">Interaction Settings</h3>
-            <span className="color-gray font-14 mb-4">Configure how employees can interact with this announcement</span>
-            <h3 className="mt-4 color-white font-weight-200">Reaction</h3>
-            <div className="d-flex align-items-center justify-content-between gap-2 mt-3">
-
-              <div className="d-flex align-items-center justify-content-between gap-2 react-reply">
-                <div className="d-flex align-items-center justify-content-start gap-2">
-                  <span className="like"> <FaThumbsUp /> </span>
-                  <div className="d-flex flex-column align-items-start gap-1">
-                    <h3 className="color-white font-weight-200">Allow Likes</h3>
-                    <h5 className="color-gray font-weight-200 font-14">Let employees like this post</h5>
-                  </div>
-                </div>
-
-                <div>
-                  <Switch
-                    name="reactionAllowId"
-                    checked={annTypeDataObj.reactionAllowId === "1"}
-                    onChange={(event) => handleAllowLike(event.target.checked)}
-                    inputProps={{ "aria-label": "controlled" }}
-                  />
-                </div>
-              </div>
-
-              <div className="d-flex align-items-center justify-content-between gap-2 react-reply">
-                <div className="d-flex align-items-center justify-content-start gap-2">
-                  <span className="dislike"> <AiFillDislike /> </span>
-                  <div className="d-flex flex-column align-items-start gap-1">
-                    <h3 className="color-white font-weight-200">Allow Dislikes</h3>
-                    <h5 className="color-gray font-weight-200 font-14">Let employees dislike this post</h5>
-                  </div>
-                </div>
-                <div>
-                  <Switch
-                    name="allowreactionDislikeIdLike"
-                    checked={annTypeDataObj.reactionDislikeId === "1"}
-                    onChange={(event) => handleAllowDisLike(event.target.checked)}
-                    inputProps={{ "aria-label": "controlled" }}
-                  />
-                </div>
-              </div>
-
-            </div>
-
-            <h3 className="mt-4 color-white font-weight-200">Comments & Replies</h3>
-            <div className="d-flex align-items-center justify-content-between gap-2 mt-3">
-
-              <div className="d-flex align-items-center justify-content-between gap-2 react-reply">
-                <div className="d-flex align-items-center justify-content-start gap-2">
-                  <span className="chat"> <BsChatFill /> </span>
-                  <div className="d-flex flex-column align-items-start gap-1">
-                    <h3 className="color-white font-weight-200">Allow Comments</h3>
-                    <h5 className="color-gray font-weight-200 font-14">Let employees like this post</h5>
-                  </div>
-                </div>
-                <div>
-                  <Switch
-                    name="commentId"
-                    checked={annTypeDataObj.commentId === "1"}
-                    onChange={(event) => handleCommentId(event.target.checked)}
-                    inputProps={{ "aria-label": "controlled" }}
-                  />
-                </div>
-              </div>
-
-              <div className="d-flex align-items-center justify-content-between gap-2 react-reply">
-                <div className="d-flex align-items-center justify-content-start gap-2">
-                  <span className="reply"> <FaReply /> </span>
-                  <div className="d-flex flex-column align-items-start gap-1">
-                    <h3 className="color-white font-weight-200">Allow Replies</h3>
-                    <h5 className="color-gray font-weight-200 font-14">Let employees dislike this post</h5>
-                  </div>
-                </div>
-                <div>
-                  <Switch
-                    name="repliesId"
-                    checked={annTypeDataObj.repliesId === "1"}
-                    onChange={(event) => handleRepliesId(event.target.checked)}
-                    inputProps={{ "aria-label": "controlled" }}
-                  />
-                </div>
-              </div>
-
-            </div>
-
-            {/* -------Advanced Option-------- */}
-            <div className="d-flex align-items-center justify-content-between gap-2 react-reply mt-3">
-              <div className="d-flex align-items-center justify-content-start gap-2">
-                <div className="d-flex flex-column align-items-start gap-1">
-                  <h3 className="color-white font-weight-200">Require approval for comments</h3>
-                  <h5 className="color-gray font-weight-200 font-14">Comments need approval before appearing</h5>
-                </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
+              <div style={{ width: 32, height: 32, borderRadius: '8px', background: 'linear-gradient(135deg,#F97316,#FDBA74)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ color: '#fff', fontSize: 14 }}>⚙️</span>
               </div>
               <div>
-                <Switch
-                  name="approveComments"
-                  checked={annTypeDataObj.approveComments === "1"}
-                  onChange={(event) => handleApprovalCmd(event.target.checked)}
-                  inputProps={{ "aria-label": "controlled" }}
-                />
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: 'var(--primary-text-color)' }}>Interaction Settings</h3>
+                <p style={{ margin: 0, fontSize: '12px', color: 'var(--secondary-text-color)' }}>Configure how employees can interact</p>
               </div>
             </div>
 
-            <div className="d-flex align-items-center justify-content-between gap-2 react-reply mt-3">
-              <div className="d-flex align-items-center justify-content-start gap-2">
-                <div className="d-flex flex-column align-items-start gap-1">
-                  <h3 className="color-white font-weight-200">Send push notifications</h3>
-                  <h5 className="color-gray font-weight-200 font-14">Notify all tagged employees immediately</h5>
+            <p style={{ fontSize: '11px', fontWeight: 700, color: 'var(--secondary-text-color)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '12px' }}>Reactions</p>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
+              {[
+                { icon: <FaThumbsUp />, iconBg: '#22C55E20', iconColor: '#4ADE80', label: 'Allow Likes', sub: 'Let employees like this post', checked: annTypeDataObj.reactionAllowId === "1", onChange: handleAllowLike, name: 'reactionAllowId' },
+                { icon: <AiFillDislike />, iconBg: '#EF444420', iconColor: '#F87171', label: 'Allow Dislikes', sub: 'Let employees dislike this post', checked: annTypeDataObj.reactionDislikeId === "1", onChange: handleAllowDisLike, name: 'reactionDislikeId' },
+              ].map((item, i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px', borderRadius: '12px', background: item.checked ? `${item.iconColor}10` : 'var(--noti-widget-bg)', border: `1px solid ${item.checked ? item.iconColor + '40' : 'var(--noti-widget-border)'}`, transition: 'all 0.2s' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <div style={{ width: 36, height: 36, borderRadius: '9px', background: item.iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, color: item.iconColor }}>{item.icon}</div>
+                    <div>
+                      <p style={{ margin: 0, fontSize: '13px', fontWeight: 600, color: 'var(--primary-text-color)' }}>{item.label}</p>
+                      <p style={{ margin: 0, fontSize: '11px', color: 'var(--secondary-text-color)' }}>{item.sub}</p>
+                    </div>
+                  </div>
+                  <Switch name={item.name} checked={item.checked} onChange={(e) => item.onChange(e.target.checked)} inputProps={{ 'aria-label': 'controlled' }} />
                 </div>
-              </div>
-              <div>
-                <Switch
-                  name="allowPushNotify"
-                  checked={annTypeDataObj.allowPushNotify === "1"}
-                  onChange={(event) => handleAllowPushNotify(event.target.checked)}
-                  inputProps={{ "aria-label": "controlled" }}
-                />
-              </div>
+              ))}
             </div>
 
-            <div className="d-flex align-items-center justify-content-between gap-2 react-reply mt-3">
-              <div className="d-flex align-items-center justify-content-start gap-2">
-                <div className="d-flex flex-column align-items-start gap-1">
-                  <h3 className="color-white font-weight-200">Pin to top of feed</h3>
-                  <h5 className="color-gray font-weight-200 font-14">Keep this announcement at the top</h5>
+            <p style={{ fontSize: '11px', fontWeight: 700, color: 'var(--secondary-text-color)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '12px' }}>Comments & Replies</p>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
+              {[
+                { icon: <BsChatFill />, iconBg: '#3B82F620', iconColor: '#60A5FA', label: 'Allow Comments', sub: 'Let employees comment', checked: annTypeDataObj.commentId === "1", onChange: handleCommentId, name: 'commentId' },
+                { icon: <FaReply />, iconBg: '#A855F720', iconColor: '#C084FC', label: 'Allow Replies', sub: 'Let employees reply', checked: annTypeDataObj.repliesId === "1", onChange: handleRepliesId, name: 'repliesId' },
+              ].map((item, i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px', borderRadius: '12px', background: item.checked ? `${item.iconColor}10` : 'var(--noti-widget-bg)', border: `1px solid ${item.checked ? item.iconColor + '40' : 'var(--noti-widget-border)'}`, transition: 'all 0.2s' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <div style={{ width: 36, height: 36, borderRadius: '9px', background: item.iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, color: item.iconColor }}>{item.icon}</div>
+                    <div>
+                      <p style={{ margin: 0, fontSize: '13px', fontWeight: 600, color: 'var(--primary-text-color)' }}>{item.label}</p>
+                      <p style={{ margin: 0, fontSize: '11px', color: 'var(--secondary-text-color)' }}>{item.sub}</p>
+                    </div>
+                  </div>
+                  <Switch name={item.name} checked={item.checked} onChange={(e) => item.onChange(e.target.checked)} inputProps={{ 'aria-label': 'controlled' }} />
                 </div>
-              </div>
-              <div>
-                <Switch
-                  name="pinTopFeed"
-                  checked={annTypeDataObj.pinTopFeed === "1"}
-                  onChange={(event) => handlePinTopFeed(event.target.checked)}
-                  inputProps={{ "aria-label": "controlled" }}
-                />
-              </div>
+              ))}
             </div>
 
+            <p style={{ fontSize: '11px', fontWeight: 700, color: 'var(--secondary-text-color)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '12px' }}>Advanced</p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {[
+                { label: 'Require approval for comments', sub: 'Comments need approval before appearing', checked: annTypeDataObj.approveComments === "1", onChange: handleApprovalCmd, name: 'approveComments', color: '#EAB308' },
+                { label: 'Send push notifications', sub: 'Notify all tagged employees immediately', checked: annTypeDataObj.allowPushNotify === "1", onChange: handleAllowPushNotify, name: 'allowPushNotify', color: '#8660F8' },
+                { label: 'Pin to top of feed', sub: 'Keep this announcement at the top', checked: annTypeDataObj.pinTopFeed === "1", onChange: handlePinTopFeed, name: 'pinTopFeed', color: '#F97316' },
+              ].map((item, i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderRadius: '10px', background: item.checked ? `${item.color}10` : 'var(--noti-widget-bg)', border: `1px solid ${item.checked ? item.color + '40' : 'var(--noti-widget-border)'}`, transition: 'all 0.2s' }}>
+                  <div>
+                    <p style={{ margin: 0, fontSize: '13px', fontWeight: 600, color: 'var(--primary-text-color)' }}>{item.label}</p>
+                    <p style={{ margin: 0, fontSize: '11px', color: 'var(--secondary-text-color)' }}>{item.sub}</p>
+                  </div>
+                  <Switch name={item.name} checked={item.checked} onChange={(e) => item.onChange(e.target.checked)} inputProps={{ 'aria-label': 'controlled' }} />
+                </div>
+              ))}
+            </div>
           </div>
 
+          {/* Publishing Options */}
           <div className="noti-widget-bg mt-3 padding-2rem">
-            <h3 className="color-white">Publishing Options</h3>
-            <span className="color-gray font-14 mb-4">Choose when and how to publish your announcement</span>
-
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
+              <div style={{ width: 32, height: 32, borderRadius: '8px', background: 'linear-gradient(135deg,#8660F8,#c4b5fd)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ color: '#fff', fontSize: 14 }}>🚀</span>
+              </div>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: 'var(--primary-text-color)' }}>Publishing Options</h3>
+                <p style={{ margin: 0, fontSize: '12px', color: 'var(--secondary-text-color)' }}>Choose when and how to publish</p>
+              </div>
+            </div>
             <Row>
-
-
               <Col sm="6">
-                <h3 className="mt-4 color-white font-weight-200 mt-3 mb-3">Schedule Publishing</h3>
-                <Col sm="12" className="mt-2">
-                  <Form.Group>
-                    <Form.Check name="allowPublishNowOrLater" type="radio" onChange={handleAnnTypeInputChange} label="Publish Now" className="color-white" />
-                  </Form.Group>
-                </Col>
-                <Col sm="12" className="mt-2">
-                  <Form.Group>
-                    <Form.Check name="allowPublishNowOrLater" type="radio" onChange={handleAnnTypeInputChange} label="Schedule for later" className="color-white" />
-                  </Form.Group>
-                </Col>
-                <Col sm="12" className="mt-2">
-                  <Form.Group>
-                    <Form.Label className="color-white">Date</Form.Label>
+                <p style={{ fontSize: '11px', fontWeight: 700, color: 'var(--secondary-text-color)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '12px' }}>Schedule</p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {[{ label: '⚡ Publish Now', value: '1' }, { label: '🕐 Schedule for later', value: '2' }].map((opt) => (
+                    <label key={opt.value} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', borderRadius: '10px', background: annTypeDataObj.allowPublishNowOrLater === opt.value ? '#8660F815' : 'var(--noti-widget-bg)', border: `1px solid ${annTypeDataObj.allowPublishNowOrLater === opt.value ? '#8660F850' : 'var(--noti-widget-border)'}`, cursor: 'pointer', transition: 'all 0.2s' }}>
+                      <input
+                        type="radio"
+                        name="allowPublishNowOrLater"
+                        value={opt.value}
+                        onChange={handleAnnTypeInputChange}
+                        style={{ width: '15px', height: '15px', accentColor: '#8660F8', cursor: 'pointer', margin: 0, flexShrink: 0 }}
+                      />
+                      <span style={{ fontSize: '13px', color: 'var(--primary-text-color)', fontWeight: 500 }}>{opt.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginTop: '14px' }}>
+                  <div>
+                    <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--secondary-text-color)', display: 'block', marginBottom: '6px' }}>DATE</label>
                     <Form.Control type="date" name="scheduleDate" value={annTypeDataObj.scheduleDate} onChange={handleAnnTypeInputChange} className="universal-input" />
-                  </Form.Group>
-                </Col>
-                <Col sm="12" className="mt-2">
-                  <Form.Group>
-                    <Form.Label className="color-white">Time</Form.Label>
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--secondary-text-color)', display: 'block', marginBottom: '6px' }}>TIME</label>
                     <Form.Control type="time" name="scheduleTime" value={annTypeDataObj.scheduleTime} onChange={handleAnnTypeInputChange} className="universal-input" />
-                  </Form.Group>
-                </Col>
+                  </div>
+                </div>
               </Col>
-
-
               <Col sm="6">
-                <h3 className="mt-4 color-white font-weight-200 mt-3 mb-3">Visibility</h3>
-                <Col sm="12" className="mt-2">
-                  <Form.Group>
-                    <Form.Check type="radio" name="visiblityId" value={1} onChange={handleAnnTypeInputChange} label="Everyon in company" className="color-white" />
-                  </Form.Group>
-                </Col>
-                <Col sm="12" className="mt-2">
-                  <Form.Group>
-                    <Form.Check type="radio" name="visiblityId" value={2} onChange={handleAnnTypeInputChange} label="Specific Departments" className="color-white" />
-                  </Form.Group>
-                </Col>
-                <Col sm="12" className="mt-2">
-                  <Form.Group>
-                    <Form.Check type="radio" name="visiblityId" value={3} onChange={handleAnnTypeInputChange} label="Only Tagged people" className="color-white" />
-                  </Form.Group>
-                </Col>
-                <Col sm="12" className="mt-2">
-                  <Form.Group>
-                    <Form.Label className="color-white">Select Department</Form.Label>
-                    <Form.Select className="universal-input" name="departmentId" value={annTypeDataObj.departmentId} onChange={handleAnnTypeInputChange}>
-                      <option>Select Department</option>
-                      {
-                        departmentList?.map((item) => {
-                          return <option key={item.departmentId}>{item.department_name}</option>
-                        })
-                      }
-
-                    </Form.Select>
-                  </Form.Group>
-                </Col>
+                <p style={{ fontSize: '11px', fontWeight: 700, color: 'var(--secondary-text-color)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '12px' }}>Visibility</p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {[{ label: '🌐 Everyone in company', value: '1' }, { label: '🏢 Specific Departments', value: '2' }, { label: '👥 Only Tagged people', value: '3' }].map((opt) => (
+                    <label key={opt.value} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', borderRadius: '10px', background: annTypeDataObj.visiblityId === opt.value ? '#8660F815' : 'var(--noti-widget-bg)', border: `1px solid ${annTypeDataObj.visiblityId === opt.value ? '#8660F850' : 'var(--noti-widget-border)'}`, cursor: 'pointer', transition: 'all 0.2s' }}>
+                      <input
+                        type="radio"
+                        name="visiblityId"
+                        value={opt.value}
+                        onChange={handleAnnTypeInputChange}
+                        style={{ width: '15px', height: '15px', accentColor: '#8660F8', cursor: 'pointer', margin: 0, flexShrink: 0 }}
+                      />
+                      <span style={{ fontSize: '13px', color: 'var(--primary-text-color)', fontWeight: 500 }}>{opt.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <div style={{ marginTop: '14px' }}>
+                  <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--secondary-text-color)', display: 'block', marginBottom: '6px' }}>DEPARTMENT</label>
+                  <Form.Select className="universal-input" name="departmentId" value={annTypeDataObj.departmentId} onChange={handleAnnTypeInputChange}>
+                    <option value="">All Departments</option>
+                    {departmentList?.map((item) => (
+                      <option key={item.departmentId} value={item.departmentId}>{item.department_name}</option>
+                    ))}
+                  </Form.Select>
+                </div>
               </Col>
             </Row>
           </div>
 
-          {
-            recentDraftList ? <div className="noti-widget-bg mt-3 padding-2rem">
-              <h3 className="color-white mb-3">Recent Draft</h3>
-              <Row>
+          {recentDraftList?.length > 0 && (
+            <div className="noti-widget-bg mt-3 padding-2rem">
+              {/* Header */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+                <div style={{ width: 32, height: 32, borderRadius: '8px', background: 'linear-gradient(135deg,#EAB308,#FDE047)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <span style={{ color: '#fff', fontSize: 14 }}>📋</span>
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: 'var(--primary-text-color)' }}>Recent Drafts</h3>
+                  <p style={{ margin: 0, fontSize: '12px', color: 'var(--secondary-text-color)' }}>Continue where you left off</p>
+                </div>
+                <span style={{ marginLeft: 'auto', padding: '3px 12px', borderRadius: '20px', background: '#EAB30820', border: '1px solid #EAB30840', fontSize: '12px', color: '#FDE047', fontWeight: 600 }}>
+                  {recentDraftList.length} record{recentDraftList.length > 1 ? 's' : ''}
+                </span>
+              </div>
 
-                {
-                  recentDraftList?.map((item, idx) => {
-                    return <Col sm="4" className="p-1">
-                      <div className="react-reply height-220 d-flex flex-column justify-content-between gap-2">
-                        <div className="d-flex align-items-center justify-content-between gap-2">
-                          <span className="font-30"><img src={birthday} /></span>
-                          <span className="color-gray">2 hours ago</span>
+              <Row>
+                {recentDraftList?.map((item) => {
+                  // ── derive display values from actual API fields ──
+                  const typeName    = item.announceTypeName || item.titleName || 'General'
+                  const typeIcon    = item.announceTypeIcon || null
+                  const subject     = item.subject || 'Untitled'
+                  const body        = item.bodyContent || ''
+                  const isDraft     = item.is_draft === 2 || item.is_draft === "2"
+                  const hasSchedule = item.schedule_date && item.schedule_date !== ""
+                  const attachCount = Array.isArray(item.attachments) ? item.attachments.length : 0
+
+                  // badge color per titleName
+                  const BADGE_COLORS = {
+                    'Birthdays':   { bg: '#EC489920', border: '#EC489940', text: '#F9A8D4' },
+                    'Festival':    { bg: '#F9731620', border: '#F9731640', text: '#FDBA74' },
+                    'Anniversary': { bg: '#A855F720', border: '#A855F740', text: '#C084FC' },
+                    'Onboarding':  { bg: '#22C55E20', border: '#22C55E40', text: '#86EFAC' },
+                    'Sales':       { bg: '#3B82F620', border: '#3B82F640', text: '#93C5FD' },
+                  }
+                  const badge = BADGE_COLORS[typeName] || { bg: '#8660F820', border: '#8660F840', text: '#c4b5fd' }
+
+                  return (
+                    <Col sm="4" className="p-1" key={item.id}>
+                      <div
+                        style={{
+                          padding: '14px', borderRadius: '12px', minHeight: '210px',
+                          background: 'var(--noti-widget-bg)',
+                          border: `1px solid ${isDraft ? '#EAB30840' : 'var(--noti-widget-border)'}`,
+                          display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+                          cursor: 'pointer', transition: 'all 0.2s', position: 'relative', overflow: 'hidden'
+                        }}
+                        onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(0,0,0,0.15)' }}
+                        onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none' }}
+                      >
+                        {/* Top row — icon + status badge */}
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+                          <div style={{ width: 34, height: 34, borderRadius: '8px', background: badge.bg, border: `1px solid ${badge.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
+                            {typeIcon
+                              ? <img src={typeIcon} style={{ width: 22, height: 22, objectFit: 'contain' }} alt="" onError={e => { e.target.style.display = 'none' }} />
+                              : <span style={{ fontSize: 16 }}>📝</span>
+                            }
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                            {isDraft && (
+                              <span style={{ padding: '2px 7px', borderRadius: '6px', background: '#EAB30820', border: '1px solid #EAB30840', fontSize: '10px', color: '#FDE047', fontWeight: 700, letterSpacing: '0.04em' }}>
+                                DRAFT
+                              </span>
+                            )}
+                            {hasSchedule && (
+                              <span style={{ padding: '2px 7px', borderRadius: '6px', background: '#8660F820', border: '1px solid #8660F840', fontSize: '10px', color: '#c4b5fd', fontWeight: 600 }}>
+                                🕐 {item.schedule_date}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        <div>
-                          <h3 className="color-white mb-2 mt-2 font-weight-200">{item.subject}</h3>
-                          <h5 className="color-gray font-weight-200" dangerouslySetInnerHTML={{ __html: item.bodyContent }}></h5>
-                        </div>
-                        <div className="d-flex align-items-center justify-content-between gap-2 mt-2">
-                          <span className="birthday">Birthday</span>
-                          <span className="reply"><PiPencilSimpleLine /> </span>
+
+                        {/* Subject */}
+                        <p style={{ margin: '0 0 5px', fontSize: '13px', fontWeight: 700, color: 'var(--primary-text-color)', lineHeight: 1.4, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical' }}>
+                          {subject}
+                        </p>
+
+                        {/* Body preview */}
+                        <p style={{ margin: '0 0 10px', fontSize: '11px', color: 'var(--secondary-text-color)', lineHeight: 1.5, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', flex: 1 }}
+                          dangerouslySetInnerHTML={{ __html: body || '<em>No content</em>' }}
+                        />
+
+                        {/* Meta row — attachments count */}
+                        {attachCount > 0 && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '8px' }}>
+                            <span style={{ fontSize: '11px', color: 'var(--secondary-text-color)' }}>📎 {attachCount} attachment{attachCount > 1 ? 's' : ''}</span>
+                          </div>
+                        )}
+
+                        {/* Bottom row — type badge + edit button */}
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <span style={{ padding: '3px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: 600, background: badge.bg, border: `1px solid ${badge.border}`, color: badge.text, maxWidth: '130px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {typeName}
+                          </span>
+                          <button
+                            title="Continue editing this draft"
+                            onClick={() => {
+                              setAnnTypeSubject(item.subject || '')
+                              setValue(item.bodyContent || '')
+                              if (item.announceTypeId) setAnnouncementType(item.announceTypeId)
+                            }}
+                            style={{ width: 30, height: 30, borderRadius: '8px', background: '#8660F820', border: '1px solid #8660F840', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                          >
+                            <PiPencilSimpleLine style={{ color: '#c4b5fd', fontSize: 14 }} />
+                          </button>
                         </div>
                       </div>
                     </Col>
-                  })
-                }
-
-                {/* <Col sm="4" className="p-1">
-                <div className="react-reply height-220 d-flex flex-column justify-content-between gap-2">
-                  <div className="d-flex align-items-center justify-content-between gap-2">
-                    <span className="font-30"><img src={sales} /></span>
-                    <span className="color-gray">1 day ago</span>
-                  </div>
-                  <div>
-                    <h3 className="color-white mb-2 mt-2 font-weight-200">Q4 Results Announcement</h3>
-                    <h5 className="color-gray font-weight-200">Excited to share our quarterly achievements...</h5>
-                  </div>
-                  <div className="d-flex align-items-center justify-content-between gap-2 mt-2">
-                    <span className="sales">Sales</span>
-                    <span className="reply"><PiPencilSimpleLine /> </span>
-                  </div>
-                </div>
-              </Col>
-
-              <Col sm="4" className="p-1">
-                <div className="react-reply height-220 d-flex flex-column justify-content-between gap-2">
-                  <div className="d-flex align-items-center justify-content-between gap-2">
-                    <span className="font-30"><img src={onbording} /> </span>
-                    <span className="color-gray">3 days ago</span>
-                  </div>
-
-                  <div>
-                    <h3 className="color-white mb-2 mt-2 font-weight-200">New Employee Welcome</h3>
-                    <h5 className="color-gray font-weight-200">Please join me in welcoming our new team member...</h5>
-                  </div>
-
-                  <div className="d-flex align-items-center justify-content-between gap-2 mt-2">
-                    <span className="onboarding">Onboarding</span>
-                    <span className="reply"><PiPencilSimpleLine /> </span>
-                  </div>
-                </div>
-              </Col> */}
+                  )
+                })}
               </Row>
-
-            </div> : null
-          }
-
-          <div className="noti-widget-bg d-flex align-items-center justify-content-between mt-3">
-            <div className="color-white">
-              <span> <FaSave /> </span> &nbsp;
-              <span>Auto saved 2 minuts ago</span>
             </div>
+          )}
 
-            <div className="d-flex align-items-center justify-content-start gap-2">
-              <button type="button" onClick={submitCancel} className="universal-sec-btn border-radius-8px"> Cancel </button>
-              <button type="button" onClick={() => submitDraftOrPublish("1")} className="universal-sec-btn border-radius-8px"> <FaFileLines /> Save as draft</button>
-              <button type="button" onClick={() => submitDraftOrPublish("2")} className="universal-btn border-radius-8px"> <GrSend className="send-icon" /> Publish Announcement</button>
+          {/* Bottom action bar */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderRadius: '14px', background: 'var(--noti-widget-bg)', border: '1px solid var(--noti-widget-border)', marginTop: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--secondary-text-color)' }}>
+              <FaSave style={{ color: '#4ADE80' }} />
+              <span>Auto saved 2 minutes ago</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <button type="button" onClick={submitCancel} style={{ padding: '9px 20px', borderRadius: '8px', background: 'transparent', border: '1px solid var(--ann-item-border)', color: 'var(--secondary-text-color)', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+                Cancel
+              </button>
+              <button type="button" onClick={() => submitDraftOrPublish("1")} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 20px', borderRadius: '8px', background: '#EAB30820', border: '1px solid #EAB30840', color: '#FDE047', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+                <FaFileLines /> Save as Draft
+              </button>
+              <button type="button" onClick={() => submitDraftOrPublish("2")} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 24px', borderRadius: '8px', background: 'linear-gradient(135deg,#8660F8,#c4b5fd)', border: 'none', color: '#fff', fontSize: '13px', fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 14px #8660F840' }}>
+                <GrSend /> Publish Announcement
+              </button>
             </div>
           </div>
         </section>
@@ -1216,7 +1306,7 @@ const AddNotification = () => {
           repliesId={annTypeDataObj.repliesId}
           approveComments={annTypeDataObj.approveComments}
         />
-        <QuickStatus selectedTagEmp={selectedTagEmp.list.length} descriptionCount={descriptionCount} />
+        <QuickStatus selectedTagEmp={selectedTagEmp.list.length} descriptionCount={descriptionCount} attachmentsCount={files.length} />
       </div>
 
       <Dialog
