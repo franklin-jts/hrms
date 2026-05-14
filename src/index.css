@@ -11,7 +11,7 @@
 /* ffffff31 */
 :root {
   /* ── Payroll module theme tokens ── */
-  --pay-bg:            #050505;
+  --pay-bg:            linear-gradient(135deg, #0d0b1e 0%, #1a1040 50%, #0f0d2a 100%);
   --pay-surface:       #0f0b24;
   --pay-surface-2:     #161032;
   --pay-surface-3:     #0d0c2c;
@@ -132,6 +132,10 @@
   --device-icon-bg: #ffffff15;
   --dark-theme: #18182e;
   --dark-theme-span: #46466e80;
+  --noti-widget-bg: linear-gradient(to right, #FFFFFF08 0%, #00000010 100%);
+  --noti-widget-border: #FFFFFF20;
+  --ann-item-border: rgba(255,255,255,0.15);
+  --ann-item-sub-text: #9ca3af;
 
   --foreground: 210 40% 98%;
 
@@ -284,7 +288,7 @@
 
   --shadow-dropdown:    0 8px 32px rgba(0, 0, 0, 0.1);
   /* ── Payroll module light theme tokens ── */
-  --pay-bg:            #f3f4f6;
+  --pay-bg:            linear-gradient(135deg, #f0eeff 0%, #e8e4f8 50%, #ede9ff 100%);
   --pay-surface:       #ffffff;
   --pay-surface-2:     #f9fafb;
   --pay-surface-3:     #ffffff;
@@ -388,6 +392,10 @@
   --device-icon-bg: #00000030;
   --dark-theme: #18182e15;
   --dark-theme-span: #18182e30;
+  --noti-widget-bg: #f4f3f8;
+  --noti-widget-border: #d1cde8;
+  --ann-item-border: #d1cde8;
+  --ann-item-sub-text: #6b6b8a;
 
   --foreground: 222.2 84% 4.9%;
 
@@ -4198,7 +4206,6 @@ select.statusOrange>option {
   width: calc(100vw - 0px) !important;
   height: 100vh !important;
   position: relative !important;
-  /* background: linear-gradient(to right, #4B5563 0%, #000000 100%) !important; */
   background: var(--body-bg-color);
 }
 
@@ -4213,68 +4220,86 @@ select.statusOrange>option {
 
 .notification-header>ul {
   width: calc(100vw - 0px) !important;
-  padding: 20px 0px !important;
-  border-radius: 12px !important;
+  padding: 14px 40px !important;
+  border-radius: 0 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 10px !important;
-  /* background: linear-gradient(to right, #84848301 0%, #212427 100%) !important; */
+  gap: 0 !important;
   background: var(--top-menubar-bg-color);
+  border-bottom: 1px solid var(--ann-item-border);
+  backdrop-filter: blur(12px);
 }
 
 .notification-header ul li {
   position: relative;
   list-style: none !important;
   width: 100%;
+  display: flex;
+  align-items: center;
 }
 
+/* connector line between steps */
 .notification-header ul li::after {
   content: "";
   position: absolute;
-  top: 16px !important;
-  right: -50px !important;
-  /* margin-left: 5px; */
-  width: 100px;
-  height: 1px;
-  background-color: gray;
+  top: 50%;
+  right: -40%;
+  width: 80%;
+  height: 2px;
+  background: linear-gradient(to right, var(--ann-item-border), transparent);
+  transform: translateY(-50%);
+  z-index: 0;
 }
 
 .notification-header ul li:last-child::after {
-  content: "";
-  position: absolute;
-  top: 11px;
-  width: 0;
-  height: 0;
-  background-color: transparent;
+  display: none;
 }
 
 .notification-header ul li .step-num {
   position: relative;
-  /* left: 50px; */
-  height: 35px !important;
-  line-height: 35px !important;
-  width: 35px !important;
+  z-index: 1;
+  height: 34px !important;
+  line-height: 34px !important;
+  width: 34px !important;
   border-radius: 50% !important;
-  background: transparent !important;
-  border: 1px solid gray;
+  background: var(--noti-widget-bg) !important;
+  border: 1.5px solid var(--ann-item-border) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--secondary-text-color);
+  transition: all 0.25s ease;
 }
 
 .notification-header ul li .step-num.active {
-  background: linear-gradient(to right, #8660F8, #c6b3fe) !important;
-  color: #ffffff;
+  background: linear-gradient(135deg, #8660F8, #c6b3fe) !important;
+  border-color: #8660F8 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 4px #8660F820;
 }
 
 .notification-header ul li a {
   text-decoration: none !important;
-  color: var(--primary-text-color);
+  color: var(--secondary-text-color);
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   gap: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.notification-header ul li a:hover {
+  color: var(--primary-text-color);
+}
+
+.notification-header ul li a:hover .step-num:not(.active) {
+  border-color: #8660F880 !important;
+  color: var(--primary-text-color);
 }
 
 .notification-left-content {
@@ -4348,7 +4373,7 @@ select.statusOrange>option {
   width: calc((100vw - 400px) / 5);
   min-width: 225px !important;
   height: 200px;
-  border: 1px solid #cbcbcb;
+  border: 1px solid var(--ann-item-border);
   border-radius: 12px;
   padding: 5px 10px !important;
   color: var(--primary-text-color);
@@ -4375,7 +4400,7 @@ select.statusOrange>option {
 }
 
 .announcements>.announcement-item h5 {
-  color: #cacaca;
+  color: var(--ann-item-sub-text);
   font-weight: 200;
   font-size: 15px;
 }
@@ -4384,6 +4409,7 @@ select.statusOrange>option {
   /* color: var(--primary-text-color); */
   font-weight: 400;
   font-size: 18px;
+  color: var(--primary-text-color);
 }
 
 .space-between {
@@ -4445,7 +4471,7 @@ select.statusOrange>option {
 }
 
 .announcements>.announcement-item h5 {
-  color: #949494;
+  color: var(--ann-item-sub-text);
 }
 
 /* 
@@ -4537,7 +4563,7 @@ select.statusOrange>option {
 .completed-announcement>.announcement-item {
   min-width: 225px !important;
   height: 240px;
-  border: 1px solid #cbcbcb;
+  border: 1px solid var(--ann-item-border);
   border-radius: 12px;
   padding: 10px;
   color: var(--primary-text-color);
@@ -4598,11 +4624,11 @@ select.statusOrange>option {
 }
 
 .noti-widget-bg {
-  background: linear-gradient(to right, #FFFFFF10 0%, #00000005 100%) !important;
-  border-radius: 12px !important;
-  border: 1px solid #FFFFFF20 !important;
-  padding: 20px 10px;
-  box-shadow: 0 0 20px 0px var(--noti-widget-box-shadow);
+  background: var(--noti-widget-bg) !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--noti-widget-border) !important;
+  padding: 20px 18px;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.12);
 }
 
 .lp-ann-pre {
@@ -4700,6 +4726,7 @@ select.statusOrange>option {
   border-radius: 50px;
   font-weight: 200;
   font-size: 13px;
+  color: var(--primary-text-color);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4763,7 +4790,11 @@ select.statusOrange>option {
 }
 
 .lp-ann-pre-footer>.top-content select {
-  border: 1px solid #cacaca50 !important;
+  border: 1px solid var(--table-border-color) !important;
+  background: var(--select-option-bg-color) !important;
+  color: var(--primary-text-color) !important;
+  border-radius: 8px;
+  padding: 4px 8px;
 }
 
 .lp-ann-pre-footer>.top-content,
@@ -4789,7 +4820,7 @@ select.statusOrange>option {
 
 .device-icon {
   font-size: 20px;
-  color: white;
+  color: var(--primary-text-color);
 }
 
 .device-icon.active {
@@ -4809,7 +4840,7 @@ select.statusOrange>option {
 }
 
 .flex-between .amount {
-  color: #ffffff;
+  color: var(--primary-text-color);
   font-weight: 200;
   font-size: 14px;
 }
@@ -4826,8 +4857,8 @@ select.statusOrange>option {
 
 .quill .ql-toolbar,
 .quill .ql-toolbar.ql-snow {
-  background: #00000025;
-  border: 1px solid #cbcbcb15 !important;
+  background: var(--noti-widget-bg);
+  border: 1px solid var(--table-border-color) !important;
   border-radius: 12px;
   margin-bottom: 10px;
   color: var(--primary-text-color);
@@ -4836,9 +4867,9 @@ select.statusOrange>option {
 .quill .ql-container,
 .quill .ql-container.ql-snow {
   /* background: #1e1e2f; */
-  background: #00000025;
+  background: var(--noti-widget-bg);
   color: var(--primary-text-color);
-  border: 1px solid #cbcbcb15 !important;
+  border: 1px solid var(--table-border-color) !important;
   border-top: none !important;
   border-radius: 12px;
   min-height: 350px;
@@ -4872,7 +4903,8 @@ select.statusOrange>option {
 
 /* -------------- */
 .quick-template {
-  background: #00000025;
+  background: var(--noti-widget-bg);
+  border: 1px solid var(--noti-widget-border);
   padding: 20px;
   border-radius: 12px;
 }
@@ -4885,7 +4917,8 @@ select.statusOrange>option {
 }
 
 .quick-template>.templates>.template {
-  background: #00000025;
+  background: var(--noti-widget-bg);
+  border: 1px solid var(--noti-widget-border);
   padding: 10px;
   width: calc((100vw - 400px) / 2);
   border-radius: 12px;
@@ -4894,7 +4927,7 @@ select.statusOrange>option {
 
 .tagged-people {
   background: #9D7BFF20;
-  color: #fff;
+  color: var(--primary-text-color);
   border: 1px solid #9D7BFF50;
   border-radius: 50px;
   padding: 5px 20px;
@@ -4902,7 +4935,7 @@ select.statusOrange>option {
 
 .tagged-people-group {
   background: transparent;
-  color: #fff;
+  color: var(--primary-text-color);
   border: 1px solid #9D7BFF50;
   border-radius: 50px;
   padding: 5px 20px;
@@ -4914,11 +4947,12 @@ select.statusOrange>option {
 }
 
 .dropzone {
-  border: 1px dashed #666;
+  border: 1px dashed var(--table-border-color);
   border-radius: 12px;
   padding: 40px;
   text-align: center;
   cursor: pointer;
+  color: var(--primary-text-color);
 }
 
 .dropzone-inner-layout span {
@@ -4932,7 +4966,8 @@ select.statusOrange>option {
 }
 
 .image-preview {
-  background: var(--dark-theme);
+  background: var(--noti-widget-bg);
+  border: 1px solid var(--noti-widget-border);
   padding: 20px 15px;
   border-radius: 12px;
   display: flex;
@@ -5014,7 +5049,8 @@ select.statusOrange>option {
 .photo-and-template .photo-template {
   width: calc((100vw - 400px) / 1);
   padding: 20px 15px;
-  background: var(--dark-theme);
+  background: var(--noti-widget-bg);
+  border: 1px solid var(--noti-widget-border);
   border-radius: 12px;
 }
 
@@ -5057,7 +5093,8 @@ select.statusOrange>option {
   width: 100%;
   padding: 15px;
   border-radius: 12px;
-  background: var(--dark-theme);
+  background: var(--noti-widget-bg);
+  border: 1px solid var(--noti-widget-border);
 }
 
 .react-reply span.dislike {
@@ -5102,11 +5139,15 @@ select.statusOrange>option {
 /* TDS Setings ------------------------------------------ */
 
 .tds-container {
-  position: fixed;
-  top: 130px;
-  height: calc(100vh - 130px);
+  /* Was position:fixed; top:130px — caused a large empty strip above tabs inside Payroll.
+     Fill the payroll page-body column instead. */
+  position: relative;
   width: 100%;
-  overflow-y: scroll;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   z-index: 1;
 }
 
@@ -8424,4 +8465,44 @@ input[type="month"].universal-input-search {
 .light input[type="date"].universal-input-search,
 .light input[type="month"].universal-input-search {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E");
+}
+
+/* ── Native checkbox / radio — prevent Bootstrap from inflating them ── */
+input[type="checkbox"],
+input[type="radio"] {
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  min-height: 15px !important;
+  flex-shrink: 0;
+  cursor: pointer;
+  accent-color: #8660F8;
+  margin: 0 !important;
+}
+
+/* Bootstrap Form.Check wrapper — keep it inline */
+.form-check {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  min-height: unset !important;
+}
+
+.form-check-input {
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+  accent-color: #8660F8;
+}
+
+.form-check-label {
+  font-size: 13px;
+  color: var(--secondary-text-color);
+  cursor: pointer;
+  margin: 0 !important;
+  line-height: 1.4;
 }
