@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+﻿import { useNavigate } from "react-router-dom";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { ToastContainer, toast } from "react-toastify";
@@ -9,31 +9,28 @@ import PolicyDashboard from "./PolicyDashboard";
 import MonthPicker from "../MonthPicker/index.js";
 
 import {
-  saveUpdateReimburse,
-  initReimburseState,
-} from "../../../../redux/slices/reimbursementSlice";
-import {
-  getReimbursementPayrollEmployeePath,
-  calculateEarnedSalaryPath,
-  addReimbursementStaffPath,
+  createReimbursementPath,
+  updateReimbursementPath,
+  deleteReimbursementPath,
+  getReimbursementsPath,
+  getReimbursementsSummaryPath,
+  getAdjustmentsEmployeesPath,
 } from "../../../../services/config";
 
-import { fetchBranchData, initBranchState } from "../../../../redux/slices/branchSlice";
-import { fetchDepartmentData, initDepartState } from "../../../../redux/slices/departmentSlice";
-import { fetchData, initShiftState } from "../../../../redux/slices/shiftsSlice";
-import { commonSaveData, initCommonState } from "../../../../redux/slices/commonSlice";
+import { fetchBranchData } from "../../../../redux/slices/branchSlice";
+import { fetchData } from "../../../../redux/slices/shiftsSlice";
+import {
+  commonSaveData,
+  commonGetData,
+  commonGetDataTwo,
+  commonGetDataFourth,
+  initCommonState,
+} from "../../../../redux/slices/commonSlice";
 
 import { HasPermission } from "../../../../services/hasPermission.js";
-import { getReimbursementClaims, getMockEmployees, withFallback } from "../../payrollDB";
-import {
-  getInitials,
-  getInitialColor,
-  getCapitalizeWord,
-  formatIndianAmountType,
-} from "../../../../services/commonServices.js";
+import { getInitials } from "../../../../services/commonServices.js";
 import {
   getPolicyGroups, getDefaultPolicyLimits, getPolicyChangeHistory,
-  getExpenseTypes, getReimbursementStatuses,
 } from '../../payrollDB';
 
 // ─── Color tokens — use CSS variables so light/dark theme works ──────────────
@@ -416,193 +413,583 @@ const BulkModal = ({ open, count, totalAmount, onConfirm, onClose }) => {
 };
 
 // ─── Add Reimbursement Dialog ─────────────────────────────────────────────────
-const AddReimburseDialog = ({ open, employee, reimburseStaff, onChange, onSave, onClose }) => (
-  <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth PaperProps={{ style: { background: C.surfaceSecondary, border: `1px solid ${C.border}`, borderRadius: 14 } }}>
-    <DialogTitle style={{ background: C.surface, borderBottom: `1px solid ${C.border}`, padding: "14px 20px" }}>
-      <span style={{ fontSize: 15, fontWeight: 600, color: C.text }}>Add Reimbursement</span>
-    </DialogTitle>
-    <DialogContent style={{ padding: 20 }}>
-      {employee && (
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16, padding: 10, background: "rgba(134,96,248,0.08)", borderRadius: 10 }}>
-          <div style={{ width: 32, height: 32, borderRadius: "50%", background: C.purple, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 12, fontWeight: 700 }}>
-            {getInitials?.(employee.staffName) || "?"}
+// ─── Add Reimbursement Dialog ─────────────────────────────────────────────────
+const EXPENSE_CATEGORIES = [
+  { key: "Travel",  icon: "fa-plane"        },
+  { key: "Food",    icon: "fa-utensils"     },
+  { key: "Fuel",    icon: "fa-gas-pump"     },
+  { key: "Medical", icon: "fa-kit-medical"  },
+  { key: "Other",   icon: "fa-ellipsis"     },
+];
+
+const AddReimburseDialog = ({ open, employees, reimburseStaff, onChange, onSave, onClose, isSaving }) => {
+  const [receiptFile, setReceiptFile] = useState(null);
+  const fileInputRef = useRef(null);
+
+  const selectedEmp = (employees || []).find(e => String(e.staffId) === String(reimburseStaff.staffId));
+  const initials = selectedEmp
+    ? (selectedEmp.name || "").split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2)
+    : "?";
+
+  const dlgField = {
+    width: "100%",
+    background: "rgba(255,255,255,0.06)",
+    border: "1px solid rgba(255,255,255,0.12)",
+    borderRadius: 10,
+    padding: "10px 14px",
+    color: "#fff",
+    fontSize: 13,
+    outline: "none",
+    boxSizing: "border-box",
+    fontFamily: "inherit",
+  };
+
+  const sectionLabel = {
+    fontSize: 10,
+    fontWeight: 600,
+    color: "rgba(255,255,255,0.4)",
+    textTransform: "uppercase",
+    letterSpacing: "0.07em",
+    marginBottom: 6,
+  };
+
+  if (!open) return null;
+
+  return (
+    <>
+      {/* Backdrop */}
+      <div
+        onClick={onClose}
+        style={{
+          position: "fixed", inset: 0,
+          background: "rgba(0,0,0,0.7)",
+          zIndex: 1200,
+          backdropFilter: "blur(4px)",
+        }}
+      />
+
+ {/* Modal */}
+<div style={{
+  position: "fixed",
+  top: "50%",
+  left: "50%",
+  transform: "translate(-50%, -50%)",
+  marginTop: "30px", // ← pushes modal down below navbar
+  zIndex: 1300,
+  width: "min(95vw, 440px)",
+  maxHeight: "calc(88vh - 60px)", // ← reduce max height to compensate
+  overflowY: "auto",
+  background: "linear-gradient(160deg, #1c1248 0%, #130e38 100%)",
+  border: "1px solid rgba(134,96,248,0.3)",
+  borderRadius: 18,
+  padding: "18px 20px 20px",
+  boxShadow: "0 20px 60px rgba(0,0,0,0.8)",
+  fontFamily: "'Outfit', sans-serif",
+  color: "#fff",
+  boxSizing: "border-box",
+}}>
+
+        {/* ── Header ── */}
+        <div style={{
+          display: "flex", alignItems: "center",
+          justifyContent: "space-between",
+          marginBottom: 14,
+        }}>
+          <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Add Reimbursement</h2>
+          <button
+            onClick={onClose}
+            style={{
+              background: "rgba(255,255,255,0.08)", border: "none",
+              borderRadius: 7, width: 26, height: 26,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              color: "rgba(255,255,255,0.5)", cursor: "pointer", fontSize: 13,
+            }}
+          >✕</button>
+        </div>
+
+        {/* ── Employee selector ── */}
+        <div style={{
+          background: "rgba(255,255,255,0.05)",
+          borderRadius: 12,
+          padding: "8px 12px",
+          marginBottom: 12,
+          display: "flex", alignItems: "center", gap: 10,
+        }}>
+          <div style={{
+            width: 36, height: 36, borderRadius: "50%",
+            background: "#8660F8",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            color: "#fff", fontSize: 12, fontWeight: 700, flexShrink: 0,
+          }}>
+            {initials}
           </div>
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 600 }}>{employee.staffName}</div>
-            <div style={{ fontSize: 11, color: C.muted }}>{employee.employeeId}</div>
+          <div style={{ flex: 1, position: "relative" }}>
+            <select
+              name="staffId"
+              value={reimburseStaff.staffId}
+              onChange={onChange}
+              style={{
+                width: "100%",
+                background: "transparent", border: "none",
+                padding: "4px 24px 4px 0",
+                appearance: "none", cursor: "pointer",
+                color: selectedEmp ? "#fff" : "rgba(255,255,255,0.4)",
+                fontSize: 13, outline: "none", fontFamily: "inherit",
+              }}
+            >
+              <option value="" style={{ background: "#1c1248" }}>Select Employee</option>
+              {(employees || []).map(emp => (
+                <option key={emp.staffId} value={emp.staffId} style={{ background: "#1c1248" }}>
+                  {emp.name} ({emp.id})
+                </option>
+              ))}
+            </select>
+            <i
+              className="fa-solid fa-chevron-down"
+              style={{
+                position: "absolute", right: 2, top: "50%",
+                transform: "translateY(-50%)",
+                fontSize: 9, color: "rgba(255,255,255,0.3)", pointerEvents: "none",
+              }}
+            />
           </div>
         </div>
-      )}
-      <input name="amount" value={reimburseStaff.amount} onChange={onChange} placeholder="Amount" style={{ ...s.input, marginBottom: 12 }} />
-      <input name="paymentDate" type="date" value={reimburseStaff.paymentDate} onChange={onChange} style={{ ...s.input, marginBottom: 12 }} />
-      <textarea name="notes" rows={3} value={reimburseStaff.notes} onChange={onChange} placeholder="Notes" style={{ ...s.input, resize: "none" }} />
-      <button onClick={onSave} style={{ ...s.btnPrimary, width: "100%", justifyContent: "center", marginTop: 16 }}>Add</button>
-    </DialogContent>
-  </Dialog>
-);
+
+        {/* ── Expense Title ── */}
+        <div style={{ marginBottom: 12 }}>
+          <div style={sectionLabel}>Expense Title</div>
+          <div style={{ position: "relative" }}>
+            <i
+              className="fa-solid fa-bars-staggered"
+              style={{
+                position: "absolute", left: 12, top: "50%",
+                transform: "translateY(-50%)",
+                color: "rgba(255,255,255,0.3)", fontSize: 12, pointerEvents: "none",
+              }}
+            />
+            <input
+              name="expenseTitle"
+              value={reimburseStaff.expenseTitle || ""}
+              onChange={onChange}
+              placeholder="e.g. Client Meeting Dinner"
+              style={{ ...dlgField, paddingLeft: 34 }}
+            />
+          </div>
+        </div>
+
+        {/* ── Category chips ── */}
+        <div style={{ marginBottom: 12 }}>
+          <div style={sectionLabel}>Category</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {EXPENSE_CATEGORIES.map(cat => {
+              const active = reimburseStaff.expenseType === cat.key;
+              return (
+                <button
+                  key={cat.key}
+                  type="button"
+                  onClick={() => onChange({ target: { name: "expenseType", value: cat.key } })}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 5,
+                    padding: "6px 12px", borderRadius: 999,
+                    border: active ? "1.5px solid #8660F8" : "1px solid rgba(255,255,255,0.15)",
+                    background: active ? "rgba(134,96,248,0.22)" : "rgba(255,255,255,0.05)",
+                    color: active ? "#c4b5fd" : "rgba(255,255,255,0.6)",
+                    fontSize: 12, fontWeight: active ? 600 : 400,
+                    cursor: "pointer",
+                  }}
+                >
+                  <i className={`fa-solid ${cat.icon}`} style={{ fontSize: 10 }} />
+                  {cat.key}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ── Amount + Date ── */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
+          <div>
+            <div style={sectionLabel}>Amount (₹)</div>
+            <div style={{ position: "relative" }}>
+              <span style={{
+                position: "absolute", left: 12, top: "50%",
+                transform: "translateY(-50%)",
+                color: "rgba(255,255,255,0.35)", fontSize: 13,
+              }}>₹</span>
+              <input
+                name="amount"
+                type="number"
+                value={reimburseStaff.amount}
+                onChange={onChange}
+                placeholder="0"
+                style={{ ...dlgField, paddingLeft: 26 }}
+              />
+            </div>
+          </div>
+          <div>
+            <div style={sectionLabel}>Expense Date</div>
+            <div style={{ position: "relative" }}>
+              <i
+                className="fa-regular fa-calendar"
+                style={{
+                  position: "absolute", left: 12, top: "50%",
+                  transform: "translateY(-50%)",
+                  color: "rgba(255,255,255,0.3)", fontSize: 12, pointerEvents: "none",
+                }}
+              />
+              <input
+                name="paymentDate"
+                type="date"
+                value={reimburseStaff.paymentDate}
+                onChange={onChange}
+                style={{ ...dlgField, paddingLeft: 34, colorScheme: "dark" }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* ── Description ── */}
+        <div style={{ marginBottom: 12 }}>
+          <div style={sectionLabel}>Description</div>
+          <div style={{ position: "relative" }}>
+            <textarea
+              name="notes"
+              rows={2}
+              value={reimburseStaff.notes}
+              onChange={onChange}
+              placeholder="Briefly describe the expense..."
+              maxLength={200}
+              style={{ ...dlgField, resize: "none", lineHeight: 1.5, paddingBottom: 20 }}
+            />
+            <span style={{
+              position: "absolute", bottom: 6, right: 10,
+              fontSize: 10, color: "rgba(255,255,255,0.25)",
+            }}>
+              {(reimburseStaff.notes || "").length}/200
+            </span>
+          </div>
+        </div>
+
+        {/* ── Receipt / Attachment ── */}
+        <div style={{ marginBottom: 16 }}>
+          <div style={sectionLabel}>Receipt / Attachment</div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png"
+            style={{ display: "none" }}
+            onChange={e => setReceiptFile(e.target.files?.[0] || null)}
+          />
+          <div
+            onClick={() => fileInputRef.current?.click()}
+            style={{
+              background: "rgba(255,255,255,0.04)",
+              border: "1.5px dashed rgba(134,96,248,0.35)",
+              borderRadius: 12,
+              padding: "10px 14px",
+              display: "flex", alignItems: "center", gap: 12,
+              cursor: "pointer",
+            }}
+          >
+            <div style={{
+              width: 36, height: 36, borderRadius: "50%",
+              background: "rgba(255,255,255,0.06)",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              flexShrink: 0,
+            }}>
+              <i className="fa-solid fa-cloud-arrow-up" style={{ fontSize: 16, color: "rgba(134,96,248,0.7)" }} />
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 13, fontWeight: 600, color: "#fff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {receiptFile ? receiptFile.name : "Upload Receipt"}
+              </div>
+              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.4)", marginTop: 2 }}>
+                {receiptFile ? `${(receiptFile.size / 1024).toFixed(1)} KB` : "PDF, JPG or PNG (Max 5MB)"}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={e => { e.stopPropagation(); fileInputRef.current?.click(); }}
+              style={{
+                background: "rgba(134,96,248,0.2)",
+                border: "1px solid rgba(134,96,248,0.4)",
+                borderRadius: 8,
+                padding: "5px 12px",
+                color: "#c4b5fd",
+                fontSize: 12, fontWeight: 600,
+                cursor: "pointer", flexShrink: 0,
+              }}
+            >
+              {receiptFile ? "Change" : "Browse"}
+            </button>
+          </div>
+          {receiptFile && (
+            <button
+              type="button"
+              onClick={() => setReceiptFile(null)}
+              style={{
+                marginTop: 6, background: "transparent", border: "none",
+                color: "rgba(239,68,68,0.7)", fontSize: 11,
+                cursor: "pointer", display: "flex", alignItems: "center", gap: 4,
+              }}
+            >
+              <i className="fa-solid fa-xmark" style={{ fontSize: 10 }} /> Remove file
+            </button>
+          )}
+        </div>
+
+        {/* ── Submit ── */}
+        <button
+          type="button"
+          onClick={onSave}
+          disabled={isSaving}
+          style={{
+            width: "100%", padding: "12px",
+            background: isSaving
+              ? "rgba(134,96,248,0.45)"
+              : "linear-gradient(135deg, #8660F8 0%, #6d3ff5 100%)",
+            border: "none", borderRadius: 14,
+            color: "#fff", fontSize: 14, fontWeight: 700,
+            cursor: isSaving ? "not-allowed" : "pointer",
+            display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+            boxShadow: isSaving ? "none" : "0 4px 20px rgba(134,96,248,0.4)",
+          }}
+        >
+          {isSaving
+            ? <><i className="fa-solid fa-spinner fa-spin" style={{ fontSize: 12 }} /> Submitting…</>
+            : <><i className="fa-solid fa-paper-plane" style={{ fontSize: 12 }} /> Submit Request</>
+          }
+        </button>
+
+      </div>
+    </>
+  );
+};
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 const PAYROLL_ADJUSTMENTS_HANDOFF_KEY = "payrollAdjustmentsHandoff";
 
 const Reimbursement = () => {
-  const dispatch  = useDispatch();
-  const navigate  = useNavigate();
-  const user      = JSON.parse(localStorage.getItem("user_data")) || {};
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const user     = JSON.parse(localStorage.getItem("user_data")) || {};
 
+  // ── Redux selectors ──────────────────────────────────────────────────────
+  const branchState = useSelector((st) => st.branch);
+  const shiftState  = useSelector((st) => st.shift);
+  const commonStore = useSelector((st) => st.common);
+
+  // ── UI state ─────────────────────────────────────────────────────────────
   const [adjustmentsHandoff, setAdjustmentsHandoff] = useState(null);
-  const [rowStatuses, setRowStatuses] = useState({});
   const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
-  const branchState   = useSelector((st) => st.branch);
-  const departState   = useSelector((st) => st.department);
-  const shiftState    = useSelector((st) => st.shift);
-  const reimburseStore = useSelector((st) => st.reimburse);
-  const commonStore   = useSelector((st) => st.common);
 
-  const [reimbursementList,    setReimbursementList]    = useState(getReimbursementClaims());
-  const [reimbursementListOne, setReimbursementListOne] = useState(getReimbursementClaims());
-  const [branch, setBranch]           = useState([]);
-  const [shift,  setShift]            = useState([]);
-  const todayRM = new Date();
-  const defaultMonthRM = `${todayRM.getFullYear()}-${String(todayRM.getMonth() + 1).padStart(2, "0")}`;
-  const [maxMonth, setMaxMonth]       = useState(defaultMonthRM);
-  const [grandTotals, setGrandTotals] = useState({ totalCTC: 0, totalPayrollFinalized: 0, totalReimbursement: 0 });
-  const [filterState, setFilterState] = useState({ payrollMonth: defaultMonthRM, branch: "", shiftId: "", search: "", status: "All", type: "All" });
-  const [activeTab,       setActiveTab]       = useState("All");
-  const [selectedRows,    setSelectedRows]    = useState([]);
-  const [policyDrawer,    setPolicyDrawer]    = useState({ open: false, employee: null });
-  const [popover,         setPopover]         = useState({ open: false, amount: 0, anchorRect: null, rowId: null });
-  const [bulkModal,       setBulkModal]       = useState(false);
-  const [addPreReimburse, setAddPreReimburse] = useState({});
-  const [addDialogOpen,   setAddDialogOpen]   = useState(false);
-  const [reimburseStaff,  setReimburseStaff]  = useState({ userId: user.user_id, staffId: "", amount: "", paymentDate: "", notes: "" });
-  const [currentPage,     setCurrentPage]     = useState(1);
+  // ── Data state ───────────────────────────────────────────────────────────
+  const [reimbursementList, setReimbursementList] = useState([]);
+  const [employees,         setEmployees]         = useState([]);
+  const [summary,           setSummary]           = useState({ totalClaims: 0, pendingApprovals: 0, approvedAmount: 0, rejectedCount: 0, totalAmount: 0 });
+  const [isSaving,          setIsSaving]          = useState(false);
+
+  // ── Filter / pagination state ─────────────────────────────────────────────
+  const todayRM        = new Date();
+  const defaultMonth   = `${todayRM.getFullYear()}-${String(todayRM.getMonth() + 1).padStart(2, "0")}`;
+  const [filterState, setFilterState] = useState({ payrollMonth: defaultMonth, branch: "", shiftId: "", search: "", type: "All" });
+  const [activeTab,    setActiveTab]  = useState("All");
+  const [currentPage,  setCurrentPage] = useState(1);
   const PAGE_SIZE = 10;
 
-  // ── Row statuses (local approval state) ──
+  // ── Selection state ───────────────────────────────────────────────────────
+  const [selectedRows, setSelectedRows] = useState([]);
+  const [policyDrawer, setPolicyDrawer] = useState({ open: false, employee: null });
+  const [popover,      setPopover]      = useState({ open: false, amount: 0, anchorRect: null, rowId: null, rowData: null });
+  const [bulkModal,    setBulkModal]    = useState(false);
 
+  // ── Dialog state ──────────────────────────────────────────────────────────
+  const [addDialogOpen,  setAddDialogOpen]  = useState(false);
+  const [reimburseStaff, setReimburseStaff] = useState({ userId: user.user_id, staffId: "", expenseTitle: "", expenseType: "", amount: "", paymentDate: "", notes: "" });
 
-  const getData = useCallback(() => {
-    dispatch(fetchBranchData(user.user_id));
-    dispatch(fetchDepartmentData(user.user_id));
-    dispatch(fetchData(user.user_id));
+  // ── API fetch helpers ─────────────────────────────────────────────────────
+  const fetchList = useCallback((month) => {
+    if (!month) return;
+    dispatch(commonGetData(`${getReimbursementsPath}?userId=${user.user_id}&selectedMonth=${month}`));
   }, [dispatch, user.user_id]);
 
+  const fetchSummary = useCallback((month) => {
+    if (!month) return;
+    dispatch(commonGetDataTwo(`${getReimbursementsSummaryPath}?userId=${user.user_id}&selectedMonth=${month}`));
+  }, [dispatch, user.user_id]);
+
+  const fetchEmployees = useCallback(() => {
+    dispatch(commonGetDataFourth(`${getAdjustmentsEmployeesPath}?userId=${user.user_id}`));
+  }, [dispatch, user.user_id]);
+
+  // ── Initial load ──────────────────────────────────────────────────────────
   useEffect(() => {
-    const d  = new Date();
-    const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-    setMaxMonth(ym);
-    setFilterState(p => ({ ...p, payrollMonth: ym }));
+    dispatch(fetchBranchData(user.user_id));
+    dispatch(fetchData(user.user_id));
+    fetchEmployees();
 
     const raw = sessionStorage.getItem(PAYROLL_ADJUSTMENTS_HANDOFF_KEY);
-    if (!raw) return;
-    sessionStorage.removeItem(PAYROLL_ADJUSTMENTS_HANDOFF_KEY);
-    try {
-      const handoff = JSON.parse(raw);
-      setAdjustmentsHandoff(handoff);
-      if (handoff.selectedMonth) {
-        setMaxMonth(handoff.selectedMonth);
-        setFilterState((p) => ({ ...p, payrollMonth: handoff.selectedMonth }));
-      }
-      const count = handoff.adjustments?.length || 0;
-      toast.info(
-        `Loaded ${count} adjustment${count === 1 ? "" : "s"} from Incentives & Advances (${handoff.monthLabel || handoff.selectedMonth})`
-      );
-    } catch {
-      /* ignore invalid handoff payload */
+    if (raw) {
+      sessionStorage.removeItem(PAYROLL_ADJUSTMENTS_HANDOFF_KEY);
+      try {
+        const handoff = JSON.parse(raw);
+        setAdjustmentsHandoff(handoff);
+        if (handoff.selectedMonth) {
+          setFilterState(p => ({ ...p, payrollMonth: handoff.selectedMonth }));
+          const count = handoff.adjustments?.length || 0;
+          toast.info(`Loaded ${count} adjustment${count === 1 ? "" : "s"} from Incentives & Advances (${handoff.monthLabel || handoff.selectedMonth})`);
+        }
+      } catch { /* ignore */ }
     }
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const getReimbursePayroll = () => {
-    if (!filterState.payrollMonth) return;
-    dispatch(commonSaveData({
-      path: calculateEarnedSalaryPath,
-      data: { userId: user.user_id, selectedDate: `${filterState.payrollMonth}-01`, branchId: filterState.branch || null, shiftId: filterState.shiftId || null },
-    }));
-  };
-
-  useEffect(() => { if (filterState.payrollMonth) getReimbursePayroll(); }, [filterState.payrollMonth, filterState.branch, filterState.shiftId]);
-
+  // ── Re-fetch when month changes ───────────────────────────────────────────
   useEffect(() => {
-    if (commonStore.commonSuccess && commonStore.commonData) {
-      const list = commonStore.commonData?.staffDetails || [];
-      setReimbursementList(list);
-      setReimbursementListOne(list);
-      getData();
+    if (filterState.payrollMonth) {
+      fetchList(filterState.payrollMonth);
+      fetchSummary(filterState.payrollMonth);
+    }
+  }, [filterState.payrollMonth, fetchList, fetchSummary]);
+
+  // ── Handle GET list response ──────────────────────────────────────────────
+  useEffect(() => {
+    if (commonStore.commonGetSuccess && commonStore.commonGetData) {
+      setReimbursementList(Array.isArray(commonStore.commonGetData) ? commonStore.commonGetData : []);
+    }
+  }, [commonStore.commonGetSuccess, commonStore.commonGetData]);
+
+  // ── Handle GET summary response ───────────────────────────────────────────
+  useEffect(() => {
+    if (commonStore.commonGetTwoSuccess && commonStore.commonGetTwoData) {
+      const d = commonStore.commonGetTwoData;
+      setSummary({
+        totalClaims:      Number(d.totalClaims      || 0),
+        pendingApprovals: Number(d.pendingApprovals  || 0),
+        approvedAmount:   Number(d.approvedAmount    || 0),
+        rejectedCount:    Number(d.rejectedCount     || 0),
+        totalAmount:      Number(d.totalAmount       || 0),
+      });
+    }
+  }, [commonStore.commonGetTwoSuccess, commonStore.commonGetTwoData]);
+
+  // ── Handle GET employees response ────────────────────────────────────────
+  useEffect(() => {
+    if (commonStore.commonGetFourthSuccess && commonStore.commonGetFourthData) {
+      setEmployees(Array.isArray(commonStore.commonGetFourthData) ? commonStore.commonGetFourthData : []);
+    }
+  }, [commonStore.commonGetFourthSuccess, commonStore.commonGetFourthData]);
+
+  // ── Handle POST / PUT / DELETE response ──────────────────────────────────
+  useEffect(() => {
+    if (commonStore.commonSuccess) {
+      toast.success(commonStore.commonMessage || "Saved successfully");
+      setIsSaving(false);
+      setAddDialogOpen(false);
+      setReimburseStaff({ userId: user.user_id, staffId: "", expenseTitle: "", expenseType: "", amount: "", paymentDate: "", notes: "" });
+      dispatch(initCommonState());
+      fetchList(filterState.payrollMonth);
+      fetchSummary(filterState.payrollMonth);
+    }
+    if (commonStore.commonError) {
+      toast.error(commonStore.commonMessage || "Operation failed");
+      setIsSaving(false);
       dispatch(initCommonState());
     }
-  }, [commonStore.commonSuccess, commonStore.commonData, dispatch, getData]);
+  }, [commonStore.commonSuccess, commonStore.commonError]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Grand totals ──
-  useEffect(() => {
-    const list = Array.isArray(reimbursementList) ? reimbursementList : [];
-    const totalReimbursement = list.reduce((sum, r) => sum + Number(r.salaryCountDays?.reimburseAmount || 0), 0);
-    setGrandTotals(prev => ({ ...prev, totalReimbursement }));
-  }, [reimbursementList]);
-
-  // ── Filtered display list ──
+  // ── Filtered display list ─────────────────────────────────────────────────
   const displayList = useMemo(() => {
-    const base = Array.isArray(reimbursementList) ? reimbursementList : [];
-    return base.filter(r => {
-      const status = rowStatuses[r.staffId] || r.status || "Pending";
+    return (Array.isArray(reimbursementList) ? reimbursementList : []).filter(r => {
+      const status = r.status || "Pending";
       const matchTab    = activeTab === "All" || status === activeTab;
       const matchSearch = !filterState.search ||
         (r.staffName || "").toLowerCase().includes(filterState.search.toLowerCase()) ||
         (r.employeeId || "").toLowerCase().includes(filterState.search.toLowerCase());
-      const matchBranch = !filterState.branch ||
-        (r.branch || "").toLowerCase().includes(filterState.branch.toLowerCase());
-      const matchDept   = !filterState.department ||
-        (r.department || "").toLowerCase().includes(filterState.department.toLowerCase());
+      const matchBranch = !filterState.branch || String(r.branch || "").includes(String(filterState.branch));
       const matchType   = filterState.type === "All" || !filterState.type ||
         (r.expenseType || "").toLowerCase() === filterState.type.toLowerCase();
-      return matchTab && matchSearch && matchBranch && matchDept && matchType;
+      return matchTab && matchSearch && matchBranch && matchType;
     });
-  }, [reimbursementList, activeTab, filterState, rowStatuses]);
+  }, [reimbursementList, activeTab, filterState]);
 
-  // ── Selection helpers ──
+  // ── Selection helpers ─────────────────────────────────────────────────────
   const toggleSelect    = (id) => setSelectedRows(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
-  const toggleSelectAll = () => setSelectedRows(selectedRows.length === displayList.length ? [] : displayList.map(r => r.staffId));
+  const toggleSelectAll = () => setSelectedRows(selectedRows.length === displayList.length ? [] : displayList.map(r => r.id));
   const isAllSelected   = displayList.length > 0 && selectedRows.length === displayList.length;
+  const selectedCount   = selectedRows.length;
+  const selectedTotal   = displayList.filter(r => selectedRows.includes(r.id)).reduce((s, r) => s + Number(r.amount || 0), 0);
 
-  const selectedCount  = selectedRows.length;
-  const selectedTotal  = displayList.filter(r => selectedRows.includes(r.staffId)).reduce((s, r) => s + Number(r.salaryCountDays?.reimburseAmount || 0), 0);
-
-  // ── Approve row ──
-  const approveRow = (staffId) => {
-    setRowStatuses(prev => ({ ...prev, [staffId]: "Approved" }));
-    toast.success("Claim approved!");
+  // ── Approve row (PUT approveStatus=1) ─────────────────────────────────────
+  const approveRow = (row, approvedAmount) => {
+    const amt = approvedAmount !== undefined ? approvedAmount : row.amount;
+    dispatch(commonSaveData({
+      path: updateReimbursementPath(row.id),
+      method: "put",
+      data: { userId: user.user_id, amount: String(amt), notes: row.notes || "", approveStatus: 1 },
+    }));
   };
 
-  // ── Reject row ──
-  const rejectRow = (staffId) => {
-    setRowStatuses(prev => ({ ...prev, [staffId]: "Rejected" }));
-    toast.info("Claim rejected.");
+  // ── Reject row (PUT approveStatus=2) ──────────────────────────────────────
+  const rejectRow = (row) => {
+    dispatch(commonSaveData({
+      path: updateReimbursementPath(row.id),
+      method: "put",
+      data: { userId: user.user_id, amount: String(row.amount), notes: row.notes || "", approveStatus: 2 },
+    }));
   };
 
-  // ── Bulk approve ──
+  // ── Delete row ────────────────────────────────────────────────────────────
+  const deleteRow = (row) => {
+    if (!window.confirm(`Delete claim #${row.id} for ₹${row.amount}?`)) return;
+    dispatch(commonSaveData({
+      path: deleteReimbursementPath(row.id),
+      method: "delete",
+      data: { userId: user.user_id },
+    }));
+  };
+
+  // ── Bulk approve ──────────────────────────────────────────────────────────
   const handleBulkApprove = () => {
-    const updates = {};
-    selectedRows.forEach(id => { updates[id] = "Approved"; });
-    setRowStatuses(prev => ({ ...prev, ...updates }));
+    const pending = displayList.filter(r => selectedRows.includes(r.id) && r.status !== "Approved");
+    if (!pending.length) { toast.info("No pending claims selected."); return; }
+    pending.forEach(row => dispatch(commonSaveData({
+      path: updateReimbursementPath(row.id),
+      method: "put",
+      data: { userId: user.user_id, amount: String(row.amount), notes: row.notes || "", approveStatus: 1 },
+    })));
     setSelectedRows([]);
-    toast.success(`${selectedCount} claims approved!`);
+    toast.success(`Approving ${pending.length} claims…`);
   };
 
-  // ── Add reimburse ──
+  // ── Add reimburse ─────────────────────────────────────────────────────────
   const handleReimburseChange = (e) => setReimburseStaff(p => ({ ...p, [e.target.name]: e.target.value }));
-  const handleSaveReimburse   = () => {
-    dispatch(saveUpdateReimburse({ path: addReimbursementStaffPath, data: reimburseStaff }));
-    setAddDialogOpen(false);
+
+  const handleSaveReimburse = () => {
+    if (!reimburseStaff.staffId)     { toast.error("Please select an employee");    return; }
+    if (!reimburseStaff.amount)      { toast.error("Please enter an amount");        return; }
+    if (!reimburseStaff.paymentDate) { toast.error("Please select an expense date"); return; }
+    setIsSaving(true);
+    dispatch(commonSaveData({
+      path: createReimbursementPath,
+      method: "post",
+      data: {
+        userId:        user.user_id,
+        staffId:       Number(reimburseStaff.staffId),
+        amount:        reimburseStaff.amount,
+        paymentDate:   reimburseStaff.paymentDate,
+        notes:         reimburseStaff.notes || "",
+        expenseType:   reimburseStaff.expenseType || "Other",
+        approveStatus: 0,
+      },
+    }));
   };
 
-  const tabs = ["All", "Pending", "Approved", "Rejected", "Draft"];
+  const tabs = ["All", "Pending", "Approved", "Rejected"];
 
-  // ── Reset to page 1 on filter/tab change ──
-  useEffect(() => { setCurrentPage(1); }, [activeTab, filterState.search]);
+  // ── Derived counts ────────────────────────────────────────────────────────
+  const pendingCount = summary.pendingApprovals;
 
-  // ── Pending count ──
-  const pendingCount = useMemo(() => {
-    return reimbursementList.filter(r => (rowStatuses[r.staffId] || r.status || "Pending") === "Pending").length;
-  }, [reimbursementList, rowStatuses]);
+  useEffect(() => { setCurrentPage(1); }, [activeTab, filterState.search, filterState.payrollMonth]);
   if (showPolicyDashboard) {
     return <PolicyDashboard onClose={() => setShowPolicyDashboard(false)} />;
   }
@@ -802,8 +1189,8 @@ const Reimbursement = () => {
               <i className="fa-solid fa-receipt" style={{ color: C.purple }} />
             </div>
             <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>Total Claims This Month</div>
-            <div style={{ fontSize: 24, fontWeight: 700 }}>₹{grandTotals.totalReimbursement.toLocaleString("en-IN")}</div>
-            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>+12% from last month</div>
+            <div style={{ fontSize: 24, fontWeight: 700 }}>{summary.totalClaims}</div>
+            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Total: ₹{Number(summary.totalAmount).toLocaleString("en-IN")}</div>
           </div>
 
           <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
@@ -811,8 +1198,8 @@ const Reimbursement = () => {
               <i className="fa-solid fa-clock" style={{ color: "#f59e0b" }} />
             </div>
             <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>Pending Approval</div>
-            <div style={{ fontSize: 24, fontWeight: 700 }}>{pendingCount} Claims</div>
-            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Avg. wait: 2.4 days</div>
+            <div style={{ fontSize: 24, fontWeight: 700 }}>{summary.pendingApprovals} Claims</div>
+            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Awaiting review</div>
           </div>
 
           <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
@@ -820,13 +1207,8 @@ const Reimbursement = () => {
               <i className="fa-solid fa-circle-check" style={{ color: "#22c55e" }} />
             </div>
             <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>Approved This Month</div>
-            <div style={{ fontSize: 24, fontWeight: 700 }}>
-              ₹{reimbursementList.filter(r => (rowStatuses[r.staffId] || r.status) === "Approved")
-                .reduce((s, r) => s + Number(r.salaryCountDays?.reimburseAmount || 0), 0).toLocaleString("en-IN")}
-            </div>
-            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
-              {reimbursementList.filter(r => (rowStatuses[r.staffId] || r.status) === "Approved").length} claims processed
-            </div>
+            <div style={{ fontSize: 24, fontWeight: 700 }}>₹{Number(summary.approvedAmount).toLocaleString("en-IN")}</div>
+            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>{summary.rejectedCount} rejected</div>
           </div>
 
           <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
@@ -834,9 +1216,8 @@ const Reimbursement = () => {
               <i className="fa-solid fa-shield-halved" style={{ color: "#3b82f6" }} />
             </div>
             <div style={{ fontSize: 12, color: C.muted, marginBottom: 4 }}>Policy Limits Active</div>
-            <div style={{ fontSize: 12, fontWeight: 600 }}>{reimbursementList.length} Employees</div>
-            <div style={{ fontSize: 12, color: C.muted, marginTop: 4 }}>12 rules updated this month</div>
-            <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>Travel, Food, Fuel, Other Caps Applied</div>
+            <div style={{ fontSize: 12, fontWeight: 600 }}>{reimbursementList.length} Claims</div>
+            <div style={{ fontSize: 12, color: C.muted, marginTop: 4 }}>Travel, Food, Fuel, Other Caps Applied</div>
           </div>
         </section>
 
@@ -853,7 +1234,7 @@ const Reimbursement = () => {
                   <button onClick={() => setBulkModal(true)} style={{ ...s.btnPrimary, fontSize: 12, padding: "6px 14px" }}>
                     <i className="fa-solid fa-check" style={{ fontSize: 11 }} /> Approve Selected
                   </button>
-                  <button onClick={() => { selectedRows.forEach(id => rejectRow(id)); setSelectedRows([]); }} style={{ padding: "6px 14px", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: 8, fontSize: 12, fontWeight: 500, color: "#ef4444", cursor: "pointer" }}>
+                  <button onClick={() => { selectedRows.forEach(id => { const r = displayList.find(x => x.id === id); if (r) rejectRow(r); }); setSelectedRows([]); }} style={{ padding: "6px 14px", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: 8, fontSize: 12, fontWeight: 500, color: "#ef4444", cursor: "pointer" }}>
                     <i className="fa-solid fa-xmark" style={{ fontSize: 11, marginRight: 4 }} /> Reject Selected
                   </button>
                   <button style={{ padding: "6px 14px", background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.3)", borderRadius: 8, fontSize: 12, fontWeight: 500, color: "#f59e0b", cursor: "pointer" }}>
@@ -917,10 +1298,10 @@ const Reimbursement = () => {
         No claims found
       </div>
     ) : displayList.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map((row, i) => {
-      const isSelected = selectedRows.includes(row.staffId);
-      const rowStatus = rowStatuses[row.staffId] || row.status || "Pending";
-      const amount = Number(row.salaryCountDays?.reimburseAmount || 0);
-      const isPending = rowStatus === "Pending" || rowStatus === "Review";
+      const isSelected = selectedRows.includes(row.id);
+      const rowStatus  = row.status || "Pending";
+      const amount     = Number(row.amount || 0);
+      const isPending  = rowStatus === "Pending" || rowStatus === "Review";
 
       return (
         <div
@@ -938,12 +1319,7 @@ const Reimbursement = () => {
         >
           {/* Checkbox */}
           <div style={{ textAlign: "center" }}>
-            <input
-              type="checkbox"
-              checked={isSelected}
-              onChange={() => toggleSelect(row.staffId)}
-              style={{ cursor: "pointer", width: 14, height: 14 }}
-            />
+            <input type="checkbox" checked={isSelected} onChange={() => toggleSelect(row.id)} style={{ cursor: "pointer", width: 14, height: 14 }} />
           </div>
 
           {/* Employee */}
@@ -1025,33 +1401,20 @@ const Reimbursement = () => {
                   <button
                     onClick={(e) => {
                       const rect = e.currentTarget.getBoundingClientRect();
-                      setPopover({ open: true, amount, anchorRect: rect, rowId: row.staffId });
+                      setPopover({ open: true, amount, anchorRect: rect, rowId: row.id, rowData: row });
                     }}
-                    style={{
-                      padding: "3px 8px",
-                      fontSize: 10,
-                      fontWeight: 500,
-                      color: "#fff",
-                      background: "rgba(34,197,94,0.9)",
-                      border: "none",
-                      borderRadius: 6,
-                      cursor: "pointer"
-                    }}>
+                    style={{ padding: "3px 8px", fontSize: 10, fontWeight: 500, color: "#fff", background: "rgba(34,197,94,0.9)", border: "none", borderRadius: 6, cursor: "pointer" }}>
                     Approve
                   </button>
                   <button
-                    onClick={() => rejectRow(row.staffId)}
-                    style={{
-                      padding: "3px 8px",
-                      fontSize: 10,
-                      fontWeight: 500,
-                      color: "#ef4444",
-                      border: "1px solid rgba(239,68,68,0.3)",
-                      borderRadius: 6,
-                      background: "transparent",
-                      cursor: "pointer"
-                    }}>
+                    onClick={() => rejectRow(row)}
+                    style={{ padding: "3px 8px", fontSize: 10, fontWeight: 500, color: "#ef4444", border: "1px solid rgba(239,68,68,0.3)", borderRadius: 6, background: "transparent", cursor: "pointer" }}>
                     Reject
+                  </button>
+                  <button
+                    onClick={() => deleteRow(row)}
+                    style={{ padding: "3px 8px", fontSize: 10, fontWeight: 500, color: C.muted, border: `1px solid ${C.border}`, borderRadius: 6, background: "transparent", cursor: "pointer" }}>
+                    Delete
                   </button>
                 </>
               )}
@@ -1298,7 +1661,7 @@ const Reimbursement = () => {
         open={popover.open}
         anchorRect={popover.anchorRect}
         amount={popover.amount}
-        onConfirm={() => { approveRow(popover.rowId); setPopover(p => ({ ...p, open: false })); }}
+        onConfirm={(approvedAmt) => { approveRow(popover.rowData, approvedAmt); setPopover(p => ({ ...p, open: false })); }}
         onClose={() => setPopover(p => ({ ...p, open: false }))}
       />
 
@@ -1318,11 +1681,12 @@ const Reimbursement = () => {
 
       <AddReimburseDialog
         open={addDialogOpen}
-        employee={addPreReimburse}
+        employees={employees || []}
         reimburseStaff={reimburseStaff}
         onChange={handleReimburseChange}
         onSave={handleSaveReimburse}
         onClose={() => setAddDialogOpen(false)}
+        isSaving={isSaving}
       />
 
       <ToastContainer position="top-right" autoClose={2000} theme="dark" />
