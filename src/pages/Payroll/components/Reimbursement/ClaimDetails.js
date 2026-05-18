@@ -48,6 +48,8 @@ const ClaimDetails = () => {
   const [partialAmount, setPartialAmount] = useState('');
   const [rejectionReason, setRejectionReason] = useState('');
   const [approvalNote, setApprovalNote] = useState('');
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIdx, setLightboxIdx] = useState(0);
 
   const formatAmount = (amount) => {
     const num = Number(amount) || 0;
@@ -240,40 +242,111 @@ const ClaimDetails = () => {
               </div>
 
               {/* Receipts */}
-              <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 10, padding: 16 }}>
-                <h3 style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 14, display: "flex", alignItems: "center", gap: 8 }}>
-                  <i className="fa-solid fa-paperclip" style={{ color: C.purple, fontSize: 12 }}></i> Receipts
-                </h3>
-                <div style={{ background: C.surfaceSecondary, border: `1px solid ${C.border}`, borderRadius: 8, overflow: "hidden", marginBottom: 12 }}>
-                  <div style={{ aspectRatio: "16/9", background: C.bg, display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-                    <i className="fa-solid fa-file-invoice" style={{ fontSize: 32, color: C.muted }}></i>
-                    <div style={{ position: "absolute", top: 8, right: 8 }}>
-                      <span style={{ padding: "2px 8px", background: "rgba(134,96,248,0.2)", color: C.purple, fontSize: 9, fontWeight: 600, borderRadius: 4, border: `1px solid ${C.purple}30` }}>Primary</span>
+              {(() => {
+                const RECEIPTS = [
+                  { icon: "fa-receipt",    label: "Receipt", size: "245 KB", color: C.purple  },
+                  { icon: "fa-file-lines", label: "Parking", size: "182 KB", color: C.muted   },
+                  { icon: "fa-file-pdf",   label: "Invoice", size: "512 KB", color: "#ef4444" },
+                ];
+                return (
+                  <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 10, padding: 14 }}>
+                    {/* Header */}
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+                      <h3 style={{ fontSize: 12, fontWeight: 700, color: C.text, margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
+                        <i className="fa-solid fa-paperclip" style={{ color: C.purple, fontSize: 11 }}></i>
+                        Receipts
+                        <span style={{ fontSize: 10, color: C.muted, fontWeight: 400 }}>({RECEIPTS.length})</span>
+                      </h3>
+                      <button
+                        onClick={() => { setLightboxIdx(0); setLightboxOpen(true); }}
+                        style={{ padding: "3px 10px", background: "rgba(134,96,248,0.1)", border: `1px solid rgba(134,96,248,0.3)`, borderRadius: 6, fontSize: 10, fontWeight: 600, color: C.purple, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}
+                      >
+                        <i className="fa-solid fa-expand" style={{ fontSize: 9 }}></i> View Receipts
+                      </button>
                     </div>
+
+                    {/* Compact thumbnail row */}
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      {RECEIPTS.map((r, idx) => (
+                        <div
+                          key={idx}
+                          onClick={() => { setLightboxIdx(idx); setLightboxOpen(true); }}
+                          style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", background: C.surfaceSecondary, border: idx === 0 ? `1px solid ${C.purple}` : `1px solid ${C.border}`, borderRadius: 8, cursor: "pointer", minWidth: 100 }}
+                        >
+                          <div style={{ width: 28, height: 28, borderRadius: 6, background: C.bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                            <i className={`fa-solid ${r.icon}`} style={{ fontSize: 12, color: r.color }}></i>
+                          </div>
+                          <div>
+                            <div style={{ fontSize: 10, fontWeight: 600, color: C.text }}>{r.label}</div>
+                            <div style={{ fontSize: 9, color: C.muted }}>{r.size}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Download button */}
+                    <button style={{ marginTop: 10, padding: "5px 12px", background: C.purple, border: "none", borderRadius: 7, fontSize: 11, fontWeight: 500, color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
+                      <i className="fa-solid fa-download" style={{ fontSize: 10 }}></i> Download All
+                    </button>
+
+                    {/* Lightbox */}
+                    {lightboxOpen && (
+                      <>
+                        <div onClick={() => setLightboxOpen(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.85)", zIndex: 2000, backdropFilter: "blur(4px)" }} />
+                        <div style={{ position: "fixed", top: "50%", left: "50%", transform: "translate(-50%,-50%)", zIndex: 2100, width: "min(92vw, 700px)", background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden", boxShadow: "0 30px 80px rgba(0,0,0,0.8)" }}>
+                          {/* Lightbox header */}
+                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 16px", borderBottom: `1px solid ${C.border}` }}>
+                            <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}>
+                              {RECEIPTS[lightboxIdx].label}
+                              <span style={{ fontSize: 10, color: C.muted, marginLeft: 8 }}>{RECEIPTS[lightboxIdx].size}</span>
+                            </span>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                              <button style={{ padding: "4px 10px", background: C.purple, border: "none", borderRadius: 6, fontSize: 11, color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
+                                <i className="fa-solid fa-download" style={{ fontSize: 9 }}></i> Download
+                              </button>
+                              <button onClick={() => setLightboxOpen(false)} style={{ width: 28, height: 28, background: C.surfaceSecondary, border: `1px solid ${C.border}`, borderRadius: 6, color: C.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13 }}>✕</button>
+                            </div>
+                          </div>
+
+                          {/* Preview area */}
+                          <div style={{ height: 340, background: C.bg, display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
+                            <i className={`fa-solid ${RECEIPTS[lightboxIdx].icon}`} style={{ fontSize: 56, color: RECEIPTS[lightboxIdx].color, opacity: 0.6 }}></i>
+                            <div style={{ position: "absolute", bottom: 12, right: 12, fontSize: 10, color: C.muted, background: C.surface, padding: "3px 8px", borderRadius: 4, border: `1px solid ${C.border}` }}>
+                              {lightboxIdx + 1} / {RECEIPTS.length}
+                            </div>
+                          </div>
+
+                          {/* Thumbnail strip */}
+                          <div style={{ display: "flex", gap: 8, padding: "10px 16px", borderTop: `1px solid ${C.border}`, overflowX: "auto" }}>
+                            {RECEIPTS.map((r, idx) => (
+                              <div
+                                key={idx}
+                                onClick={() => setLightboxIdx(idx)}
+                                style={{ flexShrink: 0, width: 60, height: 50, background: C.surfaceSecondary, border: idx === lightboxIdx ? `1.5px solid ${C.purple}` : `1px solid ${C.border}`, borderRadius: 6, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, cursor: "pointer" }}
+                              >
+                                <i className={`fa-solid ${r.icon}`} style={{ fontSize: 14, color: r.color }}></i>
+                                <span style={{ fontSize: 8, color: C.muted }}>{r.label}</span>
+                              </div>
+                            ))}
+                          </div>
+
+                          {/* Prev / Next */}
+                          {RECEIPTS.length > 1 && (
+                            <>
+                              <button onClick={() => setLightboxIdx(i => (i - 1 + RECEIPTS.length) % RECEIPTS.length)} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", width: 32, height: 32, background: C.surface, border: `1px solid ${C.border}`, borderRadius: "50%", color: C.text, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10 }}>
+                                <i className="fa-solid fa-chevron-left" style={{ fontSize: 11 }}></i>
+                              </button>
+                              <button onClick={() => setLightboxIdx(i => (i + 1) % RECEIPTS.length)} style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", width: 32, height: 32, background: C.surface, border: `1px solid ${C.border}`, borderRadius: "50%", color: C.text, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10 }}>
+                                <i className="fa-solid fa-chevron-right" style={{ fontSize: 11 }}></i>
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </>
+                    )}
                   </div>
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 12 }}>
-                  {[1, 2, 3].map((item) => (
-                    <div key={item} style={{ background: C.surfaceSecondary, border: item === 1 ? `1px solid ${C.purple}` : `1px solid ${C.border}`, borderRadius: 8, overflow: "hidden", cursor: "pointer" }}>
-                      <div style={{ aspectRatio: "1/1", background: C.bg, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <i className={`fa-solid ${item === 1 ? 'fa-receipt' : item === 2 ? 'fa-file-lines' : 'fa-file-pdf'}`} style={{ fontSize: 16, color: item === 1 ? C.purple : item === 2 ? C.muted : "#ef4444" }}></i>
-                      </div>
-                      <div style={{ padding: 6, background: item === 1 ? "rgba(134,96,248,0.05)" : "transparent" }}>
-                        <p style={{ fontSize: 10, fontWeight: 500, color: C.text }}>{item === 1 ? 'Receipt' : item === 2 ? 'Parking' : 'Invoice'}</p>
-                        <p style={{ fontSize: 8, color: C.muted }}>{item === 1 ? '245 KB' : item === 2 ? '182 KB' : '512 KB'}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <button style={{ padding: "6px 12px", background: C.purple, border: "none", borderRadius: 8, fontSize: 12, fontWeight: 500, color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
-                    <i className="fa-solid fa-download" style={{ fontSize: 10 }}></i> Download
-                  </button>
-                  <button style={{ padding: "6px 12px", background: C.surfaceSecondary, border: `1px solid ${C.border}`, borderRadius: 8, fontSize: 12, fontWeight: 500, color: C.text, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
-                    <i className="fa-solid fa-expand" style={{ fontSize: 10 }}></i> View
-                  </button>
-                </div>
-              </div>
+                );
+              })()}
 
               {/* Approval Notes */}
               <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 10, padding: 16 }}>
