@@ -1,11 +1,11 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+﻿import { useState, useEffect, useRef, useCallback } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import "../components/Advance/IncentivesAdvances.css";
 import MonthPicker from "../components/MonthPicker/index.js";
 import { getAttendanceFallbackEmployees } from "../payrollDB";
 import CustomPagination from "../../../components/CustomPagination";
-import { commonGetData, commonSaveData, initCommonState } from "../../../redux/slices/commonSlice";
-import { getAttendanceAggregatesPath, runPayrollPath } from "../../../services/config";
+import { commonGetData, commonSaveData, commonSaveDataOne, commonGetDataOne, commonGetDataTwo, commonGetDataThird, initCommonState } from "../../../redux/slices/commonSlice";
+import { payrollProcessPath } from "../../../services/config";
 
 const C = {
   bg: "var(--bg-page)",
@@ -409,6 +409,182 @@ const mapPreviewEmployeeToDetail = (e) => {
   };
 };
 
+const unwrapPayrollResponse = (data) => {
+  if (!data) return {};
+  // data.data is a direct array → wrap it so callers can use payload.list
+  if (data.data && Array.isArray(data.data)) return { list: data.data, summary: data.summary || null };
+  // data.data is a nested object
+  if (data.data && typeof data.data === "object") return data.data;
+  return data;
+};
+
+const mapInputEmployeeRow = (e) => {
+  const name = e.staffName || e.name || "—";
+  const src = e.source || e.attendanceSource || "System";
+  return {
+    name,
+    empId: e.employeeId || e.empId || String(e.staffId ?? ""),
+    staffId: e.staffId,
+    dept: e.department || e.dept || "—",
+    present: e.present ?? e.presentDays ?? e.attendance?.present ?? 0,
+    lop: e.lop ?? e.lopDays ?? 0,
+    ot: e.ot ?? e.otHours ?? e.attendance?.overtimeHours ?? 0,
+    payable: e.payable ?? e.payableDays ?? 0,
+    source: src,
+    sourceColor: SOURCE_COLOR_MAP[src] || C.accent,
+    status: e.status || e.approvalStatus || "Pending",
+    updated: e.updated || e.lastUpdated || "—",
+    avatar:
+      e.avatar ||
+      `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=8660F8&color=fff`,
+  };
+};
+
+const mapEmployeeToDetail = (e) => ({
+  staffId: e.staffId,
+  name: e.name,
+  empId: e.empId,
+  dept: e.dept,
+  present: e.present,
+  lop: e.lop,
+  ot: e.ot,
+  payable: e.payable,
+  source: e.source,
+  sourceColor: e.sourceColor,
+  status: e.status,
+  updated: e.updated,
+  avatar: e.avatar,
+  grossSalary: e.grossSalary,
+  netSalary: e.netSalary,
+  tds: e.tds,
+  components: e.components,
+  attendance: e.attendance,
+  fromApi: true,
+});
+
+const normalizeDayStatus = (status) => {
+  const s = String(status || "present").toLowerCase();
+  if (["present", "p", "wd"].includes(s)) return "present";
+  if (["absent", "a"].includes(s)) return "absent";
+  if (["lop", "lossofpay"].includes(s)) return "lop";
+  if (["missing", "miss"].includes(s)) return "missing";
+  if (["late"].includes(s)) return "late";
+  if (["half", "halfday", "hd"].includes(s)) return "half";
+  if (["leave", "paidleave", "pl"].includes(s)) return "leave";
+  if (["holiday", "h"].includes(s)) return "holiday";
+  if (["weekoff", "wo", "off"].includes(s)) return "weekoff";
+  return s || "present";
+};
+
+const buildCalendarFromDayWise = (dayWise, month) => {
+  if (!Array.isArray(dayWise) || !dayWise.length) return { days: [], details: {} };
+  const details = {};
+  const days = dayWise.map((d) => {
+    const dateStr = d.date || d.attendanceDate || "";
+    const dayNum = dateStr.includes("-")
+      ? dateStr.split("-")[2]
+      : String(d.day ?? d.dayNum ?? "").padStart(2, "0");
+    const type = normalizeDayStatus(d.status || d.type || d.dayStatus);
+    details[dayNum] = {
+      in: d.in || d.clockIn || d.punchIn || "—",
+      out: d.out || d.clockOut || d.punchOut || "—",
+      worked: d.worked || d.workedHours || d.hours || "—",
+      note: d.note || d.remarks || d.reason || null,
+      badge: d.badge || d.statusLabel || null,
+    };
+    return { d: dayNum, type };
+  });
+  return { days, details, month };
+};
+
+const mapDetailResponse = (data, baseEmp) => {
+  const payload = unwrapPayrollResponse(data);
+  const att = payload.attendance || payload;
+  const e = payload.employee || payload.staff || payload;
+  const name = e.staffName || e.name || baseEmp?.name || "—";
+  const adj = payload.adjustments || {};
+  const lop =
+    adj.lopDays ??
+    att.lopDays ??
+    att.lop ??
+    (((att.absent ?? 0) + (att.unpaidLeave ?? 0) + (att.half ? Math.ceil(att.half / 2) : 0)) || baseEmp?.lop);
+  const ot = adj.otHours ?? att.otHours ?? att.overtimeHours ?? att.ot ?? baseEmp?.ot ?? 0;
+  const payable =
+    adj.payableOverride ??
+    adj.payableDays ??
+    att.payableDays ??
+    payload.payableDays ??
+    baseEmp?.payable ??
+    0;
+  const requests = payload.requests || payload.regularizationRequests || [];
+  const issues = payload.issues || [];
+  const issueSummary = payload.issueSummary || {
+    missingPunches: issues.filter((i) => /missing/i.test(i.type || i.issue || "")).length || att.missingPunches || 0,
+    lateMarks: issues.filter((i) => /late/i.test(i.type || i.issue || "")).length || att.lateMarks || 0,
+    halfDays: att.half ?? 0,
+    pendingRequests: requests.filter((r) => (r.status || "").toLowerCase() === "pending").length,
+  };
+  return {
+    ...baseEmp,
+    staffId: e.staffId ?? baseEmp?.staffId,
+    name,
+    empId: e.employeeId || e.empId || baseEmp?.empId,
+    dept: e.department || e.dept || baseEmp?.dept,
+    branch: e.branch || e.branchName || e.location || baseEmp?.branch || "—",
+    shift: e.shift || e.shiftName || baseEmp?.shift || "—",
+    present: att.present ?? att.presentDays ?? baseEmp?.present ?? 0,
+    lop,
+    ot,
+    payable,
+    grossSalary: payload.grossSalary ?? e.grossSalary ?? baseEmp?.grossSalary,
+    netSalary: payload.netSalary ?? e.netSalary ?? baseEmp?.netSalary,
+    tds: payload.tds ?? e.tds ?? baseEmp?.tds,
+    components: payload.components || baseEmp?.components,
+    attendance: att,
+    dayWise: payload.days || payload.dayWise || payload.calendar || [],
+    requests,
+    issues,
+    issueSummary,
+    auditTrail: payload.auditTrail || payload.audit || [],
+    adjustments: adj,
+    fromApi: true,
+  };
+};
+
+const buildLockPayload = (action, userId, month, branchId, departmentId, shiftId) => {
+  const body = { action, userId, month };
+  if (branchId) body.branchId = branchId;
+  if (departmentId) body.departmentId = departmentId;
+  if (shiftId) body.shiftId = shiftId;
+  return body;
+};
+
+const mapQueueItem = (item) => {
+  const name = item.staffName || item.name || "—";
+  const pri = item.priority || item.issuePriority || "Medium";
+  const src = item.source || "System";
+  return {
+    id: item.id ?? item.itemId ?? item.queueId,
+    staffId: item.staffId,
+    name,
+    empId: item.employeeId || item.empId || String(item.staffId ?? ""),
+    dept: item.department || item.dept || "—",
+    issue: item.issue || item.issueType || item.issueTitle || "—",
+    detail: item.detail || item.issueDetail || item.description || "",
+    date: item.date || item.issueDate || "—",
+    day: item.day || item.dayName || "",
+    source: src,
+    srcColor: SOURCE_COLOR_MAP[src] || C.muted,
+    priority: pri,
+    status: item.status || "Pending",
+    by: item.requestedBy || item.by || "—",
+    ago: item.ago || item.requestedAgo || "",
+    avatar:
+      item.avatar ||
+      `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=8660F8&color=fff`,
+  };
+};
+
 const KpiCard = ({ icon, iconColor, label, value, tag, tagColor, glow }) => (
   <div style={{ ...s.card, padding: 10, position: "relative", overflow: "hidden", boxShadow: glow ? `0 0 12px ${glow}` : s.card.boxShadow }}>
     <div style={{ position: "absolute", right: -15, top: -15, width: 60, height: 60, background: `${iconColor}18`, borderRadius: "50%", filter: "blur(15px)" }} />
@@ -575,28 +751,56 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
 
   // ── Aggregates API state ──
   const [aggregates, setAggregates] = useState(null);
+  const [inputEmployees, setInputEmployees] = useState([]);
+  const [inputsLoading, setInputsLoading] = useState(false);
+  const payrollActionRef = useRef(null);
 
-  // ── Fetch aggregates from /api/admin/aggregates ──
+  // ── Fetch inputs from payrollProcess (action: fetchInputs) ──
   const fetchAggregates = useCallback((month) => {
-    const path = `${getAttendanceAggregatesPath}?userId=${user.user_id}&month=${month}`;
-    dispatch(commonGetData(path));
-  }, [dispatch, user.user_id]);
+    payrollActionRef.current = "fetchInputs";
+    setInputsLoading(true);
+    dispatch(commonSaveData({
+      path: payrollProcessPath,
+      data: {
+        action:       "fetchInputs",
+        userId:       user.user_id,
+        month:        month || selectedMonth,
+        branchId:     selectedBranch || "",
+        departmentId: selectedDept || "",
+        shiftId:      selectedShift || "",
+        searchQuery:  searchQuery || "",
+      },
+    }));
+  }, [dispatch, user.user_id, selectedMonth, selectedBranch, selectedDept, selectedShift, searchQuery]);
 
   useEffect(() => {
     fetchAggregates(selectedMonth);
-  }, []);
+  }, [selectedMonth, selectedBranch, selectedDept, selectedShift]); // eslint-disable-line
 
-  // ── Handle aggregates API response ──
   useEffect(() => {
-    if (commonStore.commonGetSuccess) {
-      const data = commonStore.commonGetData;
-      // Aggregates response: { totalDaysInMonth, present, lopDays, ... }
-      if (data && data.totalDaysInMonth !== undefined) {
-        setAggregates(data);
-        dispatch(initCommonState());
-      }
+    const t = setTimeout(() => fetchAggregates(selectedMonth), 400);
+    return () => clearTimeout(t);
+  }, [searchQuery]); // eslint-disable-line
+
+  // ── Handle fetchInputs API response ──
+  useEffect(() => {
+    if (payrollActionRef.current !== "fetchInputs") return;
+    if (commonStore.commonSuccess && commonStore.commonData) {
+      const payload = unwrapPayrollResponse(commonStore.commonData);
+      if (payload.aggregates) setAggregates(payload.aggregates);
+      else if (payload.totalDaysInMonth !== undefined) setAggregates(payload);
+      const rows = payload.employees || payload.staffList || payload.list || [];
+      if (Array.isArray(rows)) setInputEmployees(rows.map(mapInputEmployeeRow));
+      payrollActionRef.current = null;
+      setInputsLoading(false);
+      dispatch(initCommonState());
     }
-  }, [commonStore.commonGetSuccess, commonStore.commonGetData, dispatch]);
+    if (commonStore.commonError) {
+      payrollActionRef.current = null;
+      setInputsLoading(false);
+      dispatch(initCommonState());
+    }
+  }, [commonStore.commonSuccess, commonStore.commonError, commonStore.commonData, dispatch]);
 
   // ── Derived values from API (with safe fallbacks) ──
   const totalDays        = aggregates?.totalDaysInMonth ?? 31;
@@ -620,8 +824,10 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
 
   // ── New feature state ──
   const [isLocked,          setIsLocked]          = useState(false);
+  const [lockLoading,       setLockLoading]       = useState(false);
   const [showLockConfirm,   setShowLockConfirm]   = useState(false);
   const [showUnlockConfirm, setShowUnlockConfirm] = useState(false);
+  const lockActionRef       = useRef(null);
   const [pendingCount,      setPendingCount]       = useState(pendingCountAPI);
   const [approvedCount,     setApprovedCount]      = useState(approvedCount_);
   const [exceptionModal,    setExceptionModal]     = useState(null); // null | 'missing' | 'ot' | 'absences'
@@ -635,7 +841,9 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
 
   useEffect(() => {
     setApprovedCount(approvedCount_);
-  }, [approvedCount_]);  const [importedQueue,     setImportedQueue]      = useState([]);
+  }, [approvedCount_]);
+
+  const [importedQueue, setImportedQueue] = useState([]);
   const [toast,             setToast]              = useState(null); // { msg, type }
   const fileInputRef = useRef(null);
 
@@ -645,32 +853,7 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
     setTimeout(() => setToast(null), 3000);
   };
 
-  // ── Run Payroll ──
   const [runPayrollLoading, setRunPayrollLoading] = useState(false);
-
-  // ── Handle run payroll API response ──
-  useEffect(() => {
-    if (runPayrollLoading) {
-      if (commonStore.commonSuccess) {
-        const preview = commonStore.commonData;
-        if (preview?.employees?.length && onPayrollPreviewReady) {
-          onPayrollPreviewReady({
-            selectedMonth: preview.selectedMonth || selectedMonth,
-            employees: preview.employees.map(mapPreviewEmployeeToDetail),
-          });
-        }
-        setRunPayrollLoading(false);
-        dispatch(initCommonState());
-        showToast('Payroll preview ready — redirecting to Detail Review');
-        setTimeout(() => setActiveTab('detail'), 600);
-      }
-      if (commonStore.commonError) {
-        setRunPayrollLoading(false);
-        showToast(commonStore.commonMessage || 'Run payroll failed', 'error');
-        dispatch(initCommonState());
-      }
-    }
-  }, [runPayrollLoading, commonStore.commonSuccess, commonStore.commonError, commonStore.commonMessage, dispatch]);
 
   // ── Auto Resolve ──
   const handleAutoResolve = () => {
@@ -680,23 +863,75 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
     showToast(`Auto Resolved ${resolved} pending cases successfully`);
   };
 
-  // ── Lock Attendance ──
+  const fetchLockStatus = useCallback(() => {
+    lockActionRef.current = "getLockStatus";
+    dispatch(commonSaveData({
+      path: payrollProcessPath,
+      data: buildLockPayload("getLockStatus", user.user_id, selectedMonth, selectedBranch, selectedDept, selectedShift),
+    }));
+  }, [dispatch, user.user_id, selectedMonth, selectedBranch, selectedDept, selectedShift]);
+
+  useEffect(() => {
+    fetchLockStatus();
+  }, [selectedMonth, selectedBranch, selectedDept, selectedShift]); // eslint-disable-line
+
+  useEffect(() => {
+    if (!lockActionRef.current) return;
+    if (commonStore.commonSuccess && commonStore.commonData) {
+      const payload = unwrapPayrollResponse(commonStore.commonData);
+      if (lockActionRef.current === "getLockStatus" && payload.locked !== undefined) {
+        setIsLocked(Boolean(payload.locked));
+      } else if (lockActionRef.current === "lockAttendance" || lockActionRef.current === "unlockAttendance") {
+        setIsLocked(lockActionRef.current === "lockAttendance");
+        showToast(commonStore.commonMessage || (lockActionRef.current === "lockAttendance" ? `Attendance locked for ${selectedMonth}` : `Attendance unlocked for ${selectedMonth}`));
+        if (lockActionRef.current === "lockAttendance") setShowLockConfirm(false);
+        else setShowUnlockConfirm(false);
+      }
+      lockActionRef.current = null;
+      setLockLoading(false);
+      dispatch(initCommonState());
+    }
+    if (commonStore.commonError && lockActionRef.current) {
+      showToast(commonStore.commonMessage || "Lock action failed", "error");
+      lockActionRef.current = null;
+      setLockLoading(false);
+      dispatch(initCommonState());
+    }
+  }, [commonStore.commonSuccess, commonStore.commonError, commonStore.commonData, commonStore.commonMessage, dispatch, selectedMonth]);
+
   const handleLockConfirm = () => {
-    setIsLocked(true);
     setShowLockConfirm(false);
-    showToast('Attendance locked for ' + selectedMonth);
+    setIsLocked(true);
+    setLockLoading(true);
+    lockActionRef.current = "lockAttendance";
+    showToast(`Attendance locked for ${selectedMonth}`);
+    dispatch(commonSaveData({
+      path: payrollProcessPath,
+      data: buildLockPayload("lockAttendance", user.user_id, selectedMonth, selectedBranch, selectedDept, selectedShift),
+    }));
   };
 
-  // ── Unlock Attendance ──
   const handleUnlockConfirm = () => {
-    setIsLocked(false);
     setShowUnlockConfirm(false);
-    showToast('Attendance unlocked for ' + selectedMonth, 'warning');
+    setIsLocked(false);
+    setLockLoading(true);
+    lockActionRef.current = "unlockAttendance";
+    showToast(`Attendance unlocked for ${selectedMonth}`, "warning");
+    dispatch(commonSaveData({
+      path: payrollProcessPath,
+      data: buildLockPayload("unlockAttendance", user.user_id, selectedMonth, selectedBranch, selectedDept, selectedShift),
+    }));
   };
+
+  const sourceEmployees = inputEmployees.length ? inputEmployees : BASE_EMPLOYEES;
+  const procEmployees = sourceEmployees.filter(emp => {
+    if (selectedType && emp.source.toLowerCase() !== selectedType.toLowerCase()) return false;
+    return true;
+  });
 
   // ── Exception employees by type ──
   const getExceptionEmployees = (type) => {
-    const all = BASE_EMPLOYEES;
+    const all = sourceEmployees;
     if (type === 'missing')   return all.filter(e => e.lop > 2).slice(0, 8);
     if (type === 'ot')        return all.filter(e => e.ot > 10).slice(0, 6);
     if (type === 'absences')  return all.filter(e => e.status === 'Review' || e.status === 'Blocked').slice(0, 4);
@@ -704,10 +939,10 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
   };
 
   // ── Dept chart employees ──
-  const getDeptEmployees = (dept) => BASE_EMPLOYEES.filter(e => e.dept === dept);
+  const getDeptEmployees = (dept) => sourceEmployees.filter(e => e.dept === dept);
 
   // ── Trend modal employees ──
-  const getTrendEmployees = () => BASE_EMPLOYEES.slice(0, 8);
+  const getTrendEmployees = () => sourceEmployees.slice(0, 8);
 
   // ── Bulk import handler ──
   const handleFileUpload = (e) => {
@@ -736,37 +971,20 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
     e.target.value = '';
   };
 
-  // Filter employees from JSON based on selected filters
-  const procEmployees = BASE_EMPLOYEES.filter(emp => {
-    if (selectedDept   && emp.dept.toLowerCase() !== selectedDept.toLowerCase())   return false;
-    if (selectedType   && emp.source.toLowerCase() !== selectedType.toLowerCase()) return false;
-    if (searchQuery    && !emp.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
-                          !emp.empId.toLowerCase().includes(searchQuery.toLowerCase())) return false;
-    return true;
-  });
-
   const handleRunPayroll = useCallback(() => {
-    const employeeIds = procEmployees
-      .map((e) => {
-        if (e.staffId != null && e.staffId !== "") {
-          const n = Number(e.staffId);
-          return Number.isNaN(n) ? null : n;
-        }
-        const n = Number(e.empId);
-        return Number.isNaN(n) ? null : n;
-      })
-      .filter((id) => id != null);
+    if (!procEmployees.length) {
+      showToast("No employees to review for the current filters", "error");
+      return;
+    }
     setRunPayrollLoading(true);
-    dispatch(commonSaveData({
-      path: runPayrollPath,
-      data: {
-        userId: String(user.user_id),
-        selectedMonth,
-        ...(employeeIds.length ? { employeeIds } : {}),
-        action: "preview",
-      },
-    }));
-  }, [dispatch, user.user_id, selectedMonth, procEmployees]);
+    const employees = procEmployees.map(mapEmployeeToDetail);
+    onPayrollPreviewReady?.({ selectedMonth, employees });
+    showToast("Opening Detail Review for payroll verification");
+    setTimeout(() => {
+      setActiveTab("detail");
+      setRunPayrollLoading(false);
+    }, 400);
+  }, [procEmployees, selectedMonth, onPayrollPreviewReady, setActiveTab]);
 
   // ── KPI cards built from API data ──
   const kpis = [
@@ -783,9 +1001,10 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
             <h1 style={{fontSize: 12, fontWeight: 700, margin: 0, color: "var(--text-primary)" }}>Attendance Inputs</h1>
-            <span style={{ padding: "3px 10px", borderRadius: 16, background: "rgba(206,203,212,0.15)", color: C.accent, border: `1px solid rgba(134,96,248,0.3)`, fontSize: 10 }}>October 2023</span>
+            <span style={{ padding: "3px 10px", borderRadius: 16, background: "rgba(206,203,212,0.15)", color: C.accent, border: `1px solid rgba(134,96,248,0.3)`, fontSize: 10 }}>{formatPreviewMonthLabel(selectedMonth)}</span>
+            {inputsLoading && <span style={{ fontSize: 10, color: C.muted }}>Loading…</span>}
           </div>
-          <p style={{ color: "var(--text-muted)", margin: 0, fontSize: 12 }}>Verify payable days, LOP & OT before running payroll for 842 employees</p>
+          <p style={{ color: "var(--text-muted)", margin: 0, fontSize: 12 }}>Verify payable days, LOP & OT before running payroll for {procEmployees.length} employees</p>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <button style={{ ...s.btnGhost, padding: "6px 12px",fontSize: 12 }} onClick={() => fileInputRef.current?.click()}><i className="fa-solid fa-file-import" style={{fontSize: 12 }} />Import Corrections</button>
@@ -802,9 +1021,10 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
               background: isLocked ? 'rgba(74,222,128,0.08)' : 'rgba(134,96,248,0.08)',
             }}
             onClick={() => isLocked ? setShowUnlockConfirm(true) : setShowLockConfirm(true)}
+            disabled={lockLoading}
           >
             <i className={`fa-solid ${isLocked ? 'fa-lock' : 'fa-lock-open'}`} style={{ fontSize: 12, color: isLocked ? '#4ADE80' : 'var(--pay-text, #e2dff7)' }} />
-            {isLocked ? 'Locked' : 'Lock Attendance'}
+            {lockLoading ? 'Updating…' : isLocked ? 'Locked' : 'Lock Attendance'}
           </button>
           <button style={{ ...s.btnSecondary, padding: "6px 14px",fontSize: 12 }} onClick={handleAutoResolve}><i className="fa-solid fa-wand-magic-sparkles" style={{fontSize: 12 }} />Auto Resolve</button>
           <button style={{ ...s.btnPrimary, padding: "8px 18px", fontSize: 12, animation: "pulse-glow 2s ease-in-out infinite" }} onClick={handleRunPayroll} disabled={runPayrollLoading}><i className="fa-solid fa-arrow-right" style={{fontSize: 12 }} />{runPayrollLoading ? 'Running...' : 'Send to Payroll'}</button>
@@ -1233,24 +1453,162 @@ const getDayName = (d) => {
 };
 
 const DetailReview = ({ payrollPreview }) => {
+  const dispatch    = useDispatch();
+  const commonStore = useSelector(s => s.common);
+  const user        = JSON.parse(localStorage.getItem("user_data")) || {};
+
   const [selectedDay,      setSelectedDay]      = useState("08");
   const [empIndex,         setEmpIndex]         = useState(0);
-  const [empStatuses,      setEmpStatuses]      = useState({});   // { empId: 'Hold'|'Approved'|'Saved' }
-  const [currentCompleted, setCurrentCompleted] = useState(false); // must save/approve before Next
+  const [empStatuses,      setEmpStatuses]      = useState({});
+  const [currentCompleted, setCurrentCompleted] = useState(false);
   const [showRequestModal, setShowRequestModal] = useState(false);
   const [showResolveModal, setShowResolveModal] = useState(false);
   const [drToast,          setDrToast]          = useState(null);
   const [lopAdj,           setLopAdj]           = useState("0");
   const [otAdj,            setOtAdj]            = useState("0");
   const [payAdj,           setPayAdj]           = useState("0");
+  const [actionLoading,    setActionLoading]    = useState(false);
+  const [detailOverrides,  setDetailOverrides]  = useState({});
+  const [detailLoading,    setDetailLoading]    = useState(false);
+  const detailActionRef    = useRef(null);
 
-  const employees = payrollPreview?.employees?.length
-    ? payrollPreview.employees
-    : BASE_EMPLOYEES;
+  const baseEmployees = payrollPreview?.employees || [];
+  const employees = baseEmployees.map((e) => {
+    const ov = detailOverrides[e.staffId];
+    return ov ? { ...e, ...ov } : e;
+  });
   const monthLabel = formatPreviewMonthLabel(payrollPreview?.selectedMonth);
   const usingApiPreview = Boolean(payrollPreview?.employees?.length);
-  const emp       = employees[empIndex] || employees[0];
-  const empStatus = empStatuses[emp?.empId] || emp?.status || 'Pending';
+  const emp        = employees[empIndex] || employees[0];
+  const empStatus  = empStatuses[emp?.empId] || emp?.status || "Pending";
+
+  const refetchDetail = useCallback(() => {
+    if (!emp?.staffId || !payrollPreview?.selectedMonth) return;
+    detailActionRef.current = "fetchDetail";
+    setDetailLoading(true);
+    dispatch(commonSaveData({
+      path: payrollProcessPath,
+      data: {
+        action:  "fetchDetail",
+        userId:  user.user_id,
+        staffId: emp.staffId,
+        month:   payrollPreview.selectedMonth,
+      },
+    }));
+  }, [dispatch, emp?.staffId, payrollPreview?.selectedMonth, user.user_id]);
+
+  useEffect(() => {
+    refetchDetail();
+  }, [refetchDetail]);
+
+  useEffect(() => {
+    if (detailActionRef.current === "fetchDetail" && commonStore.commonSuccess && commonStore.commonData) {
+      const payload = unwrapPayrollResponse(commonStore.commonData);
+      const mapped = mapDetailResponse(payload, emp);
+      setDetailOverrides((p) => ({ ...p, [emp.staffId]: mapped }));
+      setLopAdj(String(mapped.lop ?? 0));
+      setOtAdj(String(mapped.ot ?? 0));
+      setPayAdj(String(mapped.payable ?? 0));
+      detailActionRef.current = null;
+      setDetailLoading(false);
+      dispatch(initCommonState());
+    }
+    if (detailActionRef.current === "fetchDetail" && commonStore.commonError) {
+      detailActionRef.current = null;
+      setDetailLoading(false);
+      dispatch(initCommonState());
+    }
+  }, [commonStore.commonSuccess, commonStore.commonError, commonStore.commonData, emp, dispatch]);
+
+  const mutationActionRef = useRef(null);
+
+  // ── Handle API responses for detail mutations ──
+  useEffect(() => {
+    if (!actionLoading) return;
+    if (commonStore.commonSuccess) {
+      drShowToast(commonStore.commonMessage || "Saved successfully");
+      setActionLoading(false);
+      mutationActionRef.current = null;
+      dispatch(initCommonState());
+      refetchDetail();
+    }
+    if (commonStore.commonError) {
+      drShowToast(commonStore.commonMessage || "Action failed", "error");
+      setActionLoading(false);
+      mutationActionRef.current = null;
+      dispatch(initCommonState());
+    }
+  }, [actionLoading, commonStore.commonSuccess, commonStore.commonError, commonStore.commonMessage, dispatch, refetchDetail]);
+
+  // ── Screen 4: Update single attendance day ──
+  const handleUpdateDay = (date, status) => {
+    if (!emp?.staffId) return;
+    const fullDate =
+      date && /^\d{4}-\d{2}-\d{2}$/.test(date)
+        ? date
+        : `${payrollPreview?.selectedMonth || ""}-${String(date).padStart(2, "0")}`;
+    mutationActionRef.current = "updateDay";
+    setActionLoading(true);
+    dispatch(commonSaveData({
+      path: payrollProcessPath,
+      data: { action: "updateDay", userId: user.user_id, staffId: emp.staffId, date: fullDate, status },
+    }));
+  };
+
+  // ── Screen 5: Save monthly adjustments ──
+  const handleSaveAdjustments = () => {
+    if (!emp?.staffId) return;
+    mutationActionRef.current = "saveAdjustments";
+    setActionLoading(true);
+    dispatch(commonSaveData({
+      path: payrollProcessPath,
+      data: {
+        action:          "saveAdjustments",
+        userId:          user.user_id,
+        staffId:         emp.staffId,
+        month:           payrollPreview?.selectedMonth || "",
+        otHours:         Number(otAdj)  || 0,
+        lopDays:         Number(lopAdj) || 0,
+        payableOverride: Number(payAdj) || 0,
+      },
+    }));
+    setCurrentCompleted(true);
+  };
+
+  // ── Screen 6: Approve attendance ──
+  const handleApproveAttendance = () => {
+    if (!emp?.staffId) return;
+    mutationActionRef.current = "approveAttendance";
+    setActionLoading(true);
+    dispatch(commonSaveData({
+      path: payrollProcessPath,
+      data: {
+        action:  "approveAttendance",
+        userId:  user.user_id,
+        staffId: emp.staffId,
+        month:   payrollPreview?.selectedMonth || "",
+      },
+    }));
+    setEmpStatuses(p => ({ ...p, [emp.empId]: "Approved" }));
+    setCurrentCompleted(true);
+  };
+
+  // ── Screen 7: Resolve all issues ──
+  const handleResolveIssues = () => {
+    if (!emp?.staffId) return;
+    mutationActionRef.current = "resolveIssues";
+    setActionLoading(true);
+    dispatch(commonSaveData({
+      path: payrollProcessPath,
+      data: {
+        action:  "resolveIssues",
+        userId:  user.user_id,
+        staffId: emp.staffId,
+        month:   payrollPreview?.selectedMonth || "",
+      },
+    }));
+    setCurrentCompleted(true);
+  };
 
   useEffect(() => {
     setEmpIndex(0);
@@ -1277,13 +1635,12 @@ const DetailReview = ({ payrollPreview }) => {
   };
 
   const handleSaveChanges = () => {
-    setCurrentCompleted(true);
+    handleSaveAdjustments();
     drShowToast(`Changes saved for ${emp.name}`);
   };
 
   const handleApprove = () => {
-    setEmpStatuses(p => ({ ...p, [emp.empId]: 'Approved' }));
-    setCurrentCompleted(true);
+    handleApproveAttendance();
     drShowToast(`Attendance approved for ${emp.name}`);
   };
 
@@ -1298,9 +1655,25 @@ const DetailReview = ({ payrollPreview }) => {
     setSelectedDay("08");
   };
 
-  // Selected day info
-  const selDayData = dayData.find(d => d.d === selectedDay) || dayData[0];
-  const selDayColor = dayColors[selDayData.type] || dayColors.present;
+  const calendar = buildCalendarFromDayWise(emp?.dayWise, payrollPreview?.selectedMonth);
+  const activeDayData = calendar.days.length ? calendar.days : [];
+  const activeDayDetails = calendar.details;
+
+  useEffect(() => {
+    if (activeDayData.length && !activeDayData.find((d) => d.d === selectedDay)) {
+      setSelectedDay(activeDayData[0].d);
+    }
+  }, [emp?.staffId, activeDayData.length]); // eslint-disable-line
+
+  const selDayData = activeDayData.find((d) => d.d === selectedDay) || activeDayData[0] || { d: selectedDay, type: "present" };
+  const selDayColor = dayColors[selDayData?.type] || dayColors.present;
+  const effectivePayable = payAdj !== "" && payAdj != null ? Number(payAdj) : Number(emp?.payable ?? 0);
+  const issueSummary = emp?.issueSummary || {};
+  const totalIssues =
+    (issueSummary.missingPunches ?? 0) +
+    (issueSummary.lateMarks ?? 0) +
+    (issueSummary.halfDays ?? 0) +
+    (issueSummary.pendingRequests ?? 0);
 
   if (!employees.length) {
     return (
@@ -1335,9 +1708,10 @@ const DetailReview = ({ payrollPreview }) => {
           <span style={{ fontSize: 12 }}>
             <i className="fa-solid fa-database" style={{ color: C.accent, marginRight: 8 }} />
             Showing <strong>{employees.length}</strong> employees from payroll preview ({monthLabel})
+            {detailLoading && <span style={{ marginLeft: 8, color: C.muted }}>· Loading detail…</span>}
           </span>
           <span style={{ fontSize: 11, color: C.muted }}>
-            Names and salary totals from API · day calendar still uses sample layout until day-wise API is wired
+            Attendance detail loaded via fetchDetail API
           </span>
         </div>
       )}
@@ -1359,14 +1733,12 @@ const DetailReview = ({ payrollPreview }) => {
               <button onClick={() => setShowRequestModal(false)} style={{ ...s.elevated, width: 30, height: 30, borderRadius: '50%', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.muted }}><i className="fa-solid fa-xmark" style={{ fontSize: 11 }} /></button>
             </div>
             <div style={{ padding: '16px 20px' }}>
-              {[
-                { date: '08 Apr', type: 'Missing Punch', detail: 'Forgot to punch out — requested 06:40 PM', status: 'Pending' },
-                { date: '18 Apr', type: 'Late Mark',     detail: 'Traffic delay — arrived 09:45 AM',         status: 'Pending' },
-                { date: '23 Apr', type: 'LOP Dispute',   detail: 'Was on approved WFH, marked LOP',          status: 'Pending' },
-              ].map((req, i) => (
+              {(emp.requests || []).length === 0 ? (
+                <p style={{ color: C.muted, fontSize: 12, textAlign: 'center' }}>No open requests</p>
+              ) : (emp.requests || []).map((req, i) => (
                 <div key={i} style={{ ...s.elevated, padding: 12, borderRadius: 10, marginBottom: 10, borderLeft: `3px solid ${C.warning}` }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <span style={{ fontWeight: 600, fontSize: 12 }}>{req.date} — {req.type}</span>
+                    <span style={{ fontWeight: 600, fontSize: 12 }}>{req.date || req.title} — {req.type || req.issueType}</span>
                     <StatusChip status={req.status} />
                   </div>
                   <div style={{ fontSize: 11, color: C.muted, marginBottom: 8 }}>{req.detail}</div>
@@ -1390,12 +1762,12 @@ const DetailReview = ({ payrollPreview }) => {
               <button onClick={() => setShowResolveModal(false)} style={{ ...s.elevated, width: 30, height: 30, borderRadius: '50%', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.muted }}><i className="fa-solid fa-xmark" style={{ fontSize: 11 }} /></button>
             </div>
             <div style={{ padding: '16px 20px' }}>
-              {[
-                { icon: 'fa-circle-exclamation', color: C.error,   label: 'Missing Punches (2)',  action: 'Mark Present', fix: 'Mark both days as present' },
-                { icon: 'fa-clock',              color: C.warning, label: 'Late Marks (3)',        action: 'Waive Late',   fix: 'Waive late marks for this month' },
-                { icon: 'fa-calendar-minus',     color: '#60A5FA', label: 'Half Days (1)',         action: 'Convert Full', fix: 'Convert half day to full day' },
-                { icon: 'fa-file-pen',           color: '#C084FC', label: 'Pending Requests (1)', action: 'Auto Approve', fix: 'Auto-approve pending regularization' },
-              ].map((item, i) => (
+              {((emp.issues || []).length ? emp.issues : [
+                issueSummary.missingPunches ? { icon: 'fa-circle-exclamation', color: C.error, label: `Missing Punches (${issueSummary.missingPunches})`, action: 'Resolve', fix: 'From attendance detail' } : null,
+                issueSummary.lateMarks ? { icon: 'fa-clock', color: C.warning, label: `Late Marks (${issueSummary.lateMarks})`, action: 'Resolve', fix: 'From attendance detail' } : null,
+                issueSummary.halfDays ? { icon: 'fa-calendar-minus', color: '#60A5FA', label: `Half Days (${issueSummary.halfDays})`, action: 'Resolve', fix: 'From attendance detail' } : null,
+                issueSummary.pendingRequests ? { icon: 'fa-file-pen', color: '#C084FC', label: `Pending Requests (${issueSummary.pendingRequests})`, action: 'Resolve', fix: 'From attendance detail' } : null,
+              ].filter(Boolean)).map((item, i) => (
                 <div key={i} style={{ ...s.elevated, padding: 12, borderRadius: 10, marginBottom: 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <div style={{ width: 32, height: 32, borderRadius: 8, background: `${item.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -1409,7 +1781,7 @@ const DetailReview = ({ payrollPreview }) => {
                   <button onClick={() => { drShowToast(`Resolved: ${item.label}`); setShowResolveModal(false); }} style={{ ...s.btnPrimary, padding: '5px 12px', fontSize: 10, boxShadow: 'none', whiteSpace: 'nowrap' }}>{item.action}</button>
                 </div>
               ))}
-              <button onClick={() => { drShowToast('All issues resolved'); setShowResolveModal(false); setCurrentCompleted(true); }} style={{ ...s.btnPrimary, width: '100%', justifyContent: 'center', marginTop: 4 }}>
+              <button onClick={() => { handleResolveIssues(); drShowToast('All issues resolved'); setShowResolveModal(false); setCurrentCompleted(true); }} style={{ ...s.btnPrimary, width: '100%', justifyContent: 'center', marginTop: 4 }}>
                 <i className="fa-solid fa-wand-magic-sparkles" /> Resolve All Issues
               </button>
             </div>
@@ -1455,14 +1827,14 @@ const DetailReview = ({ payrollPreview }) => {
             <div>
               <div style={{ fontWeight: 700,fontSize: 12, marginBottom: 4 }}>{emp.name}</div>
               <div style={{ display: "flex", gap: 20, color: C.muted, fontSize: 12, flexWrap: "wrap" }}>
-                {[["fa-id-badge", emp.empId, C.accent],["fa-briefcase", emp.dept, null],["fa-location-dot","Bangalore",null],["fa-clock","General Shift",null]].map(([icon,text,color]) => (
+                {[["fa-id-badge", emp.empId, C.accent],["fa-briefcase", emp.dept, null],["fa-location-dot", emp.branch || "—", null],["fa-clock", emp.shift || "—", null]].map(([icon,text,color]) => (
                   <span key={text} style={{ display: "flex", alignItems: "center", gap: 5 }}><i className={`fa-solid ${icon}`} style={{ color: color || C.muted }} />{text}</span>
                 ))}
               </div>
             </div>
           </div>
           <div style={{ display: "flex", gap: 12 }}>
-            {[["Present", emp.present, C.success],["LOP", emp.lop, C.error],["OT", `${emp.ot}h`, C.accent],["Payable", emp.payable, "#fff"]].map(([l,v,c]) => (
+            {[["Present", emp.present ?? 0, C.success],["LOP", emp.lop ?? 0, C.error],["OT", `${Number(emp.ot ?? 0)}h`, C.accent],["Payable", effectivePayable, "#fff"]].map(([l,v,c]) => (
               <div key={l} style={{ ...s.elevated, padding: "10px 18px", textAlign: "center", borderLeft: `2px solid ${c}` }}>
                 <div style={{ fontSize: 10, color: C.muted, marginBottom: 2 }}>{l}</div>
                 <div style={{ fontSize: 22, fontWeight: 700, color: c }}>{v}</div>
@@ -1504,7 +1876,7 @@ const DetailReview = ({ payrollPreview }) => {
           ) : null}
           <div style={{ ...s.card, padding: 16 }}>
             <div style={{ fontWeight: 600,fontSize: 12, marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}><i className="fa-solid fa-triangle-exclamation" style={{ color: C.warning }} />Issue Summary</div>
-            {[["fa-circle-exclamation",C.error,"Missing Punches",2],["fa-clock",C.warning,"Late Marks",3],["fa-calendar-minus","#60A5FA","Half Days",1],["fa-file-pen","#C084FC","Pending Requests",1]].map(([icon,color,label,count]) => (
+            {[["fa-circle-exclamation",C.error,"Missing Punches",issueSummary.missingPunches ?? 0],["fa-clock",C.warning,"Late Marks",issueSummary.lateMarks ?? 0],["fa-calendar-minus","#60A5FA","Half Days",issueSummary.halfDays ?? 0],["fa-file-pen","#C084FC","Pending Requests",issueSummary.pendingRequests ?? 0]].map(([icon,color,label,count]) => (
               <div key={label} style={{ ...s.elevated, padding: 10, borderRadius: 8, marginBottom: 8, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <div style={{ width: 28, height: 28, borderRadius: 6, background: `${color}18`, display: "flex", alignItems: "center", justifyContent: "center" }}><i className={`fa-solid ${icon}`} style={{ color,fontSize: 12 }} /></div>
@@ -1522,7 +1894,7 @@ const DetailReview = ({ payrollPreview }) => {
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ ...s.card, padding: "10px 12px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, flexWrap: "wrap", gap: 4 }}>
-              <div style={{ fontWeight: 600, fontSize: 10 }}>Monthly Calendar — April 2026</div>
+              <div style={{ fontWeight: 600, fontSize: 10 }}>Monthly Calendar — {monthLabel}{detailLoading ? " (loading…)" : ""}</div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 {[["present","Present"],["absent","Absent"],["lop","LOP"],["missing","Missing"]].map(([type,label]) => {
                   const dc = dayColors[type];
@@ -1534,7 +1906,9 @@ const DetailReview = ({ payrollPreview }) => {
               {["M","T","W","T","F","S","S"].map((d, i) => <div key={i} style={{ textAlign: "center", fontSize: 7, fontWeight: 600, color: C.muted }}>{d}</div>)}
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 2 }}>
-              {dayData.map(({ d, type }) => {
+              {activeDayData.length === 0 ? (
+                <div style={{ gridColumn: "1 / -1", padding: 16, textAlign: "center", color: C.muted, fontSize: 11 }}>No calendar data from API</div>
+              ) : activeDayData.map(({ d, type }) => {
                 const dc = dayColors[type] || dayColors.present;
                 const isSel = d === selectedDay;
                 return (
@@ -1550,7 +1924,7 @@ const DetailReview = ({ payrollPreview }) => {
             <div style={{ ...s.elevated, padding: 16, borderRadius: 10, marginBottom: 14, borderLeft: `4px solid ${selDayColor.color}` }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 8 }}>
                 <span style={{ fontWeight: 700, fontSize: 12 }}>
-                  {selectedDay} April 2026 — {getDayName(selectedDay)}
+                  {selectedDay} {monthLabel} — {getDayName(selectedDay)}
                 </span>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   {/* Type badge */}
@@ -1558,9 +1932,9 @@ const DetailReview = ({ payrollPreview }) => {
                     {selDayData.type.charAt(0).toUpperCase() + selDayData.type.slice(1)}
                   </span>
                   {/* Extra badge if any */}
-                  {DAY_DETAILS[selectedDay]?.badge && DAY_DETAILS[selectedDay].badge !== selDayData.type.charAt(0).toUpperCase() + selDayData.type.slice(1) && (
+                  {activeDayDetails[selectedDay]?.badge && activeDayDetails[selectedDay].badge !== selDayData.type.charAt(0).toUpperCase() + selDayData.type.slice(1) && (
                     <span style={{ fontSize: 11, padding: "3px 9px", borderRadius: 20, background: "rgba(245,158,11,0.1)", color: C.warning, border: "1px solid rgba(245,158,11,0.3)", fontWeight: 600 }}>
-                      {DAY_DETAILS[selectedDay].badge}
+                      {activeDayDetails[selectedDay].badge}
                     </span>
                   )}
                 </div>
@@ -1568,10 +1942,10 @@ const DetailReview = ({ payrollPreview }) => {
               {/* Punch details grid */}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 12, fontSize: 12 }}>
                 {[
-                  ["Clock In",      DAY_DETAILS[selectedDay]?.in      || "—", C.success],
-                  ["Clock Out",     DAY_DETAILS[selectedDay]?.out     || "—", C.warning],
-                  ["Worked Hours",  DAY_DETAILS[selectedDay]?.worked  || "—", "#fff"],
-                  ["Note",          DAY_DETAILS[selectedDay]?.note    || "Normal Day", C.muted],
+                  ["Clock In",      activeDayDetails[selectedDay]?.in      || "—", C.success],
+                  ["Clock Out",     activeDayDetails[selectedDay]?.out     || "—", C.warning],
+                  ["Worked Hours",  activeDayDetails[selectedDay]?.worked  || "—", "#fff"],
+                  ["Note",          activeDayDetails[selectedDay]?.note    || "—", C.muted],
                 ].map(([l, v, c]) => (
                   <div key={l}>
                     <div style={{ color: C.muted, marginBottom: 3, fontSize: 10 }}>{l}</div>
@@ -1582,9 +1956,9 @@ const DetailReview = ({ payrollPreview }) => {
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button onClick={() => { drShowToast(`Correction approved for day ${selectedDay}`); setCurrentCompleted(true); }} style={s.btnSuccess}><i className="fa-solid fa-check" />Approve Correction</button>
-              <button onClick={() => { drShowToast(`Day ${selectedDay} marked as Present`); }} style={s.btnSecondary}><i className="fa-solid fa-circle-check" />Mark Present</button>
-              <button onClick={() => { drShowToast(`Day ${selectedDay} marked as Half Day`); }} style={s.btnGhost}><i className="fa-solid fa-calendar-minus" />Half Day</button>
-              <button onClick={() => { drShowToast(`Day ${selectedDay} marked as LOP`, 'error'); }} style={s.btnDanger}><i className="fa-solid fa-ban" />Mark LOP</button>
+              <button onClick={() => { handleUpdateDay(selectedDay, "present"); drShowToast(`Day ${selectedDay} marked as Present`); }} style={s.btnSecondary}><i className="fa-solid fa-circle-check" />Mark Present</button>
+              <button onClick={() => { handleUpdateDay(selectedDay, "half"); drShowToast(`Day ${selectedDay} marked as Half Day`); }} style={s.btnGhost}><i className="fa-solid fa-calendar-minus" />Half Day</button>
+              <button onClick={() => { handleUpdateDay(selectedDay, "lop"); drShowToast(`Day ${selectedDay} marked as LOP`, 'error'); }} style={s.btnDanger}><i className="fa-solid fa-ban" />Mark LOP</button>
             </div>
           </div>
           <div style={{ ...s.card, padding: 20 }}>
@@ -1603,24 +1977,25 @@ const DetailReview = ({ payrollPreview }) => {
             ))}
             <div style={{ ...s.elevated, padding: "14px", marginTop: 4, display: "flex", justifyContent: "space-between", alignItems: "center", borderLeft: `4px solid ${C.accent}`, boxShadow: `0 0 16px rgba(134,96,248,0.25)` }}>
               <span style={{ fontWeight: 600 }}>Payable Days</span>
-              <span style={{ fontWeight: 700, fontSize: 22, color: C.accent }}>{emp.payable ?? 0}</span>
+              <span style={{ fontWeight: 700, fontSize: 22, color: C.accent }}>{effectivePayable}</span>
             </div>
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ ...s.card, padding: 16 }}>
             <div style={{ fontWeight: 600,fontSize: 12, marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}><i className="fa-solid fa-file-pen" style={{ color: C.accent }} />Regularization Requests</div>
-            <div style={{ ...s.elevated, padding: 12, borderLeft: `2px solid ${C.warning}`, borderRadius: 8 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, fontSize: 12 }}>
-                <span style={{ fontWeight: 600 }}>08 Apr - Forgot Checkout</span><StatusChip status="Pending" />
+            {(emp.requests || []).length === 0 ? (
+              <div style={{ ...s.elevated, padding: 12, color: C.muted, fontSize: 12, textAlign: "center" }}>No pending regularization requests</div>
+            ) : (emp.requests || []).map((req, i) => (
+              <div key={req.id || i} style={{ ...s.elevated, padding: 12, borderLeft: `2px solid ${C.warning}`, borderRadius: 8, marginBottom: 8 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, fontSize: 12 }}>
+                  <span style={{ fontWeight: 600 }}>{req.date || req.title || "Request"} — {req.type || req.issueType || "Regularization"}</span>
+                  <StatusChip status={req.status || "Pending"} />
+                </div>
+                <div style={{ fontSize: 12, color: C.muted, marginBottom: 6 }}>{req.detail || req.description || ""}</div>
+                {req.remarks && <div style={{ fontSize: 12, color: C.muted, marginBottom: 10 }}>{req.remarks}</div>}
               </div>
-              <div style={{fontSize: 12, color: C.muted, marginBottom: 6 }}>Requested Out: 06:40 PM</div>
-              <div style={{fontSize: 12, color: C.muted, marginBottom: 10 }}>"Was in meeting, forgot to punch out"</div>
-              <div style={{ display: "flex", gap: 6 }}>
-                <button style={{ ...s.btnSuccess, flex: 1, justifyContent: "center",fontSize: 12, padding: "6px" }}><i className="fa-solid fa-check" />Approve</button>
-                <button style={{ ...s.btnDanger,  flex: 1, justifyContent: "center",fontSize: 12, padding: "6px" }}><i className="fa-solid fa-xmark" />Reject</button>
-              </div>
-            </div>
+            ))}
           </div>
           <div style={{ ...s.card, padding: 16 }}>
             {/* Header with monthly badge */}
@@ -1663,7 +2038,7 @@ const DetailReview = ({ payrollPreview }) => {
             <div style={{ ...s.elevated, padding: "10px 12px", borderRadius: 8, marginBottom: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ fontSize: 11, color: C.muted }}>Effective Payable Days</span>
               <span style={{ fontSize: 16, fontWeight: 700, color: C.accent }}>
-                {Math.max(0, parseFloat(payAdj) || 0)}
+                {effectivePayable}
               </span>
             </div>
 
@@ -1679,10 +2054,12 @@ const DetailReview = ({ payrollPreview }) => {
           </div>
           <div style={{ ...s.card, padding: 16 }}>
             <div style={{ fontWeight: 600,fontSize: 12, marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}><i className="fa-solid fa-clock-rotate-left" style={{ color: C.muted }} />Audit Trail</div>
-            {[["HR corrected Apr 08 punch","By Admin • 2 hours ago"],["Manager approved leave","By Sarah M. • 3 days ago"],["OT added for Apr 18","By System • 5 days ago"]].map(([a,b]) => (
-              <div key={a} style={{ ...s.elevated, padding: 10, borderRadius: 8, marginBottom: 8 }}>
-                <div style={{ fontSize: 12, fontWeight: 500, marginBottom: 2 }}>{a}</div>
-                <div style={{fontSize: 12, color: C.muted }}>{b}</div>
+            {(emp.auditTrail || []).length === 0 ? (
+              <div style={{ ...s.elevated, padding: 10, color: C.muted, fontSize: 12, textAlign: "center" }}>No audit history</div>
+            ) : (emp.auditTrail || []).map((entry, i) => (
+              <div key={entry.id || i} style={{ ...s.elevated, padding: 10, borderRadius: 8, marginBottom: 8 }}>
+                <div style={{ fontSize: 12, fontWeight: 500, marginBottom: 2 }}>{entry.action || entry.title || entry.message}</div>
+                <div style={{ fontSize: 12, color: C.muted }}>{entry.by || entry.user || "�"} � {entry.ago || entry.timestamp || ""}</div>
               </div>
             ))}
           </div>
@@ -1694,13 +2071,13 @@ const DetailReview = ({ payrollPreview }) => {
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <div style={{ width: 44, height: 44, borderRadius: "50%", background: "rgba(134,96,248,0.1)", display: "flex", alignItems: "center", justifyContent: "center" }}><i className="fa-solid fa-calendar-check" style={{ color: C.accent,fontSize: 12 }} /></div>
               <div>
-                <div style={{ fontWeight: 700,fontSize: 12 }}>29 Payable Days</div>
-                <div style={{fontSize: 12, color: C.muted }}>Review Pending · Arun Kumar (EMP-2401)</div>
+                <div style={{ fontWeight: 700,fontSize: 12 }}>{effectivePayable} Payable Days</div>
+                <div style={{fontSize: 12, color: C.muted }}>{empStatus} · {emp.name} ({emp.empId})</div>
               </div>
             </div>
             <div style={{ display: "flex", gap: 16,fontSize: 12 }}>
-              <span style={{ color: C.error }}><i className="fa-solid fa-circle-exclamation" /> 2 Issues</span>
-              <span style={{ color: C.warning }}><i className="fa-solid fa-file-pen" /> 1 Request</span>
+              <span style={{ color: C.error }}><i className="fa-solid fa-circle-exclamation" /> {totalIssues} Issues</span>
+              <span style={{ color: C.warning }}><i className="fa-solid fa-file-pen" /> {issueSummary.pendingRequests ?? 0} Requests</span>
             </div>
           </div>
           <div style={{ display: "flex", gap: 10 }}>
@@ -1722,58 +2099,156 @@ const DetailReview = ({ payrollPreview }) => {
 };
 
 // ════════════════════════════════════════════════════════════════════════════
-// PAGE 3 — APPROVAL QUEUE  (unchanged)
+// PAGE 3 — APPROVAL QUEUE
 // ════════════════════════════════════════════════════════════════════════════
-const queueData = [
-  { name: "Arun Kumar",   empId: "EMP-2401", dept: "Engineering", issue: "Missing Punch Out",         detail: "In: 09:18 · Out: Missing",          date: "08 Apr 2026", day: "Tuesday",  source: "HR Corrected",   srcColor: C.warning, priority: "Urgent", status: "Pending", by: "Employee", ago: "2 hours ago", avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-4.jpg" },
-  { name: "Priya Sharma", empId: "EMP-1823", dept: "Sales",       issue: "Late Mark - 45 mins",       detail: "In: 09:45 · Out: 18:30",            date: "09 Apr 2026", day: "Wednesday",source: "Face Punch",      srcColor: C.success, priority: "High",   status: "Pending", by: "Manager",  ago: "1 day ago",   avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-5.jpg" },
-  { name: "Rahul Verma",  empId: "EMP-3102", dept: "Marketing",   issue: "Geo Fence Mismatch",        detail: "Punched 2.3km away from office",    date: "10 Apr 2026", day: "Thursday", source: "Mobile Punch",   srcColor: "#60A5FA", priority: "Medium", status: "Pending", by: "Employee", ago: "3 hours ago", avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg" },
-  { name: "Sneha Patel",  empId: "EMP-2945", dept: "Engineering", issue: "Regularization Request",    detail: "Half day leave request",            date: "11 Apr 2026", day: "Friday",   source: "Manager Marked", srcColor: "#C084FC", priority: "Medium", status: "Pending", by: "Employee", ago: "5 hours ago", avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-6.jpg" },
-  { name: "Amit Singh",   empId: "EMP-1567", dept: "Operations",  issue: "Shift Mismatch",            detail: "Punched during night shift hours",  date: "12 Apr 2026", day: "Saturday", source: "Imported",       srcColor: "#22D3EE", priority: "Low",    status: "Pending", by: "HR",       ago: "1 day ago",   avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-9.jpg" },
-  { name: "Kavya Reddy",  empId: "EMP-2134", dept: "Finance",     issue: "Multiple Missing Punches",  detail: "3 days without complete records",   date: "08-10 Apr",   day: "Multiple", source: "Auto Marked",    srcColor: C.muted,   priority: "Urgent", status: "Pending", by: "Employee", ago: "4 hours ago", avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-7.jpg" },
-];
-
 const ApprovalQueue = () => {
-  const branchList     = useSelector(s => s.branch?.brnGetData     || []);
+  const dispatch       = useDispatch();
+  const commonStore    = useSelector(s => s.common);
+  const user           = JSON.parse(localStorage.getItem("user_data")) || {};
+  const branchList     = useSelector(s => s.branch?.brnGetData || []);
   const departmentList = useSelector(s => s.department?.depGetData || []);
-  const shiftList      = useSelector(s => s.shift?.shiftGetData   || []);
+  const shiftList      = useSelector(s => s.shift?.shiftGetData || []);
+
+  const [queueRows, setQueueRows] = useState([]);
+  const [queueSummary, setQueueSummary] = useState(null);
+  const [queueLoading, setQueueLoading] = useState(false);
   const [selected, setSelected] = useState([]);
   const [toast, setToast] = useState(null);
   const [showBulkModal, setShowBulkModal] = useState(false);
+  const [bulkAction, setBulkAction] = useState("approve");
+  const [bulkComments, setBulkComments] = useState("");
   const [queuePage, setQueuePage] = useState(0);
   const [queuePageSize, setQueuePageSize] = useState(10);
+  const queueActionRef = useRef(null);
+
   const todayAQ = new Date();
   const [approvalMonth, setApprovalMonth] = useState(
-    `${todayAQ.getFullYear()}-${String(todayAQ.getMonth() + 1).padStart(2, '0')}`
+    `${todayAQ.getFullYear()}-${String(todayAQ.getMonth() + 1).padStart(2, "0")}`
   );
-  const toggleRow = (idx) => setSelected(p => p.includes(idx) ? p.filter(i => i !== idx) : [...p, idx]);
-  const toggleAll = () => {
-    if (selected.length === queueData.length) {
+  const [queueBranch, setQueueBranch] = useState("");
+  const [queueDept, setQueueDept] = useState("");
+  const [queueShift, setQueueShift] = useState("");
+  const [queueIssueType, setQueueIssueType] = useState("all");
+  const [queueSearch, setQueueSearch] = useState("");
+
+  const fetchQueue = useCallback(() => {
+    setQueueLoading(true);
+    dispatch(commonSaveDataOne({
+      path: payrollProcessPath,
+      data: {
+        action:       "fetchQueue",
+        userId:       user.user_id,
+        month:        approvalMonth,
+        branchId:     queueBranch || "",
+        departmentId: queueDept || "",
+        shiftId:      queueShift || "",
+        issueType:    queueIssueType || "all",
+        search:       queueSearch || "",
+      },
+    }));
+  }, [dispatch, user.user_id, approvalMonth, queueBranch, queueDept, queueShift, queueIssueType, queueSearch]);
+
+  useEffect(() => {
+    fetchQueue();
+  }, [approvalMonth, queueBranch, queueDept, queueShift, queueIssueType]); // eslint-disable-line
+
+  useEffect(() => {
+    const t = setTimeout(() => fetchQueue(), 400);
+    return () => clearTimeout(t);
+  }, [queueSearch]); // eslint-disable-line
+
+  // ── fetchQueue response ──────────────────────────────────────────────────
+  useEffect(() => {
+    if (commonStore.commonSuccessOne) {
+      const raw = commonStore.commonDataOne;
+      const rows = Array.isArray(raw)        ? raw
+                 : Array.isArray(raw?.queue)  ? raw.queue
+                 : Array.isArray(raw?.items)  ? raw.items
+                 : Array.isArray(raw?.list)   ? raw.list
+                 : [];
+      setQueueRows(rows.map(mapQueueItem));
+      if (raw?.summary)   setQueueSummary(raw.summary);
+      if (raw?.analytics) setQueueSummary(raw.analytics);
+      setQueueLoading(false);
       setSelected([]);
-    } else {
-      setSelected(queueData.map((_, i) => i));
-      setShowBulkModal(true);
+      dispatch(initCommonState());
     }
+    if (commonStore.commonErrorOne) {
+      setQueueLoading(false);
+      dispatch(initCommonState());
+    }
+  }, [commonStore.commonSuccessOne, commonStore.commonErrorOne, commonStore.commonDataOne, dispatch]); // eslint-disable-line
+
+  // ── bulkQueueAction response ─────────────────────────────────────────────
+  useEffect(() => {
+    if (queueActionRef.current === "bulkQueueAction" && commonStore.commonSuccess) {
+      showToast(commonStore.commonMessage || "Bulk action completed");
+      queueActionRef.current = null;
+      setSelected([]);
+      setShowBulkModal(false);
+      setBulkComments("");
+      dispatch(initCommonState());
+      fetchQueue();
+    }
+    if (queueActionRef.current === "bulkQueueAction" && commonStore.commonError) {
+      showToast(commonStore.commonMessage || "Bulk action failed", "error");
+      queueActionRef.current = null;
+      dispatch(initCommonState());
+    }
+  }, [commonStore.commonSuccess, commonStore.commonError, dispatch, fetchQueue]); // eslint-disable-line
+
+  const pagedRows = queueRows.slice(queuePage * queuePageSize, (queuePage + 1) * queuePageSize);
+  const pendingCount = queueRows.filter((r) => (r.status || "").toLowerCase() === "pending").length;
+
+  const toggleRow = (id) =>
+    setSelected((p) => (p.includes(id) ? p.filter((i) => i !== id) : [...p, id]));
+  const toggleAll = () => {
+    if (selected.length === pagedRows.length) setSelected([]);
+    else setSelected(pagedRows.map((r) => r.id ?? r.empId));
   };
 
-  const showToast = (msg, type = 'success') => {
+  const showToast = (msg, type = "success") => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 3000);
   };
 
   const handleBulkApprove = () => {
     if (selected.length === 0) {
-      showToast('Please select at least one item to approve', 'error');
+      showToast("Please select at least one item to approve", "error");
       return;
     }
+    setBulkAction("approve");
     setShowBulkModal(true);
   };
 
-  const confirmBulkApprove = () => {
-    showToast(`${selected.length} ${selected.length === 1 ? 'case' : 'cases'} approved successfully`);
-    setSelected([]);
+  const runBulkAction = (action) => {
+    const itemIds = selected
+      .map((id) => {
+        const row = queueRows.find((r) => String(r.id ?? r.empId) === String(id));
+        return row?.id;
+      })
+      .filter(Boolean);
+    if (!itemIds.length) {
+      showToast("Please select items first", "error");
+      return;
+    }
+    queueActionRef.current = "bulkQueueAction";
+    dispatch(commonSaveData({
+      path: payrollProcessPath,
+      data: {
+        action:     "bulkQueueAction",
+        userId:     user.user_id,
+        itemIds,
+        bulkAction: action,
+        comments:   bulkComments || `Bulk ${action} by HR`,
+      },
+    }));
     setShowBulkModal(false);
+    setSelected([]);
+    showToast(`Bulk ${action} submitted for ${itemIds.length} item${itemIds.length > 1 ? "s" : ""}`);
   };
+
+  const confirmBulkApprove = () => runBulkAction(bulkAction);
 
   return (
     <div style={{ maxWidth: 1500, margin: "0 auto", padding: "24px 24px 120px" }}>
@@ -1844,12 +2319,12 @@ const ApprovalQueue = () => {
                     padding: '6px 0',
                     borderBottom: idx !== selected.length - 1 ? '1px solid rgba(169,163,201,0.08)' : 'none',
                   }}>
-                    <img src={queueData[i].avatar} style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover' }} alt="" />
+                    <img src={(queueRows.find((r) => (r.id ?? r.empId) === i) || {}).avatar} style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover' }} alt="" />
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 12, fontWeight: 600 }}>{queueData[i].name}</div>
-                      <div style={{ fontSize: 11, color: C.muted }}>{queueData[i].issue}</div>
+                      <div style={{ fontSize: 12, fontWeight: 600 }}>{(queueRows.find((r) => (r.id ?? r.empId) === i) || {}).name}</div>
+                      <div style={{ fontSize: 11, color: C.muted }}>{(queueRows.find((r) => (r.id ?? r.empId) === i) || {}).issue}</div>
                     </div>
-                    <StatusChip status={queueData[i].priority} />
+                    <StatusChip status={(queueRows.find((r) => (r.id ?? r.empId) === i) || {}).priority} />
                   </div>
                 ))}
               </div>
@@ -1866,10 +2341,7 @@ const ApprovalQueue = () => {
 
             {/* Action buttons */}
             <div style={{ padding: '0 20px 20px', display: 'flex', gap: 10 }}>
-              <button onClick={() => {
-                showToast(`${selected.length} ${selected.length === 1 ? 'case' : 'cases'} put on hold`,'warning');
-                setSelected([]); setShowBulkModal(false);
-              }} style={{
+              <button onClick={() => runBulkAction("hold")} style={{
                 flex: 1, padding: '10px 0', borderRadius: 10, border: '1px solid rgba(245,158,11,0.3)',
                 background: 'rgba(245,158,11,0.1)', color: C.warning,
                 cursor: 'pointer', fontWeight: 600, fontSize: 12,
@@ -1877,10 +2349,7 @@ const ApprovalQueue = () => {
               }}>
                 <i className="fa-solid fa-pause" />Hold All
               </button>
-              <button onClick={() => {
-                showToast(`${selected.length} ${selected.length === 1 ? 'case' : 'cases'} rejected`, 'error');
-                setSelected([]); setShowBulkModal(false);
-              }} style={{
+              <button onClick={() => runBulkAction("reject")} style={{
                 flex: 1, padding: '10px 0', borderRadius: 10, border: '1px solid rgba(239,68,68,0.3)',
                 background: 'rgba(239,68,68,0.1)', color: C.error,
                 cursor: 'pointer', fontWeight: 600, fontSize: 12,
@@ -1908,14 +2377,14 @@ const ApprovalQueue = () => {
             <h2 style={{ margin: 0,fontSize: 12, fontWeight: 700 }}>Attendance Approval Queue</h2>
             <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 14px", borderRadius: 20, background: "rgba(239,68,68,0.1)", border: `1px solid rgba(239,68,68,0.3)` }}>
               <span style={{ width: 8, height: 8, background: C.error, borderRadius: "50%", animation: "pulse 2s infinite" }} />
-              <span style={{ color: C.error, fontWeight: 600,fontSize: 12 }}>127 Pending</span>
+              <span style={{ color: C.error, fontWeight: 600,fontSize: 12 }}>{pendingCount} Pending</span>
             </div>
           </div>
           <p style={{ margin: 0, color: C.muted, fontSize: 12 }}>Review and approve all attendance cases before running payroll · April 2026</p>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
           <button style={s.btnGhost}><i className="fa-solid fa-file-export" />Export Queue</button>
-          <button style={s.btnGhost}><i className="fa-solid fa-rotate" />Refresh</button>
+          <button style={s.btnGhost} onClick={fetchQueue} disabled={queueLoading}><i className="fa-solid fa-rotate" />{queueLoading ? "Loading…" : "Refresh"}</button>
           <button style={{ ...s.btnSecondary }}><i className="fa-solid fa-wand-magic-sparkles" />Run Auto Solve</button>
           <button style={{ ...s.btnPrimary, boxShadow: "0 0 18px rgba(134,96,248,0.35)" }} onClick={handleBulkApprove}>
             <i className="fa-solid fa-check-double" />
@@ -1933,7 +2402,7 @@ const ApprovalQueue = () => {
           />
           {/* Branch */}
           <div className="field-wrap has-right-icon" style={{ flex: "0 0 130px", minWidth: 0 }}>
-            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 28px 6px 10px" }}>
+            <select className="filter-select" value={queueBranch} onChange={e => setQueueBranch(e.target.value)} style={{ width: "100%", fontSize: 11, padding: "6px 28px 6px 10px" }}>
               <option value="">All Branches</option>
               {branchList.map(b => <option key={b.branchId} value={b.branchId}>{b.branch_name}</option>)}
             </select>
@@ -1941,7 +2410,7 @@ const ApprovalQueue = () => {
           </div>
           {/* Department */}
           <div className="field-wrap has-right-icon" style={{ flex: "0 0 145px", minWidth: 0 }}>
-            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 28px 6px 10px" }}>
+            <select className="filter-select" value={queueDept} onChange={e => setQueueDept(e.target.value)} style={{ width: "100%", fontSize: 11, padding: "6px 28px 6px 10px" }}>
               <option value="">All Departments</option>
               {departmentList.map(d => <option key={d.departmentId} value={d.departmentId}>{d.department_name}</option>)}
             </select>
@@ -1949,7 +2418,7 @@ const ApprovalQueue = () => {
           </div>
           {/* Shift */}
           <div className="field-wrap has-right-icon" style={{ flex: "0 0 120px", minWidth: 0 }}>
-            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 28px 6px 10px" }}>
+            <select className="filter-select" value={queueShift} onChange={e => setQueueShift(e.target.value)} style={{ width: "100%", fontSize: 11, padding: "6px 28px 6px 10px" }}>
               <option value="">All Shifts</option>
               {shiftList.map(sh => <option key={sh.shiftId} value={sh.shiftId}>{sh.shiftName}</option>)}
             </select>
@@ -1957,8 +2426,12 @@ const ApprovalQueue = () => {
           </div>
           {/* Issue Type */}
           <div className="field-wrap has-right-icon" style={{ flex: "0 0 120px", minWidth: 0 }}>
-            <select className="filter-select" style={{ width: "100%", fontSize: 11, padding: "6px 28px 6px 10px" }}>
-              <option>All Issues</option>
+            <select className="filter-select" value={queueIssueType} onChange={e => setQueueIssueType(e.target.value)} style={{ width: "100%", fontSize: 11, padding: "6px 28px 6px 10px" }}>
+              <option value="all">All Issues</option>
+              <option value="missing_punch">Missing Punch</option>
+              <option value="late">Late Mark</option>
+              <option value="geo">Geo Fence</option>
+              <option value="regularization">Regularization</option>
             </select>
             <span className="field-icon-right" />
           </div>
@@ -1974,7 +2447,7 @@ const ApprovalQueue = () => {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
           <div className="field-wrap field-search" style={{ flex: "0 0 220px", minWidth: 0 }}>
             <span className="field-icon" />
-            <input placeholder="Search employee, ID, issue..." style={{ width: "100%", fontSize: 11, padding: "6px 12px 6px 30px", cursor: "text", boxSizing: "border-box", background: "var(--input-bg)", border: "1px solid var(--input-border)", borderRadius: 8, color: "var(--input-color)", fontFamily: "var(--font)", outline: "none" }} />
+            <input placeholder="Search employee, ID, issue..." value={queueSearch} onChange={e => setQueueSearch(e.target.value)} style={{ width: "100%", fontSize: 11, padding: "6px 12px 6px 30px", cursor: "text", boxSizing: "border-box", background: "var(--input-bg)", border: "1px solid var(--input-border)", borderRadius: 8, color: "var(--input-color)", fontFamily: "var(--font)", outline: "none" }} />
           </div>
           <div style={{ display: "flex", gap: 16 }}>
             {["Only Urgent","Only Today"].map(l => (
@@ -1990,18 +2463,20 @@ const ApprovalQueue = () => {
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr style={{ background: C.elevated }}>
-                <th style={{ padding: "12px 16px", width: 44 }}><input type="checkbox" onChange={toggleAll} checked={selected.length === queueData.length} style={{ accentColor: C.accent }} /></th>
+                <th style={{ padding: "12px 16px", width: 44 }}><input type="checkbox" onChange={toggleAll} checked={pagedRows.length > 0 && selected.length === pagedRows.length} style={{ accentColor: C.accent }} /></th>
                 {["Employee","Issue Details","Date","Source","Priority","Status","Requested By","Actions"].map(h => (
                   <th key={h} style={{ padding: "12px 16px", textAlign: h === "Actions" ? "right" : "left",fontSize: 12, fontWeight: 600, color: C.muted, borderBottom: `1px solid ${C.border}` }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {queueData.map((row, i) => (
-                <tr key={i} style={{ borderBottom: `1px solid rgba(169,163,201,0.05)`, borderLeft: `3px solid ${row.priority === "Urgent" ? C.error : row.priority === "High" ? C.error : row.priority === "Medium" ? C.warning : C.success}` }}
+              {pagedRows.map((row) => {
+                const rowKey = row.id ?? row.empId;
+                return (
+                <tr key={rowKey} style={{ borderBottom: `1px solid rgba(169,163,201,0.05)`, borderLeft: `3px solid ${row.priority === "Urgent" ? C.error : row.priority === "High" ? C.error : row.priority === "Medium" ? C.warning : C.success}` }}
                   onMouseEnter={e => e.currentTarget.style.background = "rgba(134,96,248,0.03)"}
                   onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
-                  <td style={{ padding: "14px 16px" }}><input type="checkbox" checked={selected.includes(i)} onChange={() => toggleRow(i)} style={{ accentColor: C.accent }} /></td>
+                  <td style={{ padding: "14px 16px" }}><input type="checkbox" checked={selected.includes(rowKey)} onChange={() => toggleRow(rowKey)} style={{ accentColor: C.accent }} /></td>
                   <td style={{ padding: "14px 16px" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                       <img src={row.avatar} style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover" }} alt="" />
@@ -2024,14 +2499,19 @@ const ApprovalQueue = () => {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 16px", borderTop: `1px solid ${C.border}` }}>
-          <span style={{ fontSize: 12, color: C.muted }}>Showing {queuePage * queuePageSize + 1}–{Math.min((queuePage + 1) * queuePageSize, 127)} of 127 cases</span>
+          <span style={{ fontSize: 12, color: C.muted }}>
+            {queueRows.length === 0
+              ? (queueLoading ? "Loading queue…" : "No cases in queue")
+              : `Showing ${queuePage * queuePageSize + 1}–${Math.min((queuePage + 1) * queuePageSize, queueRows.length)} of ${queueRows.length} cases`}
+          </span>
           <CustomPagination
-            total={127}
+            total={queueRows.length}
             page={queuePage}
             pageSize={queuePageSize}
             onPageChange={setQueuePage}
@@ -2042,7 +2522,11 @@ const ApprovalQueue = () => {
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16, marginBottom: 16 }}>
         <div style={{ ...s.card, padding: 20 }}>
           <div style={{ fontWeight: 600,fontSize: 12, marginBottom: 14, display: "flex", alignItems: "center", gap: 8 }}><i className="fa-solid fa-chart-pie" style={{ color: C.accent }} />Approval Analytics</div>
-          {[["Approval Rate","87%",C.success,87],["Avg. Resolution Time","2.3h",C.accent,null],["Auto Resolved","68","#60A5FA",null]].map(([l,v,c,pct]) => (
+          {[
+            ["Approval Rate", queueSummary?.approvalRate ?? (queueRows.length ? `${Math.round(((queueRows.length - pendingCount) / queueRows.length) * 100)}%` : "—"), C.success, queueSummary?.approvalRatePct],
+            ["Avg. Resolution Time", queueSummary?.avgResolutionTime ?? "—", C.accent, null],
+            ["Auto Resolved", queueSummary?.autoResolved ?? "—", "#60A5FA", null],
+          ].map(([l,v,c,pct]) => (
             <div key={l} style={{ ...s.elevated, padding: 12, marginBottom: 8 }}>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: pct ? 8 : 0 }}>
                 <span style={{ fontSize: 12, color: C.muted }}>{l}</span><span style={{ fontWeight: 700, color: c,fontSize: 12 }}>{v}</span>
@@ -2054,21 +2538,23 @@ const ApprovalQueue = () => {
         <div style={{ ...s.card, padding: 20 }}>
           <div style={{ fontWeight: 600,fontSize: 12, marginBottom: 14, display: "flex", alignItems: "center", gap: 8 }}><i className="fa-solid fa-robot" style={{ color: "#60A5FA" }} />Auto Fix Suggestions</div>
           <div style={{ ...s.elevated, padding: 12, borderLeft: `2px solid #60A5FA`, marginBottom: 10 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}><span style={{fontSize: 12, fontWeight: 500 }}>Safe to Auto Approve</span><span style={{ fontWeight: 700, color: C.accent }}>68</span></div>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}><span style={{fontSize: 12, fontWeight: 500 }}>Safe to Auto Approve</span><span style={{ fontWeight: 700, color: C.accent }}>{queueSummary?.safeToApprove ?? "—"}</span></div>
             <div style={{fontSize: 12, color: C.muted }}>Low risk cases with manager approval</div>
           </div>
           <div style={{ ...s.elevated, padding: 12, borderLeft: `2px solid ${C.warning}`, marginBottom: 14 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}><span style={{fontSize: 12, fontWeight: 500 }}>Missing Punch Auto Fix</span><span style={{ fontWeight: 700, color: C.accent }}>23</span></div>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}><span style={{fontSize: 12, fontWeight: 500 }}>Missing Punch Auto Fix</span><span style={{ fontWeight: 700, color: C.accent }}>{queueSummary?.missingPunchAutoFix ?? "—"}</span></div>
             <div style={{fontSize: 12, color: C.muted }}>Can be resolved using shift timings</div>
           </div>
           <button style={{ ...s.btnPrimary, width: "100%", justifyContent: "center" }}><i className="fa-solid fa-wand-magic-sparkles" />Run Auto Resolve</button>
         </div>
         <div style={{ ...s.card, padding: 20 }}>
           <div style={{ fontWeight: 600,fontSize: 12, marginBottom: 14, display: "flex", alignItems: "center", gap: 8 }}><i className="fa-solid fa-clock-rotate-left" style={{ color: C.muted }} />Recent Actions</div>
-          {[["Approved 15 cases","By Admin · 10 mins ago"],["Rejected 3 late marks","By HR Manager · 25 mins ago"],["Auto resolved 45 cases","By System · 1 hour ago"],["Bulk approved Bangalore","By Admin · 2 hours ago"]].map(([a,b]) => (
-            <div key={a} style={{ ...s.elevated, padding: 10, borderRadius: 8, marginBottom: 8 }}>
-              <div style={{ fontSize: 12, fontWeight: 500, marginBottom: 2 }}>{a}</div>
-              <div style={{fontSize: 12, color: C.muted }}>{b}</div>
+          {(queueSummary?.recentActions || []).length === 0 ? (
+            <div style={{ ...s.elevated, padding: 10, color: C.muted, fontSize: 12, textAlign: "center" }}>No recent actions</div>
+          ) : (queueSummary.recentActions).map((item, i) => (
+            <div key={item.id || i} style={{ ...s.elevated, padding: 10, borderRadius: 8, marginBottom: 8 }}>
+              <div style={{ fontSize: 12, fontWeight: 500, marginBottom: 2 }}>{item.action || item.title}</div>
+              <div style={{fontSize: 12, color: C.muted }}>{item.by || item.user} · {item.ago || item.timestamp}</div>
             </div>
           ))}
         </div>
@@ -2080,13 +2566,13 @@ const ApprovalQueue = () => {
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <div style={{ width: 44, height: 44, borderRadius: "50%", background: "rgba(245,158,11,0.1)", display: "flex", alignItems: "center", justifyContent: "center" }}><i className="fa-solid fa-clock" style={{ color: C.warning,fontSize: 12 }} /></div>
               <div>
-                <div style={{ fontWeight: 700,fontSize: 12 }}>127 Cases Pending Review</div>
-                <div style={{fontSize: 12, color: C.muted }}>Clear queue before payroll run · April 2026</div>
+                <div style={{ fontWeight: 700,fontSize: 12 }}>{`${pendingCount} Cases Pending Review`}</div>
+                <div style={{fontSize: 12, color: C.muted }}>Clear queue before payroll run · {formatPreviewMonthLabel(approvalMonth)}</div>
               </div>
             </div>
             <div style={{ display: "flex", gap: 16,fontSize: 12 }}>
-              <span style={{ color: C.error }}><i className="fa-solid fa-circle-exclamation" /> 23 Urgent</span>
-              <span style={{ color: "#60A5FA" }}><i className="fa-solid fa-robot" /> 68 Auto Fix</span>
+              <span style={{ color: C.error }}><i className="fa-solid fa-circle-exclamation" /> {queueRows.filter((r) => r.priority === "Urgent").length} Urgent</span>
+              <span style={{ color: "#60A5FA" }}><i className="fa-solid fa-robot" /> {queueSummary?.autoFixable ?? queueSummary?.safeToApprove ?? "—"} Auto Fix</span>
             </div>
           </div>
           <div style={{ display: "flex", gap: 10 }}>
