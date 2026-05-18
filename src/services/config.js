@@ -213,6 +213,13 @@ export const getPayrollEmployeeStatusPath    = "admin/getPayrollEmployeeStatus";
 // reimbursement
 export const getReimbursementPayrollEmployeePath = "admin/getReimbursementPayrollEmployee";
 
+// reimbursement CRUD + summary (new API)
+export const getReimbursementsPath        = "admin/reimbursements";
+export const getReimbursementsSummaryPath = "admin/reimbursements/summary";
+export const createReimbursementPath      = "admin/reimbursements";
+export const updateReimbursementPath      = (id) => `admin/reimbursements/${id}`;
+export const deleteReimbursementPath      = (id) => `admin/reimbursements/${id}`;
+
 export const saveOfflinePaymentPath = "admin/saveOfflinePayment";
 
 export const saveFinalizePayrollPath = "admin/saveFinalizePayroll";
