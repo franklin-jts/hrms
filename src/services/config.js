@@ -197,10 +197,13 @@ export const getTDSDashboardPath = 'admin/getTDSDashboard'
 export const getEmployeePayrollRecordsPath = 'admin/getEmployeePayrollRecords'
 export const getTDSDeclarationFormPath = 'admin/getTDSDeclarationForm'
 export const tdsRequestFormPath = 'admin/tdsRequestForm'
-// pay roll summary 
+// Payroll summary
+export const payrollDashboardPath = "admin/dashboard";
+export const getPayrollSummaryDataPath = "admin/getPayrollSummaryData";
 export const getEarningDetailsPath = "admin/getEarningDetails";
 export const getStatutoryComplianceDetailsPath = "admin/getStatutoryComplianceDetails";
-export const getPayrollSummaryDashboardPath = "admin/getPayrollSummaryDashboard";
+/** @deprecated use payrollDashboardPath */
+export const getPayrollSummaryDashboardPath = payrollDashboardPath;
 export const getPayrollKpiCardsPath          = "admin/getPayrollKpiCards";
 export const getPayrollTrendPath             = "admin/getPayrollTrend";
 export const getPayrollCompliancePath        = "admin/getPayrollCompliance";
@@ -230,6 +233,8 @@ export const approveAttendancePath           = "admin/approveAttendance";
 export const bulkApproveAttendancePath       = "admin/bulkApproveAttendance";
 export const saveAttendanceAdjustmentPath    = "admin/saveAttendanceAdjustment";
 export const sendAttendanceToPayrollPath     = "admin/sendAttendanceToPayroll";
+export const getAttendanceAggregatesPath     = "admin/aggregates";
+export const runPayrollPath                  = "admin/runPayroll";
 
 export const getForm22Path = "admin/getForm22?userId="
 export const createForm22PAth = "admin/createForm22"
@@ -243,15 +248,26 @@ export const addOtherEarningsPath = "admin/addOtherEarnings";
 export const addOtherDeductionsPath = "admin/addOtherDeductions";
 export const addAdvancePath = "admin/addAdvance";
 
-// Advance & Incentive — list / manage endpoints
-export const getAdvanceListPath          = "admin/getAdvanceList";
-export const getAdvanceByStaffPath       = "admin/getAdvanceByStaff";
-export const updateAdvancePath           = "admin/updateAdvance";
-export const deleteAdvancePath           = "admin/deleteAdvance";
-export const approveAdvancePath          = "admin/approveAdvance";
-export const bulkApproveAdvancePath      = "admin/bulkApproveAdvance";
-export const markAdvanceForPayrollPath   = "admin/markAdvanceForPayroll";
-export const getAdvanceSummaryPath       = "admin/getAdvanceSummary";
+// Advance & Incentive — adjustments API (admin/adjustments/*)
+export const getAdjustmentsListPath        = "admin/adjustments/list";
+export const getAdjustmentsSummaryPath     = "admin/adjustments/summary";
+export const getAdjustmentsEmployeesPath   = "admin/adjustments/employees";
+export const getAdjustmentAdvanceByStaffPath = (staffId) => `admin/adjustments/advance/${staffId}`;
+export const updateAdjustmentEntryPath     = (id) => `admin/adjustments/entry/${id}`;
+export const deleteAdjustmentEntryPath     = (id) => `admin/adjustments/entry/${id}`;
+export const approveAdjustmentPath         = (id) => `admin/adjustments/approve/${id}`;
+export const bulkApproveAdjustmentsPath    = "admin/adjustments/bulkApprove";
+export const markAdjustmentsPayrollPath    = "admin/adjustments/markPayroll";
+
+// Legacy aliases (kept for any older callers)
+export const getAdvanceListPath          = getAdjustmentsListPath;
+export const getAdvanceByStaffPath       = getAdjustmentAdvanceByStaffPath;
+export const updateAdvancePath           = updateAdjustmentEntryPath;
+export const deleteAdvancePath           = deleteAdjustmentEntryPath;
+export const approveAdvancePath          = approveAdjustmentPath;
+export const bulkApproveAdvancePath      = bulkApproveAdjustmentsPath;
+export const markAdvanceForPayrollPath   = markAdjustmentsPayrollPath;
+export const getAdvanceSummaryPath       = getAdjustmentsSummaryPath;
 
 export const getWorkBasicPayPath = "admin/getWorkBasicPay";
 export const getIncentivePath = "admin/getIncentive";

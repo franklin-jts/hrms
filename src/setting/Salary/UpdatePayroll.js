@@ -196,6 +196,11 @@ const SalaryTemplate = ({ onChange }) => {
   const [customEmpPF, setCustomEmpPF] = useState(false);
   const [earnings, setEarnings] = useState([]);
   const [deductions, setDeductions] = useState([]);
+  
+  // Modal states for adding custom allowance
+  const [showAddAllowanceModal, setShowAddAllowanceModal] = useState(false);
+  const [customAllowanceName, setCustomAllowanceName] = useState("");
+  const [customAllowanceError, setCustomAllowanceError] = useState("");
 
   useEffect(() => {
     const payrollData = JSON.parse(localStorage.getItem("payroll-data")) || {};

@@ -83,7 +83,7 @@ const SettingBody = () => {
             </Row>
           </Col>
         </Row>
-      </div>
+      </div>  
     </div>
   );
 };

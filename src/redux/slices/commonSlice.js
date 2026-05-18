@@ -12,6 +12,22 @@ import { config } from "../../services/configHeader";
 
 const baseUrl = process.env.REACT_APP_BASE_URI;
 
+/** Prevent browser/proxy 304 responses with empty bodies from wiping Redux GET state */
+const noCacheGetConfig = () => ({
+  ...config,
+  headers: {
+    ...(config.headers || {}),
+    "Cache-Control": "no-cache, no-store, must-revalidate",
+    Pragma: "no-cache",
+    Expires: "0",
+  },
+});
+
+const withCacheBust = (path) => {
+  const sep = path.includes("?") ? "&" : "?";
+  return `${path}${sep}_nc=${Date.now()}`;
+};
+
 const user = JSON.parse(localStorage.getItem("user_data")) || {};
 
 const accountType = user?.account_type;
@@ -75,8 +91,9 @@ const initialState = {
 export const commonSaveData = createAsyncThunk(
   "commonSaveData",
   async (body) => {
-    const { path, data } = body;
+    const { path, data, method = "post" } = body;
     const url = baseUrl + path;
+    const httpMethod = String(method).toLowerCase();
 
     // Read accountType dynamically so it reflects the current logged-in user
     const currentUser = JSON.parse(localStorage.getItem("user_data")) || {};
@@ -89,10 +106,20 @@ export const commonSaveData = createAsyncThunk(
         data: [],
       },
     };
+
+    const runRequest = () => {
+      if (httpMethod === "delete") {
+        return axios.delete(url, { ...config, data: data ?? {} });
+      }
+      if (httpMethod === "put") {
+        return axios.put(url, data, config);
+      }
+      return axios.post(url, data, config);
+    };
+
     return parseInt(currentAccountType) === 2
       ? result
-      : await axios
-        .post(url, data, config)
+      : await runRequest()
         .then((response) => {
           return response;
         })
@@ -156,7 +183,7 @@ export const commonSaveDataOne = createAsyncThunk(
 //   .get(`${baseUrl}${path}`, config)
 export const commonGetData = createAsyncThunk("commonGetData", async (path) => {
   return await axios
-    .get(`${baseUrl}${path}`, config)
+    .get(`${baseUrl}${withCacheBust(path)}`, noCacheGetConfig())
     .then((response) => {
       return response;
     })
@@ -188,7 +215,7 @@ export const commonGetDataOne = createAsyncThunk(
   "commonGetDataOne",
   async (path) => {
     return await axios
-      .get(`${baseUrl}${path}`, config)
+      .get(`${baseUrl}${withCacheBust(path)}`, noCacheGetConfig())
       .then((response) => {
         return response;
       })
@@ -222,7 +249,7 @@ export const commonGetDataTwo = createAsyncThunk(
   "commonGetDataTwo",
   async (path) => {
     return await axios
-      .get(`${baseUrl}${path}`, config)
+      .get(`${baseUrl}${withCacheBust(path)}`, noCacheGetConfig())
       .then((response) => {
         return response;
       })
@@ -253,7 +280,7 @@ export const commonGetDataThird = createAsyncThunk(
   "commonGetDataThird",
   async (path) => {
     return await axios
-      .get(`${baseUrl}${path}`, config)
+      .get(`${baseUrl}${withCacheBust(path)}`, noCacheGetConfig())
       .then((response) => {
         return response;
       })
@@ -289,7 +316,7 @@ export const commonGetDataFourth = createAsyncThunk(
     console.log("commonGetDataFourth - Config:", config);
     
     return await axios
-      .get(`${baseUrl}${path}`, config)
+      .get(`${baseUrl}${withCacheBust(path)}`, noCacheGetConfig())
       .then((response) => {
         console.log("commonGetDataFourth - Response:", response);
         return response;
@@ -479,21 +506,37 @@ const CommonSlice = createSlice({
       state.commonGetSuccess = false;
       state.commonGetError = false;
       state.commonGetMessage = null;
-      state.commonGetData = null;
+      // Do not clear commonGetData — pending + 304 used to leave null and empty grids
     });
 
     builder.addCase(commonGetData.fulfilled, (state, action) => {
       const status = action.payload.status;
+      // 304 Not Modified — no body; only succeed if we already have data in store
+      if (status == 304 || status == "304") {
+        state.commonGetLoading = false;
+        if (state.commonGetData != null) {
+          state.commonGetSuccess = true;
+          state.commonGetError = false;
+        } else {
+          state.commonGetSuccess = false;
+          state.commonGetError = true;
+          state.commonGetMessage = "Unable to load data (cached empty response). Please refresh.";
+        }
+        return;
+      }
       if (status == 200 || status == "200") {
-        if (
-          action.payload.data.status == true ||
-          action.payload.data.status == "true"
-        ) {
+        const body = action.payload.data || {};
+        const isOk =
+          body.status === true ||
+          body.status === "true" ||
+          body.code === 200 ||
+          body.code === "200";
+        if (isOk) {
           state.commonGetLoading = false;
           state.commonGetSuccess = true;
           state.commonGetError = false;
-          state.commonGetMessage = action.payload.data.message;
-          state.commonGetData = action.payload.data.data;
+          state.commonGetMessage = body.message;
+          state.commonGetData = body.data;
         } else {
           state.commonGetLoading = false;
           state.commonGetSuccess = false;
@@ -507,8 +550,8 @@ const CommonSlice = createSlice({
         state.commonGetLoading = false;
         state.commonGetSuccess = false;
         state.commonGetError = true;
-        state.commonGetMessage = action.payload.response.data.message;
-        state.commonGetData = action.payload.response.data.data;
+        state.commonGetMessage = action.payload?.response?.data?.message || "Request failed";
+        state.commonGetData = action.payload?.response?.data?.data || null;
       }
     });
 
@@ -525,22 +568,34 @@ const CommonSlice = createSlice({
       state.commonGetOneSuccess = false;
       state.commonGetOneError = false;
       state.commonGetOneMessage = null;
-      state.commonGetOneData = null;
     });
     builder.addCase(commonGetDataOne.fulfilled, (state, action) => {
       const status = action.payload.status;
+      if (status == 304 || status == "304") {
+        state.commonGetOneLoading = false;
+        if (state.commonGetOneData != null) {
+          state.commonGetOneSuccess = true;
+          state.commonGetOneError = false;
+        } else {
+          state.commonGetOneSuccess = false;
+          state.commonGetOneError = true;
+        }
+        return;
+      }
       if (status == 200) {
-        if (
-          action.payload.data.status == true ||
-          action.payload.data.status == "true"
-        ) {
+        const body = action.payload.data || {};
+        const isOk =
+          body.status === true ||
+          body.status === "true" ||
+          body.code === 200 ||
+          body.code === "200";
+        if (isOk) {
           state.commonGetOneLoading = false;
           state.commonGetOneSuccess = true;
           state.commonGetOneError = false;
-          state.commonGetOneMessage = action.payload.data.message;
-          state.commonGetOneData = action.payload.data.data;
+          state.commonGetOneMessage = body.message;
+          state.commonGetOneData = body.data;
         } else {
-          // con
           state.commonGetOneLoading = false;
           state.commonGetOneSuccess = false;
           state.commonGetOneError = true;
