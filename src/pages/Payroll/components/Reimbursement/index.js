@@ -1,5 +1,6 @@
 ﻿import { useNavigate } from "react-router-dom";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import ReactDOM from "react-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { ToastContainer, toast } from "react-toastify";
 import Dialog from "@mui/material/Dialog";
@@ -217,11 +218,11 @@ const PolicyLimitsDrawer = ({ open, employee, onClose }) => {
 
   if (!open) return null;
 
-  return (
+  return ReactDOM.createPortal(
     <>
-      <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 999, backdropFilter: "blur(4px)" }} />
-      <div style={{ position: "fixed", top: 0, right: 0, bottom: 0, zIndex: 1000, width: "min(95vw, 1200px)", background: C.bg, borderLeft: `1px solid ${C.border}`, display: "flex", flexDirection: "column", overflowY: "auto", boxShadow: "-20px 0 60px rgba(0,0,0,0.8)" }}>
-        <style>{`@keyframes slideInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }`}</style>
+      <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 9998, backdropFilter: "blur(4px)" }} />
+      <div style={{ position: "fixed", top: 0, right: 0, bottom: 0, zIndex: 9999, width: "min(95vw, 1200px)", background: C.bg, borderLeft: `1px solid ${C.border}`, display: "flex", flexDirection: "column", overflowY: "auto", boxShadow: "-20px 0 60px rgba(0,0,0,0.8)", animation: "slideInRight 0.28s cubic-bezier(0.22,1,0.36,1) both" }}>
+        <style>{`@keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }`}</style>
 
         {/* Header */}
         <div style={{ background: C.surface, borderBottom: `1px solid ${C.border}`, padding: "20px 28px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, zIndex: 10 }}>
@@ -341,7 +342,8 @@ const PolicyLimitsDrawer = ({ open, employee, onClose }) => {
           </div>
         </div>
       </div>
-    </>
+    </>,
+    document.body
   );
 };
 
@@ -1183,42 +1185,54 @@ const Reimbursement = () => {
 </section>
 
         {/* ── KPI CARDS ── */}
-        <section style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16, padding: "16px 24px 0" }}>
-          <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
-            <div style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(134,96,248,0.1)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12 }}>
-              <i className="fa-solid fa-receipt" style={{ color: C.purple }} />
+        <section style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12, padding: "16px 24px 0" }}>
+          {[
+            {
+              icon: "fa-receipt",
+              iconColor: C.purple,
+              iconBg: "rgba(134,96,248,0.12)",
+              label: "Total Claims",
+              value: summary.totalClaims,
+              sub: `₹${Number(summary.totalAmount).toLocaleString("en-IN")} total amount`,
+            },
+            {
+              icon: "fa-clock",
+              iconColor: "#f59e0b",
+              iconBg: "rgba(245,158,11,0.12)",
+              label: "Pending Approval",
+              value: summary.pendingApprovals,
+              sub: "Awaiting review",
+            },
+            {
+              icon: "fa-circle-check",
+              iconColor: "#22c55e",
+              iconBg: "rgba(34,197,94,0.12)",
+              label: "Approved Amount",
+              value: `₹${Number(summary.approvedAmount).toLocaleString("en-IN")}`,
+              sub: `${summary.rejectedCount} rejected this month`,
+            },
+            {
+              icon: "fa-shield-halved",
+              iconColor: "#3b82f6",
+              iconBg: "rgba(59,130,246,0.12)",
+              label: "Total Records",
+              value: reimbursementList.length,
+              sub: "Claims loaded for period",
+            },
+          ].map((card, i) => (
+            <div key={i} style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: "14px 16px" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <div style={{ width: 30, height: 30, borderRadius: 8, background: card.iconBg, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <i className={`fa-solid ${card.icon}`} style={{ color: card.iconColor, fontSize: 13 }} />
+                  </div>
+                  <span style={{ fontSize: 11, color: C.muted, fontWeight: 500 }}>{card.label}</span>
+                </div>
+              </div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: C.text, lineHeight: 1.2 }}>{card.value}</div>
+              <div style={{ fontSize: 10, color: C.muted, marginTop: 5 }}>{card.sub}</div>
             </div>
-            <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>Total Claims This Month</div>
-            <div style={{ fontSize: 24, fontWeight: 700 }}>{summary.totalClaims}</div>
-            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Total: ₹{Number(summary.totalAmount).toLocaleString("en-IN")}</div>
-          </div>
-
-          <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
-            <div style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(245,158,11,0.1)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12 }}>
-              <i className="fa-solid fa-clock" style={{ color: "#f59e0b" }} />
-            </div>
-            <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>Pending Approval</div>
-            <div style={{ fontSize: 24, fontWeight: 700 }}>{summary.pendingApprovals} Claims</div>
-            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Awaiting review</div>
-          </div>
-
-          <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
-            <div style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(34,197,94,0.1)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12 }}>
-              <i className="fa-solid fa-circle-check" style={{ color: "#22c55e" }} />
-            </div>
-            <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>Approved This Month</div>
-            <div style={{ fontSize: 24, fontWeight: 700 }}>₹{Number(summary.approvedAmount).toLocaleString("en-IN")}</div>
-            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>{summary.rejectedCount} rejected</div>
-          </div>
-
-          <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
-            <div style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(59,130,246,0.1)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12 }}>
-              <i className="fa-solid fa-shield-halved" style={{ color: "#3b82f6" }} />
-            </div>
-            <div style={{ fontSize: 12, color: C.muted, marginBottom: 4 }}>Policy Limits Active</div>
-            <div style={{ fontSize: 12, fontWeight: 600 }}>{reimbursementList.length} Claims</div>
-            <div style={{ fontSize: 12, color: C.muted, marginTop: 4 }}>Travel, Food, Fuel, Other Caps Applied</div>
-          </div>
+          ))}
         </section>
 
         {/* ── MAIN BODY ── */}
