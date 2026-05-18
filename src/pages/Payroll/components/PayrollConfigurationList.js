@@ -360,7 +360,7 @@ const Payroll = ({ onChange }) => {
       }}
     >
       <Widgets
-        icon={<span className="color-white">Payroll Module</span>}
+        icon={<span className="color-white">Payroll Configurations</span>}
         button={
           HasPermission("Payroll Configurations", "create") && (
             <div style={{ width: "210px" }}>

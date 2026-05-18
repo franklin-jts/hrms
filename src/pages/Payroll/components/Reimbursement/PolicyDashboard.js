@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PolicyLimitsEditor from "./PolicyLimitsEditor";
 
 // ─── Color tokens (matches Reimbursement theme) ───────────────────────────────
 const C = {
@@ -96,6 +97,7 @@ const PolicyDashboard = ({ onClose }) => {
   const [branch, setBranch]           = useState("");
   const [statusFilter, setStatus]     = useState("");
   const [showInactive, setShowInactive] = useState(false);
+  const [showPolicyEditor, setShowPolicyEditor] = useState(false);
 
   const filtered = POLICIES.filter(p => {
     const matchSearch      = !search      || p.name.toLowerCase().includes(search.toLowerCase());
@@ -119,6 +121,9 @@ const PolicyDashboard = ({ onClose }) => {
         .pd-btn-outline:hover { border-color: ${C.purple} !important; }
       `}</style>
 
+      {showPolicyEditor ? (
+        <PolicyLimitsEditor onBack={() => setShowPolicyEditor(false)} />
+      ) : (
       <div style={{ background: C.bg, minHeight: "100vh", fontFamily: "'Outfit', sans-serif", color: C.text }}>
 
         {/* ── PAGE HEADER ── */}
@@ -140,7 +145,7 @@ const PolicyDashboard = ({ onClose }) => {
             <button className="pd-btn-outline" style={{ ...s.btnOutline }}>
               <i className="fa-solid fa-download" style={{ fontSize: 13 }} /> Export Report
             </button>
-            <button style={{ ...s.btnPrimary }}>
+            <button type="button" onClick={() => setShowPolicyEditor(true)} style={{ ...s.btnPrimary }}>
               <i className="fa-solid fa-plus" style={{ fontSize: 13 }} /> Add Policy
             </button>
           </div>
@@ -309,12 +314,12 @@ const PolicyDashboard = ({ onClose }) => {
               <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
                 <h3 style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 20 }}>Quick Actions</h3>
                 {[
-                  { icon: "fa-plus",       label: "Add Policy",             primary: true  },
-                  { icon: "fa-users-gear", label: "Bulk Assign",            primary: false },
-                  { icon: "fa-ban",        label: "Deactivate Old Rules",   primary: false },
-                  { icon: "fa-download",   label: "Download Matrix",        primary: false },
+                  { icon: "fa-plus",       label: "Add Policy",             primary: true,  onClick: () => setShowPolicyEditor(true) },
+                  { icon: "fa-users-gear", label: "Bulk Assign",            primary: false, onClick: undefined },
+                  { icon: "fa-ban",        label: "Deactivate Old Rules",   primary: false, onClick: undefined },
+                  { icon: "fa-download",   label: "Download Matrix",        primary: false, onClick: undefined },
                 ].map((a, i) => (
-                  <button key={i} className={a.primary ? "" : "pd-btn-outline"} style={{ ...(a.primary ? s.btnPrimary : s.btnOutline), width: "100%", justifyContent: "center", marginBottom: 10 }}>
+                  <button key={i} type="button" onClick={a.onClick} className={a.primary ? "" : "pd-btn-outline"} style={{ ...(a.primary ? s.btnPrimary : s.btnOutline), width: "100%", justifyContent: "center", marginBottom: 10 }}>
                     <i className={`fa-solid ${a.icon}`} style={{ fontSize: 13 }} /> {a.label}
                   </button>
                 ))}
@@ -345,6 +350,7 @@ const PolicyDashboard = ({ onClose }) => {
           </div>
         </div>
       </div>
+      )}
     </>
   );
 };

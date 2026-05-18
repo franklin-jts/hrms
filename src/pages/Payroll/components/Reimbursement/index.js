@@ -442,15 +442,16 @@ const AddReimburseDialog = ({ open, employee, reimburseStaff, onChange, onSave, 
 );
 
 // ─── Main Component ───────────────────────────────────────────────────────────
+const PAYROLL_ADJUSTMENTS_HANDOFF_KEY = "payrollAdjustmentsHandoff";
+
 const Reimbursement = () => {
   const dispatch  = useDispatch();
   const navigate  = useNavigate();
   const user      = JSON.parse(localStorage.getItem("user_data")) || {};
 
-
-// ← ADD THIS
-const [rowStatuses, setRowStatuses] = useState({});
-const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
+  const [adjustmentsHandoff, setAdjustmentsHandoff] = useState(null);
+  const [rowStatuses, setRowStatuses] = useState({});
+  const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
   const branchState   = useSelector((st) => st.branch);
   const departState   = useSelector((st) => st.department);
   const shiftState    = useSelector((st) => st.shift);
@@ -491,6 +492,24 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
     const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     setMaxMonth(ym);
     setFilterState(p => ({ ...p, payrollMonth: ym }));
+
+    const raw = sessionStorage.getItem(PAYROLL_ADJUSTMENTS_HANDOFF_KEY);
+    if (!raw) return;
+    sessionStorage.removeItem(PAYROLL_ADJUSTMENTS_HANDOFF_KEY);
+    try {
+      const handoff = JSON.parse(raw);
+      setAdjustmentsHandoff(handoff);
+      if (handoff.selectedMonth) {
+        setMaxMonth(handoff.selectedMonth);
+        setFilterState((p) => ({ ...p, payrollMonth: handoff.selectedMonth }));
+      }
+      const count = handoff.adjustments?.length || 0;
+      toast.info(
+        `Loaded ${count} adjustment${count === 1 ? "" : "s"} from Incentives & Advances (${handoff.monthLabel || handoff.selectedMonth})`
+      );
+    } catch {
+      /* ignore invalid handoff payload */
+    }
   }, []);
 
   const getReimbursePayroll = () => {
@@ -608,6 +627,36 @@ const [showPolicyDashboard, setShowPolicyDashboard] = useState(false);
       `}</style>
 
       <div style={{ background: C.bg, minHeight: "100vh", fontFamily: "'Outfit', sans-serif", color: C.text }}>
+
+        {adjustmentsHandoff?.adjustments?.length > 0 && (
+          <div
+            style={{
+              margin: "20px 24px 0",
+              padding: "12px 16px",
+              background: "rgba(134,96,248,0.08)",
+              border: "1px solid rgba(134,96,248,0.25)",
+              borderRadius: 12,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 10,
+            }}
+          >
+            <div style={{ fontSize: 12 }}>
+              <i className="fa-solid fa-paper-plane" style={{ color: C.purple, marginRight: 8 }} />
+              <strong>{adjustmentsHandoff.adjustments.length}</strong> payroll adjustments received from
+              Incentives & Advances for {adjustmentsHandoff.monthLabel || adjustmentsHandoff.selectedMonth}.
+            </div>
+            <button
+              type="button"
+              onClick={() => setAdjustmentsHandoff(null)}
+              style={{ ...s.btnOutline, padding: "6px 12px", fontSize: 11 }}
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         {/* ── FILTER / ACTION BAR ── */}
       {/* ── FILTER / ACTION BAR ── */}

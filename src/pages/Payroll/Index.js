@@ -23,14 +23,14 @@ import { HasPermission } from "../../services/hasPermission.js";
 
 // ─── Icon map ────────────────────────────────────────────────────────────────
 const TAB_ICONS = {
-  "payroll-summary": "fa-chart-pie",
-  "run-payroll": "fa-play-circle",
-  "attendance-input": "fa-calendar-check",
-  "advance": "fa-money-bill-wave",
-  "reimbursement": "fa-receipt",
-  "tds": "fa-file-invoice-dollar",
-  "payment-history": "fa-clock-rotate-left",
-  "payroll-configurations": "fa-sliders",
+  "payroll-configurations": "fa-gear",           // Settings/config gear
+  "attendance-input":       "fa-user-clock",     // Person + clock = attendance
+  "advance":                "fa-hand-holding-dollar", // Hand holding money = advance/incentive
+  "reimbursement":          "fa-file-invoice",   // Invoice document = reimbursement
+  "tds":                    "fa-scale-balanced", // Balance scale = tax/legal
+  "payroll-summary":        "fa-chart-pie",      // Pie chart = summary/analytics
+  "run-payroll":            "fa-circle-play",    // Play button = run/execute
+  "payment-history":        "fa-rectangle-history", // History stack = payment history
 };
 
 // ─── Side Nav ────────────────────────────────────────────────────────────────
@@ -284,15 +284,16 @@ const Payroll = () => {
     getData();
   }, [getData]);
 
+  // ─── Tab order: Payroll Configuration is FIRST, rest follow ───────────────
   const tabs = [
-    { tab: "Attendance Input",    path: "attendance-input",      isAccess: HasPermission("Attendance Input", "view") },
-    { tab: "Advance & Incentive", path: "advance",               isAccess: HasPermission("Advance", "view") },
-    { tab: "Reimbursement",       path: "reimbursement",         isAccess: HasPermission("Reimbursement", "view") },
-    { tab: "TDS",                 path: "tds",                   isAccess: HasPermission("TDS", "view") },
-    { tab: "Payroll Summary",     path: "payroll-summary",       isAccess: HasPermission("Payroll Summary", "view") },
-    { tab: "Run Payroll",         path: "run-payroll",           isAccess: HasPermission("Run Payroll", "view") },
-    { tab: "Payment History",     path: "payment-history",       isAccess: HasPermission("Payment History", "view") },
     { tab: "Payroll Configuration", path: "payroll-configurations", isAccess: HasPermission("Payroll Configurations", "view") },
+    { tab: "Attendance Input",      path: "attendance-input",       isAccess: HasPermission("Attendance Input", "view") },
+    { tab: "Advance & Incentive",   path: "advance",                isAccess: HasPermission("Advance", "view") },
+    { tab: "Reimbursement",         path: "reimbursement",          isAccess: HasPermission("Reimbursement", "view") },
+    { tab: "TDS",                   path: "tds",                    isAccess: HasPermission("TDS", "view") },
+    { tab: "Payroll Summary",       path: "payroll-summary",        isAccess: HasPermission("Payroll Summary", "view") },
+    { tab: "Run Payroll",           path: "run-payroll",            isAccess: HasPermission("Run Payroll", "view") },
+    { tab: "Payment History",       path: "payment-history",        isAccess: HasPermission("Payment History", "view") },
   ];
 
   const [activeTab, setActiveTab] = useState("");
@@ -355,10 +356,11 @@ const Payroll = () => {
             ? <PayrollConfigurationList onChange={handleConfigChange} />
             : <PayrollConfiguration key={configKey} onChange={handleConfigChange} />
         )}
+        
         {activeTab === "payroll-summary" && <PayrollSummary onNavigate={setActiveTab} />}
         {activeTab === "run-payroll" && <RunPayroll />}
         {activeTab === "attendance-input" && <AttendanceInput />}
-        {activeTab === "advance" && <Advance />}
+        {activeTab === "advance" && <Advance onNavigate={setActiveTab} />}
         {activeTab === "incentive" && <Incentive />}
         {activeTab === "reimbursement" && <Reimbursement />}
         {activeTab === "tds" && <TDS />}

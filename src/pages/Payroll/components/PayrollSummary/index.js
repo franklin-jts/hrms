@@ -3,8 +3,7 @@ import { useSelector } from "react-redux";
 import axios from "axios";
 import {
   getPayrollSummaryDashboardPath,
-  getEarningDetailsPath,
-  getStatutoryComplianceDetailsPath,
+  getPayrollSummaryDataPath,
 } from "../../../../services/config";
 import { config } from "../../../../services/configHeader";
 import { useGlobalToast } from "../../../../stopOldToastGlobally";
@@ -28,8 +27,38 @@ const pick = (obj, keys, fallback = "") => {
 const unwrapResponse = (res) => {
   const body = res?.data;
   if (body == null) return null;
-  if (body.data !== undefined) return body.data;
+  const ok =
+    body.status === true ||
+    body.status === "true" ||
+    body.code === 200 ||
+    body.code === "200";
+  if (body.data !== undefined && (ok || body.data !== null)) return body.data;
   return body;
+};
+
+const noCacheAxiosConfig = () => ({
+  ...config,
+  headers: {
+    ...(config.headers || {}),
+    "Cache-Control": "no-cache, no-store, must-revalidate",
+    Pragma: "no-cache",
+    Expires: "0",
+  },
+});
+
+const withCacheBust = (qs) => {
+  const sep = qs ? "&" : "";
+  return `${qs}${sep}_nc=${Date.now()}`;
+};
+
+const fmtSummaryMoney = (amount, unit) => {
+  if (amount == null || amount === "") return "—";
+  const n = Number(amount);
+  if (Number.isNaN(n)) return String(amount);
+  if (unit === "L") return `₹${n}L`;
+  if (n >= 1e7) return `₹${(n / 1e7).toFixed(2)}Cr`;
+  if (n >= 1e5) return `₹${(n / 1e5).toFixed(1)}L`;
+  return `₹${n.toLocaleString("en-IN")}`;
 };
 
 const emptyPS = () => ({
@@ -308,6 +337,249 @@ function mergePayrollSummaryPayload(dashboard, earning, statutoryRaw) {
   };
 }
 
+/** API: GET admin/getPayrollSummaryData — maps summary payload into dashboard UI shape */
+function mapGetPayrollSummaryDataPayload(raw) {
+  if (!raw || typeof raw !== "object") return emptyPS();
+  const data = raw.summary || raw.employeePayrollList ? raw : raw.data || raw;
+
+  const s = data.summary || {};
+  const kpiCards = [];
+
+  if (s.totalPayroll) {
+    kpiCards.push(
+      normalizeKpi({
+        icon: "fa-solid fa-wallet",
+        iconColor: "var(--primary)",
+        glow: "rgba(134,96,248,0.12)",
+        label: "Total payroll (CTC)",
+        badge: s.totalPayroll.percentage || "",
+        badgeColor: "accent",
+        value: fmtSummaryMoney(s.totalPayroll.amount),
+        sub: s.totalPayroll.vsLastMonth || "Overall cost to company",
+      })
+    );
+  }
+  if (s.gross) {
+    kpiCards.push(
+      normalizeKpi({
+        icon: "fa-solid fa-money-bill-trend-up",
+        iconColor: "var(--color-success)",
+        glow: "rgba(74,222,128,0.10)",
+        label: "Total gross",
+        badge: s.gross.percentage || "",
+        badgeColor: "success",
+        value: fmtSummaryMoney(s.gross.amount),
+        sub: s.gross.label || "Before deductions",
+      })
+    );
+  }
+  if (s.net) {
+    kpiCards.push(
+      normalizeKpi({
+        icon: "fa-solid fa-hand-holding-dollar",
+        iconColor: "#22d3ee",
+        glow: "rgba(34,211,238,0.10)",
+        label: "Total net",
+        badge: s.net.percentage || "",
+        badgeColor: "success",
+        value: fmtSummaryMoney(s.net.amount),
+        sub: s.net.label || "After all deductions",
+      })
+    );
+  }
+  if (s.activeEmployees) {
+    kpiCards.push(
+      normalizeKpi({
+        icon: "fa-solid fa-users",
+        iconColor: "var(--color-warning)",
+        glow: "rgba(245,158,11,0.10)",
+        label: "Employees",
+        badge: "",
+        badgeColor: "success",
+        value: String(s.activeEmployees.count ?? 0),
+        sub: `${s.activeEmployees.processed ?? 0} payroll processed`,
+      })
+    );
+  }
+  if (s.statutoryDues) {
+    kpiCards.push(
+      normalizeKpi({
+        icon: "fa-solid fa-scale-balanced",
+        iconColor: "var(--color-danger)",
+        glow: "rgba(239,68,68,0.10)",
+        label: "Statutory dues",
+        badge: s.statutoryDues.percentage || "",
+        badgeColor: s.statutoryDues.requiresManualReview ? "warning" : "accent",
+        value: fmtSummaryMoney(s.statutoryDues.amount),
+        sub: s.statutoryDues.label || "Taxes, PF, Insurance",
+      })
+    );
+  }
+
+  const complianceStatus = asArray(data.complianceStatus).map((row) =>
+    normalizeComplianceRow({
+      title: row.name || row.title,
+      sub: row.due || row.sub || "",
+      label: row.amount || row.status || "—",
+      cc: String(row.status || "").toLowerCase().includes("pend") ? "warning" : "success",
+    })
+  );
+
+  const criticalAlerts = asArray(data.alerts).map((row) =>
+    normalizeAlert({
+      title: row.title,
+      sub: row.description || row.sub || "",
+    })
+  );
+
+  const payoutDistribution = [];
+  const ps = data.payoutStatus || {};
+  if (ps.directDeposits) {
+    payoutDistribution.push(
+      normalizePayout({
+        icon: "fa-solid fa-circle-check",
+        ic: "var(--color-success)",
+        ibg: "rgba(74,222,128,0.1)",
+        grad: "linear-gradient(to right,#4ADE80,#86efac)",
+        label: "Direct Deposits",
+        sub: "Processed payments",
+        count: ps.directDeposits.processed ?? ps.directDeposits.total,
+        pl: `${ps.directDeposits.percentage ?? 0}%`,
+        pct: parseFloat(ps.directDeposits.percentage) || 0,
+      })
+    );
+  }
+  if (ps.pendingVerification) {
+    payoutDistribution.push(
+      normalizePayout({
+        icon: "fa-solid fa-hourglass-half",
+        ic: "var(--color-warning)",
+        ibg: "rgba(245,158,11,0.1)",
+        grad: "linear-gradient(to right,#F59E0B,#fbbf24)",
+        label: "Pending Verification",
+        sub: "Awaiting confirmation",
+        count: ps.pendingVerification.count ?? 0,
+        pl: `${ps.pendingVerification.percentage ?? 0}%`,
+        pct: parseFloat(ps.pendingVerification.percentage) || 0,
+      })
+    );
+  }
+  if (ps.failedTransactions) {
+    payoutDistribution.push(
+      normalizePayout({
+        icon: "fa-solid fa-circle-xmark",
+        ic: "var(--color-danger)",
+        ibg: "rgba(239,68,68,0.1)",
+        grad: "linear-gradient(to right,#EF4444,#f87171)",
+        label: "Failed Transactions",
+        sub: "Requires attention",
+        count: ps.failedTransactions.count ?? 0,
+        pl: `${ps.failedTransactions.percentage ?? 0}%`,
+        pct: parseFloat(ps.failedTransactions.percentage) || 0,
+      })
+    );
+  }
+
+  const quickInsights = [];
+  const kpis = data.kpis || {};
+  if (kpis.avgProcessingTime) {
+    quickInsights.push(
+      normalizeInsight({
+        icon: "fa-solid fa-clock",
+        grad: "linear-gradient(135deg,var(--primary),#7c3aed)",
+        shadow: "rgba(134,96,248,0.2)",
+        label: "Avg. Processing Time",
+        value: `${kpis.avgProcessingTime.hours ?? 0}h`,
+        trend: kpis.avgProcessingTime.trend || "",
+      })
+    );
+  }
+  if (kpis.complianceScore) {
+    quickInsights.push(
+      normalizeInsight({
+        icon: "fa-solid fa-shield-halved",
+        grad: "linear-gradient(135deg,var(--color-success),#16a34a)",
+        shadow: "rgba(74,222,128,0.2)",
+        label: "Compliance Score",
+        value: String(kpis.complianceScore.score ?? 0),
+        trend: kpis.complianceScore.label || "",
+      })
+    );
+  }
+  if (kpis.overtimeCost) {
+    quickInsights.push(
+      normalizeInsight({
+        icon: "fa-solid fa-business-time",
+        grad: "linear-gradient(135deg,var(--color-warning),#ea580c)",
+        shadow: "rgba(245,158,11,0.2)",
+        label: "Overtime Cost",
+        value: fmtSummaryMoney(kpis.overtimeCost.amount, kpis.overtimeCost.unit),
+        trend: "This month",
+      })
+    );
+  }
+
+  const departmentPayrollSummary = asArray(data.departmentBreakdown).map((row) =>
+    normalizeDepartmentRow({
+      name: row.department || row.name,
+      gross: fmtSummaryMoney(row.amount),
+      pctOfTotal: row.percentage,
+      employeeCount: row.employeeCount ?? "—",
+    })
+  );
+
+  const employeePayrollStatus = asArray(data.employeePayrollList).map((row) =>
+    normalizeEmployeeRow({
+      ...row,
+      name: row.name || row.staffName || "—",
+    })
+  );
+
+  return {
+    kpiCards,
+    payrollTrend: normalizeTrend(data.trend),
+    complianceStatus,
+    criticalAlerts,
+    statutoryCompliance: [],
+    payoutDistribution,
+    quickInsights,
+    grossPayrollBreakdown: normalizeBreakdown(data.grossPayrollBreakdown),
+    employeePayrollStatus,
+    departmentPayrollSummary,
+  };
+}
+
+function overlayPayrollSummary(primary, secondary) {
+  const hasArr = (a) => Array.isArray(a) && a.length > 0;
+  const hasTrend = (t) => Array.isArray(t?.months) && t.months.length > 0;
+  const hasBreakdown = (b) => Array.isArray(b?.labels) && b.labels.length > 0;
+
+  return {
+    kpiCards: hasArr(primary.kpiCards) ? primary.kpiCards : secondary.kpiCards,
+    payrollTrend: hasTrend(primary.payrollTrend) ? primary.payrollTrend : secondary.payrollTrend,
+    complianceStatus: hasArr(primary.complianceStatus)
+      ? primary.complianceStatus
+      : secondary.complianceStatus,
+    criticalAlerts: hasArr(primary.criticalAlerts) ? primary.criticalAlerts : secondary.criticalAlerts,
+    statutoryCompliance: hasArr(primary.statutoryCompliance)
+      ? primary.statutoryCompliance
+      : secondary.statutoryCompliance,
+    payoutDistribution: hasArr(primary.payoutDistribution)
+      ? primary.payoutDistribution
+      : secondary.payoutDistribution,
+    quickInsights: hasArr(primary.quickInsights) ? primary.quickInsights : secondary.quickInsights,
+    grossPayrollBreakdown: hasBreakdown(primary.grossPayrollBreakdown)
+      ? primary.grossPayrollBreakdown
+      : secondary.grossPayrollBreakdown,
+    employeePayrollStatus: hasArr(primary.employeePayrollStatus)
+      ? primary.employeePayrollStatus
+      : secondary.employeePayrollStatus,
+    departmentPayrollSummary: hasArr(primary.departmentPayrollSummary)
+      ? primary.departmentPayrollSummary
+      : secondary.departmentPayrollSummary,
+  };
+}
+
 const PayrollSummary = ({ onNavigate }) => {
   const customToast = useGlobalToast();
   const branchList = useSelector((s) => s.branch?.brnGetData || []);
@@ -434,22 +706,23 @@ const PayrollSummary = ({ onNavigate }) => {
     const qs = new URLSearchParams({
       userId: String(user.user_id),
       selectedDate: `${filterMonth}-01`,
-      branchId: filterBranch || "",
-      departmentId: filterDept || "",
-      employeeType: filterType || "",
-    }).toString();
+    });
+    if (filterBranch) qs.set("branchId", filterBranch);
+    if (filterDept) qs.set("departmentId", filterDept);
+    if (filterType) qs.set("employeeType", filterType);
+    const query = withCacheBust(qs.toString());
+    const axiosCfg = noCacheAxiosConfig();
+
     try {
       const results = await Promise.allSettled([
-        axios.get(`${baseUrl}${getPayrollSummaryDashboardPath}?${qs}`, config),
-        axios.get(`${baseUrl}${getEarningDetailsPath}?${qs}`, config),
-        axios.get(`${baseUrl}${getStatutoryComplianceDetailsPath}?${qs}`, config),
+        axios.get(`${baseUrl}${getPayrollSummaryDashboardPath}?${query}`, axiosCfg),
+        axios.get(`${baseUrl}${getPayrollSummaryDataPath}?${query}`, axiosCfg),
       ]);
+
       const dash =
         results[0].status === "fulfilled" ? unwrapResponse(results[0].value) : null;
-      const earn =
+      const summaryData =
         results[1].status === "fulfilled" ? unwrapResponse(results[1].value) : null;
-      const stat =
-        results[2].status === "fulfilled" ? unwrapResponse(results[2].value) : null;
 
       const failed = results.filter((r) => r.status === "rejected");
       if (failed.length === results.length) {
@@ -461,11 +734,13 @@ const PayrollSummary = ({ onNavigate }) => {
           "Failed to load payroll summary";
         throw new Error(msg);
       }
-      if (failed.length) {
-        customToast.error("Some payroll summary requests failed; showing partial data.");
+      if (failed.length === 1) {
+        customToast.error("One payroll summary request failed; showing partial data.");
       }
 
-      const merged = mergePayrollSummaryPayload(dash, earn, stat);
+      const fromDashboard = mergePayrollSummaryPayload(dash, null, null);
+      const fromSummary = mapGetPayrollSummaryDataPayload(summaryData);
+      const merged = overlayPayrollSummary(fromDashboard, fromSummary);
       setPS(merged);
     } catch (err) {
       const msg =

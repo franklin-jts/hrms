@@ -1,9 +1,11 @@
-import { useState, useEffect, useRef } from "react";
-import { useSelector } from "react-redux";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useSelector, useDispatch } from "react-redux";
 import "../components/Advance/IncentivesAdvances.css";
 import MonthPicker from "../components/MonthPicker/index.js";
 import { getAttendanceFallbackEmployees } from "../payrollDB";
 import CustomPagination from "../../../components/CustomPagination";
+import { commonGetData, commonSaveData, initCommonState } from "../../../redux/slices/commonSlice";
+import { getAttendanceAggregatesPath, runPayrollPath } from "../../../services/config";
 
 const C = {
   bg: "var(--bg-page)",
@@ -350,6 +352,7 @@ const SOURCE_COLOR_MAP = {
 const BASE_EMPLOYEES = getAttendanceFallbackEmployees().map(e => ({
   name:        e.name,
   empId:       e.empId,
+  staffId:     e.staffId,
   dept:        e.dept,
   present:     e.present,
   lop:         e.lop,
@@ -361,6 +364,50 @@ const BASE_EMPLOYEES = getAttendanceFallbackEmployees().map(e => ({
   updated:     e.updated,
   avatar:      e.avatar,
 }));
+
+const formatInr = (n) => {
+  if (n === null || n === undefined || n === "") return "—";
+  const num = Number(n);
+  if (Number.isNaN(num)) return "—";
+  return `₹${num.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+};
+
+const formatPreviewMonthLabel = (ym) => {
+  if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return "Selected month";
+  const [y, m] = ym.split("-");
+  const d = new Date(Number(y), Number(m) - 1, 1);
+  return d.toLocaleString("default", { month: "long", year: "numeric" });
+};
+
+/** Maps runPayroll preview API employee → Detail Review row shape */
+const mapPreviewEmployeeToDetail = (e) => {
+  const att = e.attendance || {};
+  const comps = e.components || {};
+  const name = e.staffName || "—";
+  const lop =
+    (att.absent ?? 0) + (att.unpaidLeave ?? 0) + (att.half ? Math.ceil(att.half / 2) : 0);
+  return {
+    staffId: e.staffId,
+    name,
+    empId: e.employeeId || String(e.staffId ?? ""),
+    dept: e.department || "—",
+    present: att.present ?? 0,
+    lop,
+    ot: att.overtimeHours ?? 0,
+    payable: e.payableDays ?? 0,
+    source: "Payroll Preview",
+    sourceColor: C.accent,
+    status: e.success === false ? "Review" : "Ready",
+    updated: "Preview",
+    avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=8660F8&color=fff`,
+    grossSalary: e.grossSalary,
+    netSalary: e.netSalary,
+    tds: e.tds,
+    components: comps,
+    attendance: att,
+    fromApi: true,
+  };
+};
 
 const KpiCard = ({ icon, iconColor, label, value, tag, tagColor, glow }) => (
   <div style={{ ...s.card, padding: 10, position: "relative", overflow: "hidden", boxShadow: glow ? `0 0 12px ${glow}` : s.card.boxShadow }}>
@@ -409,12 +456,14 @@ const ApprovalKpiCard = ({ icon, iconColor, borderColor, value, label, glow }) =
   );
 };
 
-const PlotlyBarChart = ({ onBarClick }) => {
+const PlotlyBarChart = ({ departments, avgPayableDays, onBarClick }) => {
   const ref = useRef(null);
   useEffect(() => {
+    const depts = departments && departments.length ? departments : ["Unknown"];
+    const vals  = avgPayableDays && avgPayableDays.length ? avgPayableDays : [0];
     const load = () => {
       if (!window.Plotly || !ref.current) return;
-      window.Plotly.newPlot(ref.current, [{ type: "bar", x: ["Engineering","Sales","Marketing","Product","HR","Finance","Design","Operations"], y: [23.5,22.8,21.2,22.1,22.9,22.5,23.1,23.4], marker: { color: "rgba(134,96,248,0.85)", line: { color: "rgba(134,96,248,1)", width: 1 } }, hovertemplate: "<b>%{x}</b><br>Avg Days: %{y}<extra></extra>" }], { paper_bgcolor: "transparent", plot_bgcolor: "transparent", font: { color: "#9B97B2", size: 10, family: "inherit" }, margin: { t: 10, r: 10, b: 40, l: 30 }, xaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, yaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, hoverlabel: { bgcolor: getComputedStyle(document.documentElement).getPropertyValue('--pay-surface').trim() || "#ffffff", bordercolor: "rgba(134,96,248,0.4)", font: { color: getComputedStyle(document.documentElement).getPropertyValue('--pay-text').trim() || "#111827", size: 11 } } }, { displayModeBar: false, responsive: true });
+      window.Plotly.newPlot(ref.current, [{ type: "bar", x: depts, y: vals, marker: { color: "rgba(134,96,248,0.85)", line: { color: "rgba(134,96,248,1)", width: 1 } }, hovertemplate: "<b>%{x}</b><br>Avg Days: %{y}<extra></extra>" }], { paper_bgcolor: "transparent", plot_bgcolor: "transparent", font: { color: "#9B97B2", size: 10, family: "inherit" }, margin: { t: 10, r: 10, b: 40, l: 30 }, xaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, yaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, hoverlabel: { bgcolor: getComputedStyle(document.documentElement).getPropertyValue('--pay-surface').trim() || "#ffffff", bordercolor: "rgba(134,96,248,0.4)", font: { color: getComputedStyle(document.documentElement).getPropertyValue('--pay-text').trim() || "#111827", size: 11 } } }, { displayModeBar: false, responsive: true });
       if (onBarClick) {
         ref.current.on('plotly_click', (data) => {
           const dept = data.points[0]?.x;
@@ -425,18 +474,21 @@ const PlotlyBarChart = ({ onBarClick }) => {
     if (window.Plotly) load();
     else { const sc = document.createElement("script"); sc.src = "https://cdn.plot.ly/plotly-2.26.0.min.js"; sc.onload = load; document.head.appendChild(sc); }
     return () => { if (ref.current && window.Plotly) window.Plotly.purge(ref.current); };
-  }, [onBarClick]);
+  }, [departments, avgPayableDays, onBarClick]);
   return <div ref={ref} style={{ height: 220, cursor: 'pointer' }} />;
 };
 
-const PlotlyLineChart = ({ onPointClick }) => {
+const PlotlyLineChart = ({ months, lopDays, otHoursDiv10, onPointClick }) => {
   const ref = useRef(null);
   useEffect(() => {
+    const xVals = months && months.length ? months : ["Jan","Feb","Mar","Apr"];
+    const lopY  = lopDays && lopDays.length ? lopDays : [0,0,0,0];
+    const otY   = otHoursDiv10 && otHoursDiv10.length ? otHoursDiv10 : [0,0,0,0];
     const load = () => {
       if (!window.Plotly || !ref.current) return;
       window.Plotly.newPlot(ref.current, [
-        { type: "scatter", mode: "lines+markers", name: "LOP Days", x: ["Jul","Aug","Sep","Oct"], y: [98,112,116,124], line: { color: "#EF4444", width: 2 }, marker: { color: "#EF4444", size: 6 }, hovertemplate: "%{x}: <b>%{y}</b><extra>LOP Days</extra>" },
-        { type: "scatter", mode: "lines+markers", name: "OT Hours / 10", x: ["Jul","Aug","Sep","Oct"], y: [115,122,124,128], line: { color: "#F59E0B", width: 2 }, marker: { color: "#F59E0B", size: 6 }, hovertemplate: "%{x}: <b>%{y}</b><extra>OT Hours/10</extra>" },
+        { type: "scatter", mode: "lines+markers", name: "LOP Days", x: xVals, y: lopY, line: { color: "#EF4444", width: 2 }, marker: { color: "#EF4444", size: 6 }, hovertemplate: "%{x}: <b>%{y}</b><extra>LOP Days</extra>" },
+        { type: "scatter", mode: "lines+markers", name: "OT Hours / 10", x: xVals, y: otY, line: { color: "#F59E0B", width: 2 }, marker: { color: "#F59E0B", size: 6 }, hovertemplate: "%{x}: <b>%{y}</b><extra>OT Hours/10</extra>" },
       ], { paper_bgcolor: "transparent", plot_bgcolor: "transparent", font: { color: "#9B97B2", size: 10, family: "inherit" }, margin: { t: 10, r: 10, b: 40, l: 36 }, xaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, yaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, legend: { orientation: "h", x: 0, y: 1.15, font: { size: 10, color: "#9B97B2" }, bgcolor: "transparent" }, hoverlabel: { bgcolor: getComputedStyle(document.documentElement).getPropertyValue('--pay-surface').trim() || "#ffffff", bordercolor: "rgba(134,96,248,0.4)", font: { color: getComputedStyle(document.documentElement).getPropertyValue('--pay-text').trim() || "#111827", size: 11 } } }, { displayModeBar: false, responsive: true });
       if (onPointClick) {
         ref.current.on('plotly_click', (data) => {
@@ -448,7 +500,7 @@ const PlotlyLineChart = ({ onPointClick }) => {
     if (window.Plotly) load();
     else { const sc = document.createElement("script"); sc.src = "https://cdn.plot.ly/plotly-2.26.0.min.js"; sc.onload = load; document.head.appendChild(sc); }
     return () => { if (ref.current && window.Plotly) window.Plotly.purge(ref.current); };
-  }, [onPointClick]);
+  }, [months, lopDays, otHoursDiv10, onPointClick]);
   return <div ref={ref} style={{ height: 220, cursor: 'pointer' }} />;
 };
 
@@ -502,10 +554,14 @@ const DrawerPanel = ({ open, onClose }) => (
   </>
 );
 
-const AttendanceInputs = () => {
+const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
+  const dispatch       = useDispatch();
+  const commonStore    = useSelector(s => s.common);
   const branchList     = useSelector(s => s.branch?.brnGetData     || []);
   const departmentList = useSelector(s => s.department?.depGetData || []);
   const shiftList      = useSelector(s => s.shift?.shiftGetData   || []);
+  const user           = JSON.parse(localStorage.getItem("user_data")) || {};
+
   const [drawerOpen, setDrawerOpen] = useState(false);
   const todayD = new Date();
   const [selectedMonth, setSelectedMonth] = useState(
@@ -517,16 +573,69 @@ const AttendanceInputs = () => {
   const [selectedType,   setSelectedType]       = useState('');
   const [searchQuery,    setSearchQuery]         = useState('');
 
+  // ── Aggregates API state ──
+  const [aggregates, setAggregates] = useState(null);
+
+  // ── Fetch aggregates from /api/admin/aggregates ──
+  const fetchAggregates = useCallback((month) => {
+    const path = `${getAttendanceAggregatesPath}?userId=${user.user_id}&month=${month}`;
+    dispatch(commonGetData(path));
+  }, [dispatch, user.user_id]);
+
+  useEffect(() => {
+    fetchAggregates(selectedMonth);
+  }, []);
+
+  // ── Handle aggregates API response ──
+  useEffect(() => {
+    if (commonStore.commonGetSuccess) {
+      const data = commonStore.commonGetData;
+      // Aggregates response: { totalDaysInMonth, present, lopDays, ... }
+      if (data && data.totalDaysInMonth !== undefined) {
+        setAggregates(data);
+        dispatch(initCommonState());
+      }
+    }
+  }, [commonStore.commonGetSuccess, commonStore.commonGetData, dispatch]);
+
+  // ── Derived values from API (with safe fallbacks) ──
+  const totalDays        = aggregates?.totalDaysInMonth ?? 31;
+  const presentCount     = aggregates?.present?.count ?? 0;
+  const presentPct       = aggregates?.present?.percentage ?? 0;
+  const presentChange    = aggregates?.present?.change ?? 0;
+  const lopTotal         = aggregates?.lopDays?.total ?? 0;
+  const lopChange        = aggregates?.lopDays?.change ?? 0;
+  const otTotal          = aggregates?.otHours?.total ?? 0;
+  const otChange         = aggregates?.otHours?.change ?? 0;
+  const payableDaysTotal = aggregates?.payableDays?.total ?? 0;
+  const payableStatus    = aggregates?.payableDays?.status ?? "Pending";
+  const pendingCountAPI  = aggregates?.pendingCount ?? 0;
+  const needsActionCount = aggregates?.needsImmediateAction ?? 0;
+  const approvedCount_   = aggregates?.approvedThisMonth ?? 0;
+  const deptChartDepts   = aggregates?.departmentChart?.departments ?? [];
+  const deptChartVals    = aggregates?.departmentChart?.avgPayableDays ?? [];
+  const trendMonths      = aggregates?.trendChart?.months ?? [];
+  const trendLop         = aggregates?.trendChart?.lopDays ?? [];
+  const trendOt          = aggregates?.trendChart?.otHoursDiv10 ?? [];
+
   // ── New feature state ──
   const [isLocked,          setIsLocked]          = useState(false);
   const [showLockConfirm,   setShowLockConfirm]   = useState(false);
   const [showUnlockConfirm, setShowUnlockConfirm] = useState(false);
-  const [pendingCount,      setPendingCount]       = useState(127);
-  const [approvedCount,     setApprovedCount]      = useState(342);
+  const [pendingCount,      setPendingCount]       = useState(pendingCountAPI);
+  const [approvedCount,     setApprovedCount]      = useState(approvedCount_);
   const [exceptionModal,    setExceptionModal]     = useState(null); // null | 'missing' | 'ot' | 'absences'
   const [deptModal,         setDeptModal]          = useState(null); // null | dept name
   const [trendModal,        setTrendModal]         = useState(null); // null | month name
-  const [importedQueue,     setImportedQueue]      = useState([]);
+
+  // Sync pending/approved counts when API data arrives
+  useEffect(() => {
+    setPendingCount(pendingCountAPI);
+  }, [pendingCountAPI]);
+
+  useEffect(() => {
+    setApprovedCount(approvedCount_);
+  }, [approvedCount_]);  const [importedQueue,     setImportedQueue]      = useState([]);
   const [toast,             setToast]              = useState(null); // { msg, type }
   const fileInputRef = useRef(null);
 
@@ -535,6 +644,33 @@ const AttendanceInputs = () => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 3000);
   };
+
+  // ── Run Payroll ──
+  const [runPayrollLoading, setRunPayrollLoading] = useState(false);
+
+  // ── Handle run payroll API response ──
+  useEffect(() => {
+    if (runPayrollLoading) {
+      if (commonStore.commonSuccess) {
+        const preview = commonStore.commonData;
+        if (preview?.employees?.length && onPayrollPreviewReady) {
+          onPayrollPreviewReady({
+            selectedMonth: preview.selectedMonth || selectedMonth,
+            employees: preview.employees.map(mapPreviewEmployeeToDetail),
+          });
+        }
+        setRunPayrollLoading(false);
+        dispatch(initCommonState());
+        showToast('Payroll preview ready — redirecting to Detail Review');
+        setTimeout(() => setActiveTab('detail'), 600);
+      }
+      if (commonStore.commonError) {
+        setRunPayrollLoading(false);
+        showToast(commonStore.commonMessage || 'Run payroll failed', 'error');
+        dispatch(initCommonState());
+      }
+    }
+  }, [runPayrollLoading, commonStore.commonSuccess, commonStore.commonError, commonStore.commonMessage, dispatch]);
 
   // ── Auto Resolve ──
   const handleAutoResolve = () => {
@@ -608,13 +744,38 @@ const AttendanceInputs = () => {
                           !emp.empId.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     return true;
   });
+
+  const handleRunPayroll = useCallback(() => {
+    const employeeIds = procEmployees
+      .map((e) => {
+        if (e.staffId != null && e.staffId !== "") {
+          const n = Number(e.staffId);
+          return Number.isNaN(n) ? null : n;
+        }
+        const n = Number(e.empId);
+        return Number.isNaN(n) ? null : n;
+      })
+      .filter((id) => id != null);
+    setRunPayrollLoading(true);
+    dispatch(commonSaveData({
+      path: runPayrollPath,
+      data: {
+        userId: String(user.user_id),
+        selectedMonth,
+        ...(employeeIds.length ? { employeeIds } : {}),
+        action: "preview",
+      },
+    }));
+  }, [dispatch, user.user_id, selectedMonth, procEmployees]);
+
+  // ── KPI cards built from API data ──
   const kpis = [
-    { icon: "fa-solid fa-calendar-check", iconColor: C.accent,   label: "Total Days",    value: 31,       tag: "0",      tagColor: C.muted    },
-    { icon: "fa-solid fa-user-check",      iconColor: C.success,  label: "Present",       value: "19,842", tag: "94%",    tagColor: C.success  },
-    { icon: "fa-solid fa-user-xmark",      iconColor: C.error,    label: "LOP Days",      value: 124,      tag: "+8",     tagColor: C.error    },
-    { icon: "fa-solid fa-clock",           iconColor: C.warning,  label: "OT Hours",      value: "1,286",  tag: "+42",    tagColor: C.warning  },
-    { icon: "fa-solid fa-calendar-days",   iconColor: "#22D3EE",  label: "Payable Days",  value: "25,894", tag: "Ready",  tagColor: C.success  },
-    { icon: "fa-solid fa-triangle-exclamation", iconColor: C.error, label: "Pending",    value: 18,       tag: "Action", tagColor: C.error, glow: "rgba(239,68,68,0.2)" },
+    { icon: "fa-solid fa-calendar-check", iconColor: C.accent,   label: "Total Days",   value: totalDays,        tag: "Month",                                                tagColor: C.muted    },
+    { icon: "fa-solid fa-user-check",      iconColor: C.success,  label: "Present",      value: presentCount,     tag: `${presentPct}%`,                                       tagColor: C.success  },
+    { icon: "fa-solid fa-user-xmark",      iconColor: C.error,    label: "LOP Days",     value: lopTotal,         tag: lopChange >= 0 ? `+${lopChange}` : `${lopChange}`,      tagColor: C.error    },
+    { icon: "fa-solid fa-clock",           iconColor: C.warning,  label: "OT Hours",     value: otTotal,          tag: otChange >= 0 ? `+${otChange}` : `${otChange}`,         tagColor: C.warning  },
+    { icon: "fa-solid fa-calendar-days",   iconColor: "#22D3EE",  label: "Payable Days", value: payableDaysTotal, tag: payableStatus,                                          tagColor: payableStatus === "Ready" ? C.success : C.warning },
+    { icon: "fa-solid fa-triangle-exclamation", iconColor: C.error, label: "Pending",   value: pendingCount,     tag: "Action",                                               tagColor: C.error, glow: "rgba(239,68,68,0.2)" },
   ];
   return (
     <div style={{ maxWidth: 1500, margin: "0 auto", padding: "24px 20px", display: "flex", flexDirection: "column", gap: 20 }}>
@@ -646,7 +807,7 @@ const AttendanceInputs = () => {
             {isLocked ? 'Locked' : 'Lock Attendance'}
           </button>
           <button style={{ ...s.btnSecondary, padding: "6px 14px",fontSize: 12 }} onClick={handleAutoResolve}><i className="fa-solid fa-wand-magic-sparkles" style={{fontSize: 12 }} />Auto Resolve</button>
-          <button style={{ ...s.btnPrimary, padding: "8px 18px", fontSize: 12, animation: "pulse-glow 2s ease-in-out infinite" }}><i className="fa-solid fa-arrow-right" style={{fontSize: 12 }} />Send to Payroll</button>
+          <button style={{ ...s.btnPrimary, padding: "8px 18px", fontSize: 12, animation: "pulse-glow 2s ease-in-out infinite" }} onClick={handleRunPayroll} disabled={runPayrollLoading}><i className="fa-solid fa-arrow-right" style={{fontSize: 12 }} />{runPayrollLoading ? 'Running...' : 'Send to Payroll'}</button>
         </div>
       </div>
       <div className="filter-controls" style={{ background: "var(--pay-surface)", border: "1px solid var(--pay-border)", borderRadius: 12, padding: "8px 12px", marginBottom: 0, flexWrap: "nowrap", overflowX: "auto", display: "flex", alignItems: "center", gap: 8 }}>
@@ -655,7 +816,10 @@ const AttendanceInputs = () => {
           <div style={{ flex: "0 0 auto", minWidth: 0 }}>
             <MonthPicker
               value={selectedMonth}
-              onChange={(val) => setSelectedMonth(val)}
+              onChange={(val) => {
+                setSelectedMonth(val);
+                fetchAggregates(val);
+              }}
             />
           </div>
 
@@ -719,16 +883,16 @@ const AttendanceInputs = () => {
         {kpis.map(k => <KpiCard key={k.label} {...k} />)}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
-        <ApprovalKpiCard icon="fa-circle-exclamation" iconColor={C.error}   borderColor={C.error}   value={23}           label="Needs Immediate Action" />
-        <ApprovalKpiCard icon="fa-clock"              iconColor={C.warning} borderColor={C.warning} value={pendingCount} label="Total Pending Cases" />
-        <ApprovalKpiCard icon="fa-check-double"       iconColor={C.success} borderColor={C.success} value={approvedCount} label="Approved This Month" glow="rgba(74,222,128,0.2)" />
+        <ApprovalKpiCard icon="fa-circle-exclamation" iconColor={C.error}   borderColor={C.error}   value={needsActionCount} label="Needs Immediate Action" />
+        <ApprovalKpiCard icon="fa-clock"              iconColor={C.warning} borderColor={C.warning} value={pendingCount}     label="Total Pending Cases" />
+        <ApprovalKpiCard icon="fa-check-double"       iconColor={C.success} borderColor={C.success} value={approvedCount}    label="Approved This Month" glow="rgba(74,222,128,0.2)" />
       </div>
       <div style={{ ...s.card, padding: 16, borderLeft: `4px solid ${C.error}`, boxShadow: "0 0 16px rgba(239,68,68,0.15)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
               <div style={{ fontWeight: 600,fontSize: 12 }}>Exception Center</div>
-              <span style={{ width: 22, height: 22, borderRadius: "50%", background: "rgba(239,68,68,0.2)", color: C.error, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700 }}>18</span>
+              <span style={{ width: 22, height: 22, borderRadius: "50%", background: "rgba(239,68,68,0.2)", color: C.error, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700 }}>{needsActionCount}</span>
             </div>
             <div style={{ color: C.muted, fontSize: 10 }}>Attendance anomalies blocking payroll - immediate action required</div>
           </div>
@@ -761,14 +925,14 @@ const AttendanceInputs = () => {
             <div><div style={{ fontWeight: 600,fontSize: 12 }}>Department-wise Payable Days</div><div style={{ color: C.muted, fontSize: 10, marginTop: 2 }}>Average payable days by department — click a bar to see employees</div></div>
             <button style={{ ...s.btnGhost, padding: "4px 10px", fontSize: 10 }}>View Details</button>
           </div>
-          <PlotlyBarChart onBarClick={(dept) => setDeptModal(dept)} />
+          <PlotlyBarChart departments={deptChartDepts} avgPayableDays={deptChartVals} onBarClick={(dept) => setDeptModal(dept)} />
         </div>
         <div style={{ ...s.card, padding: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
             <div><div style={{ fontWeight: 600,fontSize: 12 }}>LOP & OT Trends</div><div style={{ color: C.muted, fontSize: 10, marginTop: 2 }}>Click a point to see employee details</div></div>
             <button style={{ ...s.btnGhost, padding: "4px 10px", fontSize: 10 }}>Export Data</button>
           </div>
-          <PlotlyLineChart onPointClick={(month) => setTrendModal(month)} />
+          <PlotlyLineChart months={trendMonths} lopDays={trendLop} otHoursDiv10={trendOt} onPointClick={(month) => setTrendModal(month)} />
         </div>
       </div>
       <div style={{ ...s.card, padding: 16 }}>
@@ -820,17 +984,17 @@ const AttendanceInputs = () => {
               <i className="fa-solid fa-clipboard-check" style={{ color: C.accent,fontSize: 12 }} />
             </div>
             <div>
-              <div style={{ fontWeight: 700,fontSize: 12, marginBottom: 2 }}>824 of 842 Ready for Payroll</div>
-              <div style={{ fontSize: 10, color: C.muted }}>18 employees pending review · Total Payable: 25,894 days</div>
+              <div style={{ fontWeight: 700,fontSize: 12, marginBottom: 2 }}>{presentCount} of {totalDays} Days Recorded</div>
+              <div style={{ fontSize: 10, color: C.muted }}>{pendingCount} employees pending review · Total Payable: {payableDaysTotal} days</div>
               <div style={{ display: "flex", gap: 12, marginTop: 4, fontSize: 10 }}>
-                <span style={{ color: C.success }}><i className="fa-solid fa-check-circle" style={{ fontSize: 9 }} /> 824 Approved</span>
-                <span style={{ color: C.warning }}><i className="fa-solid fa-clock" style={{ fontSize: 9 }} /> 18 Pending</span>
+                <span style={{ color: C.success }}><i className="fa-solid fa-check-circle" style={{ fontSize: 9 }} /> {approvedCount} Approved</span>
+                <span style={{ color: C.warning }}><i className="fa-solid fa-clock" style={{ fontSize: 9 }} /> {pendingCount} Pending</span>
               </div>
             </div>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <button style={{ ...s.btnSecondary, padding: "5px 12px", fontSize: 10 }}><i className="fa-solid fa-triangle-exclamation" style={{ fontSize: 9 }} />Resolve Pending</button>
-            <button style={{ ...s.btnPrimary, padding: "6px 16px",fontSize: 12 }}><i className="fa-solid fa-arrow-right" style={{ fontSize: 10 }} />Send to Run Payroll</button>
+            <button style={{ ...s.btnPrimary, padding: "6px 16px",fontSize: 12 }} onClick={handleRunPayroll} disabled={runPayrollLoading}><i className="fa-solid fa-arrow-right" style={{ fontSize: 10 }} />{runPayrollLoading ? 'Running...' : 'Send to Run Payroll'}</button>
           </div>
         </div>
       </div>
@@ -1068,7 +1232,7 @@ const getDayName = (d) => {
   return WEEKDAYS[weekday] || "";
 };
 
-const DetailReview = () => {
+const DetailReview = ({ payrollPreview }) => {
   const [selectedDay,      setSelectedDay]      = useState("08");
   const [empIndex,         setEmpIndex]         = useState(0);
   const [empStatuses,      setEmpStatuses]      = useState({});   // { empId: 'Hold'|'Approved'|'Saved' }
@@ -1076,13 +1240,30 @@ const DetailReview = () => {
   const [showRequestModal, setShowRequestModal] = useState(false);
   const [showResolveModal, setShowResolveModal] = useState(false);
   const [drToast,          setDrToast]          = useState(null);
-  const [lopAdj,           setLopAdj]           = useState("1");
-  const [otAdj,            setOtAdj]            = useState("8.0");
-  const [payAdj,           setPayAdj]           = useState("29");
+  const [lopAdj,           setLopAdj]           = useState("0");
+  const [otAdj,            setOtAdj]            = useState("0");
+  const [payAdj,           setPayAdj]           = useState("0");
 
-  const employees = BASE_EMPLOYEES;
+  const employees = payrollPreview?.employees?.length
+    ? payrollPreview.employees
+    : BASE_EMPLOYEES;
+  const monthLabel = formatPreviewMonthLabel(payrollPreview?.selectedMonth);
+  const usingApiPreview = Boolean(payrollPreview?.employees?.length);
   const emp       = employees[empIndex] || employees[0];
-  const empStatus = empStatuses[emp.empId] || emp.status || 'Pending';
+  const empStatus = empStatuses[emp?.empId] || emp?.status || 'Pending';
+
+  useEffect(() => {
+    setEmpIndex(0);
+    setCurrentCompleted(false);
+    setSelectedDay("08");
+  }, [payrollPreview?.selectedMonth, payrollPreview?.employees?.length]);
+
+  useEffect(() => {
+    if (!emp) return;
+    setLopAdj(String(emp.lop ?? 0));
+    setOtAdj(String(emp.ot ?? 0));
+    setPayAdj(String(emp.payable ?? 0));
+  }, [empIndex, emp?.empId, emp?.lop, emp?.ot, emp?.payable]);
 
   const drShowToast = (msg, type = 'success') => {
     setDrToast({ msg, type });
@@ -1115,17 +1296,51 @@ const DetailReview = () => {
     setEmpIndex(next);
     setCurrentCompleted(false);
     setSelectedDay("08");
-    setLopAdj("1");
-    setOtAdj("8.0");
-    setPayAdj("29");
   };
 
   // Selected day info
   const selDayData = dayData.find(d => d.d === selectedDay) || dayData[0];
   const selDayColor = dayColors[selDayData.type] || dayColors.present;
 
+  if (!employees.length) {
+    return (
+      <div style={{ maxWidth: 1500, margin: "0 auto", padding: "24px" }}>
+        <div style={{ ...s.card, padding: 32, textAlign: "center" }}>
+          <p style={{ fontWeight: 600, marginBottom: 8 }}>No employees to review</p>
+          <p style={{ color: C.muted, fontSize: 12, margin: 0 }}>
+            Go to Attendance Inputs and click <strong>Send to Payroll</strong> to load the payroll preview.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={{ maxWidth: 1500, margin: "0 auto", padding: "24px" }}>
+
+      {usingApiPreview && (
+        <div
+          style={{
+            ...s.card,
+            padding: "12px 16px",
+            marginBottom: 16,
+            borderLeft: `3px solid ${C.accent}`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 8,
+          }}
+        >
+          <span style={{ fontSize: 12 }}>
+            <i className="fa-solid fa-database" style={{ color: C.accent, marginRight: 8 }} />
+            Showing <strong>{employees.length}</strong> employees from payroll preview ({monthLabel})
+          </span>
+          <span style={{ fontSize: 11, color: C.muted }}>
+            Names and salary totals from API · day calendar still uses sample layout until day-wise API is wired
+          </span>
+        </div>
+      )}
 
       {/* ── DR Toast ── */}
       {drToast && (
@@ -1260,12 +1475,33 @@ const DetailReview = () => {
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ ...s.card, padding: 16 }}>
             <div style={{ fontWeight: 600,fontSize: 12, marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}><i className="fa-solid fa-user" style={{ color: C.accent }} />Employee Info</div>
-            {[["Department","Engineering"],["Reporting To","Sarah M."],["Work Days","Mon - Fri"],["Shift Timing","09:00 - 18:00"],["Location","Bangalore HQ"]].map(([k,v]) => (
+            {[["Department", emp.dept || "—"], ["Employee ID", emp.empId], ["Staff ID", emp.staffId ?? "—"]].map(([k,v]) => (
               <div key={k} style={{ display: "flex", justifyContent: "space-between", marginBottom: 10, fontSize: 12 }}>
                 <span style={{ color: C.muted }}>{k}</span><span style={{ fontWeight: 500 }}>{v}</span>
               </div>
             ))}
           </div>
+          {emp.fromApi ? (
+            <div style={{ ...s.card, padding: 16 }}>
+              <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
+                <i className="fa-solid fa-indian-rupee-sign" style={{ color: C.accent }} />
+                Payroll preview — {monthLabel}
+              </div>
+              {[
+                ["Gross salary", formatInr(emp.grossSalary)],
+                ["Net salary", formatInr(emp.netSalary)],
+                ["TDS", formatInr(emp.tds)],
+                ["Basic", formatInr(emp.components?.basic)],
+                ["Incentives", formatInr(emp.components?.incentives)],
+                ["Reimbursements", formatInr(emp.components?.reimbursements)],
+              ].map(([k, v]) => (
+                <div key={k} style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, fontSize: 12 }}>
+                  <span style={{ color: C.muted }}>{k}</span>
+                  <span style={{ fontWeight: 600 }}>{v}</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
           <div style={{ ...s.card, padding: 16 }}>
             <div style={{ fontWeight: 600,fontSize: 12, marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}><i className="fa-solid fa-triangle-exclamation" style={{ color: C.warning }} />Issue Summary</div>
             {[["fa-circle-exclamation",C.error,"Missing Punches",2],["fa-clock",C.warning,"Late Marks",3],["fa-calendar-minus","#60A5FA","Half Days",1],["fa-file-pen","#C084FC","Pending Requests",1]].map(([icon,color,label,count]) => (
@@ -1353,14 +1589,21 @@ const DetailReview = () => {
           </div>
           <div style={{ ...s.card, padding: 20 }}>
             <div style={{ fontWeight: 600,fontSize: 12, marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}><i className="fa-solid fa-calculator" style={{ color: C.accent }} />Payable Days Formula</div>
-            {[["Total Days in Month","31","#fff"],["Weekly Offs","- 4",C.muted],["Holidays","- 1",C.muted],["Paid Leave","- 2",C.muted],["LOP Days","- 1",C.error],["OT Adjustment","+ 0",C.success]].map(([l,v,c]) => (
-              <div key={l} style={{ ...s.elevated, padding: "10px 14px", marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "center", borderLeft: l === "LOP Days" ? `3px solid ${C.error}` : "none" }}>
+            {[
+              ["Present", String(emp.present ?? 0), C.success],
+              ["LOP / Absent", String(emp.lop ?? 0), C.error],
+              ["OT Hours", `${emp.ot ?? 0}h`, C.warning],
+              ["Half days", String(emp.attendance?.half ?? 0), C.muted],
+              ["Paid leave", String(emp.attendance?.paidLeave ?? 0), C.muted],
+              ["Holidays", String(emp.attendance?.holiday ?? 0), C.muted],
+            ].map(([l,v,c]) => (
+              <div key={l} style={{ ...s.elevated, padding: "10px 14px", marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "center",               borderLeft: l.includes("LOP") ? `3px solid ${C.error}` : "none" }}>
                 <span style={{fontSize: 12, color: C.muted }}>{l}</span><span style={{ fontWeight: 700, color: c }}>{v}</span>
               </div>
             ))}
             <div style={{ ...s.elevated, padding: "14px", marginTop: 4, display: "flex", justifyContent: "space-between", alignItems: "center", borderLeft: `4px solid ${C.accent}`, boxShadow: `0 0 16px rgba(134,96,248,0.25)` }}>
               <span style={{ fontWeight: 600 }}>Payable Days</span>
-              <span style={{ fontWeight: 700, fontSize: 22, color: C.accent }}>29</span>
+              <span style={{ fontWeight: 700, fontSize: 22, color: C.accent }}>{emp.payable ?? 0}</span>
             </div>
           </div>
         </div>
@@ -1392,7 +1635,7 @@ const DetailReview = () => {
             </div>
             <div style={{ fontSize: 10, color: C.muted, marginBottom: 14, padding: "6px 8px", background: "rgba(134,96,248,0.06)", borderRadius: 6, borderLeft: `2px solid rgba(134,96,248,0.3)` }}>
               <i className="fa-solid fa-circle-info" style={{ color: C.accent, marginRight: 5, fontSize: 9 }} />
-              These adjustments apply to <strong style={{ color: "var(--text-primary)" }}>{emp.name}</strong> for the entire month of April 2026.
+              These adjustments apply to <strong style={{ color: "var(--text-primary)" }}>{emp.name}</strong> for {monthLabel}.
             </div>
 
             {[["OT Hours", otAdj, setOtAdj, "fa-clock", C.accent, "Total overtime hours for the month"],
@@ -1427,7 +1670,7 @@ const DetailReview = () => {
             <button
               onClick={() => {
                 handleSaveChanges();
-                drShowToast(`Monthly adjustments saved for ${emp.name} — April 2026`);
+                drShowToast(`Monthly adjustments saved for ${emp.name} — ${monthLabel}`);
               }}
               style={{ ...s.btnPrimary, width: "100%", justifyContent: "center", marginTop: 4 }}
             >
@@ -1863,10 +2106,16 @@ const ApprovalQueue = () => {
 // ════════════════════════════════════════════════════════════════════════════
 export default function App() {
   const [activeTab, setActiveTab] = useState("inputs");
+  const [payrollPreview, setPayrollPreview] = useState(null);
 
   const pages = {
-    inputs: <AttendanceInputs />,
-    detail: <DetailReview />,
+    inputs: (
+      <AttendanceInputs
+        setActiveTab={setActiveTab}
+        onPayrollPreviewReady={setPayrollPreview}
+      />
+    ),
+    detail: <DetailReview payrollPreview={payrollPreview} />,
     queue:  <ApprovalQueue />,
   };
 

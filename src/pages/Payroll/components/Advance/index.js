@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import ReactDOM from 'react-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { ToastContainer, toast } from 'react-toastify';
@@ -20,26 +20,24 @@ import {
   commonGetData,
   commonGetDataOne,
   commonGetDataTwo,
+  commonGetDataFourth,
   initCommonState,
-} from '../../../../redux/slices/commonSlice';
+} from "../../../../redux/slices/commonSlice";
 import {
-  calculateEarnedSalaryPath,
   addAdvancePath,
   addIncentiveStaffPath,
-  addIncentiveTypeStaffPath,
   addBonusWagePath,
-  addOtherEarningsPath,
   addOtherDeductionsPath,
-  addReimbursementStaffPath,
-  getAdvanceListPath,
-  getAdvanceSummaryPath,
-  getAdvanceByStaffPath,
-  approveAdvancePath,
-  bulkApproveAdvancePath,
-  markAdvanceForPayrollPath,
-  updateAdvancePath,
-  deleteAdvancePath,
-} from '../../../../services/config';
+  getAdjustmentsListPath,
+  getAdjustmentsSummaryPath,
+  getAdjustmentsEmployeesPath,
+  getAdjustmentAdvanceByStaffPath,
+  approveAdjustmentPath,
+  bulkApproveAdjustmentsPath,
+  markAdjustmentsPayrollPath,
+  deleteAdjustmentEntryPath,
+  updateAdjustmentEntryPath,
+} from "../../../../services/config";
 import { saveUpdateIncentive, initIncentiveState } from '../../../../redux/slices/incentiveSlice';
 import './IncentivesAdvances.css';
 import {
@@ -59,7 +57,47 @@ const AI = {
   departments:          getAdvanceDepartments(),
 };
 
-const IncentivesAdvances = () => {
+const PAYROLL_ADJUSTMENTS_HANDOFF_KEY = "payrollAdjustmentsHandoff";
+
+const formatMonthLabel = (ym) => {
+  if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return "";
+  const [y, m] = ym.split("-");
+  const d = new Date(Number(y), Number(m) - 1, 1);
+  return d.toLocaleString("default", { month: "long", year: "numeric" });
+};
+
+const normalizeAdjustmentRow = (row) => {
+  const emp = row.employee || {};
+  return {
+    id: row.id,
+    staffId: row.staffId ?? emp.staffId,
+    employee: {
+      id: emp.id || row.employeeId || "",
+      name: emp.name || row.staffName || "—",
+      avatar:
+        emp.avatar ||
+        `https://ui-avatars.com/api/?name=${encodeURIComponent(emp.name || "Employee")}&background=8660F8&color=fff`,
+      department: emp.department ?? row.department ?? "—",
+      branch: emp.branch ?? row.branch ?? "—",
+    },
+    entryType: row.entryType || "incentive",
+    reason: row.reason || "—",
+    amount: Number(row.amount) || 0,
+    recoveryPlan: row.recoveryPlan || "—",
+    date: row.date || "—",
+    createdBy: row.createdBy || "—",
+    status: row.status || "pending",
+    payrollMonth: row.payrollMonth || "—",
+  };
+};
+
+const normalizeTransactionsPayload = (payload) => {
+  if (!payload) return [];
+  const list = Array.isArray(payload) ? payload : payload.transactions || [];
+  return list.map(normalizeAdjustmentRow);
+};
+
+const IncentivesAdvances = ({ onNavigate }) => {
   const user = JSON.parse(localStorage.getItem('user_data')) || {};
   const dispatch = useDispatch();
   const commonStore = useSelector((state) => state.common);
@@ -85,8 +123,8 @@ const IncentivesAdvances = () => {
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedRows, setSelectedRows] = useState([]);
 
-  // API-driven state — JSON fallback until API responds
-  const [transactions, setTransactions] = useState(getAdvanceTransactions());
+  // API-driven state
+  const [transactions, setTransactions] = useState([]);
   const [kpis, setKpis] = useState({
     totalIncentives: 0, totalAdvances: 0, pendingApprovals: 0,
     totalRecoveries: 0, activeAdvances: 0, exceptions: 0,
@@ -105,6 +143,8 @@ const IncentivesAdvances = () => {
   );
   const [staffAdvanceSnapshot, setStaffAdvanceSnapshot] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [sendToPayrollLoading, setSendToPayrollLoading] = useState(false);
+  const payrollHandoffRef = useRef(null);
 
   // Modal states
   const [showAddModal, setShowAddModal] = useState(false);
@@ -130,36 +170,35 @@ const IncentivesAdvances = () => {
   const [internalComments, setInternalComments] = useState('');
   const [uploadedFile, setUploadedFile] = useState(null);
   const [formErrors, setFormErrors] = useState({});
+  const [editingEntryId, setEditingEntryId] = useState(null);
 
   // ── Helpers ──────────────────────────────────────────────
   const getSelectedDate = () => `${selectedMonth}-01`;
+  const monthLabel = useMemo(() => formatMonthLabel(selectedMonth), [selectedMonth]);
 
-  // ── 1. Load table data from API (getAdvanceListPath) ─────
+  // ── 1. Load adjustments list ─────────────────────────────
   const loadTransactions = useCallback(() => {
-    dispatch(commonGetData(
-      `${getAdvanceListPath}?userId=${user.user_id}&selectedDate=${getSelectedDate()}`
-    ));
-  }, [selectedMonth, user.user_id]);
+    setLoading(true);
+    dispatch(
+      commonGetData(
+        `${getAdjustmentsListPath}?selectedMonth=${selectedMonth}&userId=${user.user_id}`
+      )
+    );
+  }, [dispatch, selectedMonth, user.user_id]);
 
-  // ── 2. Load KPI summary (getAdvanceSummaryPath) ──────────
+  // ── 2. Load KPI summary ──────────────────────────────────
   const loadSummary = useCallback(() => {
-    dispatch(commonGetDataOne(
-      `${getAdvanceSummaryPath}?userId=${user.user_id}&selectedDate=${getSelectedDate()}`
-    ));
-  }, [selectedMonth, user.user_id]);
+    dispatch(
+      commonGetDataOne(
+        `${getAdjustmentsSummaryPath}?selectedMonth=${selectedMonth}&userId=${user.user_id}`
+      )
+    );
+  }, [dispatch, selectedMonth, user.user_id]);
 
-  // ── 3. Load employee list via calculateEarnedSalary ──────
+  // ── 3. Load employee list ────────────────────────────────
   const loadEmployeeList = useCallback(() => {
-    dispatch(commonSaveData({
-      path: calculateEarnedSalaryPath,
-      data: {
-        userId: user.user_id,
-        selectedDate: getSelectedDate(),
-        branchId: selectedBranch || null,
-        shiftId: null,
-      },
-    }));
-  }, [selectedMonth, selectedBranch, user.user_id]);
+    dispatch(commonGetDataFourth(`${getAdjustmentsEmployeesPath}?userId=${user.user_id}`));
+  }, [dispatch, user.user_id]);
 
   // ── On mount + filter change: load all data ───────────────
   useEffect(() => {
@@ -171,75 +210,111 @@ const IncentivesAdvances = () => {
   // ── 4. Load staff advance snapshot when employee selected ─
   useEffect(() => {
     if (selectedEmployeeForEntry?.staffId) {
-      dispatch(commonGetDataTwo(
-        `${getAdvanceByStaffPath}?userId=${user.user_id}&staffId=${selectedEmployeeForEntry.staffId}`
-      ));
+      dispatch(
+        commonGetDataTwo(
+          `${getAdjustmentAdvanceByStaffPath(selectedEmployeeForEntry.staffId)}?userId=${user.user_id}`
+        )
+      );
     }
-  }, [selectedEmployeeForEntry]);
+  }, [dispatch, selectedEmployeeForEntry, user.user_id]);
 
   // ── Redux response handlers ───────────────────────────────
   useEffect(() => {
-    // commonGetData → advance list
-    if (commonStore.commonGetSuccess && Array.isArray(commonStore.commonGetData)) {
-      setTransactions(commonStore.commonGetData);
+    if (commonStore.commonGetSuccess) {
+      if (commonStore.commonGetData != null) {
+        setTransactions(normalizeTransactionsPayload(commonStore.commonGetData));
+      }
+      setLoading(false);
     }
     if (commonStore.commonGetError) {
-      setTransactions([]);
+      if (commonStore.commonGetData == null) {
+        setTransactions([]);
+      }
+      setLoading(false);
     }
 
-    // commonGetDataOne → KPI summary
     if (commonStore.commonGetOneSuccess && commonStore.commonGetOneData) {
-      setKpis(commonStore.commonGetOneData);
+      setKpis({
+        totalIncentives: commonStore.commonGetOneData.totalIncentives ?? 0,
+        totalAdvances: commonStore.commonGetOneData.totalAdvances ?? 0,
+        pendingApprovals: commonStore.commonGetOneData.pendingApprovals ?? 0,
+        totalRecoveries: commonStore.commonGetOneData.totalRecoveries ?? 0,
+        activeAdvances: commonStore.commonGetOneData.activeAdvances ?? 0,
+        exceptions: commonStore.commonGetOneData.exceptions ?? 0,
+      });
     }
 
-    // commonGetDataTwo → staff advance snapshot
     if (commonStore.commonGetTwoSuccess && commonStore.commonGetTwoData) {
       setStaffAdvanceSnapshot(commonStore.commonGetTwoData);
     }
 
-    // commonSaveData → employee list (calculateEarnedSalary) OR submit entry
+    if (commonStore.commonGetFourthSuccess && commonStore.commonGetFourthData) {
+      const list = Array.isArray(commonStore.commonGetFourthData)
+        ? commonStore.commonGetFourthData
+        : [];
+      setEmployeesList(
+        list.map((e) => ({
+          staffId: e.staffId,
+          id: e.id || e.employeeId,
+          name: e.name || e.staffName,
+          department: e.department || "",
+          designation: e.designation || e.jobTitle || "",
+          branch: e.branch || "",
+          grossSalary: e.grossSalary ?? 0,
+          avatar:
+            e.avatar ||
+            `https://ui-avatars.com/api/?name=${encodeURIComponent(e.name || "Employee")}&background=8660F8&color=fff`,
+        }))
+      );
+    }
+
     if (commonStore.commonSuccess) {
-      if (commonStore.commonData?.staffDetails) {
-        // Employee list loaded
-        setEmployeesList(
-          (commonStore.commonData.staffDetails || []).map(s => ({
-            staffId: s.staffId,
-            id: s.employeeId,
-            name: s.staffName,
-            department: s.department || '',
-            designation: s.jobTitle || '',
-            branch: s.branch || '',
-            grossSalary: s.CostToCompany || 0,
-            avatar: s.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(s.staffName)}&background=8660F8&color=fff`,
-          }))
+      if (payrollHandoffRef.current) {
+        sessionStorage.setItem(
+          PAYROLL_ADJUSTMENTS_HANDOFF_KEY,
+          JSON.stringify(payrollHandoffRef.current)
         );
+        payrollHandoffRef.current = null;
+        setSendToPayrollLoading(false);
+        toast.success(commonStore.commonMessage || "Adjustments marked for payroll");
+        onNavigate?.("reimbursement");
       } else {
-        // A POST action succeeded (add/approve/delete/etc.) — refresh table
-        toast.success(commonStore.commonMessage || 'Done');
+        toast.success(commonStore.commonMessage || "Done");
         loadTransactions();
         loadSummary();
         setShowAddModal(false);
+        setEditingEntryId(null);
       }
       dispatch(initCommonState());
     }
     if (commonStore.commonError) {
-      toast.error(commonStore.commonMessage || 'Something went wrong');
+      if (payrollHandoffRef.current) {
+        payrollHandoffRef.current = null;
+        setSendToPayrollLoading(false);
+      }
+      toast.error(commonStore.commonMessage || "Something went wrong");
       dispatch(initCommonState());
     }
 
-    // incentiveSlice → add incentive type or add incentive
     if (incentiveStore?.incSuccess) {
-      toast.success(incentiveStore.incMessage || 'Incentive added');
+      toast.success(incentiveStore.incMessage || "Incentive added");
       loadTransactions();
       loadSummary();
       setShowAddModal(false);
       dispatch(initIncentiveState());
     }
     if (incentiveStore?.incError) {
-      toast.error(incentiveStore.incMessage || 'Failed to add incentive');
+      toast.error(incentiveStore.incMessage || "Failed to add incentive");
       dispatch(initIncentiveState());
     }
-  }, [commonStore, incentiveStore]);
+  }, [
+    commonStore,
+    incentiveStore,
+    dispatch,
+    loadTransactions,
+    loadSummary,
+    onNavigate,
+  ]);
 
   // Filtered employees for search
   const filteredEmployees = useMemo(() =>
@@ -251,7 +326,10 @@ const IncentivesAdvances = () => {
   // Filtered transactions based on tabs, search, branch, department, status
   const filteredTransactions = useMemo(() => {
     let filtered = Array.isArray(transactions) ? transactions : [];
-    if (activeTab !== 'all') filtered = filtered.filter(t => t.entryType === activeTab);
+    if (activeTab !== "all") {
+      const apiType = activeTab === "petty-cash" ? "petty_cash" : activeTab;
+      filtered = filtered.filter((t) => t.entryType === apiType);
+    }
     if (searchQuery) filtered = filtered.filter(t =>
       (t.employee?.name || t.staffName || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       (t.employee?.id || t.employeeId || '').toLowerCase().includes(searchQuery.toLowerCase())
@@ -314,6 +392,7 @@ const IncentivesAdvances = () => {
   };
 
   const handleAddEntry = () => {
+    setEditingEntryId(null);
     setShowAddModal(true);
     setSelectedEntryType('incentive');
     setSelectedEmployeeForEntry(null);
@@ -348,6 +427,45 @@ const IncentivesAdvances = () => {
     }
     const staffId = selectedEmployeeForEntry.staffId;
     const selectedDate = getSelectedDate();
+    const apiEntryType = selectedEntryType === 'petty-cash' ? 'petty_cash' : selectedEntryType;
+
+    if (editingEntryId) {
+      let amount = '';
+      let notes = '';
+      if (selectedEntryType === 'incentive') {
+        amount = incentiveData.amount;
+        notes = incentiveData.description;
+      } else if (selectedEntryType === 'advance') {
+        amount = advanceData.amount;
+        notes = advanceData.notes;
+      } else if (selectedEntryType === 'bonus') {
+        amount = bonusData.amount;
+        notes = bonusData.notes;
+      } else if (selectedEntryType === 'deduction') {
+        amount = deductionData.amount;
+        notes = deductionData.remarks;
+      } else if (selectedEntryType === 'petty-cash') {
+        amount = pettyCashData.amount;
+        notes = pettyCashData.notes;
+      }
+      if (!amount) {
+        toast.error('Please enter amount');
+        return;
+      }
+      dispatch(commonSaveData({
+        path: `${updateAdjustmentEntryPath(editingEntryId)}?userId=${user.user_id}`,
+        method: 'put',
+        data: {
+          staffId,
+          entryType: apiEntryType,
+          amount: Number(amount),
+          effectiveMonth: monthLabel || selectedMonth,
+          notes,
+        },
+      }));
+      setEditingEntryId(null);
+      return;
+    }
 
     switch (selectedEntryType) {
       case 'incentive':
@@ -433,18 +551,25 @@ const IncentivesAdvances = () => {
 
   // ── NEW: Edit advance entry ──────────────────────────────
   // ── Approve single advance ────────────────────────────────
-  const handleApproveRow = useCallback((advanceId) => {
-    dispatch(commonSaveData({
-      path: approveAdvancePath,
-      data: { userId: user.user_id, advanceId, status: 'approved' },
-    }));
-  }, [user.user_id]);
+  const handleApproveRow = useCallback(
+    (advanceId) => {
+      dispatch(
+        commonSaveData({
+          path: `${approveAdjustmentPath(advanceId)}?userId=${user.user_id}`,
+          data: {},
+        })
+      );
+    },
+    [dispatch, user.user_id]
+  );
 
   // ── Edit advance entry ────────────────────────────────────
   const handleEditRow = useCallback((row) => {
     const emp = employeesList.find(e => e.staffId === row.staffId) || null;
+    setEditingEntryId(row.id);
     setSelectedEmployeeForEntry(emp);
-    setSelectedEntryType(row.entryType || 'advance');
+    const uiType = row.entryType === 'petty_cash' ? 'petty-cash' : (row.entryType || 'advance');
+    setSelectedEntryType(uiType);
     if (row.entryType === 'advance') {
       setAdvanceData(prev => ({ ...prev, category: row.reason || 'Salary Advance', amount: row.amount || '', notes: row.notes || '' }));
     } else if (row.entryType === 'incentive') {
@@ -454,35 +579,96 @@ const IncentivesAdvances = () => {
     } else if (row.entryType === 'deduction') {
       setDeductionData(prev => ({ ...prev, type: row.reason || '', amount: row.amount || '', remarks: row.notes || '' }));
     }
-    // dispatch update when submitted — handled in handleSubmitEntry via updateAdvancePath
     setShowAddModal(true);
   }, [employeesList]);
 
   // ── Delete advance entry ──────────────────────────────────
-  const handleDeleteRow = useCallback((advanceId) => {
-    dispatch(commonSaveData({
-      path: deleteAdvancePath,
-      data: { userId: user.user_id, advanceId },
-    }));
-  }, [user.user_id]);
+  const handleDeleteRow = useCallback(
+    (row) => {
+      dispatch(
+        commonSaveData({
+          path: `${deleteAdjustmentEntryPath(row.id)}?userId=${user.user_id}`,
+          method: "delete",
+          data: { entryType: row.entryType || "advance" },
+        })
+      );
+    },
+    [dispatch, user.user_id]
+  );
 
   // ── NEW: Bulk approve selected rows ──────────────────────
   const handleBulkApprove = useCallback(() => {
-    if (!selectedRows.length) { toast.error('Select at least one entry'); return; }
-    dispatch(commonSaveData({
-      path: bulkApproveAdvancePath,
-      data: { userId: user.user_id, advanceIds: selectedRows },
-    }));
-  }, [selectedRows, user.user_id]);
+    if (!selectedRows.length) {
+      toast.error("Select at least one entry");
+      return;
+    }
+    dispatch(
+      commonSaveData({
+        path: bulkApproveAdjustmentsPath,
+        data: { userId: user.user_id, advanceIds: selectedRows },
+      })
+    );
+  }, [dispatch, selectedRows, user.user_id]);
 
-  // ── NEW: Mark selected rows for payroll ──────────────────
   const handleMarkForPayroll = useCallback(() => {
-    if (!selectedRows.length) { toast.error('Select at least one entry'); return; }
-    dispatch(commonSaveData({
-      path: markAdvanceForPayrollPath,
-      data: { userId: user.user_id, advanceIds: selectedRows, payrollMonth: getSelectedDate() },
-    }));
-  }, [selectedRows, selectedMonth, user.user_id]);
+    if (!selectedRows.length) {
+      toast.error("Select at least one entry");
+      return;
+    }
+    dispatch(
+      commonSaveData({
+        path: markAdjustmentsPayrollPath,
+        data: {
+          userId: user.user_id,
+          advanceIds: selectedRows,
+          payrollMonth: getSelectedDate(),
+        },
+      })
+    );
+  }, [dispatch, selectedRows, user.user_id, selectedMonth]);
+
+  const handleSendToPayroll = useCallback(() => {
+    const rows = selectedRows.length
+      ? filteredTransactions.filter((t) => selectedRows.includes(t.id) && t.status === "approved")
+      : filteredTransactions.filter((t) => t.status === "approved");
+
+    if (!rows.length) {
+      toast.error(
+        selectedRows.length
+          ? "Selected entries must be approved before sending to payroll"
+          : "No approved adjustments for this month. Approve entries or select approved rows."
+      );
+      return;
+    }
+
+    payrollHandoffRef.current = {
+      source: "advance-incentive",
+      selectedMonth,
+      monthLabel: monthLabel || selectedMonth,
+      summary: kpis,
+      adjustments: rows,
+    };
+
+    setSendToPayrollLoading(true);
+    dispatch(
+      commonSaveData({
+        path: markAdjustmentsPayrollPath,
+        data: {
+          userId: user.user_id,
+          advanceIds: rows.map((r) => r.id),
+          payrollMonth: getSelectedDate(),
+        },
+      })
+    );
+  }, [
+    dispatch,
+    filteredTransactions,
+    selectedRows,
+    selectedMonth,
+    monthLabel,
+    kpis,
+    user.user_id,
+  ]);
 
   const getStatusChipClass = (status) => {
     switch (status) {
@@ -577,17 +763,22 @@ const IncentivesAdvances = () => {
           bonus: <FaTrophy />,
           deduction: <FaMinus />,
           recovery: <FaUndoAlt />,
+          petty_cash: <FaWallet />,
         };
         const classes = {
-          incentive: 'type-incentive',
-          advance: 'type-advance',
-          recovery: 'type-recovery',
-          bonus: 'type-bonus',
-          deduction: 'type-deduction',
+          incentive: "type-incentive",
+          advance: "type-advance",
+          recovery: "type-recovery",
+          bonus: "type-bonus",
+          deduction: "type-deduction",
+          petty_cash: "type-petty-cash",
         };
+        const label = (type || "")
+          .replace(/_/g, " ")
+          .replace(/\b\w/g, (c) => c.toUpperCase());
         return (
-          <span className={`type-badge ${classes[type] || ''}`}>
-            {icons[type]} {type.charAt(0).toUpperCase() + type.slice(1)}
+          <span className={`type-badge ${classes[type] || ""}`}>
+            {icons[type]} {label}
           </span>
         );
       },
@@ -669,7 +860,7 @@ const IncentivesAdvances = () => {
           <button className="action-btn" title="View"    onClick={(e) => e.stopPropagation()}><FaEye /></button>
           <button className="action-btn" title="Edit"    onClick={(e) => { e.stopPropagation(); handleEditRow(params.data); }}><FaEdit /></button>
           <button className="action-btn success" title="Approve" onClick={(e) => { e.stopPropagation(); handleApproveRow(params.data.id); }}><FaCheck /></button>
-          <button className="action-btn error"   title="Delete"  onClick={(e) => { e.stopPropagation(); handleDeleteRow(params.data.id); }}><FaTrash /></button>
+          <button className="action-btn error"   title="Delete"  onClick={(e) => { e.stopPropagation(); handleDeleteRow(params.data); }}><FaTrash /></button>
         </div>
       ),
     },
@@ -700,7 +891,10 @@ const IncentivesAdvances = () => {
         <header className="page-header">
           <div>
             <h1 className="page-title">Incentives & Advances Center</h1>
-            <p className="page-subtitle">Manage additions, recoveries, and employee adjustments before payroll run • April 2026</p>
+            <p className="page-subtitle">
+              Manage additions, recoveries, and employee adjustments before payroll run
+              {monthLabel ? ` • ${monthLabel}` : ""}
+            </p>
           </div>
         </header>
 
@@ -801,6 +995,16 @@ const IncentivesAdvances = () => {
             <button className="btn-ghost"><FaFileExcel className="mr-2" /> Import Excel</button>
             <button className="btn-ghost"><FaFileDownload className="mr-2" /> Export Report</button>
             <button className="btn-secondary" onClick={handleBulkApprove}><FaCheckDouble className="mr-2" /> Bulk Approve</button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={handleSendToPayroll}
+              disabled={sendToPayrollLoading}
+              title="Mark adjustments for payroll and open Reimbursement"
+            >
+              <FaPaperPlane className="mr-2" />
+              {sendToPayrollLoading ? "Sending…" : "Send to Payroll"}
+            </button>
             <button className="btn-primary" onClick={handleAddEntry}><FaPlus className="mr-2" /> Add New Entry</button>
           </div>
         </section>
@@ -872,7 +1076,7 @@ const IncentivesAdvances = () => {
                     <input type="checkbox" className="checkbox-custom" onChange={handleSelectAll} checked={selectedRows.length === filteredTransactions.length && filteredTransactions.length > 0} />
                     <span>Select All</span>
                   </label>
-                  <button className="btn-ghost-small"><FaCheckDouble /> Bulk Approve</button>
+                  <button type="button" className="btn-ghost-small" onClick={handleBulkApprove}><FaCheckDouble /> Bulk Approve</button>
                   <button className="btn-ghost-small"><FaTimes /> Bulk Reject</button>
                   <button className="btn-ghost-small" onClick={handleMarkForPayroll}><FaFileInvoiceDollar /> Mark for Payroll</button>
                 </div>
@@ -1127,7 +1331,7 @@ const IncentivesAdvances = () => {
                 <div className="snapshot-details">
                   <div className="detail-row"><span>Current Gross Salary</span><span>₹{selectedEmployeeDetails?.grossSalary?.toLocaleString() || '—'}</span></div>
                   <div className="detail-row"><span>Last 3 Months Incentives</span><span className="success-text">₹8,500</span></div>
-                  <div className="detail-row"><span>Outstanding Advance</span><span className="warning-text">₹0</span></div>
+                  <div className="detail-row"><span>Outstanding Advance</span><span className="warning-text">₹{(staffAdvanceSnapshot?.totalOutstanding ?? 0).toLocaleString()}</span></div>
                   <div className="detail-row"><span>This Month Net Impact</span><span className={netImpact.newAmount >= 0 ? 'success-text' : 'error-text'}>{netImpact.newAmount >= 0 ? '+' : ''}₹{Math.abs(netImpact.newAmount).toLocaleString()}</span></div>
                   <div className="detail-row border-top"><span>Payroll Status</span><span className="status-chip status-approved">Ready</span></div>
                 </div>
@@ -1139,17 +1343,17 @@ const IncentivesAdvances = () => {
 
       {/* -- ADD NEW ADJUSTMENT � Full Modal -- */}
       {showAddModal && ReactDOM.createPortal(
-        <div className="modal-overlay" onClick={() => setShowAddModal(false)}>
+        <div className="modal-overlay" onClick={() => { setShowAddModal(false); setEditingEntryId(null); }}>
           <div className="full-modal" onClick={(e) => e.stopPropagation()}>
             <div className="full-modal-header">
               <div>
-                <h2 className="full-modal-title">Add New Adjustment</h2>
+                <h2 className="full-modal-title">{editingEntryId ? "Edit Adjustment" : "Add New Adjustment"}</h2>
                 <p className="full-modal-sub">Create payroll adjustment for an employee</p>
               </div>
               <div className="full-modal-header-actions">
                 <button className="btn-secondary"><FaSave /> Save Draft</button>
                 <button className="btn-primary" onClick={handleSubmitEntry}><FaPaperPlane /> Submit</button>
-                <button className="full-modal-close" onClick={() => setShowAddModal(false)}><FaTimes /></button>
+                <button className="full-modal-close" onClick={() => { setShowAddModal(false); setEditingEntryId(null); }}><FaTimes /></button>
               </div>
             </div>
             <div className="full-modal-body">
@@ -1315,7 +1519,7 @@ const IncentivesAdvances = () => {
                   <textarea rows="3" placeholder="Add internal notes for HR/Payroll team..." value={internalComments} onChange={(e) => setInternalComments(e.target.value)} />
                 </div>
                 <div className="full-modal-footer">
-                  <button className="btn-ghost" onClick={() => setShowAddModal(false)}>Cancel</button>
+                  <button className="btn-ghost" onClick={() => { setShowAddModal(false); setEditingEntryId(null); }}>Cancel</button>
                   <button className="btn-secondary"><FaSave /> Save Draft</button>
                   <button className="btn-primary" onClick={handleSubmitEntry}><FaPaperPlane /> Submit for Approval</button>
                 </div>
