@@ -1,24 +1,100 @@
+/* ===== CARD ANIMATIONS ===== */
+@keyframes cardHoverFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes colorPulse {
+  0% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.1);
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+
+@keyframes glowPulse {
+  0%, 100% {
+    box-shadow: var(--tot_box_shadow), 0 0 0 rgba(134, 96, 248, 0.4);
+  }
+  50% {
+    box-shadow: var(--tot_box_shadow), 0 0 15px rgba(134, 96, 248, 0.8);
+  }
+}
+
+/* ===== MAIN CARD STYLES ===== */
 .cards_body {
-  background: var(--card-bg-color);
+  background: linear-gradient(135deg, var(--card-bg-color) 0%, rgba(134, 96, 248, 0.08) 100%);
   width: 250px;
   min-width: 200px;
   padding: 20px;
   border-radius: 15px;
   color: var(--card-text-color) !important;
+  border: 1px solid rgba(134, 96, 248, 0.15);
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
 }
 
-.cards_body>p {
+/* Hover effects */
+.cards_body:hover {
+  transform: translateY(-8px) scale(1.02);
+  border-color: rgba(134, 96, 248, 0.4);
+  background: linear-gradient(135deg, var(--card-bg-color) 0%, rgba(134, 96, 248, 0.15) 100%);
+  animation: glowPulse 2s ease-in-out;
+}
+
+.cards_body:hover::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(134, 96, 248, 0.2), transparent);
+  animation: shimmer 0.5s ease-in-out forwards;
+}
+
+@keyframes shimmer {
+  to {
+    left: 100%;
+  }
+}
+
+.cards_body > p {
   margin-top: 15px;
-  font-weight: 500;
+  font-weight: 600;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.8);
+  transition: color 0.3s ease;
 }
 
-.cards_body>h2 {
+.cards_body:hover > p {
+  color: #fff;
+}
+
+.cards_body > h2 {
   margin-top: 8px;
   font-size: 30px !important;
   font-weight: bold;
+  transition: transform 0.3s ease;
 }
 
-.cards_body>h2>samp {
+.cards_body:hover > h2 {
+  transform: scale(1.05);
+}
+
+.cards_body > h2 > samp {
   font-size: 25px !important;
   font-weight: 200;
   color: #cac9c9 !important;
@@ -29,22 +105,40 @@
   color: var(--card-text-color) !important;
 }
 
+/* ===== CIRCLE INDICATOR ===== */
 .cards_body .circle {
   position: relative !important;
   width: 40px !important;
   height: 40px !important;
-  background-color: #4848492a;
+  background-color: rgba(134, 96, 248, 0.15) !important;
   border-radius: 50px !important;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: all 0.3s ease;
+  border: 2px solid rgba(134, 96, 248, 0.3);
 }
 
+.cards_body:hover .circle {
+  background-color: rgba(134, 96, 248, 0.25) !important;
+  border-color: rgba(134, 96, 248, 0.6);
+  transform: scale(1.15);
+  box-shadow: 0 0 15px rgba(134, 96, 248, 0.4);
+}
+
+/* ===== COLOR INDICATORS ===== */
 .cards_body .circle .pres {
   width: 15px;
   height: 15px;
   border-radius: 50px;
   background-color: #34C759;
+  box-shadow: 0 0 8px rgba(52, 199, 89, 0.5);
+  transition: all 0.3s ease;
+}
+
+.cards_body:hover .circle .pres {
+  animation: colorPulse 1s ease-in-out infinite;
+  box-shadow: 0 0 15px rgba(52, 199, 89, 0.8);
 }
 
 .cards_body .circle .tot {
@@ -52,6 +146,13 @@
   height: 15px;
   border-radius: 50px;
   background-color: #8660f8;
+  box-shadow: 0 0 8px rgba(134, 96, 248, 0.5);
+  transition: all 0.3s ease;
+}
+
+.cards_body:hover .circle .tot {
+  animation: colorPulse 1s ease-in-out infinite;
+  box-shadow: 0 0 15px rgba(134, 96, 248, 0.8);
 }
 
 .cards_body .circle .act {
@@ -59,6 +160,13 @@
   height: 15px;
   border-radius: 50px;
   background-color: #0077FF;
+  box-shadow: 0 0 8px rgba(0, 119, 255, 0.5);
+  transition: all 0.3s ease;
+}
+
+.cards_body:hover .circle .act {
+  animation: colorPulse 1s ease-in-out infinite;
+  box-shadow: 0 0 15px rgba(0, 119, 255, 0.8);
 }
 
 .cards_body .circle .abs {
@@ -66,6 +174,13 @@
   height: 15px;
   border-radius: 50px;
   background-color: #fd5e41;
+  box-shadow: 0 0 8px rgba(253, 94, 65, 0.5);
+  transition: all 0.3s ease;
+}
+
+.cards_body:hover .circle .abs {
+  animation: colorPulse 1s ease-in-out infinite;
+  box-shadow: 0 0 15px rgba(253, 94, 65, 0.8);
 }
 
 .cards_body .circle .warn {
@@ -73,8 +188,16 @@
   height: 15px;
   border-radius: 50px;
   background-color: #FFD60A;
+  box-shadow: 0 0 8px rgba(255, 214, 10, 0.5);
+  transition: all 0.3s ease;
 }
 
+.cards_body:hover .circle .warn {
+  animation: colorPulse 1s ease-in-out infinite;
+  box-shadow: 0 0 15px rgba(255, 214, 10, 0.8);
+}
+
+/* ===== BOX SHADOWS ===== */
 .pres_box_shadow {
   box-shadow: var(--pres_box_shadow);
 }
@@ -95,20 +218,37 @@
   box-shadow: var(--warn_box_shadow);
 }
 
-/* WishesCards */
+/* ===== WISHES CARDS ===== */
 .WishesCards-body {
-  background-color: #fff;
+  background: linear-gradient(135deg, #fff 0%, rgba(134, 96, 248, 0.05) 100%);
   width: 400px;
   min-width: 300px;
   border-radius: 15px;
   padding: 25px;
+  border: 1px solid rgba(134, 96, 248, 0.1);
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+  animation: slideInLeft 0.6s ease-out both;
 }
 
-.WishesCards-body>p {
+.WishesCards-body:hover {
+  transform: translateY(-8px);
+  border-color: rgba(134, 96, 248, 0.3);
+  box-shadow: 0 12px 30px rgba(134, 96, 248, 0.2);
+  background: linear-gradient(135deg, #fff 0%, rgba(134, 96, 248, 0.12) 100%);
+}
+
+.WishesCards-body > p {
   text-align: center;
-  font-weight: 500;
+  font-weight: 600;
   font-size: 20px;
-  /* padding: 20px; */
+  background: linear-gradient(135deg, #8660f8 0%, #5b3fd4 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  font-size: 16px;
 }
 
 .WishesCards-UserInfo {
@@ -116,30 +256,56 @@
   justify-content: space-between;
   align-items: center;
   margin-top: 20px;
+  animation: fadeInUp 0.6s ease-out 0.3s both;
 }
 
 .WishesCards-userName {
   display: flex;
   align-items: center;
   gap: 20px;
+  transition: transform 0.3s ease;
 }
 
-.WishesCards-userName>p {
+.WishesCards-body:hover .WishesCards-userName {
+  transform: translateX(5px);
+}
+
+.WishesCards-userName > p {
   font-weight: 500;
+  color: #333;
 }
 
-.WishesCards-userName>p>label {
+.WishesCards-userName > p > label {
   display: block;
   font-weight: 300;
+  color: #999;
+  font-size: 13px;
+  margin-top: 3px;
 }
 
-.WishesCards-UserInfo>button {
-  background-color: black;
+.WishesCards-UserInfo > button {
+  background: linear-gradient(135deg, #8660f8 0%, #5b3fd4 100%);
   border: none;
   border-radius: 20px;
   color: #fff;
-  font-weight: 500;
-  padding: 7px 20px;
+  font-weight: 600;
+  padding: 8px 24px;
+  transition: all 0.3s ease;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(134, 96, 248, 0.3);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.WishesCards-UserInfo > button:hover {
+  transform: scale(1.08);
+  box-shadow: 0 6px 20px rgba(134, 96, 248, 0.5);
+  background: linear-gradient(135deg, #9970ff 0%, #6b4dd8 100%);
+}
+
+.WishesCards-UserInfo > button:active {
+  transform: scale(0.95);
 }
 
 @media screen and (max-width: 767px) {

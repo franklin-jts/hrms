@@ -1,13 +1,45 @@
+/* ===== WIDGET ANIMATIONS ===== */
+@keyframes widgetSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes borderGlow {
+  0%, 100% {
+    border-color: var(--widget-border-color);
+    box-shadow: 0 0 0 rgba(134, 96, 248, 0);
+  }
+  50% {
+    border-color: rgba(134, 96, 248, 0.4);
+    box-shadow: 0 0 15px rgba(134, 96, 248, 0.2);
+  }
+}
+
+/* ===== WIDGET CONTAINER ===== */
 .widgets-container {
-  /* background-image: linear-gradient( #0c0a17 90%, #9D7BFF 40%); */
-  /* background: radial-gradient(circle at bottom, #2b124d, #0c0a17); */
-  background:var(--card-bg-color);
-  color:var(--primary-text-color);
+  background: linear-gradient(135deg, var(--card-bg-color) 0%, rgba(134, 96, 248, 0.08) 100%);
+  color: var(--primary-text-color);
   backdrop-filter: blur(160px);
   border-radius: 20px;
   padding: 20px;
   height: 100%;
   overflow: auto;
+  border: 1px solid rgba(134, 96, 248, 0.15);
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: widgetSlideIn 0.6s ease-out;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.widgets-container:hover {
+  border-color: rgba(134, 96, 248, 0.3);
+  box-shadow: 0 8px 30px rgba(134, 96, 248, 0.15);
+  background: linear-gradient(135deg, var(--card-bg-color) 0%, rgba(134, 96, 248, 0.12) 100%);
 }
 
 .widgets-header-bordered {
@@ -16,6 +48,12 @@
   justify-content: space-between;
   border-bottom: 1px solid var(--widget-border-color);
   padding-bottom: 17px;
+  transition: all 0.3s ease;
+  animation: fadeInUp 0.6s ease-out 0.2s both;
+}
+
+.widgets-container:hover .widgets-header-bordered {
+  border-color: rgba(134, 96, 248, 0.3);
 }
 
 .widgets-header {
@@ -23,6 +61,18 @@
   align-items: center;
   justify-content: space-between;
   padding-bottom: 17px;
+  animation: fadeInUp 0.6s ease-out 0.1s both;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .widget-icon {
@@ -32,21 +82,35 @@
   gap: 10px;
   color: #fff;
 }
+
 .widget-icon .icon {
   width: 40px;
   height: 40px;
-  border-radius: 50px;
-  background-image: var(--primary-btn-bg-color);
+  border-radius: 50%;
+  background: linear-gradient(135deg, #8660f8 0%, #5b3fd4 100%);
   color: #fff !important;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 20px;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(134, 96, 248, 0.3);
+}
+
+.widgets-container:hover .widget-icon .icon {
+  transform: scale(1.1) rotate(5deg);
+  box-shadow: 0 6px 20px rgba(134, 96, 248, 0.5);
 }
 
 .widget-icon .title {
   color: var(--primary-text-color);
   font-size: 18px;
+  font-weight: 600;
+  transition: color 0.3s ease;
+}
+
+.widgets-container:hover .widget-icon .title {
+  color: #fff;
 }
 
 .widgets-header-right {
@@ -54,32 +118,58 @@
   align-items: center;
   justify-content: flex-start;
   gap: 10px;
+  animation: fadeInUp 0.6s ease-out 0.3s both;
 }
 
+/* ===== BUTTON STYLES ===== */
 .dark-btn {
-  padding: 6px;
-  border: 1px solid rgb(82, 81, 81);
+  padding: 8px 12px;
+  border: 1px solid rgba(134, 96, 248, 0.3);
   border-radius: 12px;
-  background-color: var(--secondary-btn-bg-color);
+  background-color: rgba(134, 96, 248, 0.08);
   color: var(--primary-text-color);
   width: fit-content;
   text-wrap: nowrap;
   display: flex;
   align-items: center;
   gap: 5px;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.dark-btn:hover {
+  background-color: rgba(134, 96, 248, 0.15);
+  border-color: rgba(134, 96, 248, 0.5);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(134, 96, 248, 0.2);
 }
 
 .dark-btn .btn-icon,
 .light-btn .btn-icon {
   font-size: 25px;
   color: var(--primary-text-color);
+  transition: transform 0.3s ease;
+}
+
+.dark-btn:hover .btn-icon,
+.light-btn:hover .btn-icon {
+  transform: scale(1.1);
 }
 
 .light-btn {
   width: fit-content;
   text-wrap: nowrap;
-  padding: 6px;
+  padding: 8px 12px;
   border: none;
   border-radius: 12px;
-  background-image: var(--primary-btn-bg-color);
+  background: linear-gradient(135deg, #8660f8 0%, #5b3fd4 100%);
+  transition: all 0.3s ease;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(134, 96, 248, 0.3);
+}
+
+.light-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(134, 96, 248, 0.5);
+  background: linear-gradient(135deg, #9970ff 0%, #6b4dd8 100%);
 }
