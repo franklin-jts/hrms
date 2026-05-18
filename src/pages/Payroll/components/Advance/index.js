@@ -219,6 +219,7 @@ const IncentivesAdvances = ({ onNavigate }) => {
   }, [dispatch, selectedEmployeeForEntry, user.user_id]);
 
   // ── Redux response handlers ───────────────────────────────
+  // ── GET responses (list, summary, employees, staff snapshot) ────────────
   useEffect(() => {
     if (commonStore.commonGetSuccess) {
       if (commonStore.commonGetData != null) {
@@ -236,11 +237,11 @@ const IncentivesAdvances = ({ onNavigate }) => {
     if (commonStore.commonGetOneSuccess && commonStore.commonGetOneData) {
       setKpis({
         totalIncentives: commonStore.commonGetOneData.totalIncentives ?? 0,
-        totalAdvances: commonStore.commonGetOneData.totalAdvances ?? 0,
-        pendingApprovals: commonStore.commonGetOneData.pendingApprovals ?? 0,
+        totalAdvances:   commonStore.commonGetOneData.totalAdvances   ?? 0,
+        pendingApprovals:commonStore.commonGetOneData.pendingApprovals?? 0,
         totalRecoveries: commonStore.commonGetOneData.totalRecoveries ?? 0,
-        activeAdvances: commonStore.commonGetOneData.activeAdvances ?? 0,
-        exceptions: commonStore.commonGetOneData.exceptions ?? 0,
+        activeAdvances:  commonStore.commonGetOneData.activeAdvances  ?? 0,
+        exceptions:      commonStore.commonGetOneData.exceptions      ?? 0,
       });
     }
 
@@ -267,7 +268,15 @@ const IncentivesAdvances = ({ onNavigate }) => {
         }))
       );
     }
+  }, [
+    commonStore.commonGetSuccess, commonStore.commonGetData, commonStore.commonGetError,
+    commonStore.commonGetOneSuccess, commonStore.commonGetOneData,
+    commonStore.commonGetTwoSuccess, commonStore.commonGetTwoData,
+    commonStore.commonGetFourthSuccess, commonStore.commonGetFourthData,
+  ]);
 
+  // ── POST / mutation responses ─────────────────────────────────────────────
+  useEffect(() => {
     if (commonStore.commonSuccess) {
       if (payrollHandoffRef.current) {
         sessionStorage.setItem(
@@ -295,7 +304,10 @@ const IncentivesAdvances = ({ onNavigate }) => {
       toast.error(commonStore.commonMessage || "Something went wrong");
       dispatch(initCommonState());
     }
+  }, [commonStore.commonSuccess, commonStore.commonError, dispatch, loadTransactions, loadSummary, onNavigate]); // eslint-disable-line
 
+  // ── Incentive responses ───────────────────────────────────────────────────
+  useEffect(() => {
     if (incentiveStore?.incSuccess) {
       toast.success(incentiveStore.incMessage || "Incentive added");
       loadTransactions();
@@ -307,14 +319,7 @@ const IncentivesAdvances = ({ onNavigate }) => {
       toast.error(incentiveStore.incMessage || "Failed to add incentive");
       dispatch(initIncentiveState());
     }
-  }, [
-    commonStore,
-    incentiveStore,
-    dispatch,
-    loadTransactions,
-    loadSummary,
-    onNavigate,
-  ]);
+  }, [incentiveStore?.incSuccess, incentiveStore?.incError, dispatch, loadTransactions, loadSummary]); // eslint-disable-line
 
   // Filtered employees for search
   const filteredEmployees = useMemo(() =>
@@ -1015,7 +1020,7 @@ const IncentivesAdvances = ({ onNavigate }) => {
             <div className="kpi-icon">
               <FaGift />
             </div>
-            <div className="kpi-value">₹{(kpis.totalIncentives / 1000).toFixed(1)}L</div>
+            <div className="kpi-value">₹{Number(kpis.totalIncentives).toLocaleString("en-IN")}</div>
             <div className="kpi-label">Total Incentives</div>
           </div>
           <div className="kpi-card kpi-warning">
