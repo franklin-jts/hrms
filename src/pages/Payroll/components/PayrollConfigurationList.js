@@ -271,20 +271,21 @@ const Payroll = ({ onChange }) => {
     }
     if (commonState.commonGetOneSuccess || commonState.commonGetOneError) {
       if (commonState.commonGetOneSuccess) {
+        const data = Array.isArray(commonState.commonGetOneData) ? commonState.commonGetOneData : [];
         if (searchQuery != "") {
-          searchEmployees(searchQuery, commonState.commonGetOneData)
+          searchEmployees(searchQuery, data)
         } else {
-          setEmployeeList(commonState.commonGetOneData);
-          setFilterEmployeeList(commonState.commonGetOneData);
+          setEmployeeList(data);
+          setFilterEmployeeList(data);
 
-          const initiallySelected = commonState.commonGetOneData
-            .filter((row) => row.payrollAssignedStatus === "1") // Check API ka "selected: true"
+          const initiallySelected = data
+            .filter((row) => row.payrollAssignedStatus === "1")
             .map((row) => row.staffId);
 
           setSelectedUsers(initiallySelected);
 
-          const initiallySelectedUsers = commonState.commonGetOneData
-            .filter((row) => row.payrollAssignedStatus === "1") // Check API ka "selected: true"
+          const initiallySelectedUsers = data
+            .filter((row) => row.payrollAssignedStatus === "1")
             .map((row) => row);
           setSelectedUsersList(initiallySelectedUsers);
         }
