@@ -184,12 +184,12 @@ const Payroll = () => {
     }
     if (commonState.commonGetOneSuccess || commonState.commonGetOneError) {
       if (commonState.commonGetOneSuccess) {
-        setEmployeeList(commonState.commonGetOneData);
-        setFilterEmployeeList(commonState.commonGetOneData);
-        const initiallySelected = commonState.commonGetOneData
-          .filter(row => row.payrollAssignedStatus === "1") // Check API ka "selected: true"
+        const data = Array.isArray(commonState.commonGetOneData) ? commonState.commonGetOneData : [];
+        setEmployeeList(data);
+        setFilterEmployeeList(data);
+        const initiallySelected = data
+          .filter(row => row.payrollAssignedStatus === "1")
           .map(row => row.staffId);
-
         setSelectedUsers(initiallySelected);
         dispatch(initCommonState());
       }
