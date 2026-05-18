@@ -242,6 +242,7 @@ export const saveAttendanceAdjustmentPath    = "admin/saveAttendanceAdjustment";
 export const sendAttendanceToPayrollPath     = "admin/sendAttendanceToPayroll";
 export const getAttendanceAggregatesPath     = "admin/aggregates";
 export const runPayrollPath                  = "admin/runPayroll";
+export const payrollProcessPath              = "admin/payrollProcess";
 
 export const getForm22Path = "admin/getForm22?userId="
 export const createForm22PAth = "admin/createForm22"
