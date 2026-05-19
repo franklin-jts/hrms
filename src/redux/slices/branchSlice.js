@@ -120,17 +120,25 @@ const branchSlice = createSlice({
       state.brnGetData = null;
     });
     builder.addCase(fetchBranchData.fulfilled, (state, action) => {
+      const payload = action.payload;
       state.brnGetLoading = false;
-      state.brnGetSuccess = true;
-      state.brnGetError = false;
-      state.brnGetMessage = action.payload.data.message;
-      state.brnGetData = action.payload.data.data;
+      if (payload?.status === 200 && payload?.data) {
+        state.brnGetSuccess = true;
+        state.brnGetError = false;
+        state.brnGetMessage = payload.data.message;
+        state.brnGetData = payload.data.data;
+      } else {
+        state.brnGetSuccess = false;
+        state.brnGetError = true;
+        state.brnGetMessage = payload?.response?.data?.message || payload?.message || "Failed to load branches";
+        state.brnGetData = null;
+      }
     });
     builder.addCase(fetchBranchData.rejected, (state, action) => {
       state.brnGetLoading = false;
       state.brnGetSuccess = false;
       state.brnGetError = true;
-      state.brnGetMessage = action.payload.data.message;
+      state.brnGetMessage = action.payload?.data?.message || action.payload?.message || "Failed to load branches";
       state.brnGetData = null;
     });
     // To create branch
