@@ -1,5 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { toast } from "react-toastify";
 import PolicyLimitsEditor from "./PolicyLimitsEditor";
+import { commonSaveData, commonSaveDataOne, initCommonState } from "../../../../redux/slices/commonSlice";
+import { payrollProcessPath } from "../../../../services/config";
+import { fetchBranchData } from "../../../../redux/slices/branchSlice";
 
 // ─── Color tokens (matches Reimbursement theme) ───────────────────────────────
 const C = {
@@ -19,7 +24,7 @@ const s = {
     borderRadius: 14,
     padding: "10px 16px",
     color: C.text,
-    fontSize: 15,
+    fontSize: 12,
     outline: "none",
     width: "100%",
     boxSizing: "border-box",
@@ -27,10 +32,10 @@ const s = {
   select: {
     background: C.surfaceSecondary,
     border: `1px solid ${C.border}`,
-    borderRadius: 14,
-    padding: "10px 16px",
+    borderRadius: 8,
+    padding: "8px 12px",
     color: C.text,
-    fontSize: 15,
+    fontSize: 12,
     outline: "none",
     appearance: "none",
     cursor: "pointer",
@@ -39,11 +44,11 @@ const s = {
   btnPrimary: {
     background: C.purple,
     border: "none",
-    borderRadius: 14,
-    padding: "10px 20px",
+    borderRadius: 8,
+    padding: "8px 14px",
     color: "#fff",
-    fontSize: 15,
-    fontWeight: 600,
+    fontSize: 12,
+    fontWeight: 500,
     cursor: "pointer",
     display: "flex",
     alignItems: "center",
@@ -53,11 +58,11 @@ const s = {
   btnOutline: {
     background: C.surface,
     border: `1px solid ${C.border}`,
-    borderRadius: 14,
-    padding: "10px 20px",
+    borderRadius: 8,
+    padding: "8px 14px",
     color: C.text,
-    fontSize: 15,
-    fontWeight: 600,
+    fontSize: 12,
+    fontWeight: 500,
     cursor: "pointer",
     display: "flex",
     alignItems: "center",
@@ -92,14 +97,100 @@ const RECENT_CHANGES = [
 
 // ─── PolicyDashboard Component ────────────────────────────────────────────────
 const PolicyDashboard = ({ onClose }) => {
-  const [search, setSearch]           = useState("");
-  const [designation, setDesignation] = useState("");
-  const [branch, setBranch]           = useState("");
-  const [statusFilter, setStatus]     = useState("");
+  const dispatch    = useDispatch();
+  const commonStore = useSelector(s => s.common);
+  const branchList  = useSelector(s => s.branch?.brnGetData || []);
+  const user        = JSON.parse(localStorage.getItem("user_data")) || {};
+
+  const [search,       setSearch]       = useState("");
+  const [designation,  setDesignation]  = useState("");
+  const [branch,       setBranch]       = useState("");
+  const [statusFilter, setStatus]       = useState("");
   const [showInactive, setShowInactive] = useState(false);
   const [showPolicyEditor, setShowPolicyEditor] = useState(false);
+  const [editorGroupKey,   setEditorGroupKey]   = useState(null);
 
-  const filtered = POLICIES.filter(p => {
+  // ── API state ──────────────────────────────────────────────────────────
+  const [policyGroups, setPolicyGroups] = useState([]);
+  const [groupSummary, setGroupSummary] = useState(null);
+  const [loading,      setLoading]      = useState(false);
+
+  // ── Fetch policy groups on mount ──────────────────────────────────────
+  const loadGroups = useCallback(() => {
+    setLoading(true);
+    dispatch(commonSaveDataOne({
+      path: payrollProcessPath,
+      data: { action: "fetchPolicyGroups", userId: Number(user.user_id) },
+    }));
+  }, [dispatch, user.user_id]);
+
+  useEffect(() => {
+    loadGroups();
+    if (user.user_id) dispatch(fetchBranchData());
+  }, []); // eslint-disable-line
+
+  // ── Handle fetchPolicyGroups response (commonSuccessOne) ──────────────
+  useEffect(() => {
+    if (commonStore.commonSuccessOne) {
+      const d = commonStore.commonDataOne;
+      if (Array.isArray(d?.groups)) {
+        setPolicyGroups(d.groups);
+        if (d.summary) setGroupSummary(d.summary);
+      } else if (Array.isArray(d)) {
+        setPolicyGroups(d);
+      }
+      setLoading(false);
+      dispatch(initCommonState());
+    }
+    if (commonStore.commonErrorOne) {
+      toast.error(commonStore.commonMessageOne || "Failed to load policy groups");
+      setLoading(false);
+      dispatch(initCommonState());
+    }
+  }, [commonStore.commonSuccessOne, commonStore.commonErrorOne, commonStore.commonDataOne, dispatch]);
+
+  const totalEmployees = policyGroups.reduce((s, g) => s + Number(g.count || 0), 0);
+  const coverageFromApi = policyGroups.length
+    ? (() => {
+        const max = Math.max(...policyGroups.map(g => Number(g.count || 0)), 1);
+        return policyGroups
+          .filter(g => g.type !== "all")
+          .slice(0, 5)
+          .map((g, i) => ({
+            label: g.label,
+            count: Number(g.count || 0),
+            pct: Math.round((Number(g.count || 0) / max) * 100),
+            gradient: [
+              `linear-gradient(90deg,${C.purple},#a78bfa)`,
+              "linear-gradient(90deg,#3b82f6,#60a5fa)",
+              "linear-gradient(90deg,#f59e0b,#fbbf24)",
+              "linear-gradient(90deg,#22c55e,#4ade80)",
+              "linear-gradient(90deg,#ec4899,#f472b6)",
+            ][i % 5],
+          }));
+      })()
+    : COVERAGE;
+
+  const openEditor = (groupKey = null) => {
+    setEditorGroupKey(groupKey);
+    setShowPolicyEditor(true);
+  };
+
+  // ── Build display policies from API groups ──
+  const displayPolicies = policyGroups.length
+    ? policyGroups.map(g => ({
+        name:      g.label,
+        appliesTo: g.type === "all" ? "All Employees" : g.label,
+        cap:       "—",
+        categories:"—",
+        employees: g.count,
+        status:    "Active",
+        updated:   "—",
+        key:       g.key,
+      }))
+    : (loading ? [] : POLICIES);
+
+  const filtered = displayPolicies.filter(p => {
     const matchSearch      = !search      || p.name.toLowerCase().includes(search.toLowerCase());
     const matchDesignation = !designation || p.appliesTo.toLowerCase().includes(designation.toLowerCase());
     const matchStatus      = !statusFilter || p.status === statusFilter;
@@ -122,7 +213,11 @@ const PolicyDashboard = ({ onClose }) => {
       `}</style>
 
       {showPolicyEditor ? (
-        <PolicyLimitsEditor onBack={() => setShowPolicyEditor(false)} />
+        <PolicyLimitsEditor
+          onBack={() => { setShowPolicyEditor(false); setEditorGroupKey(null); loadGroups(); }}
+          policyGroups={policyGroups}
+          initialGroupKey={editorGroupKey}
+        />
       ) : (
       <div style={{ background: C.bg, minHeight: "100vh", fontFamily: "'Outfit', sans-serif", color: C.text }}>
 
@@ -134,8 +229,8 @@ const PolicyDashboard = ({ onClose }) => {
               <i className="fa-solid fa-arrow-left" style={{ fontSize: 12 }} />
             </button>
             <div>
-              <h1 style={{ fontSize: 14, fontWeight: 700, color: C.text, margin: "0 0 6px" }}>Policy Limits Dashboard</h1>
-              <p style={{ fontSize: 15, color: C.muted, margin: 0 }}>Manage reimbursement eligibility rules by designation, branch and employee group.</p>
+              <h1 style={{ fontSize: 16, fontWeight: 700, color: C.text, margin: "0 0 6px" }}>Policy Limits Dashboard</h1>
+              <p style={{ fontSize: 12, color: C.muted, margin: 0 }}>Manage reimbursement eligibility rules by designation, branch and employee group.</p>
             </div>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
@@ -145,7 +240,7 @@ const PolicyDashboard = ({ onClose }) => {
             <button className="pd-btn-outline" style={{ ...s.btnOutline }}>
               <i className="fa-solid fa-download" style={{ fontSize: 13 }} /> Export Report
             </button>
-            <button type="button" onClick={() => setShowPolicyEditor(true)} style={{ ...s.btnPrimary }}>
+            <button type="button" onClick={() => openEditor(null)} style={{ ...s.btnPrimary }}>
               <i className="fa-solid fa-plus" style={{ fontSize: 13 }} /> Add Policy
             </button>
           </div>
@@ -156,10 +251,10 @@ const PolicyDashboard = ({ onClose }) => {
           {/* ── KPI CARDS ── */}
           <section style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 20, marginBottom: 28 }}>
             {[
-              { icon: "fa-file-lines",   iconBg: `rgba(134,96,248,0.1)`, iconColor: C.purple,   label: "Total Policies",    value: "12",  sub: "All created policies"    },
-              { icon: "fa-circle-check", iconBg: "rgba(34,197,94,0.1)",  iconColor: "#22c55e",  label: "Active Policies",   value: "9",   sub: "Currently in use"         },
-              { icon: "fa-users",        iconBg: "rgba(59,130,246,0.1)", iconColor: "#3b82f6",  label: "Employees Covered", value: "148", sub: "Under active policies"    },
-              { icon: "fa-clock",        iconBg: "rgba(245,158,11,0.1)", iconColor: "#f59e0b",  label: "Pending Review",    value: "3",   sub: "Rules need attention"     },
+              { icon: "fa-file-lines",   iconBg: `rgba(134,96,248,0.1)`, iconColor: C.purple,  label: "Total Policies",    value: groupSummary?.totalPolicies   ?? (policyGroups.length || "—"), sub: "All created policies"    },
+              { icon: "fa-circle-check", iconBg: "rgba(34,197,94,0.1)",  iconColor: "#22c55e", label: "Active Policies",   value: groupSummary?.activePolicies  ?? "—",                             sub: "Currently in use"         },
+              { icon: "fa-users",        iconBg: "rgba(59,130,246,0.1)", iconColor: "#3b82f6", label: "Employees Covered", value: groupSummary?.employeesCovered ?? (totalEmployees || "—"), sub: "Under active policies" },
+              { icon: "fa-clock",        iconBg: "rgba(245,158,11,0.1)", iconColor: "#f59e0b", label: "Pending Review",    value: groupSummary?.pendingReview   ?? "—",                             sub: "Rules need attention"     },
             ].map((k, i) => (
               <div key={i} style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: "20px 24px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 12 }}>
@@ -193,9 +288,9 @@ const PolicyDashboard = ({ onClose }) => {
               </select>
               <select value={branch} onChange={e => setBranch(e.target.value)} style={s.select}>
                 <option value="">All Branches</option>
-                <option>Bangalore</option>
-                <option>Mumbai</option>
-                <option>Delhi</option>
+                {(branchList || []).map(b => (
+                  <option key={b.branchId} value={String(b.branchId)}>{b.branch_name}</option>
+                ))}
               </select>
               <select value={statusFilter} onChange={e => setStatus(e.target.value)} style={s.select}>
                 <option value="">All Status</option>
@@ -230,25 +325,31 @@ const PolicyDashboard = ({ onClose }) => {
                   <div>Last Updated</div><div>Action</div>
                 </div>
                 {/* Rows */}
-                {filtered.map((p, i) => (
+                {loading && (
+                  <div style={{ padding: 32, textAlign: "center", color: C.muted, fontSize: 13 }}>Loading policies…</div>
+                )}
+                {!loading && filtered.length === 0 && (
+                  <div style={{ padding: 32, textAlign: "center", color: C.muted, fontSize: 13 }}>No policies found</div>
+                )}
+                {!loading && filtered.map((p, i) => (
                   <div key={i} className="pd-row" style={{ display: "grid", gridTemplateColumns: "1.8fr 1.2fr 0.9fr 1.2fr 0.8fr 0.8fr 0.8fr 1fr", padding: "14px 24px", borderBottom: `1px solid ${C.border}`, alignItems: "center", opacity: p.status === "Inactive" ? 0.6 : 1 }}>
                     <div style={{ fontSize: 12, fontWeight: 600, color: C.text }}>{p.name}</div>
                     <div style={{ fontSize: 12, color: C.muted }}>{p.appliesTo}</div>
                     <div style={{ fontSize: 12, fontWeight: 600, color: C.text }}>{p.cap}</div>
                     <div style={{ fontSize: 12, color: C.muted }}>{p.categories}</div>
                     <div>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", background: `rgba(134,96,248,0.1)`, border: `1px solid rgba(134,96,248,0.3)`, borderRadius: 8, fontSize: 13, fontWeight: 600, color: C.purple }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", background: `rgba(134,96,248,0.1)`, border: `1px solid rgba(134,96,248,0.3)`, borderRadius: 8, fontSize: 11, fontWeight: 600, color: C.purple }}>
                         <i className="fa-solid fa-users" style={{ fontSize: 11 }} /> {p.employees}
                       </span>
                     </div>
                     <div>
-                      <span style={{ display: "inline-flex", padding: "4px 12px", background: p.status === "Active" ? "rgba(34,197,94,0.1)" : "rgba(239,68,68,0.1)", border: `1px solid ${p.status === "Active" ? "rgba(34,197,94,0.3)" : "rgba(239,68,68,0.3)"}`, borderRadius: 8, fontSize: 13, fontWeight: 600, color: p.status === "Active" ? "#22c55e" : "#ef4444" }}>
+                      <span style={{ display: "inline-flex", padding: "4px 12px", background: p.status === "Active" ? "rgba(34,197,94,0.1)" : "rgba(239,68,68,0.1)", border: `1px solid ${p.status === "Active" ? "rgba(34,197,94,0.3)" : "rgba(239,68,68,0.3)"}`, borderRadius: 8, fontSize: 11, fontWeight: 600, color: p.status === "Active" ? "#22c55e" : "#ef4444" }}>
                         {p.status}
                       </span>
                     </div>
                     <div style={{ fontSize: 12, color: C.muted }}>{p.updated}</div>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <button style={{ padding: "5px 12px", background: p.status === "Active" ? `rgba(134,96,248,0.1)` : C.surfaceSecondary, border: `1px solid ${p.status === "Active" ? "rgba(134,96,248,0.3)" : C.border}`, borderRadius: 8, fontSize: 12, fontWeight: 600, color: p.status === "Active" ? C.purple : C.muted, cursor: "pointer" }}>View</button>
+                      <button type="button" onClick={() => openEditor(p.key)} style={{ padding: "5px 12px", background: p.status === "Active" ? `rgba(134,96,248,0.1)` : C.surfaceSecondary, border: `1px solid ${p.status === "Active" ? "rgba(134,96,248,0.3)" : C.border}`, borderRadius: 8, fontSize: 12, fontWeight: 600, color: p.status === "Active" ? C.purple : C.muted, cursor: "pointer" }}>View</button>
                       <button style={{ width: 32, height: 32, background: C.surfaceSecondary, border: `1px solid ${C.border}`, borderRadius: 8, color: C.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
                         <i className="fa-solid fa-ellipsis-vertical" style={{ fontSize: 12 }} />
                       </button>
@@ -257,7 +358,7 @@ const PolicyDashboard = ({ onClose }) => {
                 ))}
                 {/* Pagination */}
                 <div style={{ padding: "20px 24px", borderTop: `1px solid ${C.border}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <p style={{ fontSize: 12, color: C.muted, margin: 0 }}>Showing {filtered.length} of {POLICIES.length} policies</p>
+                  <p style={{ fontSize: 12, color: C.muted, margin: 0 }}>Showing {filtered.length} of {displayPolicies.length} policies</p>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     {["chevron-left", "1", "2", "chevron-right"].map((b, i) => (
                       <button key={i} style={{ width: 36, height: 36, background: b === "1" ? C.purple : C.surfaceSecondary, border: `1px solid ${b === "1" ? C.purple : C.border}`, borderRadius: 8, color: b === "1" ? "#fff" : C.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: b === "1" ? 700 : 400 }}>
@@ -274,10 +375,10 @@ const PolicyDashboard = ({ onClose }) => {
 
               {/* Coverage Breakdown */}
               <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
-                <h3 style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 20, display: "flex", alignItems: "center", gap: 8 }}>
+                <h3 style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}>
                   <i className="fa-solid fa-chart-pie" style={{ color: C.purple }} /> Coverage Breakdown
                 </h3>
-                {COVERAGE.map((c, i) => (
+                {coverageFromApi.map((c, i) => (
                   <div key={i} style={{ marginBottom: 16 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
                       <span style={{ fontSize: 15, color: C.text, fontWeight: 500 }}>{c.label}</span>
@@ -292,7 +393,7 @@ const PolicyDashboard = ({ onClose }) => {
 
               {/* Policy Alerts */}
               <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
-                <h3 style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 20, display: "flex", alignItems: "center", gap: 8 }}>
+                <h3 style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}>
                   <i className="fa-solid fa-triangle-exclamation" style={{ color: C.purple }} /> Policy Alerts
                 </h3>
                 {[
@@ -314,7 +415,7 @@ const PolicyDashboard = ({ onClose }) => {
               <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
                 <h3 style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 20 }}>Quick Actions</h3>
                 {[
-                  { icon: "fa-plus",       label: "Add Policy",             primary: true,  onClick: () => setShowPolicyEditor(true) },
+                  { icon: "fa-plus",       label: "Add Policy",             primary: true,  onClick: () => openEditor(null) },
                   { icon: "fa-users-gear", label: "Bulk Assign",            primary: false, onClick: undefined },
                   { icon: "fa-ban",        label: "Deactivate Old Rules",   primary: false, onClick: undefined },
                   { icon: "fa-download",   label: "Download Matrix",        primary: false, onClick: undefined },
@@ -327,7 +428,7 @@ const PolicyDashboard = ({ onClose }) => {
 
               {/* Recent Changes */}
               <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
-                <h3 style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 20, display: "flex", alignItems: "center", gap: 8 }}>
+                <h3 style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}>
                   <i className="fa-solid fa-clock-rotate-left" style={{ color: C.purple }} /> Recent Changes
                 </h3>
                 {RECENT_CHANGES.map((r, i) => (
