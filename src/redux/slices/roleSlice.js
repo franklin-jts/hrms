@@ -115,17 +115,25 @@ const roleSlice = createSlice({
       state.roleGetData = null;
     });
     builder.addCase(fetchData.fulfilled, (state, action) => {
+      const payload = action.payload;
       state.roleGetLoading = false;
-      state.roleGetSuccess = true;
-      state.roleGetError = false;
-      state.roleGetMessage = action.payload.status == 200 ? action.payload.data.message : action.payload.response.data.message;
-      state.roleGetData = action.payload.status == 200 ? action.payload.data.data : [];
+      if (payload?.status === 200 && payload?.data) {
+        state.roleGetSuccess = true;
+        state.roleGetError = false;
+        state.roleGetMessage = payload.data.message;
+        state.roleGetData = payload.data.data;
+      } else {
+        state.roleGetSuccess = false;
+        state.roleGetError = true;
+        state.roleGetMessage = payload?.response?.data?.message || payload?.message || "Failed to load roles";
+        state.roleGetData = null;
+      }
     });
     builder.addCase(fetchData.rejected, (state, action) => {
       state.roleGetLoading = false;
       state.roleGetSuccess = false;
       state.roleGetError = true;
-      state.roleGetMessage = action.payload.data.message;
+      state.roleGetMessage = action.payload?.data?.message || action.payload?.message || "Failed to load roles";
       state.roleGetData = null;
     });
     // To create branch
