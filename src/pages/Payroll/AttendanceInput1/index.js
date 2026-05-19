@@ -2491,8 +2491,8 @@ const ApprovalQueue = () => {
                   <td style={{ padding: "14px 16px" }}><div style={{ fontSize: 12, fontWeight: 500 }}>{row.by}</div><div style={{fontSize: 12, color: C.muted }}>{row.ago}</div></td>
                   <td style={{ padding: "14px 16px" }}>
                     <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
-                      {[["eye",C.muted],["check",C.success],["xmark",C.error],["clock",C.warning]].map(([icon,color]) => (
-                        <button key={icon} style={{ width: 30, height: 30, borderRadius: "50%", ...s.elevated, border: "none", color, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      {[["check",C.success,"Approve"],["xmark",C.error,"Reject"],["clock",C.warning,"Hold"]].map(([icon,color,title]) => (
+                        <button key={icon} title={title} style={{ width: 30, height: 30, borderRadius: "50%", ...s.elevated, border: "none", color, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
                           <i className={`fa-solid fa-${icon}`} style={{fontSize: 12 }} />
                         </button>
                       ))}
