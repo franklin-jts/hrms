@@ -307,18 +307,32 @@ const Payroll = () => {
     if (!val) setConfigKey(k => k + 1); // force remount on edit
   };
 
-  useEffect(() => {
-    const savedTab = sessionStorage.getItem("payrollTab");
-    sessionStorage.removeItem("payrollTab");
+  // ── Tab change — persist to sessionStorage so remounts restore position ──
+  const handleTabChange = (path) => {
+    sessionStorage.setItem("payrollActiveTab", path);
+    setActiveTab(path);
+  };
 
+  useEffect(() => {
+    // 1. Check for a handoff tab (e.g. from Advance → Reimbursement)
+    const handoffTab = sessionStorage.getItem("payrollTab");
+    if (handoffTab) {
+      sessionStorage.removeItem("payrollTab");
+      const match = tabs.find((t) => t.path === handoffTab && t.isAccess);
+      if (match) { handleTabChange(match.path); return; }
+    }
+
+    // 2. Restore last active tab
+    const savedTab = sessionStorage.getItem("payrollActiveTab");
     if (savedTab) {
       const match = tabs.find((t) => t.path === savedTab && t.isAccess);
       if (match) { setActiveTab(match.path); return; }
     }
 
+    // 3. Default to first accessible tab
     const first = tabs.find((t) => t.isAccess);
-    if (first) setActiveTab(first.path);
-  }, []);
+    if (first) handleTabChange(first.path);
+  }, []); // eslint-disable-line
 
   return (
     <div
@@ -334,7 +348,7 @@ const Payroll = () => {
       <PayrollSideNav
         tabs={tabs}
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
       />
 
       {/* Page Content */}
@@ -357,10 +371,10 @@ const Payroll = () => {
             : <PayrollConfiguration key={configKey} onChange={handleConfigChange} />
         )}
         
-        {activeTab === "payroll-summary" && <PayrollSummary onNavigate={setActiveTab} />}
+        {activeTab === "payroll-summary" && <PayrollSummary onNavigate={handleTabChange} />}
         {activeTab === "run-payroll" && <RunPayroll />}
         {activeTab === "attendance-input" && <AttendanceInput />}
-        {activeTab === "advance" && <Advance onNavigate={setActiveTab} />}
+        {activeTab === "advance" && <Advance onNavigate={handleTabChange} />}
         {activeTab === "incentive" && <Incentive />}
         {activeTab === "reimbursement" && <Reimbursement />}
         {activeTab === "tds" && <TDS />}
