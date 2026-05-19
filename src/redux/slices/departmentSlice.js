@@ -119,8 +119,17 @@ const departmentSlice = createSlice({
       state.depGetData = null;
     });
     builder.addCase(fetchDepartmentData.fulfilled, (state, action) => {
-      const status = action.payload.data.status;
-      if (action.payload.status == 200) {
+      const payload = action.payload;
+      if (!payload?.data) {
+        state.depGetLoading = false;
+        state.depGetSuccess = false;
+        state.depGetError = true;
+        state.depGetMessage = payload?.message || "Failed to load departments";
+        state.depGetData = null;
+        return;
+      }
+      const status = payload.data.status;
+      if (payload.status == 200) {
         if (status == true || status == "true") {
           state.depGetLoading = false;
           state.depGetSuccess = true;
