@@ -1,11 +1,8 @@
-﻿import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import ReactDOM from "react-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { ToastContainer, toast } from "react-toastify";
-import Dialog from "@mui/material/Dialog";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
 import PolicyDashboard from "./PolicyDashboard";
 import MonthPicker from "../MonthPicker/index.js";
 
@@ -1147,28 +1144,8 @@ const Reimbursement = () => {
 
     {/* Right actions */}
     <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-      <div style={{ position: "relative" }}>
-        <select
-          disabled={selectedCount === 0}
-          style={{
-            ...s.select,
-            background: selectedCount > 0 ? C.surfaceSecondary : "rgba(22,16,50,0.5)",
-            color: selectedCount > 0 ? C.text : C.muted,
-            cursor: selectedCount > 0 ? "pointer" : "not-allowed",
-            height: 30,
-            fontSize: 11,
-            padding: "6px 22px 6px 10px",
-            boxSizing: "border-box",
-          }}
-          onChange={e => { if (e.target.value === "approve") setBulkModal(true); }}>
-          <option>Bulk Actions</option>
-          <option value="approve">Approve Selected</option>
-          <option value="reject">Reject Selected</option>
-        </select>
-        <i className="fa-solid fa-chevron-down" style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", fontSize: 9, color: C.muted, pointerEvents: "none" }} />
-      </div>
 
-      <button onClick={() => setShowPolicyDashboard(true)} style={{ ...s.btnOutline, height: 30, padding: "0 12px", fontSize: 11 }}>
+      <button onClick={() => setShowPolicyDashboard(true)} style={{ ...s.btnPrimary, height: 30, padding: "0 12px", fontSize: 11, background: "rgba(134,96,248,0.15)", border: `1px solid rgba(134,96,248,0.5)`, boxShadow: "0 0 12px rgba(134,96,248,0.2)" }}>
         <i className="fa-solid fa-shield-halved" style={{ fontSize: 11 }} /> Policy Dashboard
       </button>
 
