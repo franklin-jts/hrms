@@ -8,7 +8,7 @@ import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-quartz.css';
 import MonthPicker from '../MonthPicker/index.js';
 import {
-  FaSearch, FaPlus, FaEye, FaEdit, FaTrash, FaCheck, FaTimes,
+  FaSearch, FaPlus, FaEdit, FaTrash, FaCheck, FaTimes,
   FaFileExcel, FaFileDownload, FaCheckDouble, FaGift, FaHandHoldingUsd,
   FaClock, FaUndoAlt, FaFileInvoiceDollar, FaExclamationTriangle,
   FaUserCircle, FaCloudUploadAlt, FaSave, FaPaperPlane, FaMinus,
@@ -862,7 +862,6 @@ const IncentivesAdvances = ({ onNavigate }) => {
       cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 6px' },
       cellRenderer: (params) => (
         <div className="action-buttons-cell">
-          <button className="action-btn" title="View"    onClick={(e) => e.stopPropagation()}><FaEye /></button>
           <button className="action-btn" title="Edit"    onClick={(e) => { e.stopPropagation(); handleEditRow(params.data); }}><FaEdit /></button>
           <button className="action-btn success" title="Approve" onClick={(e) => { e.stopPropagation(); handleApproveRow(params.data.id); }}><FaCheck /></button>
           <button className="action-btn error"   title="Delete"  onClick={(e) => { e.stopPropagation(); handleDeleteRow(params.data); }}><FaTrash /></button>
@@ -1107,45 +1106,76 @@ const IncentivesAdvances = ({ onNavigate }) => {
               </div>
 
               {/* ── Entry Type Distribution — below the table ── */}
-              <div className="chart-card" style={{ marginTop: 16 }}>
-                <div className="chart-card-title">Entry Type Distribution</div>
-                <div className="donut-wrap">
-                  <div className="donut-svg-wrap">
-                    <svg viewBox="0 0 160 160" className="donut-svg">
-                      <circle cx="80" cy="80" r="60" fill="none" stroke="var(--pay-surface-2)" strokeWidth="20" />
-                      <circle cx="80" cy="80" r="60" fill="none" stroke="#4ADE80" strokeWidth="20"
-                        strokeDasharray="165.9 211.1" strokeDashoffset="0" />
-                      <circle cx="80" cy="80" r="60" fill="none" stroke="#F59E0B" strokeWidth="20"
-                        strokeDasharray="82.9 294.1" strokeDashoffset="-165.9" />
-                      <circle cx="80" cy="80" r="60" fill="none" stroke="#8660F8" strokeWidth="20"
-                        strokeDasharray="49.0 328.0" strokeDashoffset="-248.8" />
-                      <circle cx="80" cy="80" r="60" fill="none" stroke="#EF4444" strokeWidth="20"
-                        strokeDasharray="30.2 346.8" strokeDashoffset="-297.8" />
-                      <circle cx="80" cy="80" r="60" fill="none" stroke="#3B82F6" strokeWidth="20"
-                        strokeDasharray="49.0 328.0" strokeDashoffset="-328.0" />
-                    </svg>
-                    <div className="donut-center-text">
-                      <div className="donut-center-num">128</div>
-                      <div className="donut-center-label">Total</div>
-                    </div>
-                  </div>
-                  <div className="donut-legend">
-                    {[
-                      { label: 'Incentives', pct: '44%', color: '#4ADE80' },
-                      { label: 'Advances',   pct: '22%', color: '#F59E0B' },
-                      { label: 'Bonus',      pct: '13%', color: '#8660F8' },
-                      { label: 'Deductions', pct: '8%',  color: '#EF4444' },
-                      { label: 'Recoveries', pct: '13%', color: '#3B82F6' },
-                    ].map(l => (
-                      <div key={l.label} className="donut-legend-row">
-                        <span className="chart-legend-dot" style={{ background: l.color }} />
-                        <span className="donut-legend-label">{l.label}</span>
-                        <span className="donut-legend-pct">{l.pct}</span>
+              {(() => {
+                const CIRCUMFERENCE = 2 * Math.PI * 60; // ≈ 376.99
+                const COLORS = {
+                  incentive:  '#4ADE80',
+                  advance:    '#F59E0B',
+                  bonus:      '#8660F8',
+                  deduction:  '#EF4444',
+                  recovery:   '#3B82F6',
+                  'petty cash':'#22D3EE',
+                };
+                // Count by entryType from live transactions
+                const counts = {};
+                (Array.isArray(transactions) ? transactions : []).forEach(t => {
+                  const key = (t.entryType || 'other').toLowerCase();
+                  counts[key] = (counts[key] || 0) + 1;
+                });
+                const total = Object.values(counts).reduce((s, v) => s + v, 0) || 1;
+                const segments = Object.entries(counts).map(([key, count]) => ({
+                  label: key.charAt(0).toUpperCase() + key.slice(1),
+                  count,
+                  pct: Math.round((count / total) * 100),
+                  color: COLORS[key] || '#9B97B2',
+                })).sort((a, b) => b.count - a.count);
+
+                // Build SVG arcs
+                let offset = 0;
+                const arcs = segments.map(seg => {
+                  const dash = (seg.count / total) * CIRCUMFERENCE;
+                  const arc = { ...seg, dash, gap: CIRCUMFERENCE - dash, offset: -offset };
+                  offset += dash;
+                  return arc;
+                });
+
+                return (
+                  <div className="chart-card" style={{ marginTop: 16 }}>
+                    <div className="chart-card-title">Entry Type Distribution</div>
+                    {total === 0 || segments.length === 0 ? (
+                      <div style={{ padding: 24, textAlign: 'center', color: 'var(--pay-text-muted)', fontSize: 13 }}>No data for selected period</div>
+                    ) : (
+                      <div className="donut-wrap">
+                        <div className="donut-svg-wrap">
+                          <svg viewBox="0 0 160 160" className="donut-svg">
+                            <circle cx="80" cy="80" r="60" fill="none" stroke="var(--pay-surface-2)" strokeWidth="20" />
+                            {arcs.map((arc, i) => (
+                              <circle key={i} cx="80" cy="80" r="60" fill="none"
+                                stroke={arc.color} strokeWidth="20"
+                                strokeDasharray={`${arc.dash.toFixed(1)} ${(CIRCUMFERENCE - arc.dash).toFixed(1)}`}
+                                strokeDashoffset={arc.offset.toFixed(1)}
+                              />
+                            ))}
+                          </svg>
+                          <div className="donut-center-text">
+                            <div className="donut-center-num">{total}</div>
+                            <div className="donut-center-label">Total</div>
+                          </div>
+                        </div>
+                        <div className="donut-legend">
+                          {segments.map(seg => (
+                            <div key={seg.label} className="donut-legend-row">
+                              <span className="chart-legend-dot" style={{ background: seg.color }} />
+                              <span className="donut-legend-label">{seg.label}</span>
+                              <span className="donut-legend-pct">{seg.pct}%</span>
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    ))}
+                    )}
                   </div>
-                </div>
-              </div>
+                );
+              })()}
             </div>
           </div>
 
