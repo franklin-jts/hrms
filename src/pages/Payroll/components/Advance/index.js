@@ -262,6 +262,13 @@ const IncentivesAdvances = ({ onNavigate }) => {
           designation: e.designation || e.jobTitle || "",
           branch: e.branch || "",
           grossSalary: e.grossSalary ?? 0,
+          netSalary: e.netSalary ?? e.net_salary ?? e.salaryBreakup?.netSalary ?? null,
+          deductions: (() => {
+            if (typeof e.deductions === 'number') return e.deductions;
+            if (typeof e.totalDeductions === 'number') return e.totalDeductions;
+            if (typeof e.otherDeductionsAmount === 'number') return e.otherDeductionsAmount;
+            return 0;
+          })(),
           avatar:
             e.avatar ||
             `https://ui-avatars.com/api/?name=${encodeURIComponent(e.name || "Employee")}&background=8660F8&color=fff`,
@@ -363,9 +370,10 @@ const IncentivesAdvances = ({ onNavigate }) => {
   const netImpact = useMemo(() => {
     if (!selectedEmployeeForEntry) return { currentNet: 0, newAmount: 0, projectedNet: 0 };
 
-    const currentGross = selectedEmployeeForEntry.grossSalary || 45000;
-    const existingDeductions = 2500;
-    const currentNet = currentGross - existingDeductions;
+    const currentGross = selectedEmployeeForEntry.grossSalary || 0;
+    const currentNet = selectedEmployeeForEntry.netSalary != null
+      ? selectedEmployeeForEntry.netSalary
+      : currentGross - (Number(selectedEmployeeForEntry.deductions || 0));
 
     let newAmount = 0;
     if (selectedEntryType === 'incentive' || selectedEntryType === 'bonus') {
@@ -1489,7 +1497,7 @@ const IncentivesAdvances = ({ onNavigate }) => {
                   {selectedEntryType === 'recovery' && (
                     <>
                       <div className="mt-3"><label>Select Existing Advance Case</label><select value={recoveryData.advanceCase} onChange={(e) => setRecoveryData({ ...recoveryData, advanceCase: e.target.value })}><option value="ADV-2024-001">ADV-2024-001 — Emergency Advance ₹15,000</option><option value="ADV-2024-002">ADV-2024-002 — Medical Advance ₹8,000</option></select></div>
-                      <div className="recovery-summary-row mt-3">{[['Total Advance', '₹15,000'], ['Recovered So Far', '₹6,000'], ['Outstanding', '₹9,000']].map(([l, v]) => <div key={l} className="recovery-summary-cell"><div className="recovery-summary-label">{l}</div><div className="recovery-summary-val">{v}</div></div>)}</div>
+                      <div className="recovery-summary-row mt-3">{[['Total Advance', '₹15,000'], ['Recovered So Far', '₹6,000'], ['Outstanding', `₹${(9000 - parseFloat(recoveryData.recoveryAmount || 0)).toLocaleString()}`]].map(([l, v]) => <div key={l} className="recovery-summary-cell"><div className="recovery-summary-label">{l}</div><div className="recovery-summary-val">{v}</div></div>)}</div>
                       <div className="form-grid mt-3">
                         <div><label>Recovery This Month (₹)</label><input type="number" placeholder="Enter amount" value={recoveryData.recoveryAmount} onChange={(e) => setRecoveryData({ ...recoveryData, recoveryAmount: e.target.value })} /></div>
                         <div><label>Remaining Balance (₹)</label><input type="text" readOnly placeholder="Auto calculated" value={recoveryData.recoveryAmount ? `₹${(9000 - parseFloat(recoveryData.recoveryAmount || 0)).toLocaleString()}` : ''} /></div>
@@ -1569,7 +1577,14 @@ const IncentivesAdvances = ({ onNavigate }) => {
                         <div><div className="snapshot-name">{selectedEmployeeForEntry.name}</div><div className="snapshot-dept">{selectedEmployeeForEntry.department}</div></div>
                       </div>
                       <div className="snapshot-details">
-                        {[['Current Gross', `?${selectedEmployeeForEntry.grossSalary.toLocaleString()}`, ''], [`Current Net`, '?38,500', ''], ['Incentives This Month', '+?3,000', 'success-text'], ['Outstanding Advance', '?9,000', 'warning-text'], ['Deductions', '-?2,500', 'error-text'], ['Payroll Lock', 'Open', 'success-text']].map(([l, v, c]) => (
+                        {[
+                          ['Current Gross', `₹${selectedEmployeeForEntry?.grossSalary != null ? selectedEmployeeForEntry.grossSalary.toLocaleString() : '—'}`, ''], 
+                          ['Current Net', `₹${netImpact.currentNet.toLocaleString()}`, ''], 
+                          ['Incentives This Month', `+₹${(selectedEntryType === 'incentive' || selectedEntryType === 'bonus' ? parseFloat(selectedEntryType === 'incentive' ? incentiveData.amount : bonusData.amount) || 0 : 0).toLocaleString()}`, 'success-text'], 
+                          ['Outstanding Advance', `₹${(staffAdvanceSnapshot?.totalOutstanding ?? 0).toLocaleString()}`, 'warning-text'], 
+                          ['Deductions', `-₹${(selectedEntryType === 'deduction' ? parseFloat(deductionData.amount) || 0 : 0).toLocaleString()}`, 'error-text'], 
+                          ['Payroll Lock', 'Open', 'success-text']
+                        ].map(([l, v, c]) => (
                           <div key={l} className="detail-row"><span>{l}</span><span className={c}>{v}</span></div>
                         ))}
                       </div>
@@ -1580,7 +1595,7 @@ const IncentivesAdvances = ({ onNavigate }) => {
                   <div className="modal-sidebar-title"><FaExclamationTriangle /> Policy Checks</div>
                   <div className="policy-list">
                     <div className="policy-item policy-warning"><FaExclamationTriangle className="policy-icon warning-text" /><div><div className="policy-title">Manager Approval Required</div><div className="policy-desc">Incentive exceeds auto-approval limit of ?2,500</div></div></div>
-                    <div className="policy-item policy-warning"><FaExclamationTriangle className="policy-icon warning-text" /><div><div className="policy-title">Active Advance Detected</div><div className="policy-desc">Employee has ?9,000 outstanding advance balance</div></div></div>
+                    <div className="policy-item policy-warning"><FaExclamationTriangle className="policy-icon warning-text" /><div><div className="policy-title">Active Advance Detected</div><div className="policy-desc">Employee has ₹{(staffAdvanceSnapshot?.totalOutstanding ?? 0).toLocaleString()} outstanding advance balance</div></div></div>
                     <div className="policy-item policy-success"><FaCheckCircle className="policy-icon success-text" /><div><div className="policy-title">Eligible for Festival Bonus</div><div className="policy-desc">Employee completed 1 year tenure</div></div></div>
                   </div>
                 </div>
@@ -1604,19 +1619,27 @@ const IncentivesAdvances = ({ onNavigate }) => {
         <div className="status-left">
           <div className="status-label">Payroll Readiness</div>
           <div className="status-stats">
-            <span className="stat"><FaFileInvoiceDollar /> <strong>{transactions.length}</strong> Entries</span>
-            <span className="stat"><FaCheckCircle /> <strong>{transactions.filter(t => t.status === 'approved').length}</strong> Approved</span>
-            <span className="stat"><FaClock /> <strong>{transactions.filter(t => t.status === 'pending').length}</strong> Pending</span>
-            <span className="stat"><FaExclamationCircle /> <strong>{transactions.filter(t => t.status === 'rejected').length}</strong> Errors</span>
+            <span className="stat"><FaFileInvoiceDollar /> <strong>{Array.isArray(transactions) ? transactions.length : 0}</strong> Entries</span>
+            <span className="stat"><FaCheckCircle /> <strong>{Array.isArray(transactions) ? transactions.filter(t => t.status === 'approved').length : 0}</strong> Approved</span>
+            <span className="stat"><FaClock /> <strong>{Array.isArray(transactions) ? transactions.filter(t => t.status === 'pending').length : 0}</strong> Pending</span>
+            <span className="stat"><FaExclamationCircle /> <strong>{Array.isArray(transactions) ? transactions.filter(t => t.status === 'rejected').length : 0}</strong> Errors</span>
           </div>
         </div>
         <div className="progress-container">
           <div className="progress-label">
             <span>Completion</span>
-            <span className="success-text">{Math.round((transactions.filter(t => t.status === 'approved' || t.status === 'processed').length / transactions.length) * 100)}%</span>
+            <span className="success-text">{(() => {
+              const tx = Array.isArray(transactions) ? transactions : [];
+              const approved = tx.filter(t => t.status === 'approved' || t.status === 'processed').length;
+              return tx.length ? Math.round((approved / tx.length) * 100) : 0;
+            })()}%</span>
           </div>
           <div className="progress-bar-bg">
-            <div className="progress-bar-fill" style={{ width: `${Math.round((transactions.filter(t => t.status === 'approved' || t.status === 'processed').length / transactions.length) * 100)}%` }}></div>
+            <div className="progress-bar-fill" style={{ width: `${(() => {
+              const tx = Array.isArray(transactions) ? transactions : [];
+              const approved = tx.filter(t => t.status === 'approved' || t.status === 'processed').length;
+              return tx.length ? Math.round((approved / tx.length) * 100) : 0;
+            })()}%` }}></div>
           </div>
         </div>
       </div>
