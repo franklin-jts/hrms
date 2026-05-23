@@ -345,76 +345,72 @@ function mapGetPayrollSummaryDataPayload(raw) {
   const s = data.summary || {};
   const kpiCards = [];
 
-  if (s.totalPayroll) {
-    kpiCards.push(
-      normalizeKpi({
-        icon: "fa-solid fa-wallet",
-        iconColor: "var(--primary)",
-        glow: "rgba(134,96,248,0.12)",
-        label: "Total payroll (CTC)",
-        badge: s.totalPayroll.percentage || "",
-        badgeColor: "accent",
-        value: fmtSummaryMoney(s.totalPayroll.amount),
-        sub: s.totalPayroll.vsLastMonth || "Overall cost to company",
-      })
-    );
-  }
-  if (s.gross) {
-    kpiCards.push(
-      normalizeKpi({
-        icon: "fa-solid fa-money-bill-trend-up",
-        iconColor: "var(--color-success)",
-        glow: "rgba(74,222,128,0.10)",
-        label: "Total gross",
-        badge: s.gross.percentage || "",
-        badgeColor: "success",
-        value: fmtSummaryMoney(s.gross.amount),
-        sub: s.gross.label || "Before deductions",
-      })
-    );
-  }
-  if (s.net) {
-    kpiCards.push(
-      normalizeKpi({
-        icon: "fa-solid fa-hand-holding-dollar",
-        iconColor: "#22d3ee",
-        glow: "rgba(34,211,238,0.10)",
-        label: "Total net",
-        badge: s.net.percentage || "",
-        badgeColor: "success",
-        value: fmtSummaryMoney(s.net.amount),
-        sub: s.net.label || "After all deductions",
-      })
-    );
-  }
-  if (s.activeEmployees) {
-    kpiCards.push(
-      normalizeKpi({
-        icon: "fa-solid fa-users",
-        iconColor: "var(--color-warning)",
-        glow: "rgba(245,158,11,0.10)",
-        label: "Employees",
-        badge: "",
-        badgeColor: "success",
-        value: String(s.activeEmployees.count ?? 0),
-        sub: `${s.activeEmployees.processed ?? 0} payroll processed`,
-      })
-    );
-  }
-  if (s.statutoryDues) {
-    kpiCards.push(
-      normalizeKpi({
-        icon: "fa-solid fa-scale-balanced",
-        iconColor: "var(--color-danger)",
-        glow: "rgba(239,68,68,0.10)",
-        label: "Statutory dues",
-        badge: s.statutoryDues.percentage || "",
-        badgeColor: s.statutoryDues.requiresManualReview ? "warning" : "accent",
-        value: fmtSummaryMoney(s.statutoryDues.amount),
-        sub: s.statutoryDues.label || "Taxes, PF, Insurance",
-      })
-    );
-  }
+  // Always show all 6 cards — use 0/fallback if API doesn't return the field
+  kpiCards.push(normalizeKpi({
+    icon: "fa-solid fa-wallet",
+    iconColor: "var(--primary)",
+    glow: "rgba(134,96,248,0.12)",
+    label: "Total payroll (CTC)",
+    badge: s.totalPayroll?.percentage || "",
+    badgeColor: "accent",
+    value: fmtSummaryMoney(s.totalPayroll?.amount ?? 0),
+    sub: s.totalPayroll?.vsLastMonth || "Overall cost to company",
+  }));
+
+  kpiCards.push(normalizeKpi({
+    icon: "fa-solid fa-money-bill-trend-up",
+    iconColor: "var(--color-success)",
+    glow: "rgba(74,222,128,0.10)",
+    label: "Total gross",
+    badge: s.gross?.percentage || "",
+    badgeColor: "success",
+    value: fmtSummaryMoney(s.gross?.amount ?? 0),
+    sub: s.gross?.label || "Before deductions",
+  }));
+
+  kpiCards.push(normalizeKpi({
+    icon: "fa-solid fa-hand-holding-dollar",
+    iconColor: "#22d3ee",
+    glow: "rgba(34,211,238,0.10)",
+    label: "Total net",
+    badge: s.net?.percentage || "",
+    badgeColor: "success",
+    value: fmtSummaryMoney(s.net?.amount ?? 0),
+    sub: s.net?.label || "After all deductions",
+  }));
+
+  kpiCards.push(normalizeKpi({
+    icon: "fa-solid fa-users",
+    iconColor: "var(--color-warning)",
+    glow: "rgba(245,158,11,0.10)",
+    label: "Employees",
+    badge: s.activeEmployees?.badge || "",
+    badgeColor: "success",
+    value: String(s.activeEmployees?.count ?? 0),
+    sub: `${s.activeEmployees?.processed ?? 0} payroll processed`,
+  }));
+
+  kpiCards.push(normalizeKpi({
+    icon: "fa-solid fa-scale-balanced",
+    iconColor: "var(--color-danger)",
+    glow: "rgba(239,68,68,0.10)",
+    label: "Statutory dues",
+    badge: s.statutoryDues?.percentage || "",
+    badgeColor: s.statutoryDues?.requiresManualReview ? "warning" : "accent",
+    value: fmtSummaryMoney(s.statutoryDues?.amount ?? 0),
+    sub: s.statutoryDues?.label || "Taxes, PF, Insurance",
+  }));
+
+  kpiCards.push(normalizeKpi({
+    icon: "fa-solid fa-triangle-exclamation",
+    iconColor: "#f59e0b",
+    glow: "rgba(245,158,11,0.10)",
+    label: "Exceptions",
+    badge: s.exceptions?.count ? `${s.exceptions.count}` : "",
+    badgeColor: "warning",
+    value: String(s.exceptions?.count ?? 0),
+    sub: s.exceptions?.label || "Requires manual review",
+  }));
 
   const complianceStatus = asArray(data.complianceStatus).map((row) =>
     normalizeComplianceRow({
