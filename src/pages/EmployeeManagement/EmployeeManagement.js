@@ -436,7 +436,11 @@ const EmployeeManagementTab = () => {
       dispatch(initBranchState());
     }
 
-    if (state.commonGetOneSuccess) {
+    if (
+      state.commonGetOneSuccess &&
+      Array.isArray(state.commonGetOneData) &&
+      state.commonGetOneData.length > 0
+    ) {
       const newArr = state.commonGetOneData.map((v) => {
         return { label: v.break_name, value: v.breakId };
       });
