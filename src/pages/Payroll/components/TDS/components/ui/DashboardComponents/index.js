@@ -421,64 +421,79 @@ const Dashboard = () => {
             cellStyle: { display: "flex", alignItems: "center", justifyContent: "center" },
             headerClass: "ag-center-header",
         },
-        {
-            headerName: "Employee",
-            width: "350px",
-            pinned: "left",
-            cellRenderer: (params) => {
-                const employeeName = params.data.employeeName || "N/A";
-                const employeeId = params.data.employeeId || "N/A";
-                const initials = getInitials(employeeName);
-                const bgColor = getInitialColor(employeeName);
-                return (
-                    <div style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "14px",
-                        padding: "12px 0",
-                        cursor: "pointer"
+    {
+    headerName: "Employee",
+    width: "350px",
+    pinned: "left",
+    cellRenderer: (params) => {
+        const employeeName = params.data.employeeName || "N/A";
+        const employeeId = params.data.employeeId || "N/A";
+        const initials = getInitials(employeeName);
+        const bgColor = getInitialColor(employeeName);
+        
+        return (
+            <div 
+                style={{
+                    display: "flex",
+                    fontsize: "12px",
+                    alignItems: "center",
+                    gap: "14px",
+                    padding: "12px 0",
+                    cursor: "pointer",
+                    height: "100%", // Ensure full height
+                    width: "100%"   // Ensure full width
+                }}
+                onClick={() => navigateToTaxDeclarations(params.data.staffId)}
+                className="link-hover"
+            >
+                {/* Avatar Circle */}
+                <div style={{
+                    width: "40px",
+                    height: "40px",
+                    borderRadius: "50%",
+                    backgroundColor: bgColor,
+                    color: "white",
+                    fontWeight: "bold",
+                    fontSize: "16px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                    lineHeight: 1 // Prevent text misalignment
+                }}>
+                    {initials}
+                </div>
+                
+                {/* Employee Info */}
+                <div style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "12px",
+                    flex: 1,
+                    flexWrap: "wrap" // Allow wrapping on small screens
+                }}>
+                    <span style={{
+                        fontSize: "15px",
+                        fontWeight: "600",
+                        color: "#ffffff",
+                        whiteSpace: "nowrap" // Prevent name from breaking
                     }}>
-                        <div style={{
-                            width: "40px",
-                            height: "40px",
-                            borderRadius: "50%",
-                            backgroundColor: bgColor,
-                            color: "white",
-                            fontWeight: "bold",
-                            fontSize: "16px",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            flexShrink: 0
-                        }}>
-                            {initials}
-                        </div>
-                        <div
-                            style={{
-                                fontSize: "15px",
-                                fontWeight: "600",
-                                color: "#ffffff",
-                                display: "flex",
-                                alignItems: "center",
-                                gap: "12px"
-                            }}
-                            className="link-hover"
-                            onClick={() => navigateToTaxDeclarations(params.data.staffId)}
-                        >
-                            <span>{employeeName}</span>
-                            <span style={{
-                                color: "#a0a0a0",
-                                fontWeight: "400",
-                                fontSize: "14px"
-                            }}>
-                                {employeeId}
-                            </span>
-                        </div>
-                    </div>
-                );
-            },
-            flex: 2,
-        },
+                        {employeeName}
+                    </span>
+                    <span style={{
+                        color: "#a0a0a0",
+                        fontWeight: "400",
+                        fontSize: "14px",
+                        whiteSpace: "nowrap" // Prevent ID from breaking
+                    }}>
+                        {employeeId}
+                    </span>
+                </div>
+            </div>
+        );
+    },
+    flex: 2,
+},
         {
             headerName: "Department",
             width: "180px",
