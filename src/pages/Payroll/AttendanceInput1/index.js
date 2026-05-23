@@ -440,6 +440,77 @@ const mapInputEmployeeRow = (e) => {
   };
 };
 
+const mapInputException = (e) => {
+  const name = e.staffName || e.name || "—";
+  const src = e.source || e.attendanceSource || "System";
+  const type = (e.type || e.exceptionType || e.category || e.exceptionCategory || "").toString().toLowerCase();
+  return {
+    name,
+    empId: e.employeeId || e.empId || String(e.staffId ?? ""),
+    staffId: e.staffId,
+    dept: e.department || e.dept || "—",
+    type,
+    category: type,
+    lop: e.lop ?? e.lopDays ?? 0,
+    ot: e.ot ?? e.otHours ?? 0,
+    status: e.status || e.approvalStatus || "Pending",
+    source: src,
+    avatar:
+      e.avatar ||
+      `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=8660F8&color=fff`,
+  };
+};
+
+const parseNumber = (value, fallback = 0) => {
+  if (value === null || value === undefined || value === "") return fallback;
+  if (typeof value === "string") {
+    const numeric = Number(value.replace(/[^0-9.-]+/g, ""));
+    return Number.isFinite(numeric) ? numeric : fallback;
+  }
+  return Number.isFinite(Number(value)) ? Number(value) : fallback;
+};
+
+const parsePercentage = (tag) => {
+  if (typeof tag !== "string") return parseNumber(tag, 0);
+  const cleaned = tag.replace("%", "").trim();
+  return parseNumber(cleaned, 0);
+};
+
+const normalizeInputKpis = (kpis = {}) => {
+  const totalDays = kpis.totalDays?.value ?? kpis.totalDays;
+  const present = kpis.present?.value ?? kpis.present;
+  const lop = kpis.lop?.value ?? kpis.lop;
+  const ot = kpis.ot?.value ?? kpis.ot;
+  const payable = kpis.payable?.value ?? kpis.payable;
+  const pending = kpis.pending?.value ?? kpis.pending;
+
+  return {
+    totalDaysInMonth: parseNumber(totalDays, 31),
+    present: {
+      count: parseNumber(present, 0),
+      percentage: parsePercentage(kpis.present?.tag ?? kpis.presentPercentage ?? kpis.presentPct),
+      change: parseNumber(kpis.present?.change ?? 0, 0),
+    },
+    lopDays: {
+      total: parseNumber(lop, 0),
+      change: parseNumber(kpis.lop?.change ?? 0, 0),
+    },
+    otHours: {
+      total: parseNumber(ot, 0),
+      change: parseNumber(kpis.ot?.change ?? 0, 0),
+    },
+    payableDays: {
+      total: parseNumber(payable, 0),
+      status: kpis.payable?.tag ?? kpis.payableStatus ?? kpis.payableLabel ?? "Pending",
+    },
+    pendingCount: parseNumber(pending, 0),
+    needsImmediateAction: kpis.needsImmediateAction ?? kpis.exceptionCount ?? 0,
+    approvedThisMonth: parseNumber(kpis.approvedCount ?? kpis.approved ?? 0, 0),
+    departmentChart: kpis.departmentChart ?? {},
+    trendChart: kpis.trends ?? {},
+  };
+};
+
 const mapEmployeeToDetail = (e) => ({
   staffId: e.staffId,
   name: e.name,
@@ -654,17 +725,17 @@ const PlotlyBarChart = ({ departments, avgPayableDays, onBarClick }) => {
   return <div ref={ref} style={{ height: 220, cursor: 'pointer' }} />;
 };
 
-const PlotlyLineChart = ({ months, lopDays, otHoursDiv10, onPointClick }) => {
+const PlotlyLineChart = ({ months, lopDays, otHours, onPointClick }) => {
   const ref = useRef(null);
   useEffect(() => {
     const xVals = months && months.length ? months : ["Jan","Feb","Mar","Apr"];
     const lopY  = lopDays && lopDays.length ? lopDays : [0,0,0,0];
-    const otY   = otHoursDiv10 && otHoursDiv10.length ? otHoursDiv10 : [0,0,0,0];
+    const otY   = otHours && otHours.length ? otHours : [0,0,0,0];
     const load = () => {
       if (!window.Plotly || !ref.current) return;
       window.Plotly.newPlot(ref.current, [
         { type: "scatter", mode: "lines+markers", name: "LOP Days", x: xVals, y: lopY, line: { color: "#EF4444", width: 2 }, marker: { color: "#EF4444", size: 6 }, hovertemplate: "%{x}: <b>%{y}</b><extra>LOP Days</extra>" },
-        { type: "scatter", mode: "lines+markers", name: "OT Hours / 10", x: xVals, y: otY, line: { color: "#F59E0B", width: 2 }, marker: { color: "#F59E0B", size: 6 }, hovertemplate: "%{x}: <b>%{y}</b><extra>OT Hours/10</extra>" },
+        { type: "scatter", mode: "lines+markers", name: "OT Hours", x: xVals, y: otY, line: { color: "#F59E0B", width: 2 }, marker: { color: "#F59E0B", size: 6 }, hovertemplate: "%{x}: <b>%{y}</b><extra>OT Hours</extra>" },
       ], { paper_bgcolor: "transparent", plot_bgcolor: "transparent", font: { color: "#9B97B2", size: 10, family: "inherit" }, margin: { t: 10, r: 10, b: 40, l: 36 }, xaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, yaxis: { gridcolor: "rgba(169,163,201,0.08)", tickfont: { size: 9 }, fixedrange: true }, legend: { orientation: "h", x: 0, y: 1.15, font: { size: 10, color: "#9B97B2" }, bgcolor: "transparent" }, hoverlabel: { bgcolor: getComputedStyle(document.documentElement).getPropertyValue('--pay-surface').trim() || "#ffffff", bordercolor: "rgba(134,96,248,0.4)", font: { color: getComputedStyle(document.documentElement).getPropertyValue('--pay-text').trim() || "#111827", size: 11 } } }, { displayModeBar: false, responsive: true });
       if (onPointClick) {
         ref.current.on('plotly_click', (data) => {
@@ -676,7 +747,7 @@ const PlotlyLineChart = ({ months, lopDays, otHoursDiv10, onPointClick }) => {
     if (window.Plotly) load();
     else { const sc = document.createElement("script"); sc.src = "https://cdn.plot.ly/plotly-2.26.0.min.js"; sc.onload = load; document.head.appendChild(sc); }
     return () => { if (ref.current && window.Plotly) window.Plotly.purge(ref.current); };
-  }, [months, lopDays, otHoursDiv10, onPointClick]);
+  }, [months, lopDays, otHours, onPointClick]);
   return <div ref={ref} style={{ height: 220, cursor: 'pointer' }} />;
 };
 
@@ -752,6 +823,9 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
   // ── Aggregates API state ──
   const [aggregates, setAggregates] = useState(null);
   const [inputEmployees, setInputEmployees] = useState([]);
+  const [exceptions, setExceptions] = useState([]);
+  const [departmentChartData, setDepartmentChartData] = useState({ departments: [], avgPayableDays: [] });
+  const [trendChartData, setTrendChartData] = useState({ months: [], lopDays: [], otHours: [] });
   const [inputsLoading, setInputsLoading] = useState(false);
   const payrollActionRef = useRef(null);
 
@@ -785,12 +859,46 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
   // ── Handle fetchInputs API response ──
   useEffect(() => {
     if (payrollActionRef.current !== "fetchInputs") return;
-    if (commonStore.commonSuccess && commonStore.commonData) {
+      if (commonStore.commonSuccess && commonStore.commonData) {
       const payload = unwrapPayrollResponse(commonStore.commonData);
-      if (payload.aggregates) setAggregates(payload.aggregates);
-      else if (payload.totalDaysInMonth !== undefined) setAggregates(payload);
       const rows = payload.employees || payload.staffList || payload.list || [];
       if (Array.isArray(rows)) setInputEmployees(rows.map(mapInputEmployeeRow));
+
+      const kpiSource = payload.kpis || payload;
+      setAggregates(normalizeInputKpis(kpiSource));
+
+      const exceptionsPayload = payload.exceptions || {};
+      const exceptionList = [];
+      if (Array.isArray(exceptionsPayload.missingPunch)) {
+        exceptionList.push(...exceptionsPayload.missingPunch.map((e) => ({ ...e, category: 'missing', type: 'missingPunch' })));
+      }
+      if (Array.isArray(exceptionsPayload.excessOT)) {
+        exceptionList.push(...exceptionsPayload.excessOT.map((e) => ({ ...e, category: 'ot', type: 'excessOT' })));
+      }
+      if (Array.isArray(exceptionsPayload.unapprovedAbsences)) {
+        exceptionList.push(...exceptionsPayload.unapprovedAbsences.map((e) => ({ ...e, category: 'absences', type: 'unapprovedAbsences' })));
+      }
+      setExceptions(exceptionList);
+
+      if (Array.isArray(payload.departmentChart)) {
+        setDepartmentChartData({
+          departments: payload.departmentChart.map((item) => item.department ?? item.dept ?? "Unknown"),
+          avgPayableDays: payload.departmentChart.map((item) => parseNumber(item.avgPayable ?? item.avgPayableDays ?? item.value ?? 0)),
+        });
+      } else {
+        setDepartmentChartData(payload.departmentChart || payload.kpis?.departmentChart || departmentChartData);
+      }
+
+      if (Array.isArray(payload.trends)) {
+        setTrendChartData({
+          months: payload.trends.map((item) => item.month || item.label || ""),
+          lopDays: payload.trends.map((item) => parseNumber(item.lop ?? item.lopDays ?? 0)),
+          otHours: payload.trends.map((item) => parseNumber(item.ot ?? item.otHours ?? 0)),
+        });
+      } else {
+        setTrendChartData(payload.trends || payload.kpis?.trends || trendChartData);
+      }
+
       payrollActionRef.current = null;
       setInputsLoading(false);
       dispatch(initCommonState());
@@ -814,13 +922,13 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
   const payableDaysTotal = aggregates?.payableDays?.total ?? 0;
   const payableStatus    = aggregates?.payableDays?.status ?? "Pending";
   const pendingCountAPI  = aggregates?.pendingCount ?? 0;
-  const needsActionCount = aggregates?.needsImmediateAction ?? 0;
+  const needsActionCount = aggregates?.needsImmediateAction ?? exceptions.length;
   const approvedCount_   = aggregates?.approvedThisMonth ?? 0;
-  const deptChartDepts   = aggregates?.departmentChart?.departments ?? [];
-  const deptChartVals    = aggregates?.departmentChart?.avgPayableDays ?? [];
-  const trendMonths      = aggregates?.trendChart?.months ?? [];
-  const trendLop         = aggregates?.trendChart?.lopDays ?? [];
-  const trendOt          = aggregates?.trendChart?.otHoursDiv10 ?? [];
+  const deptChartDepts   = departmentChartData?.departments || departmentChartData?.labels || [];
+  const deptChartVals    = departmentChartData?.avgPayableDays || departmentChartData?.data || departmentChartData?.values || [];
+  const trendMonths      = trendChartData?.months || trendChartData?.labels || [];
+  const trendLop         = trendChartData?.lopDays || trendChartData?.lop || trendChartData?.data?.lopDays || [];
+  const trendOt          = trendChartData?.otHours || trendChartData?.ot || trendChartData?.data?.otHours || [];
 
   // ── New feature state ──
   const [isLocked,          setIsLocked]          = useState(false);
@@ -930,12 +1038,76 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
   });
 
   // ── Exception employees by type ──
+  const getExceptionCategory = (exception) => {
+    const type = (exception.type || exception.exceptionType || exception.category || exception.exceptionCategory || exception.status || "").toString().toLowerCase();
+    if (/missing|punch/.test(type)) return 'missing';
+    if (/ot|overtime/.test(type)) return 'ot';
+    if (/absent|absence|unapproved/.test(type)) return 'absences';
+    return 'other';
+  };
+
   const getExceptionEmployees = (type) => {
+    if (exceptions.length) {
+      return exceptions.filter((e) => getExceptionCategory(e) === type).slice(0, type === 'missing' ? 8 : type === 'ot' ? 6 : 4);
+    }
     const all = sourceEmployees;
     if (type === 'missing')   return all.filter(e => e.lop > 2).slice(0, 8);
     if (type === 'ot')        return all.filter(e => e.ot > 10).slice(0, 6);
     if (type === 'absences')  return all.filter(e => e.status === 'Review' || e.status === 'Blocked').slice(0, 4);
     return [];
+  };
+
+  const exceptionCounts = {
+    missing:  getExceptionEmployees('missing').length,
+    ot:       getExceptionEmployees('ot').length,
+    absences: getExceptionEmployees('absences').length,
+  };
+
+  const handleFixException = (exception, category) => {
+    if (!exception) return;
+    const key = exception.staffId ?? exception.empId;
+    setExceptions((prev) => prev.filter((e) => {
+      const sameEmployee = (e.staffId ?? e.empId) === key;
+      const sameCategory = getExceptionCategory(e) === category;
+      const sameDate = exception.date && e.date ? e.date === exception.date : true;
+      return !(sameEmployee && sameCategory && sameDate);
+    }));
+
+    setInputEmployees((prev) => prev.map((emp) => {
+      const matches = (emp.staffId ?? emp.empId) === key;
+      if (!matches) return emp;
+      if (category === 'missing') {
+        const present = Math.max(0, parseNumber(emp.present, 0) + 1);
+        const lop = Math.max(0, parseNumber(emp.lop, 0) - 1);
+        const payable = Math.round((parseNumber(emp.payable, 0) + 1) * 100) / 100;
+        return { ...emp, present, lop, payable };
+      }
+      return emp;
+    }));
+
+    setAggregates((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev };
+      updated.needsImmediateAction = Math.max(0, (prev.needsImmediateAction ?? exceptions.length) - 1);
+      if (category === 'missing') {
+        updated.present = {
+          ...prev.present,
+          count: Math.max(0, (prev.present?.count ?? 0) + 1),
+        };
+        updated.lopDays = {
+          ...prev.lopDays,
+          total: Math.max(0, (prev.lopDays?.total ?? 0) - 1),
+        };
+        updated.payableDays = {
+          ...prev.payableDays,
+          total: Math.round(((prev.payableDays?.total ?? 0) + 1) * 100) / 100,
+        };
+      }
+      return updated;
+    });
+
+    showToast(`Fixed missing punch for ${exception.name}`);
+    setExceptionModal(null);
   };
 
   // ── Dept chart employees ──
@@ -1092,10 +1264,7 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
 
           {/* Search */}
           <div className="field-wrap search-input-wrapper" style={{ flex: "1 1 180px", minWidth: 0 }}>
-            <span className="fi-left">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            </span>
-            <input className="filter-select" placeholder="Search by Employee ID or Name" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} style={{ width: "100%", fontSize: 11, padding: "6px 12px 6px 26px", cursor: "text" }} />
+            <input className="filter-select" placeholder="Search by Employee ID or Name" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} style={{ width: "100%", fontSize: 11, padding: "6px 12px", cursor: "text" }} />
           </div>
 
       </div>
@@ -1106,6 +1275,47 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
         <ApprovalKpiCard icon="fa-circle-exclamation" iconColor={C.error}   borderColor={C.error}   value={needsActionCount} label="Needs Immediate Action" />
         <ApprovalKpiCard icon="fa-clock"              iconColor={C.warning} borderColor={C.warning} value={pendingCount}     label="Total Pending Cases" />
         <ApprovalKpiCard icon="fa-check-double"       iconColor={C.success} borderColor={C.success} value={approvedCount}    label="Approved This Month" glow="rgba(74,222,128,0.2)" />
+      </div>
+      <div style={{ ...s.card, padding: 16, borderRadius: 12, overflow: 'hidden' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+          <div>
+            <div style={{ fontWeight: 600, fontSize: 12 }}>Employee Attendance List</div>
+            <div style={{ fontSize: 10, color: C.muted, marginTop: 4 }}>{procEmployees.length} employees loaded for {formatPreviewMonthLabel(selectedMonth)}</div>
+          </div>
+          <button style={{ ...s.btnGhost, padding: '5px 12px', fontSize: 10 }} onClick={() => setDrawerOpen(true)}>View Selected Employee</button>
+        </div>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
+            <thead>
+              <tr style={{ background: C.elevated }}>
+                {['Employee', 'Present', 'LOP', 'OT', 'Payable', 'Source', 'Status'].map((col) => (
+                  <th key={col} style={{ padding: '12px 14px', textAlign: 'left', fontSize: 10, fontWeight: 700, color: C.muted, borderBottom: `1px solid ${C.border}` }}>{col}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {procEmployees.length === 0 ? (
+                <tr><td colSpan={7} style={{ padding: 16, textAlign: 'center', color: C.muted, fontSize: 12 }}>No employee data available for the selected filters.</td></tr>
+              ) : procEmployees.slice(0, 12).map((emp, index) => (
+                <tr key={`${emp.empId}-${index}`} style={{ borderBottom: `1px solid rgba(169,163,201,0.08)` }}>
+                  <td style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <img src={emp.avatar} alt="" style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover' }} />
+                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                      <span style={{ fontSize: 11, fontWeight: 600 }}>{emp.name}</span>
+                      <span style={{ fontSize: 10, color: C.muted }}>{emp.empId}</span>
+                    </div>
+                  </td>
+                  <td style={{ padding: '12px 14px', fontSize: 11, fontWeight: 600, color: C.success }}>{emp.present}</td>
+                  <td style={{ padding: '12px 14px', fontSize: 11, fontWeight: 600, color: C.error }}>{emp.lop}</td>
+                  <td style={{ padding: '12px 14px', fontSize: 11, fontWeight: 600, color: C.warning }}>{emp.ot}</td>
+                  <td style={{ padding: '12px 14px', fontSize: 11, fontWeight: 600 }}>{emp.payable}</td>
+                  <td style={{ padding: '12px 14px', fontSize: 11 }}><span style={{ display: 'inline-flex', padding: '4px 8px', borderRadius: 16, background: `${emp.sourceColor}18`, color: emp.sourceColor, border: `1px solid ${emp.sourceColor}40`, fontSize: 10 }}>{emp.source}</span></td>
+                  <td style={{ padding: '12px 14px', fontSize: 11 }}><StatusChip status={emp.status} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
       <div style={{ ...s.card, padding: 16, borderLeft: `4px solid ${C.error}`, boxShadow: "0 0 16px rgba(239,68,68,0.15)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
@@ -1120,9 +1330,9 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
           {[
-            ["fa-user-clock",      C.error,   "Missing Punch Records", "8 employees", "missing"],
-            ["fa-clock-rotate-left",C.warning, "Excess OT Hours",       "6 employees", "ot"],
-            ["fa-ban",             C.error,   "Unapproved Absences",   "4 employees", "absences"],
+            ["fa-user-clock",      C.error,   "Missing Punch Records", `${exceptionCounts.missing} employees`, "missing"],
+            ["fa-clock-rotate-left",C.warning, "Excess OT Hours",       `${exceptionCounts.ot} employees`, "ot"],
+            ["fa-ban",             C.error,   "Unapproved Absences",   `${exceptionCounts.absences} employees`, "absences"],
           ].map(([icon,color,title,sub,type]) => (
             <div key={title} style={{ ...s.elevated, padding: 12, borderLeft: `2px solid ${color}`, borderRadius: 10 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
@@ -1152,7 +1362,7 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
             <div><div style={{ fontWeight: 600,fontSize: 12 }}>LOP & OT Trends</div><div style={{ color: C.muted, fontSize: 10, marginTop: 2 }}>Click a point to see employee details</div></div>
             <button style={{ ...s.btnGhost, padding: "4px 10px", fontSize: 10 }}>Export Data</button>
           </div>
-          <PlotlyLineChart months={trendMonths} lopDays={trendLop} otHoursDiv10={trendOt} onPointClick={(month) => setTrendModal(month)} />
+          <PlotlyLineChart months={trendMonths} lopDays={trendLop} otHours={trendOt} onPointClick={(month) => setTrendModal(month)} />
         </div>
       </div>
       <div style={{ ...s.card, padding: 16 }}>
@@ -1301,7 +1511,7 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
                       {exceptionModal === 'ot'      && `OT: ${emp.ot} hrs`}
                       {exceptionModal === 'absences'&& `Status: ${emp.status}`}
                     </div>
-                    <button onClick={() => { showToast(`Fixed: ${emp.name}`); setExceptionModal(null); }} style={{ ...s.btnPrimary, padding: '5px 12px', fontSize: 10, boxShadow: 'none' }}>Fix</button>
+                    <button onClick={() => handleFixException(emp, exceptionModal)} style={{ ...s.btnPrimary, padding: '5px 12px', fontSize: 10, boxShadow: 'none' }}>Fix</button>
                   </div>
                 ))}
               </div>
@@ -1466,11 +1676,33 @@ const DetailReview = ({ payrollPreview }) => {
   const [drToast,          setDrToast]          = useState(null);
   const [lopAdj,           setLopAdj]           = useState("0");
   const [otAdj,            setOtAdj]            = useState("0");
-  const [payAdj,           setPayAdj]           = useState("0");
+  const [payAdj,           setPayAdj]           = useState("");
   const [actionLoading,    setActionLoading]    = useState(false);
   const [detailOverrides,  setDetailOverrides]  = useState({});
   const [detailLoading,    setDetailLoading]    = useState(false);
   const detailActionRef    = useRef(null);
+
+  const WORK_HOURS_PER_DAY = 8;
+  const computeCountsFromDayWise = (dayWise = []) => {
+    let present = 0, lop = 0, half = 0, paidLeave = 0, holidays = 0, ot = 0;
+    if (!Array.isArray(dayWise)) return { present, lop, half, paidLeave, holidays, ot };
+    dayWise.forEach(d => {
+      const t = normalizeDayStatus(d.status || d.type || d.dayStatus || d.type);
+      if (t === 'present') present += 1;
+      else if (t === 'half') { half += 1; present += 0.5; }
+      else if (t === 'lop' || t === 'absent') lop += 1;
+      else if (t === 'leave' || /paid/i.test(t)) { paidLeave += 1; present += 1; }
+      else if (t === 'holiday') { holidays += 1; present += 1; }
+      ot += parseNumber(d.ot ?? d.otHours ?? d.overtimeHours ?? 0);
+    });
+    return { present, lop, half, paidLeave, holidays, ot };
+  };
+
+  const computePayableFromCounts = ({ present = 0, lop = 0, half = 0, paidLeave = 0, holidays = 0, ot = 0 }) => {
+    const fromOtDays = Number(ot) / WORK_HOURS_PER_DAY;
+    const payable = (Number(present) || 0) + (Number(paidLeave) || 0) + (Number(half) || 0) * 0.5 + Number(fromOtDays) - (Number(lop) || 0) - (Number(holidays) || 0);
+    return Math.round(payable * 100) / 100;
+  };
 
   const baseEmployees = payrollPreview?.employees || [];
   const employees = baseEmployees.map((e) => {
@@ -1481,6 +1713,8 @@ const DetailReview = ({ payrollPreview }) => {
   const usingApiPreview = Boolean(payrollPreview?.employees?.length);
   const emp        = employees[empIndex] || employees[0];
   const empStatus  = empStatuses[emp?.empId] || emp?.status || "Pending";
+  const empDayCounts = computeCountsFromDayWise(emp?.dayWise);
+  const computedPayableFromDays = computePayableFromCounts(empDayCounts);
 
   const refetchDetail = useCallback(() => {
     if (!emp?.staffId || !payrollPreview?.selectedMonth) return;
@@ -1508,7 +1742,7 @@ const DetailReview = ({ payrollPreview }) => {
       setDetailOverrides((p) => ({ ...p, [emp.staffId]: mapped }));
       setLopAdj(String(mapped.lop ?? 0));
       setOtAdj(String(mapped.ot ?? 0));
-      setPayAdj(String(mapped.payable ?? 0));
+      setPayAdj("");
       detailActionRef.current = null;
       setDetailLoading(false);
       dispatch(initCommonState());
@@ -1543,6 +1777,48 @@ const DetailReview = ({ payrollPreview }) => {
   // ── Screen 4: Update single attendance day ──
   const handleUpdateDay = (date, status) => {
     if (!emp?.staffId) return;
+    // optimistic UI update: modify local detailOverrides and payAdj so cards update immediately
+    try {
+      const dayKey = String(date).includes('-') ? String(date).split('-').pop() : String(date).padStart(2, '0');
+      const base = detailOverrides[emp.staffId] || emp || {};
+      const origDayWise = Array.isArray(base.dayWise) ? base.dayWise : (emp.dayWise || []);
+      const updatedDayWise = origDayWise.map(d => {
+        const dKey = (d.date && d.date.includes('-')) ? String(d.date).split('-').pop() : String(d.d || d.day || d.dayNum || d.dayNumber || '').padStart?.(2,'0') || '';
+        if (dKey === dayKey) {
+          return { ...d, status };
+        }
+        return d;
+      });
+      // if day not present in array, append a simple entry
+      if (!updatedDayWise.find(d => {
+        const k = (d.date && d.date.includes('-')) ? String(d.date).split('-').pop() : String(d.d || d.day || '').padStart?.(2,'0') || '';
+        return k === dayKey;
+      })) {
+        updatedDayWise.push({ d: dayKey, date: `${payrollPreview?.selectedMonth || ''}-${dayKey}`, status });
+      }
+
+      const counts = computeCountsFromDayWise(updatedDayWise);
+      const computedPayable = computePayableFromCounts(counts);
+
+      // apply local override so UI reflects change immediately
+      setDetailOverrides(prev => ({
+        ...prev,
+        [emp.staffId]: {
+          ...(prev[emp.staffId] || emp),
+          dayWise: updatedDayWise,
+          attendance: { ...(prev[emp.staffId]?.attendance || emp?.attendance || {}), updated: true },
+          present: counts.present,
+          lop: counts.lop,
+          ot: counts.ot,
+          payable: computedPayable,
+        }
+      }));
+      // set pay adjustment input so `effectivePayable` shows updated value
+      setPayAdj(String(computedPayable));
+    } catch (err) {
+      // ignore optimistic update errors
+    }
+
     const fullDate =
       date && /^\d{4}-\d{2}-\d{2}$/.test(date)
         ? date
@@ -1620,7 +1896,7 @@ const DetailReview = ({ payrollPreview }) => {
     if (!emp) return;
     setLopAdj(String(emp.lop ?? 0));
     setOtAdj(String(emp.ot ?? 0));
-    setPayAdj(String(emp.payable ?? 0));
+    setPayAdj("");
   }, [empIndex, emp?.empId, emp?.lop, emp?.ot, emp?.payable]);
 
   const drShowToast = (msg, type = 'success') => {
@@ -1667,7 +1943,10 @@ const DetailReview = ({ payrollPreview }) => {
 
   const selDayData = activeDayData.find((d) => d.d === selectedDay) || activeDayData[0] || { d: selectedDay, type: "present" };
   const selDayColor = dayColors[selDayData?.type] || dayColors.present;
-  const effectivePayable = payAdj !== "" && payAdj != null ? Number(payAdj) : Number(emp?.payable ?? 0);
+  const effectivePayable = payAdj !== "" && payAdj != null
+    ? Number(payAdj)
+    : Number(computedPayableFromDays ?? 0);
+  const displayedEffectivePayable = Number.isFinite(Number(effectivePayable)) ? Number(effectivePayable) : 0;
   const issueSummary = emp?.issueSummary || {};
   const totalIssues =
     (issueSummary.missingPunches ?? 0) +
@@ -1834,7 +2113,7 @@ const DetailReview = ({ payrollPreview }) => {
             </div>
           </div>
           <div style={{ display: "flex", gap: 12 }}>
-            {[["Present", emp.present ?? 0, C.success],["LOP", emp.lop ?? 0, C.error],["OT", `${Number(emp.ot ?? 0)}h`, C.accent],["Payable", effectivePayable, "#fff"]].map(([l,v,c]) => (
+            {[["Present", emp.present ?? 0, C.success],["LOP", emp.lop ?? 0, C.error],["OT", `${Number(emp.ot ?? 0)}h`, C.accent],["Payable", displayedEffectivePayable, "#fff"]].map(([l,v,c]) => (
               <div key={l} style={{ ...s.elevated, padding: "10px 18px", textAlign: "center", borderLeft: `2px solid ${c}` }}>
                 <div style={{ fontSize: 10, color: C.muted, marginBottom: 2 }}>{l}</div>
                 <div style={{ fontSize: 22, fontWeight: 700, color: c }}>{v}</div>
@@ -1964,20 +2243,23 @@ const DetailReview = ({ payrollPreview }) => {
           <div style={{ ...s.card, padding: 20 }}>
             <div style={{ fontWeight: 600,fontSize: 12, marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}><i className="fa-solid fa-calculator" style={{ color: C.accent }} />Payable Days Formula</div>
             {[
-              ["Present", String(emp.present ?? 0), C.success],
-              ["LOP / Absent", String(emp.lop ?? 0), C.error],
-              ["OT Hours", `${emp.ot ?? 0}h`, C.warning],
-              ["Half days", String(emp.attendance?.half ?? 0), C.muted],
-              ["Paid leave", String(emp.attendance?.paidLeave ?? 0), C.muted],
-              ["Holidays", String(emp.attendance?.holiday ?? 0), C.muted],
+              ["Present", String(empDayCounts.present ?? 0), C.success],
+              ["LOP / Absent", String(empDayCounts.lop ?? 0), C.error],
+              ["OT Hours", `${empDayCounts.ot ?? 0}h`, C.warning],
+              ["Half days", String(empDayCounts.half ?? 0), C.muted],
+              ["Paid leave", String(empDayCounts.paidLeave ?? 0), C.muted],
+              ["Holidays", String(empDayCounts.holidays ?? 0), C.muted],
             ].map(([l,v,c]) => (
-              <div key={l} style={{ ...s.elevated, padding: "10px 14px", marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "center",               borderLeft: l.includes("LOP") ? `3px solid ${C.error}` : "none" }}>
+              <div key={l} style={{ ...s.elevated, padding: "10px 14px", marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "center", borderLeft: l.includes("LOP") ? `3px solid ${C.error}` : "none" }}>
                 <span style={{fontSize: 12, color: C.muted }}>{l}</span><span style={{ fontWeight: 700, color: c }}>{v}</span>
               </div>
             ))}
             <div style={{ ...s.elevated, padding: "14px", marginTop: 4, display: "flex", justifyContent: "space-between", alignItems: "center", borderLeft: `4px solid ${C.accent}`, boxShadow: `0 0 16px rgba(134,96,248,0.25)` }}>
-              <span style={{ fontWeight: 600 }}>Payable Days</span>
-              <span style={{ fontWeight: 700, fontSize: 22, color: C.accent }}>{effectivePayable}</span>
+              <span style={{ fontWeight: 600 }}>Monthly Payable Days</span>
+              <span style={{ fontWeight: 700, fontSize: 22, color: C.accent }}>{displayedEffectivePayable}</span>
+            </div>
+            <div style={{ marginTop: 8, fontSize: 11, color: C.muted }}>
+              Calculated formula: {computedPayableFromDays} days for the full month, not just the single day change.
             </div>
           </div>
         </div>
@@ -2071,7 +2353,7 @@ const DetailReview = ({ payrollPreview }) => {
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <div style={{ width: 44, height: 44, borderRadius: "50%", background: "rgba(134,96,248,0.1)", display: "flex", alignItems: "center", justifyContent: "center" }}><i className="fa-solid fa-calendar-check" style={{ color: C.accent,fontSize: 12 }} /></div>
               <div>
-                <div style={{ fontWeight: 700,fontSize: 12 }}>{effectivePayable} Payable Days</div>
+                <div style={{ fontWeight: 700,fontSize: 12 }}>{displayedEffectivePayable} Payable Days</div>
                 <div style={{fontSize: 12, color: C.muted }}>{empStatus} · {emp.name} ({emp.empId})</div>
               </div>
             </div>
