@@ -1,5 +1,7 @@
-import React, { useState } from "react";
-import { Badge, Form, InputGroup, Button, Image } from "react-bootstrap";
+import React, { useState, useCallback, useEffect } from "react";
+import "../socialHub.css";
+import { Badge, Form, InputGroup, Button, Image, Modal } from "react-bootstrap";
+import { ToastContainer, toast } from "react-toastify";
 import {
   FaHeart,
   FaHeartCrack,
@@ -10,20 +12,78 @@ import {
   FaPaperPlane,
   FaRegBookmark,
   FaEllipsisVertical,
+  FaCheck,
 } from "react-icons/fa6";
+import Select from "react-select";
 
 import BirthImage from "../../../assets/Images/img (2).png";
 import Dummy from "../../../assets/Images/dummy.jpeg";
 import { DummyIcon, DummyImage } from "../../../components/icons/Icons";
+import { announceEmpListPath } from "../../../services/config";
+import { ancemntGetDataThird } from "../../../redux/slices/announcementSlice";
+import { useDispatch, useSelector } from "react-redux";
 
 /* ── Single Instagram-style post card ── */
-const PostCard = ({ post }) => {
+const PostCard = ({
+  post,
+  onToggleReaction,
+  onAddComment,
+  onShareClick,
+  onOpenComments,
+  interactionCounts,
+  taggedEmpList
+}) => {
   const [liked, setLiked] = useState(false);
+  const [disliked, setDisliked] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [commentText, setCommentText] = useState("");
 
-  const caption = post.announceTypeDesc || "";
+  const caption = post.announceTypeDesc || post.subject || "";
   const isLong = caption.length > 80;
+
+  // Get counts from parent - use post.id or post.announceId as key
+  const postId = post.id || post.announceId || post.announcement_id || post.announce_id;
+  const counts = interactionCounts?.[postId] || { likes: 0, dislikes: 0, comments: 0, user_reaction: null };
+
+  // Interaction permissions (saved with announcement) — normalize to string "1"/"0"
+  const normalizeFlag = (v) => (v === undefined || v === null) ? "1" : String(v);
+  const allowLike = normalizeFlag(post.reactionAllowId) === "1";
+  const allowDislike = normalizeFlag(post.reactionDislikeId) === "1";
+  const allowComments = normalizeFlag(post.commentId) === "1";
+  const allowReplies = normalizeFlag(post.repliesId) === "1";
+
+  // Sync local state with backend user_reaction
+  useEffect(() => {
+    if (counts.user_reaction === "like") {
+      setLiked(true);
+      setDisliked(false);
+    } else if (counts.user_reaction === "dislike") {
+      setDisliked(true);
+      setLiked(false);
+    } else {
+      setLiked(false);
+      setDisliked(false);
+    }
+  }, [counts.user_reaction]);
+
+  const handleLikeClick = () => {
+    if (!allowLike) return;
+    onToggleReaction?.(postId, "like");
+  };
+
+  const handleDislikeClick = () => {
+    if (!allowDislike) return;
+    onToggleReaction?.(postId, "dislike");
+  };
+
+  const handleCommentSend = () => {
+    if (!allowComments) return;
+    if (commentText.trim()) {
+      onAddComment?.(postId, commentText);
+      setCommentText("");
+    }
+  };
 
   return (
     <div style={{
@@ -68,7 +128,7 @@ const PostCard = ({ post }) => {
               {post.announceTypeIcon && (
                 <img src={post.announceTypeIcon} style={{ width: 16, height: 16, borderRadius: "4px" }} />
               )}
-              <span style={{ color: "#fff", fontWeight: 600, fontSize: "13px" }}>Jhon</span>
+              <span style={{ color: "#fff", fontWeight: 600, fontSize: "13px" }}>{post.postedBy || "Jhon"}</span>
               <span style={{
                 fontSize: "10px", padding: "1px 7px", borderRadius: "20px",
                 background: "rgba(134,96,248,0.2)", color: "#c4b5fd", fontWeight: 500,
@@ -103,25 +163,39 @@ const PostCard = ({ post }) => {
         <div style={{ display: "flex", gap: "16px", alignItems: "center" }}>
           {/* Like */}
           <button
-            onClick={() => setLiked(p => !p)}
+            onClick={handleLikeClick}
+            title="Like this post"
             style={{ background: "none", border: "none", cursor: "pointer", padding: 0, lineHeight: 1 }}
           >
-            <FaHeart style={{ fontSize: 24, color: liked ? "#f43f5e" : "#9ca3af", transition: "color 0.2s" }} />
+            <FaHeart style={{ fontSize: 24, color: liked ? "#f43f5e" : "#9ca3af", transition: "transform 0.2s, color 0.2s", transform: liked ? "scale(1.15)" : "scale(1)" }} />
           </button>
 
-          {/* Comment */}
-          <button style={{ background: "none", border: "none", cursor: "pointer", padding: 0, lineHeight: 1 }}>
-            <FaRegComment style={{ fontSize: 23, color: "#9ca3af" }} />
+          {/* Dislike */}
+          <button
+            onClick={handleDislikeClick}
+            title="Dislike this post"
+            style={{ background: "none", border: "none", cursor: "pointer", padding: 0, lineHeight: 1 }}
+          >
+            <FaHeartCrack style={{ fontSize: 20, color: disliked ? "#f87171" : "#9ca3af", transition: "color 0.2s" }} />
           </button>
+
+           {/* Comment */}
+           <button onClick={() => allowComments && onOpenComments?.(postId, { allowComments, allowReplies })} style={{ background: "none", border: "none", cursor: allowComments ? "pointer" : "not-allowed", padding: 0, lineHeight: 1, opacity: allowComments ? 1 : 0.5 }}>
+             <FaRegComment style={{ fontSize: 23, color: "#9ca3af" }} />
+           </button>
 
           {/* Share / paper plane */}
-          <button style={{ background: "none", border: "none", cursor: "pointer", padding: 0, lineHeight: 1 }}>
+          <button 
+            onClick={() => onShareClick?.(post.id || post.announceId || post.announcement_id)}
+            title="Share with employees"
+            style={{ background: "none", border: "none", cursor: "pointer", padding: 0, lineHeight: 1 }}
+          >
             <FaPaperPlane style={{ fontSize: 21, color: "#9ca3af" }} />
           </button>
 
           {/* Views */}
           <span style={{ color: "#6b7280", fontSize: "12px", display: "flex", alignItems: "center", gap: "4px" }}>
-            <FaEye style={{ fontSize: 15 }} /> 0
+            <FaEye style={{ fontSize: 15 }} /> {post.views || 0}
           </span>
         </div>
 
@@ -137,13 +211,15 @@ const PostCard = ({ post }) => {
       {/* ── Likes count ── */}
       <div style={{ padding: "0 14px 6px" }}>
         <span style={{ color: "#fff", fontSize: "13px", fontWeight: 600 }}>
-          {liked ? 1 : 0} likes
+          {counts.likes} likes
         </span>
       </div>
 
       {/* ── Caption ── */}
       <div style={{ padding: "0 14px 10px" }}>
-        <span style={{ color: "#fff", fontWeight: 600, fontSize: "13px", marginRight: "6px" }}>Jhon</span>
+        <span style={{ color: "#fff", fontWeight: 600, fontSize: "13px", marginRight: "6px" }}>
+          {post.postedBy || "Jhon"}
+        </span>
         <span style={{ color: "#d1d5db", fontSize: "13px" }}>
           🎂 {post.subject} — {expanded || !isLong ? caption : caption.slice(0, 80) + "…"}
         </span>
@@ -164,13 +240,13 @@ const PostCard = ({ post }) => {
         borderTop: "0.5px solid rgba(255,255,255,0.06)", paddingTop: "8px",
       }}>
         <span style={{ color: "#4ade80", display: "flex", alignItems: "center", gap: "4px", fontSize: "13px" }}>
-          <FaHeart /> 0
+          <FaHeart /> {counts.likes}
         </span>
         <span style={{ color: "#f87171", display: "flex", alignItems: "center", gap: "4px", fontSize: "13px" }}>
-          <FaHeartCrack /> 0
+          <FaHeartCrack /> {counts.dislikes}
         </span>
         <span style={{ color: "#60a5fa", display: "flex", alignItems: "center", gap: "4px", fontSize: "13px" }}>
-          <FaCommentDots /> 0
+          <FaCommentDots /> {counts.comments}
         </span>
       </div>
 
@@ -186,13 +262,23 @@ const PostCard = ({ post }) => {
         }}>
           <img src={BirthImage} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         </div>
-        <InputGroup style={{ flex: 1 }}>
+          <InputGroup style={{ flex: 1 }}>
           <Form.Control
-            placeholder="Write a birthday wish..."
+            placeholder={allowComments ? "Write a comment..." : "Comments disabled for this announcement"}
+            value={commentText}
+            onChange={(e) => setCommentText(e.target.value)}
+            onKeyPress={(e) => { if (e.key === "Enter") handleCommentSend(); }}
             className="comment-input universal-input"
-            style={{ fontSize: "12px", background: "transparent", border: "none", color: "#9ca3af", padding: "0 4px" }}
+            disabled={!allowComments}
+            style={{ fontSize: "12px", background: "transparent", border: "none", color: "#9ca3af", padding: "0 4px", opacity: allowComments ? 1 : 0.6 }}
           />
-          <Button variant="link" className="send-btn" style={{ padding: 0 }}>
+          <Button 
+            variant="link" 
+            className="send-btn" 
+            onClick={handleCommentSend}
+            disabled={!allowComments}
+            style={{ padding: 0, cursor: allowComments ? 'pointer' : 'not-allowed' }}
+          >
             <FaPaperPlane style={{ color: "#8660F8", fontSize: 15 }} />
           </Button>
         </InputGroup>
@@ -202,14 +288,163 @@ const PostCard = ({ post }) => {
   );
 };
 
-/* ── Main export ── */
-const MainContent = ({ socialData }) => {
+/* ── Share Modal Component ── */
+const ShareModal = ({ show, onClose, postId, onShare, employeeList }) => {
+  const [selectedEmployees, setSelectedEmployees] = useState([]);
+
+  const handleShare = () => {
+    if (selectedEmployees.length === 0) {
+      toast.warning("Please select at least one employee");
+      return;
+    }
+    onShare?.(postId, selectedEmployees.map(e => e.value));
+    setSelectedEmployees([]);
+  };
+
   return (
-    <div className="main-content-hub" style={{ padding: "16px 8px" }}>
-      {Array.isArray(socialData) && socialData.map((post) => (
-        <PostCard key={post.id} post={post} />
-      ))}
-    </div>
+    <Modal show={show} onHide={onClose} centered backdrop="static" size="md" dialogClassName="share-modal">
+      <Modal.Header closeButton>
+        <div>
+          <Modal.Title className="modal-title">Share Announcement</Modal.Title>
+          <div className="modal-subtitle">Quickly share this announcement with selected employees</div>
+        </div>
+      </Modal.Header>
+      <Modal.Body>
+        <label style={{ color: "#9ca3af", fontSize: "12px", fontWeight: 600, display: "block", marginBottom: "8px" }}>
+          Select Employees to Share With
+        </label>
+        <Select
+          isMulti
+          options={employeeList || []}
+          value={selectedEmployees}
+          onChange={setSelectedEmployees}
+          placeholder="🔍 Search and select employees..."
+          styles={{
+            control: (base) => ({
+              ...base,
+              background: "rgba(255,255,255,0.03)",
+              border: "1px solid rgba(134,96,248,0.12)",
+              color: "#fff",
+              minHeight: 44,
+              boxShadow: 'none',
+              borderRadius: 8,
+            }),
+            option: (base, state) => ({
+              ...base,
+              background: state.isFocused ? "rgba(134,96,248,0.3)" : "rgba(22,22,44,0.9)",
+              color: "#fff",
+            }),
+            multiValue: (base) => ({
+              ...base,
+              background: "rgba(134,96,248,0.3)",
+            }),
+            multiValueLabel: (base) => ({
+              ...base,
+              color: "#c4b5fd",
+            }),
+          }}
+          classNamePrefix="share-select"
+          className="share-select-control"
+        />
+      </Modal.Body>
+      <Modal.Footer>
+        <div style={{ display: 'flex', gap: 10, width: '100%', justifyContent: 'flex-end' }}>
+          <button className="btn-cancel" onClick={onClose}>Cancel</button>
+          <button className="btn-share" onClick={handleShare}><FaCheck /> Share</button>
+        </div>
+      </Modal.Footer>
+    </Modal>
+  );
+};
+
+/* ── Main export ── */
+const MainContent = ({
+  socialData,
+  onToggleReaction,
+  onAddComment,
+  onReplyComment,
+  onGetComments,
+  onGetCounts,
+  onShareAnnouncement,
+  onOpenComments,
+  interactionCounts
+}) => {
+  const dispatch = useDispatch();
+  const announceStore = useSelector((state) => state.announce);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [sharePostId, setSharePostId] = useState(null);
+  const [taggedEmpList, setTaggedEmpList] = useState([]);
+  const user = JSON.parse(localStorage.getItem("user_data")) || {};
+
+  // Fetch employee list for sharing
+  useEffect(() => {
+    const getEmployeeList = () => {
+      dispatch(ancemntGetDataThird({
+        path: announceEmpListPath,
+        data: { userId: user.user_id }
+      }));
+    };
+    getEmployeeList();
+  }, [dispatch, user.user_id]);
+
+  // Fetch interaction counts for all posts when socialData loads
+useEffect(() => {
+  if (Array.isArray(socialData) && socialData.length > 0 && onGetCounts) {
+    socialData.forEach(post => {
+      const postId = post.id || post.announceId;
+      if (postId) {
+        onGetCounts(postId);
+      }
+    });
+  }
+}, [socialData]); // Remove onGetCounts from dependency or use useCallback in parent
+  useEffect(() => {
+    if (announceStore?.ancemntGetThirdSuccess && announceStore.ancemntGetThirdData) {
+      const empList = announceStore.ancemntGetThirdData.map((item) => ({
+        value: item.staffId,
+        label: item.fullName || item.name,
+      }));
+      setTaggedEmpList(empList);
+    }
+  }, [announceStore]);
+
+  const handleShareClick = (postId) => {
+    setSharePostId(postId);
+    setShowShareModal(true);
+  };
+
+  const handleShareSubmit = (postId, employeeIds) => {
+    onShareAnnouncement?.(postId, employeeIds);
+    setShowShareModal(false);
+    setSharePostId(null);
+  };
+
+  return (
+    <>
+       <div className="main-content-hub" style={{ padding: "16px 8px" }}>
+         {Array.isArray(socialData) && socialData.map((post) => (
+           <PostCard 
+             key={post.id || post.announceId} 
+             post={post} 
+             onToggleReaction={onToggleReaction}
+             onAddComment={onAddComment}
+             onShareClick={handleShareClick}
+             onOpenComments={onOpenComments}
+             interactionCounts={interactionCounts}
+             taggedEmpList={taggedEmpList}
+           />
+         ))}
+       </div>
+
+      {/* Share Modal */}
+      <ShareModal 
+        show={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        postId={sharePostId}
+        onShare={handleShareSubmit}
+        employeeList={taggedEmpList}
+      />
+    </>
   );
 };
 
