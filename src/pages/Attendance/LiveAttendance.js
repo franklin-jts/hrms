@@ -59,6 +59,22 @@ const resolveStatusStyle = (statusCode, statusText) => {
 
 const buildColumnDefs = (handleNavigate, showImage) => [
   {
+    headerName: "S.No",
+    width: 70,
+    pinned: "left",
+    headerClass: "ag-header-custom text-center",
+    cellClass: "text-center",
+    cellRenderer: (params) => {
+      const { node, api } = params;
+      const currentPage = (api && api.paginationGetCurrentPage) ? api.paginationGetCurrentPage() : 0;
+      const pageSize = (api && api.paginationGetPageSize) ? api.paginationGetPageSize() : (params?.context?.pageSize || 10);
+      const serial = currentPage * (pageSize || 10) + (node?.rowIndex ?? 0) + 1;
+      return (
+        <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{serial}</div>
+      );
+    },
+  },
+  {
     headerName:  "Employee ID",
     field:       "employeeId",
     width:       130,

@@ -304,46 +304,55 @@ const MonthlyAttendance = () => {
         </span>
       ),
     },
-    {
-      headerName: "Staff Name",
-      width: 240,
-      pinned: "left",
-      cellRenderer: (rowData) => (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-            cursor: "pointer",
-            height: "100%",
-          }}
-          onClick={() => handleShowAttendance(rowData)}
-        >
-          {/* Avatar */}
-          <div
-            style={{
-              width: "32px",
-              height: "32px",
-              borderRadius: "50%",
-              overflow: "hidden",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: getInitialColor(rowData.data.staffName),
-              color: "#FFFFFF",
-              fontWeight: 600,
-              fontSize: "12px",
-              fontFamily: "'Outfit', sans-serif",
-              flexShrink: 0,
-            }}
-          >
-            {getInitials(rowData.data.staffName)}
-          </div>
-          {/* Name */}
-          <span className="link-hover">{rowData.data.staffName}</span>
-        </div>
-      ),
-    },
+   {
+  headerName: "Staff Name",
+  width: 240,
+  pinned: "left",
+  cellStyle: {           // ✅ ADD THIS
+    display: 'flex',
+    alignItems: 'center',
+    padding: '0 8px',
+  },
+  cellRenderer: (rowData) => (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "10px",
+        cursor: "pointer",
+        height: "100%",
+        width: "100%",   // ✅ ADD THIS
+      }}
+      onClick={() => handleShowAttendance(rowData)}
+    >
+      {/* Avatar */}
+      <div
+        style={{
+          minWidth: "32px",  // ✅ minWidth instead of width
+          width: "32px",
+          height: "32px",
+          borderRadius: "50%",
+          overflow: "hidden",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: getInitialColor(rowData.data.staffName),
+          color: "#FFFFFF",
+          fontWeight: 600,
+          fontSize: "12px",
+          fontFamily: "'Outfit', sans-serif",
+          flexShrink: 0,
+        }}
+      >
+        {getInitials(rowData.data.staffName)}
+      </div>
+      {/* Name */}
+      <span className="link-hover" style={{ lineHeight: '1.2' }}>
+        {rowData.data.staffName}
+      </span>
+    </div>
+  ),
+},
     {
       headerName: "Phone Number",
       width: 140,
