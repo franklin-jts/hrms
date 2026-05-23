@@ -47,7 +47,7 @@ import {
   deactivateEmployeePath,
 } from "../../../services/config";
 import { Link, useNavigate } from "react-router-dom";
-import { Switch } from "@mui/material";
+import Switch from "@mui/material/Switch";
 
 // Import jsPDF and xlsx for PDF & Excel
 import jsPDF from "jspdf";
@@ -81,6 +81,10 @@ const StaffDetails = ({
   const [selectedRows, setSelectedRows] = useState([]);
   const [allChecked, setAllChecked] = useState(false);
   const [downloadType, setDownloadType] = useState("csv");
+  // Notice period toggle states (controlled switches)
+  const [notifyEmps, setNotifyEmps] = useState(true);
+  const [notifyManagers, setNotifyManagers] = useState(true);
+  const [sendHR, setSendHR] = useState(false);
 
   // Caching
   const cachedDataRef = useRef(null);
@@ -180,8 +184,7 @@ const StaffDetails = ({
     fetchEmployeeList();
   };
 
-  const handleToggleChange = (e) => {
-    const checked = e.target.checked;
+  const handleToggleChange = (_, checked) => {
     setShowCheckboxes(checked);
     if (!checked) {
       setSelectedRows([]);
@@ -189,8 +192,7 @@ const StaffDetails = ({
     }
   };
 
-  const handleAllCheck = (e) => {
-    const checked = e.target.checked;
+  const handleAllCheck = (_, checked) => {
     setAllChecked(checked);
     setSelectedRows(checked ? currentData.map((i) => i.staffId) : []);
   };
@@ -854,18 +856,33 @@ const StaffDetails = ({
                   <Col md={4} lg={3}>
                     <div className="setting-switch-enbl-dsbl setting-border-one mb-4">
                       <div className="color-white mb-3 font-weight-200">Notifications</div>
-                      <div className="d-flex align-items-center justify-content-start gap-2">
-                        <Switch type="switch" id="notify-emps" defaultChecked />
-                        <span className="color-white font-14 font-weight-200">Notify employee about this change</span>
-                      </div>
-                      <div className="d-flex align-items-center justify-content-start gap-2">
-                        <Switch type="switch" id="notify-managers" defaultChecked />
-                        <span className="color-white font-14 font-weight-200">Notify reporting manager</span>
-                      </div>
-                      <div className="d-flex align-items-center justify-content-start gap-2">
-                        <Switch type="switch" id="send-hrs" />
-                        <span className="color-white font-14 font-weight-200">Send HR confirmation email</span>
-                      </div>
+                        <div className="d-flex align-items-center justify-content-start gap-2">
+                          <Switch
+                            inputProps={{ 'aria-label': 'notify-employee' }}
+                            checked={notifyEmps}
+                            onChange={(e, checked) => setNotifyEmps(checked)}
+                            color="primary"
+                          />
+                          <span className="color-white font-14 font-weight-200">Notify employee about this change</span>
+                        </div>
+                        <div className="d-flex align-items-center justify-content-start gap-2">
+                          <Switch
+                            inputProps={{ 'aria-label': 'notify-managers' }}
+                            checked={notifyManagers}
+                            onChange={(e, checked) => setNotifyManagers(checked)}
+                            color="primary"
+                          />
+                          <span className="color-white font-14 font-weight-200">Notify reporting manager</span>
+                        </div>
+                        <div className="d-flex align-items-center justify-content-start gap-2">
+                          <Switch
+                            inputProps={{ 'aria-label': 'send-hr' }}
+                            checked={sendHR}
+                            onChange={(e, checked) => setSendHR(checked)}
+                            color="primary"
+                          />
+                          <span className="color-white font-14 font-weight-200">Send HR confirmation email</span>
+                        </div>
                     </div>
 
                     <div className="setting-switch-enbl-dsbl setting-border-one warning-bdr">
