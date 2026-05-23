@@ -557,6 +557,7 @@ const Index = () => {
                 pinned: "left",
                 suppressMenu: true,
                 suppressSorting: true,
+                cellStyle: { display: "flex", alignItems: "center", justifyContent: "center" },
             },
             {
                 headerName: "Employee ID",
@@ -566,41 +567,87 @@ const Index = () => {
                 suppressRowClickSelection: true,
                 cellRenderer: (params) => <span>{params.data.staffId || params.data.id || params.data.employeeId || "-"}</span>,
             },
-            {
-                headerName: "Staff Name",
-                field: "employeeName", // Add field for export
-                cellRenderer: (params) => {
-                    const employeeName = params.data.employeeName || "";
-                    const jobTitle = params.data.jobTitle || "-";
+          {
+    headerName: "Staff Name",
+    field: "employeeName", // Add field for export
+    cellRenderer: (params) => {
+        const employeeName = params.data.employeeName || "";
+        const jobTitle = params.data.jobTitle || "-";
 
-                    return (
-                        <div style={{ display: "flex", alignItems: "center", gap: "5px", cursor: "pointer" }}>
-                            <div style={{
-                                width: "30px",
-                                height: "30px",
-                                border: "1px solid lightgray",
-                                borderRadius: "50%",
-                                overflow: "hidden",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                backgroundColor: getInitialColor(employeeName),
-                                color: "white",
-                                fontWeight: "bold",
-                                fontSize: "12px",
-                            }}>
-                                {getInitials(employeeName)}
-                            </div>
-                            <div style={{ display: "flex", flexDirection: "column",lineHeight: "1.2" }}>
-                                <p className="font-weight-400 link-hover">{employeeName || "-"}</p>
-                                <p className="color-gray font-weight-200 font-12">{jobTitle}</p>
-                            </div>
-                        </div>
-                    );
-                },
-                pinned: "left",
-                width: "250px",
-            },
+        return (
+            <div style={{ 
+                display: "flex", 
+                alignItems: "center", 
+                gap: "12px",  // Increased gap for better spacing
+                cursor: "pointer",
+                height: "100%",  // Ensure full height alignment
+                width: "100%",   // Take full width
+                padding: "8px 0"  // Vertical padding for better spacing
+            }}
+            onClick={() => params.context?.onStaffClick?.(params.data)}  // Optional click handler
+            >
+                {/* Avatar Circle */}
+                <div style={{
+                    width: "36px",  // Slightly increased for better visibility
+                    height: "36px",
+                    borderRadius: "50%",
+                    overflow: "hidden",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: getInitialColor(employeeName),
+                    color: "white",
+                    fontWeight: "bold",
+                    fontSize: "14px",  // Slightly larger font
+                    flexShrink: 0,  // Prevent avatar from shrinking
+                    textTransform: "uppercase"  // Ensure initials are uppercase
+                }}>
+                    {getInitials(employeeName)}
+                </div>
+
+                {/* Staff Info Container */}
+                <div style={{ 
+                    display: "flex", 
+                    flexDirection: "column",
+                    lineHeight: "1.3",  // Improved line height
+                    gap: "4px",  // Space between name and job title
+                    flex: 1,  // Take remaining space
+                    minWidth: 0  // Allow text truncation
+                }}>
+                    <span 
+                        className="font-weight-400 link-hover"
+                        style={{
+                            fontSize: "14px",
+                            color: "#ffffff",
+                            whiteSpace: "nowrap",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis"
+                        }}
+                    >
+                        {employeeName || "-"}
+                    </span>
+                    <span 
+                        className="color-gray font-weight-200 font-12"
+                        style={{
+                            fontSize: "12px",
+                            color: "#a0a0a0",
+                            whiteSpace: "nowrap",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis"
+                        }}
+                    >
+                        {jobTitle}
+                    </span>
+                </div>
+            </div>
+        );
+    },
+    pinned: "left",
+    width: 250,  // Changed to number for consistency
+    flex: 1,  // Add flex for responsive behavior
+    sortable: true,  // Enable sorting by employee name
+    filter: true,     // Enable filtering
+},
             {
                 headerName: "PAN",
                 field: "panNumber", // Add field for export
@@ -1123,12 +1170,15 @@ const getRecentActivity = useCallback(async () => {
             {/* Selection Actions Bar */}
             <div className='setting-border height-auto d-flex align-items-center justify-content-between gap-2 mb-4 p-4'>
                 <div className='d-flex align-items-center gap-2'>
-                    <input type="checkbox" checked={selectedCount > 0 && selectedCount === tdsEmpList.length}
+                    <input
+                        type="checkbox"
+                        checked={selectedCount > 0 && selectedCount === tdsEmpList.length}
                         onChange={(e) => {
                             if (gridRef.current?.api) {
                                 e.target.checked ? gridRef.current.api.selectAll() : gridRef.current.api.deselectAll();
                             }
                         }}
+                        style={{ margin: 0, verticalAlign: "middle", width: 16, height: 16 }}
                     />
                     <span className='color-white font-weight-200 font-14'>Select All ({tdsEmpList.length} items)</span>
                     <span className='color-white font-weight-200 font-14'>|</span>
