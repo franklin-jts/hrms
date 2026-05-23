@@ -235,6 +235,22 @@ const RunPayroll = () => {
     if (runPayrollPage > maxIdx) setRunPayrollPage(maxIdx);
   }, [filteredEmployeeRows.length, runPayrollPageSize, runPayrollPage]);
 
+  // ── Calculate total disbursement for selected employees only ──
+  const selectedEmployeesTotal = useMemo(() => {
+    if (selectedEmployees.length === 0) {
+      return salarySummary?.OverallCostToCompany || 0;
+    }
+    const selectedRows = employeeRows.filter((emp) => selectedEmployees.includes(emp.key));
+    return selectedRows.reduce((sum, emp) => {
+      // Extract numeric value from formatted gross salary
+      const grossStr = emp.gross;
+      const grossNum = typeof grossStr === "string"
+        ? Number(grossStr.replace(/[₹,]/g, "")) || 0
+        : Number(grossStr) || 0;
+      return sum + grossNum;
+    }, 0);
+  }, [selectedEmployees, employeeRows, salarySummary?.OverallCostToCompany]);
+
   const insightData = useMemo(() => {
     const s = salarySummary || {};
     return [
@@ -697,8 +713,8 @@ const RunPayroll = () => {
               <h3 style={{ fontSize: 20, fontWeight: 700, marginBottom: 8, color: "var(--text-primary)" }}>Payroll Run Successful!</h3>
               <p style={{ color: "var(--text-muted)", fontSize: 14, marginBottom: 16 }}>
                 {monthLabel || selectedMonth} payroll run recorded for {selectedEmployees.length || filteredEmployeeRows.length} selected employee(s).
-                {salarySummary?.OverallCostToCompany != null && salarySummary?.OverallCostToCompany !== ""
-                  ? ` Total disbursement (overall CTC): ${formatInr(salarySummary.OverallCostToCompany)}.`
+                {selectedEmployeesTotal != null && selectedEmployeesTotal !== 0
+                  ? ` Total disbursement (overall CTC): ${formatInr(selectedEmployeesTotal)}.`
                   : ""}
               </p>
               <div style={{ display: "flex", gap: 16, fontSize: 12 }}>
