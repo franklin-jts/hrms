@@ -719,9 +719,9 @@
 
 .ag-theme-quartz .custom-wrap-cell {
   white-space: normal !important;
-  line-height: 1.4 !important;
-  padding-top: 8px;
-  padding-bottom: 8px;
+  line-height: 1.35 !important;
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 
 .ag-theme-quartz .ag-header-cell-label {
@@ -5191,16 +5191,19 @@ select.statusOrange>option {
   color: var(--main-gray-clr);
   border: none;
   border-bottom: 2px solid transparent;
-  padding: 5px;
+  padding: 5px 8px;
+  transition: all 0.2s ease;
 }
 
 .tds-tab .tds-tab-item.active {
-  border-bottom: 2px solid #8B5CF6;
+  border-bottom: none;
+  background: rgba(139,92,246,0.12);
   color: #8B5CF6;
+  border-radius: 999px;
 }
 
 .p-20-30 {
-  padding: 20px 30px;
+  padding: 90px 30px 20px;
 }
 
 .tds-settings-tab .settings-tabs {

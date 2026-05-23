@@ -160,6 +160,22 @@
   font-size: 12px !important;
 }
 
+/* Center helper for small utility classes used by attendance grids */
+.ag-theme-quartz.custom-grid .text-center {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+}
+
+/* Ensure header labels can be centered when requested */
+.ag-theme-quartz.custom-grid .ag-header-cell.text-center .ag-header-cell-label,
+.ag-theme-quartz.custom-grid .ag-header-cell .ag-header-cell-label {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
 /* ============================================================
    REACT-CALENDAR — Single consolidated block (no duplicates)
    ============================================================ */
