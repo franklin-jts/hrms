@@ -77,6 +77,7 @@ import MoreSettings from "../setting/MoreSettings/MoreSettings";
 import ShiftSetting from "../setting/MoreSettings/ShiftSettings";
 import Notification from "../pages/Notification/Index";
 import AddAnnouncement from "../pages/Notification/AddNotification"
+import ShareModalPreview from "../pages/Notification/ShareModalPreview";
 import MultiAttendance from "../pages/MultiAttendance/Index";
 import UpdateAttendance from "../setting/MoreSettings/UpdateAttendance";
 import LeaveSettings from "../setting/LeaveSettings/LeaveSettings";
@@ -170,6 +171,7 @@ const Routes = () => {
         },
         // Notification routes ---------------------------------------------------------------
         { path: "/notification", Component: <Notification />, },
+        { path: "/share-preview", Component: <ShareModalPreview /> },
         { path: "/add-announcement", Component: <AddAnnouncement /> },
         // Settings routes ---------------------------------------------------------------
         {
