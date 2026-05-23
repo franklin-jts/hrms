@@ -3,7 +3,7 @@ import "./CompanyDetails.css";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import Avatar from "@mui/material/Avatar";
 import { useCallback, useEffect, useState } from "react";
-import { ToastContainer, toast } from "react-toastify";
+import { ToastContainer } from "react-toastify";
 import { IoCameraSharp } from "react-icons/io5";
 import { MdBusiness, MdLocationOn, MdPhone } from "react-icons/md";
 import { FaIdCard, FaHashtag } from "react-icons/fa";
@@ -81,8 +81,12 @@ const toast = useGlobalToast();
     if (commonState.commonGetSuccess) {
       setBusiness(commonState.commonGetData);
     }
-    if (commonState.commonGetOneSuccess) {
-      const data = commonState.commonGetOneData[0];
+   if (
+  commonState.commonGetOneSuccess &&
+  Array.isArray(commonState.commonGetOneData) &&
+  commonState.commonGetOneData.length > 0
+) {
+  const data = commonState.commonGetOneData[0];
       setUserDetail(data);
       setAddStaff((prev) => ({
         ...prev,
