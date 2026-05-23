@@ -175,49 +175,70 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
   const columns = [
     {
       headerName: "S.No",
-      valueGetter: (params) => params.node.rowIndex + 1,
-      width: 60,
+      valueGetter: (params) => {
+        const rowIndex = params.node?.rowIndex || 0;
+        const api = params.api;
+        if (api?.paginationGetCurrentPage && api?.paginationGetPageSize) {
+          const currentPage = api.paginationGetCurrentPage() || 0;
+          const pageSize = api.paginationGetPageSize() || 1;
+          return currentPage * pageSize + rowIndex + 1;
+        }
+        return rowIndex + 1;
+      },
+      width: 70,
       pinned: "left",
+      headerClass: "text-center",
+      cellClass: "text-center",
+      cellStyle: {
+        display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 6px'
+      },
     },
     {
       headerName: "Employee ID",
       field: "employeeId",
       width: 120,
       pinned: "left",
+      cellStyle: { display: 'flex', alignItems: 'center', padding: '0 8px' },
     },
-    {
-      headerName: "Name",
-      cellRenderer: (params) => {
-        return (
-          <Link
-            to={`user-info/${params.data.staffId}`}
-            className="table-link d-flex align-items-center justify-content-start gap-2"
-          >
-            <div
-              style={{
-                width: "30px",
-                height: "30px",
-                border: "1px solid lightgray",
-                borderRadius: "50%",
-                overflow: "hidden",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: getInitialColor(params.data.name),
-                color: "white",
-                fontWeight: "bold",
-                fontSize: "12px",
-              }}
-            >
-              {getInitials(params.data.name)}
-            </div>
-            {params.data.name}
-          </Link>
-        );
-      },
-      pinned: "left",
-      width: "350px",
-    },
+{
+  headerName: "Name",
+  field: "name",           // ✅ Add field for proper sorting/filtering
+  cellRenderer: (params) => {
+    return (
+      <Link
+        to={`user-info/${params.data.staffId}`}
+        className="table-link d-flex align-items-center justify-content-start gap-2"
+      >
+        <div
+          style={{
+            minWidth: "30px",   // ✅ minWidth instead of width so it doesn't shrink
+            height: "30px",
+            border: "1px solid lightgray",
+            borderRadius: "50%",
+            overflow: "hidden",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: getInitialColor(params.data.name),
+            color: "white",
+            fontWeight: "bold",
+            fontSize: "12px",
+            flexShrink: 0,      // ✅ Prevents avatar from squishing
+          }}
+        >
+          {getInitials(params.data.name)}
+        </div>
+        <span style={{ lineHeight: "1.2" }}>{params.data.name}</span>
+      </Link>
+    );
+  },
+  pinned: "left",
+  width: 250,              // ✅ Number not string
+  autoHeight: true,        // ✅ Let row grow with content
+  wrapText: true,          // ✅ Wrap long names
+  resizable: true,         // ✅ Allow manual resize
+  cellClass: "custom-wrap-cell",
+},
     {
       headerName: "Job Title",
       field: "job_title",
@@ -226,11 +247,9 @@ const BankList = ({ dispatch, user, state, branchList, designationList, departme
     {
       headerName: "Branch",
       field: "branchName",
-      width: "200px",
-      autoHeight: true,
-      wrapText: true,
+      width: 200,
       resizable: true,
-      cellClass: "custom-wrap-cell",
+      cellStyle: { whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden', padding: '6px 8px', display: 'flex', alignItems: 'center' },
     },
     {
       headerName: "Account Type",
@@ -510,9 +529,10 @@ const downloadBulkData = () => {
                 <AgGridReact
                   rowData={Array.isArray(filteredUsersList) ? filteredUsersList : []}
                   columnDefs={columns}
-                  omLayout="autoHeight"
                   pagination={true}
                   paginationPageSize={paginationPageSize}
+                  rowHeight={48}
+                  defaultColDef={{ sortable: true, resizable: true, suppressMovable: true }}
                   onGridReady={onGridReady}
                 />
               )}
