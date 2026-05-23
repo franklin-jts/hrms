@@ -7,11 +7,18 @@ const baseUrl = process.env.REACT_APP_BASE_URI;
 const user = JSON.parse(localStorage.getItem("user_data")) || {};
 
 const accountType = user?.account_type;
-const config_ = {}
+const config_ = {};
 config_.headers = {
-    "Authorization": `Bearer 7fa5d115dbbf825a0a4abb2b2a7f37de`,
-    "Content-Type": "multipart/form-data",
-    "staffId": null,
+    "Authorization": `Bearer ${user?.token || "7fa5d115dbbf825a0a4abb2b2a7f37de"}`,
+    "staffId": user?.staffId || null,
+};
+
+const configJson = {
+    headers: {
+        "Authorization": `Bearer ${user?.token || "7fa5d115dbbf825a0a4abb2b2a7f37de"}`,
+        "Content-Type": "application/json",
+        "staffId": user?.staffId || null,
+    }
 };
 
 // note : ancemnt == announcement ===============================
@@ -27,6 +34,13 @@ const initialState = {
     ancemntErrorOne: false,
     ancemntMessageOne: null,
     ancemntDataOne: null,
+
+    // Interaction endpoint state
+    interactionLoading: false,
+    interactionSuccess: false,
+    interactionError: false,
+    interactionMessage: null,
+    interactionData: null,
 
     ancemntGetLoading: false,
     ancemntGetSuccess: false,
@@ -100,10 +114,10 @@ export const ancemntSaveData = createAsyncThunk(
                 data: [],
             },
         };
-        return parseInt(accountType) === 2
+return parseInt(accountType) === 2
             ? result
             : await axios
-                .post(url, data, config_)
+                .post(url, data, data instanceof FormData ? config_ : configJson)
                 .then((response) => {
                     return response;
                 })
@@ -140,7 +154,7 @@ export const ancemntSaveDataOne = createAsyncThunk(
         return parseInt(accountType) === 2
             ? result
             : await axios
-                .post(url, data, config)
+                .post(url, data, data instanceof FormData ? config_ : configJson)
                 .then((response) => {
                     return response;
                 })
@@ -272,7 +286,7 @@ export const ancemntGetDataThird = createAsyncThunk(
         return parseInt(accountType) === 2
             ? result
             : await axios
-                .post(url, data, config)   // ✅ JSON content-type
+                .post(url, data, configJson)   // ✅ JSON content-type
                 .then((response) => {
                     return response;
                 })
@@ -309,7 +323,7 @@ export const ancemntGetDataFourth = createAsyncThunk(
         return parseInt(accountType) === 2
             ? result
             : await axios
-                .post(url, data, config)   // ✅ JSON content-type
+                .post(url, data, configJson)   // ✅ JSON content-type
                 .then((response) => {
                     return response;
                 })
@@ -376,7 +390,7 @@ export const ancemntNotification = createAsyncThunk(
         return parseInt(accountType) === 2
             ? result
             : await axios
-                .post(url, data, config)
+                .post(url, data, configJson)
                 .then((response) => {
                     return response;
                 })
@@ -394,6 +408,34 @@ export const ancemntNotification = createAsyncThunk(
                         return error;
                     }
                 });
+    }
+);
+
+// Unified Interaction Endpoint (JSON)
+export const announcementInteraction = createAsyncThunk(
+    "announcementInteraction",
+    async (body) => {
+        const { path, data } = body;
+        const url = baseUrl + path;
+
+        return await axios
+            .post(url, data, configJson)
+            .then((response) => {
+                return response;
+            })
+            .catch((error) => {
+                if (!navigator.onLine) {
+                    return {
+                        response: {
+                            data: [],
+                            message: "No Internet Connection Found",
+                            success: false,
+                        },
+                    };
+                } else {
+                    return error;
+                }
+            });
     }
 );
 
@@ -559,6 +601,14 @@ const ancemntSlice = createSlice({
             state.ancmtTitleSuccess = false;
             state.ancmtTitleError = false;
             state.ancmtTitleMessage = null;
+        },
+
+        initInteractionState: (state) => {
+            state.interactionLoading = false;
+            state.interactionSuccess = false;
+            state.interactionError = false;
+            state.interactionMessage = null;
+            state.interactionData = null;
         }
     },
 
@@ -1019,10 +1069,52 @@ const ancemntSlice = createSlice({
             state.ancemntMessageOne = null;
             state.ancemntDataOne = null;
         });
+        // Interaction endpoint handlers
+        builder.addCase(announcementInteraction.pending, (state) => {
+            state.interactionLoading = true;
+            state.interactionSuccess = false;
+            state.interactionError = false;
+            state.interactionMessage = null;
+            state.interactionData = null;
+        });
+        builder.addCase(announcementInteraction.fulfilled, (state, action) => {
+            const status = action.payload.status;
+            if (status == 200 || status == "200") {
+                if (
+                    action.payload.data.status == true ||
+                    action.payload.data.status == "true"
+                ) {
+                    state.interactionLoading = false;
+                    state.interactionSuccess = true;
+                    state.interactionError = false;
+                    state.interactionMessage = action.payload.data.message;
+                    state.interactionData = action.payload.data.data || action.payload.data;
+                } else {
+                    state.interactionLoading = false;
+                    state.interactionSuccess = false;
+                    state.interactionError = true;
+                    state.interactionMessage = action.payload.data.message || action.payload.data.msg;
+                    state.interactionData = null;
+                }
+            } else {
+                state.interactionLoading = false;
+                state.interactionSuccess = false;
+                state.interactionError = true;
+                state.interactionMessage = action.payload.response?.data?.message || "Unknown error";
+                state.interactionData = null;
+            }
+        });
+        builder.addCase(announcementInteraction.rejected, (state) => {
+            state.interactionLoading = false;
+            state.interactionSuccess = false;
+            state.interactionError = true;
+            state.interactionMessage = null;
+            state.interactionData = null;
+        });
     },
 });
 
-export const { initState, initAncemntState, initNotification, initNotiCountState, initAncmtTitleState } =
+export const { initState, initAncemntState, initNotification, initNotiCountState, initAncmtTitleState, initInteractionState } =
     ancemntSlice.actions;
 
 export default ancemntSlice.reducer;
