@@ -16,6 +16,7 @@ import {
 } from "../../../../services/config";
 
 import { fetchBranchData } from "../../../../redux/slices/branchSlice";
+import { fetchReimburseData } from "../../../../redux/slices/reimbursementSlice";
 import { fetchData } from "../../../../redux/slices/shiftsSlice";
 import {
   commonSaveData,
@@ -41,6 +42,9 @@ const C = {
   muted:           "var(--pay-text-muted)",
   purple:          "#8660F8",
 };
+
+// Default palette used for small breakdown charts and fallbacks
+const DEFAULT_COLORS = ["#8660F8", "#F59E0B", "#4ADE80", "#3B82F6", "#A855F7", "#EC4899"];
 
 // ─── Inline style helpers ─────────────────────────────────────────────────────
 const s = {
@@ -777,6 +781,7 @@ const Reimbursement = () => {
   const branchState = useSelector((st) => st.branch);
   const shiftState  = useSelector((st) => st.shift);
   const commonStore = useSelector((st) => st.common);
+  const reimburseStore = useSelector((st) => st.reimburse || {});
 
   // ── UI state ─────────────────────────────────────────────────────────────
   const [adjustmentsHandoff, setAdjustmentsHandoff] = useState(null);
@@ -848,6 +853,8 @@ const Reimbursement = () => {
       fetchList(filterState.payrollMonth);
       fetchSummary(filterState.payrollMonth);
     }
+    // also fetch reimbursements summary into reimburse slice
+    if (user.user_id) dispatch(fetchReimburseData({ userId: user.user_id }));
   }, [filterState.payrollMonth, fetchList, fetchSummary]);
 
   // ── Handle GET list response ──────────────────────────────────────────────
@@ -917,6 +924,49 @@ const Reimbursement = () => {
   const isAllSelected   = displayList.length > 0 && selectedRows.length === displayList.length;
   const selectedCount   = selectedRows.length;
   const selectedTotal   = displayList.filter(r => selectedRows.includes(r.id)).reduce((s, r) => s + Number(r.amount || 0), 0);
+
+  // ── Live reimbursements summary (fallback to local summary/demo data)
+  const live = reimburseStore.reimburseGetData || {};
+  const pendingCountLive = Number(live.pendingApprovals ?? live.pendingClaims ?? summary.pendingApprovals ?? 0);
+  const readyToApproveLive = Number(live.readyToApprove ?? Math.max(0, pendingCountLive - 2));
+  const needReviewLive = Number(live.needReview ?? 2);
+
+  const policyMatrixRoles = (live.policyMatrix?.roles || live.policyMatrix || null) ? (
+    (live.policyMatrix.roles || live.policyMatrix)
+  ) : [
+    { role: "Executive", cap: "₹3,000" },
+    { role: "Engineer", cap: "₹5,000" },
+    { role: "Manager", cap: "₹8,000" },
+    { role: "Senior Manager", cap: "₹12,000" },
+  ];
+
+  const categoryLimitsLive = live.categoryLimits || {
+    Travel: "₹2,500/month",
+    Food: "₹1,500/month",
+    Fuel: "₹3,000/month",
+    Other: "₹1,000/month",
+  };
+
+  const policyAlertsLive = live.policyAlerts || {
+    nearMonthlyLimit: live.nearMonthlyLimit ?? 7,
+    exceededCategoryCap: live.exceededCategoryCap ?? 3,
+    approvalExceptions: live.approvalExceptions ?? 2,
+  };
+
+  const categoryBreakdownLive = Array.isArray(live.categoryBreakdown)
+    ? live.categoryBreakdown.map((c) => ({ label: c.label || c.name, amount: c.amount || c.value || "—", pct: Number(c.pct || c.percent || 0), color: c.color }))
+    : [
+        { label: "Travel", amount: "₹52k", pct: 35, color: C.purple },
+        { label: "Food", amount: "₹24k", pct: 16, color: "#22c55e" },
+        { label: "Fuel", amount: "₹18k", pct: 12, color: "#3b82f6" },
+        { label: "Other", amount: "₹11k", pct: 7, color: "#a855f7" },
+      ];
+
+  const approvalAlertsLive = live.approvalAlerts || [
+    { label: "Pending > 3 Days", count: live.pendingOver3Days ?? 5, icon: "fa-clock", color: "#ef4444", bg: "rgba(239,68,68,0.05)", border: "rgba(239,68,68,0.2)" },
+    { label: "Needs Receipt Fix", count: live.needsReceiptFix ?? 3, icon: "fa-receipt", color: "#f59e0b", bg: "rgba(245,158,11,0.05)", border: "rgba(245,158,11,0.2)" },
+    { label: "Duplicate Suspected", count: live.duplicateSuspected ?? 1, icon: "fa-copy", color: "#3b82f6", bg: "rgba(59,130,246,0.05)", border: "rgba(59,130,246,0.2)" },
+  ];
 
   // ── Approve row (PUT approveStatus=1) ─────────────────────────────────────
   const approveRow = (row, approvedAmount) => {
@@ -1519,11 +1569,11 @@ const Reimbursement = () => {
             <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
               <h3 style={{ fontSize: 13, fontWeight: 700, marginBottom: 16 }}>Today Pending Actions</h3>
               {[
-                { label: "Pending Claims",    value: pendingCount,   color: C.text     },
-                { label: "Selected",          value: selectedCount,  color: C.purple   },
-                { label: "Ready to Approve",  value: Math.max(0, pendingCount - 2), color: "#22c55e" },
-                { label: "Need Review",       value: 2,              color: "#f59e0b"  },
-              ].map((item, i) => (
+                  { label: "Pending Claims",    value: pendingCountLive,   color: C.text     },
+                  { label: "Selected",          value: selectedCount,      color: C.purple   },
+                  { label: "Ready to Approve",  value: readyToApproveLive, color: "#22c55e" },
+                  { label: "Need Review",       value: needReviewLive,     color: "#f59e0b"  },
+                ].map((item, i) => (
                 <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 0", borderBottom: i < 3 ? `1px solid ${C.border}` : "none" }}>
                   <span style={{ fontSize: 12, color: C.muted }}>{item.label}</span>
                   <span style={{ fontSize: 18, fontWeight: 700, color: item.color }}>{item.value}</span>
@@ -1538,31 +1588,21 @@ const Reimbursement = () => {
                 <span style={{ fontSize: 11, color: C.muted }}>Designation</span>
                 <span style={{ fontSize: 11, fontWeight: 600, color: C.text }}>Monthly Cap</span>
               </div>
-              {[
-                { role: "Executive",       cap: "₹3,000"  },
-                { role: "Engineer",        cap: "₹5,000"  },
-                { role: "Manager",         cap: "₹8,000"  },
-                { role: "Senior Manager",  cap: "₹12,000" },
-              ].map((r, i) => (
+              {policyMatrixRoles.map((r, i) => (
                 <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 0" }}>
-                  <span style={{ fontSize: 12, color: C.text }}>{r.role}</span>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: C.purple }}>{r.cap}</span>
+                  <span style={{ fontSize: 12, color: C.text }}>{r.role || r.label}</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: C.purple }}>{r.cap || r.capAmount || "—"}</span>
                 </div>
               ))}
               <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 14, marginTop: 8 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: C.text, marginBottom: 12, textTransform: "uppercase", letterSpacing: "0.06em" }}>Category Limits</div>
-                {[
-                  { icon: "fa-plane",    color: C.purple,  label: "Travel", cap: "₹2,500/month" },
-                  { icon: "fa-utensils", color: "#22c55e", label: "Food",   cap: "₹1,500/month" },
-                  { icon: "fa-gas-pump", color: "#3b82f6", label: "Fuel",   cap: "₹3,000/month" },
-                  { icon: "fa-briefcase",color: "#a855f7", label: "Other",  cap: "₹1,000/month" },
-                ].map((c, i) => (
+                {["Travel", "Food", "Fuel", "Other"].map((label, i) => (
                   <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <i className={`fa-solid ${c.icon}`} style={{ color: c.color, fontSize: 12 }} />
-                      <span style={{ fontSize: 12 }}>{c.label}</span>
+                      <i className={`fa-solid ${label === "Travel" ? "fa-plane" : label === "Food" ? "fa-utensils" : label === "Fuel" ? "fa-gas-pump" : "fa-briefcase"}`} style={{ color: label === "Travel" ? C.purple : label === "Food" ? "#22c55e" : label === "Fuel" ? "#3b82f6" : "#a855f7", fontSize: 12 }} />
+                      <span style={{ fontSize: 12 }}>{label}</span>
                     </div>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: C.muted }}>{c.cap}</span>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: C.muted }}>{categoryLimitsLive[label] || "—"}</span>
                   </div>
                 ))}
               </div>
@@ -1575,9 +1615,9 @@ const Reimbursement = () => {
             <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
               <h3 style={{ fontSize: 13, fontWeight: 700, marginBottom: 14 }}>Policy Alerts</h3>
               {[
-                { icon: "fa-triangle-exclamation", color: "#f59e0b", bg: "rgba(245,158,11,0.05)",  border: "rgba(245,158,11,0.2)",  label: "Near monthly limit",    count: 7 },
-                { icon: "fa-circle-exclamation",   color: "#ef4444", bg: "rgba(239,68,68,0.05)",   border: "rgba(239,68,68,0.2)",   label: "Exceeded category cap", count: 3 },
-                { icon: "fa-shield-halved",         color: "#3b82f6", bg: "rgba(59,130,246,0.05)",  border: "rgba(59,130,246,0.2)",  label: "Approval exceptions",   count: 2 },
+                { icon: "fa-triangle-exclamation", color: "#f59e0b", bg: "rgba(245,158,11,0.05)",  border: "rgba(245,158,11,0.2)",  label: "Near monthly limit",    count: policyAlertsLive.nearMonthlyLimit ?? 0 },
+                { icon: "fa-circle-exclamation",   color: "#ef4444", bg: "rgba(239,68,68,0.05)",   border: "rgba(239,68,68,0.2)",   label: "Exceeded category cap", count: policyAlertsLive.exceededCategoryCap ?? 0 },
+                { icon: "fa-shield-halved",         color: "#3b82f6", bg: "rgba(59,130,246,0.05)",  border: "rgba(59,130,246,0.2)",  label: "Approval exceptions",   count: policyAlertsLive.approvalExceptions ?? 0 },
               ].map((a, i) => (
                 <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 12px", background: a.bg, border: `1px solid ${a.border}`, borderRadius: 8, marginBottom: 8 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -1592,19 +1632,14 @@ const Reimbursement = () => {
             {/* Category Breakdown */}
             <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
               <h3 style={{ fontSize: 13, fontWeight: 700, marginBottom: 14 }}>Category Breakdown</h3>
-              {[
-                { label: "Travel", amount: "₹52k", pct: 35, color: C.purple    },
-                { label: "Food",   amount: "₹24k", pct: 16, color: "#22c55e"  },
-                { label: "Fuel",   amount: "₹18k", pct: 12, color: "#3b82f6"  },
-                { label: "Other",  amount: "₹11k", pct: 7,  color: "#a855f7"  },
-              ].map((c, i) => (
+              {categoryBreakdownLive.map((c, i) => (
                 <div key={i} style={{ marginBottom: 12 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
                     <span style={{ color: C.muted }}>{c.label}</span>
                     <span style={{ fontWeight: 600 }}>{c.amount}</span>
                   </div>
                   <div style={{ width: "100%", background: C.surfaceSecondary, height: 6, borderRadius: 3, overflow: "hidden" }}>
-                    <div style={{ width: `${c.pct}%`, height: "100%", borderRadius: 3, background: c.color }} />
+                    <div style={{ width: `${c.pct}%`, height: "100%", borderRadius: 3, background: c.color || DEFAULT_COLORS[i % DEFAULT_COLORS.length] }} />
                   </div>
                 </div>
               ))}
@@ -1613,11 +1648,7 @@ const Reimbursement = () => {
             {/* Approval Alerts */}
             <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
               <h3 style={{ fontSize: 13, fontWeight: 700, marginBottom: 14 }}>Approval Alerts</h3>
-              {[
-                { icon: "fa-clock",   color: "#ef4444", bg: "rgba(239,68,68,0.05)",  border: "rgba(239,68,68,0.2)",  label: "Pending > 3 Days",     count: 5 },
-                { icon: "fa-receipt", color: "#f59e0b", bg: "rgba(245,158,11,0.05)", border: "rgba(245,158,11,0.2)", label: "Needs Receipt Fix",    count: 3 },
-                { icon: "fa-copy",    color: "#3b82f6", bg: "rgba(59,130,246,0.05)", border: "rgba(59,130,246,0.2)", label: "Duplicate Suspected",  count: 1 },
-              ].map((a, i) => (
+              {approvalAlertsLive.map((a, i) => (
                 <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 12px", background: a.bg, border: `1px solid ${a.border}`, borderRadius: 8, marginBottom: 8 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <i className={`fa-solid ${a.icon}`} style={{ color: a.color, fontSize: 12 }} />
