@@ -59,6 +59,7 @@ export const getEmployeeAttendanceNotificationsPath = "admin/employeeAttendanceN
 
 // Announcement Endpoints
 export const saveAnnouncementPath = "admin/saveAnnouncement";
+export const announcementInteractionPath = "admin/announcementInteraction";
 export const announceEmpListPath = "admin/announceEmpList";
 export const announceEmpGroupPath = "admin/announceEmpGroup";
 export const recentDraftListPath = "admin/recentDraftList";
@@ -189,11 +190,11 @@ export const saveTDSGeneralRulePath = "admin/saveTDSGeneralRule"
 
 export const getTDSValidationRulePath = "admin/getTDSValidationRule?userId="
 
-export const getTDSRecentActivityPath = "https://seeknow.in/hrmsapi/api/admin/getTDSRecentActivity"
+export const getTDSRecentActivityPath = "https://13.205.22.175/TDSRecentActivity"
 export const saveTDSValidationRulePath = "admin/saveTDSValidationRule"
 
 export const getTDSDashboardDataPath = 'admin/getTDSDashboardData'
-export const getTDSDashboardPath = 'admin/getTDSDashboard'
+export const getTDSDashboardPath = 'admin/getTDSDashboardSummary'
 export const getEmployeePayrollRecordsPath = 'admin/getEmployeePayrollRecords'
 export const getTDSDeclarationFormPath = 'admin/getTDSDeclarationForm'
 export const tdsRequestFormPath = 'admin/tdsRequestForm'
