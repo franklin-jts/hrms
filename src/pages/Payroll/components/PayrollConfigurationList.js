@@ -113,12 +113,15 @@ const Payroll = ({ onChange }) => {
       valueGetter: (params) => params.node.rowIndex + 1,
       width: 60,
       pinned: "left",
+      cellStyle: { textAlign: "left", display: "flex", alignItems: "center" },
     },
     {
       headerName: "Model Name",
       cellRenderer: (rowData) => {
         return rowData?.data?.payrollModelName;
       },
+      cellStyle: { textAlign: "left", display: "flex", alignItems: "center" },
+      headerClass: "ag-left-aligned-header",
       flex: 1,
     },
 
