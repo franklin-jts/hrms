@@ -1,0 +1,67 @@
+/* Styles for Share Announcement modal */
+.share-modal .modal-content {
+  background: linear-gradient(180deg, rgba(24,22,36,0.96), rgba(16,14,26,0.96));
+  border: 1px solid rgba(134,96,248,0.12);
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+  padding: 0;
+  overflow: hidden;
+}
+
+.share-modal .modal-header {
+  padding: 18px 20px;
+  border-bottom: none;
+  background: transparent;
+}
+
+.share-modal .modal-title {
+  color: #fff;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.share-modal .modal-subtitle {
+  color: #c4b5fd;
+  font-size: 13px;
+  margin-top: 6px;
+  opacity: 0.95;
+}
+
+.share-modal .modal-body {
+  padding: 18px 20px;
+  background: transparent;
+}
+
+.share-modal .select-control {
+  border-radius: 8px !important;
+  min-height: 44px;
+}
+
+.share-modal .modal-footer {
+  padding: 14px 20px;
+  border-top: none;
+  background: transparent;
+}
+
+.share-modal .btn-cancel {
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.12);
+  color: #fff;
+}
+
+.share-modal .btn-share {
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: linear-gradient(135deg,#8660F8,#c4b5fd);
+  border: none;
+  color: #161421;
+  font-weight: 700;
+}
+
+/* Responsive tweak */
+@media (max-width: 576px) {
+  .share-modal .modal-content { border-radius: 8px; }
+  .share-modal .modal-body { padding: 12px; }
+}
