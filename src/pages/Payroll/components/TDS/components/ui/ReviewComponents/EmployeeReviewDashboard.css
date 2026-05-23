@@ -48,10 +48,11 @@
 }
 
 .erd-page {
-    position: fixed;
-    margin-top: -20px;
-    width: calc(100vw - 60px);
-    height: calc(100vh - 200px) !important;
+    position: relative;
+    margin-top: 0;
+    width: 100%;
+    min-height: calc(100vh - 200px);
+    height: auto !important;
     /* background: radial-gradient(1000px 600px at 15% -200px, rgba(124, 58, 237, .18), transparent), linear-gradient(180deg, #0b0d15, #12132a); */
     color: var(--text);
 }
