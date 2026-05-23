@@ -55,7 +55,10 @@ const Index = () => {
 
   useEffect(() => {
     if (commonState.commonGetOneSuccess) {
-      if (commonState.commonGetOneData.length) {
+      if (
+        Array.isArray(commonState.commonGetOneData) &&
+        commonState.commonGetOneData.length
+      ) {
         setIsAllUsers(true);
         let center = {
           lat: parseFloat(commonState.commonGetOneData[0].latitude),
