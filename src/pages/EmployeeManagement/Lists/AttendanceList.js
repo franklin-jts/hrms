@@ -186,12 +186,17 @@ const AttendanceList = ({
       width: 70,
       pinned: "left",
     },
-    {
-      headerName: "Name",
-      pinned: "left",
-      width: 250,
-      cellRenderer: NameCell
-    },
+   {
+  headerName: "Name",
+  pinned: "left",
+  width: 250,
+  cellRenderer: NameCell,
+  cellStyle: {          // ✅ Must be on the column itself, not defaultColDef
+    display: 'flex',
+    alignItems: 'center',
+    padding: '0 8px',
+  },
+},
     {
       headerName: "Job Title",
       field: "job_title",
@@ -426,14 +431,20 @@ const AttendanceList = ({
               {state.commonGetLoading ? (
                 <TableSkeleton />
               ) : (
-                <AgGridReact
-                  rowData={Array.isArray(filteredUsersList) ? filteredUsersList : []}
-                  columnDefs={columns}
-                  domLayout="auto-height"
-                  pagination={true}
-                  paginationPageSize={paginationPageSize}
-                  onGridReady={onGridReady}
-                />
+            <AgGridReact
+  rowData={Array.isArray(filteredUsersList) ? filteredUsersList : []}
+  columnDefs={columns}
+  pagination={true}
+  paginationPageSize={paginationPageSize}
+  onGridReady={onGridReady}
+  defaultColDef={{                         // ✅ ADD THIS
+    cellStyle: {
+      display: 'flex',
+      alignItems: 'center',
+    },
+    resizable: true,
+  }}
+/>
               )}
             </div>
             <div className="d-flex align-items-center justify-content-between custom-pagination">
@@ -459,14 +470,23 @@ const NameCell = (props) => {
   const { data } = props;
   return (
     data?.staffId ?
-      <Link
+       <Link
         to={`user-info/${data.staffId}`}
-        className="table-link d-flex align-items-center justify-content-start gap-2"
+        className="table-link"
+        style={{                              // ✅ Inline instead of className
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+             width: '100%',
+          height: '100%',
+          textDecoration: 'none',
+        }}
       >
         <div
           style={{
-            width: "30px",
+           minWidth: '30px',
             height: "30px",
+             width: '30px',
             border: "1px solid lightgray",
             borderRadius: "50%",
             overflow: "hidden",
@@ -477,6 +497,7 @@ const NameCell = (props) => {
             color: "white",
             fontWeight: "bold",
             fontSize: "12px",
+            flexShrink: 0,  
           }}
         >
           {getInitials(data.name)}
