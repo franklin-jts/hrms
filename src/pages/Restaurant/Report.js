@@ -184,16 +184,23 @@ const Report = () => {
 
   useEffect(() => {
     if (commonStore.commonGetSuccess) {
-      if (commonStore.commonGetData) {
+      if (Array.isArray(commonStore.commonGetData) && commonStore.commonGetData.length) {
         const mapped = commonStore.commonGetData.map((r) => ({ value: r.staffId, label: r.full_name }));
         setFilteredEmployeeList(mapped);
         setEmployeeList(commonStore.commonGetData);
+      } else {
+        setFilteredEmployeeList([]);
+        setEmployeeList([]);
       }
       dispatch(initCommonState());
     }
     if (commonStore.commonGetOneSuccess || commonStore.commonGetOneError) {
       if (commonStore.commonGetOneSuccess) {
-        setModuleList(commonStore.commonGetOneData.map((r) => ({ value: r.id, label: r.outletName })));
+        setModuleList(
+          Array.isArray(commonStore.commonGetOneData)
+            ? commonStore.commonGetOneData.map((r) => ({ value: r.id, label: r.outletName }))
+            : []
+        );
       }
       dispatch(initCommonState());
     }
