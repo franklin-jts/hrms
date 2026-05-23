@@ -84,8 +84,8 @@ const SalaryDetails = ({ userDetails, commonState }) => {
     dearnessName: "",
     dearnessMonthlyAmount: "",
     dearnessYearlyAmount: "",
-    bankAccountNumber: userDetails[0]?.bankDetails?.bankAccountNumber,
-    bankName: userDetails[0]?.bankDetails?.bankName,
+    bankAccountNumber: userDetails?.[0]?.bankDetails?.bankAccountNumber || "",
+    bankName: userDetails?.[0]?.bankDetails?.bankName || "",
   });
 
   const contentRef = useRef();
@@ -162,9 +162,9 @@ const SalaryDetails = ({ userDetails, commonState }) => {
     dispatch(getPayrollModuleList(path));
   }, []);
 
-  useState(() => {
+  useEffect(() => {
     getPayrollList();
-  }, []);
+  }, [getPayrollList]);
 
   const handleMonth = (e) => {
     setState((pre) => ({ ...pre, month: e.target.value, data: {} }));
@@ -328,15 +328,15 @@ const SalaryDetails = ({ userDetails, commonState }) => {
       setErrorMessage("");
 
       const earningsArray =
-        commonStore.commonData?.salaryOutput.allowanceList?.filter(
+        commonStore.commonData?.salaryOutput?.allowanceList?.filter(
           (item) =>
             item.name != "Other Allowance" && item.name != "Dearness Allowance"
-        );
+        ) || [];
       const dearnessArray =
-        commonStore.commonData?.salaryOutput.allowanceList?.filter(
+        commonStore.commonData?.salaryOutput?.allowanceList?.filter(
           (item) => item.name == "Dearness Allowance"
-        );
-      setEarningAllowance(earningsArray || []);
+        ) || [];
+      setEarningAllowance(earningsArray);
 
       if (dearnessArray.length > 0) {
         setState((pre) => ({
