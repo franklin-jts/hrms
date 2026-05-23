@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axios from "axios";
-import { getAuditModelListPath } from "../../services/config";
+import { getAuditModelListPath, getReimbursementsSummaryPath } from "../../services/config";
 import { config } from "../../services/configHeader";
 
 const baseUrl = process.env.REACT_APP_BASE_URI;
@@ -29,31 +29,20 @@ const accountType = user?.account_type;
 export const fetchReimburseData = createAsyncThunk(
   "fetchReimburseData",
   async (data) => {
-    const { userId, outletId } = data;
-    return await axios
-      .get(`${baseUrl}${getAuditModelListPath(userId, outletId)}`, config)
-      .then((response) => {
-        return response;
-      })
-      .catch((error) => {
-        if (!navigator.onLine) {
-          let data = {
-            response: {
-              data: [],
-              message: "No Internet Connection Found",
-              success: false,
-            },
-            data: {
-              data: [],
-              message: "No Internet Connection Found",
-              success: false,
-            },
-          };
-          return data;
-        } else {
-          return error;
-        }
-      });
+    try {
+      const userId = data?.userId || "";
+      const qs = userId ? `?userId=${userId}` : "";
+      const res = await axios.get(`${baseUrl}${getReimbursementsSummaryPath}${qs}`, config);
+      return res;
+    } catch (error) {
+      if (!navigator.onLine) {
+        return {
+          response: { data: { message: "No Internet Connection Found" } },
+          data: { data: null, message: "No Internet Connection Found" },
+        };
+      }
+      return error;
+    }
   }
 );
 
