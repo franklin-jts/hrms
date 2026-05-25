@@ -34,18 +34,21 @@ import {
 } from "../../../redux/slices/commonSlice";
 
 const AdminNavBare = () => {
-  const themeState = useSelector((state) => state.theme)
+  const themeState = useSelector((state) => state.theme);
 
   const location = useLocation();
 
   const user = JSON.parse(localStorage.getItem("user_data")) || {};
-  const userPermissions = JSON.parse(localStorage.getItem("userPermissions")) || []
+  const userPermissions = JSON.parse(localStorage.getItem("userPermissions")) || [];
 
   const [accessModules, setAccessModules] = useState([]);
   useEffect(() => {
-    const splitArray = user.accessModules.split(",");
+    const splitArray = (user.accessModules || "")
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
     setAccessModules(splitArray);
-  }, []);
+  }, [user.accessModules]);
 
   const dispatch = useDispatch();
   const commonStore = useSelector((state) => state.common);
@@ -54,10 +57,10 @@ const AdminNavBare = () => {
   const getNotification = useCallback(() => {
     const path = `${getNotificationsPath}${user.user_id}`;
     dispatch(commonNotification(path));
-  }, []);
+  }, [dispatch, user.user_id]);
   useEffect(() => {
     getNotification();
-  }, []);
+  }, [getNotification]);
 
   useEffect(() => {
     if (commonStore.commonNotificationSuccess) {
@@ -147,6 +150,19 @@ const AdminNavBare = () => {
     },
   ];
 
+  const hasUsablePermissions = userPermissions.length > 0;
+  const canShowNavItem = (item) => {
+    if (!hasUsablePermissions) return item.isAccess;
+    if (item.hasPermission === null) return item.isAccess;
+    return item.hasPermission;
+  };
+
+  const canShowHeaderAction = (moduleName, fallback = true) => {
+    const permission = HasHeaderPermission(moduleName, "view");
+    if (permission === null) return fallback;
+    return permission;
+  };
+
   const navigateDashboard = () => {
     document.getElementById("dash").click();
   };
@@ -178,12 +194,12 @@ const AdminNavBare = () => {
   }, [location.pathname]);
 
   const getActivePayrollPath = () => {
-    return location.pathname == "/run-payroll" ? true : false
-  }
+    return location.pathname == "/run-payroll" ? true : false;
+  };
 
   const getActiveNotificationPath = () => {
-    return location.pathname == "/add-announcement" ? true : false
-  }
+    return location.pathname == "/add-announcement" ? true : false;
+  };
 
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
@@ -191,11 +207,11 @@ const AdminNavBare = () => {
     setIsProfileOpen(!isProfileOpen);
   };
 
-  const [themeName, setThemeName] = useState("")
+  const [themeName, setThemeName] = useState("");
 
   const logOut = () => {
-    const theme_name = localStorage.getItem("theme")
-    setThemeName(theme_name)
+    const theme_name = localStorage.getItem("theme");
+    setThemeName(theme_name);
     localStorage.removeItem("auth");
     localStorage.removeItem("superadmin");
     localStorage.removeItem("userPermissions");
@@ -203,7 +219,7 @@ const AdminNavBare = () => {
     localStorage.removeItem("employee-id");
     if (themeName) {
       localStorage.clear();
-      localStorage.setItem("theme", themeName)
+      localStorage.setItem("theme", themeName);
     }
     window.location.reload();
   };
@@ -266,50 +282,49 @@ const AdminNavBare = () => {
         <div className="AdminNavBare-Right" style={{ overflowX: "auto", zIndex: 999 }}>
           <ul>
             {slider.map((item, i) => {
-              const isTrue = userPermissions?.length > 0 ? item.hasPermission : item.isAccess
-              return isTrue && <NavLink
-                to={item.path}
-                className="nav-bar"
-                style={{ textDecoration: "none" }}
-                key={i}
-              >
-                {({ isActive }) => (
-                  <>
-                    <label
-                      className={
-                        (isActive && item.name != "notification") || (item.name == "Payroll" && getActivePayrollPath())
-                          ? "nav_link active"
-                          : "nav_link"
-                      }
-                      key={i}
-                    >
-                      {/* {item.icon} */}
-                      {item.name != "notification" ? item.name : null}
-                    </label>
+              const isVisible = canShowNavItem(item);
+              return isVisible ? (
+                <NavLink
+                  to={item.path}
+                  className="nav-bar"
+                  style={{ textDecoration: "none" }}
+                  key={i}
+                >
+                  {({ isActive }) => (
+                    <>
+                      <label
+                        className={
+                          (isActive && item.name != "notification") ||
+                          (item.name == "Payroll" && getActivePayrollPath())
+                            ? "nav_link active"
+                            : "nav_link"
+                        }
+                        key={i}
+                      >
+                        {item.name != "notification" ? item.name : null}
+                      </label>
 
-                    {item.isDropdown && (
-                      <ul className="SubMenu" id={"dp" + i}>
-                        {item.chi.map((r, id) => {
-                          return (
-                            <li key={id}>
-                              <NavLink to={r.path}> {r.name}</NavLink>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </>
-                )}
-              </NavLink>
-              // userPermissions.length > 0 ? item.hasPermission : item.isAccess ? (
-
-              // ) : null;
+                      {item.isDropdown && (
+                        <ul className="SubMenu" id={"dp" + i}>
+                          {item.chi.map((r, id) => {
+                            return (
+                              <li key={id}>
+                                <NavLink to={r.path}> {r.name}</NavLink>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </>
+                  )}
+                </NavLink>
+              ) : null;
             })}
           </ul>
         </div>
         {/* Profile menu */}
         <div className="profile-menus" style={{ zIndex: 9999 }}>
-          {HasHeaderPermission("Notifications", "view") && (
+          {canShowHeaderAction("Notifications") && (
             <NavLink
               to="/notification"
               className={({ isActive }) =>
@@ -327,7 +342,7 @@ const AdminNavBare = () => {
             </NavLink>
           )}
 
-          {HasHeaderPermission("Settings", "view") && (
+          {canShowHeaderAction("Settings") && (
             <NavLink
               to="/setting"
               className={({ isActive }) =>

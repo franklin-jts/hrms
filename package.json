@@ -30,6 +30,7 @@
     "ag-grid-community": "^32.3.7",
     "ag-grid-react": "^32.3.7",
     "axios": "^1.9.0",
+    "binary-extensions": "^3.1.0",
     "bootstrap": "^5.3.3",
     "buffer": "^6.0.3",
     "chart.js": "^4.4.9",
@@ -74,6 +75,7 @@
     "recharts": "^2.15.3",
     "stream-browserify": "^3.0.0",
     "styled-components": "^6.1.13",
+    "util": "^0.12.5",
     "uuid": "^11.0.5",
     "web-vitals": "^2.1.4",
     "xlsx": "^0.18.5",
@@ -94,7 +96,7 @@
     "build:prod": "node scripts/run-with-mode.js build --mode=production",
     "build:prod:strict": "node scripts/run-with-mode.js build --mode=production --strict",
     "build:ci": "node scripts/run-with-mode.js build --mode=production --strict",
-    "test": "react-scripts test",
+    "test": "craco test",
     "test:mode": "node scripts/run-with-mode.js test",
     "test:dev": "node scripts/run-with-mode.js test --mode=development",
     "test:test": "node scripts/run-with-mode.js test --mode=test",
@@ -124,11 +126,26 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.0",
+    "@babel/preset-env": "^7.29.5",
+    "@babel/preset-react": "^7.28.5",
+    "@craco/craco": "^7.1.0",
     "@types/papaparse": "^5.5.2",
     "ajv": "^8.17.1",
+    "babel-jest": "^30.4.1",
     "babel-loader": "^10.1.1",
     "browserslist": "^4.24.4",
     "caniuse-lite": "^1.0.30001770",
     "update-browserslist-db": "^1.1.3"
+  },
+  "jest": {
+    "transformIgnorePatterns": [
+      "/node_modules/(?!(@mui/x-date-pickers|@mui/material|@mui/system|@mui/base|@babel/runtime|@mui/utils)/)"
+    ],
+    "moduleNameMapper": {
+      "\\\\.(css|less|scss|sass)$": "<rootDir>/src/__mocks__/fileMock.js",
+      "\\\\.(jpg|jpeg|png|gif|svg|ttf|woff|woff2)$": "<rootDir>/src/__mocks__/fileMock.js",
+      "\\.(css|less|scss|sass)$": "<rootDir>/src/__mocks__/fileMock.js",
+      "\\.(jpg|jpeg|png|gif|svg|ttf|woff|woff2)$": "<rootDir>/src/__mocks__/fileMock.js"
+    }
   }
 }

@@ -24,6 +24,7 @@ import {
   getStaffPayrollModelListPath,
   deletePayrollModelPath,
   assignEmployeePayrollModelPath,
+  getPayrollModelDetailPath,
 } from "../../../services/config";
 import {
   commonGetData,
@@ -76,6 +77,7 @@ const Payroll = ({ onChange }) => {
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [selectedUsersList, setSelectedUsersList] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [pendingEditId, setPendingEditId] = useState("");
   const isSelectAll =
     selectedUsers.length === employeeList.length && employeeList.length > 0;
   const [gridApi, setGridApi] = useState(null);
@@ -256,10 +258,18 @@ const Payroll = ({ onChange }) => {
   };
 
   const updatePayroll = (data) => {
-    // Store the full model data so PayrollConfiguration can read it on mount
-    localStorage.setItem("payroll-data", JSON.stringify(data));
-    // Switch to edit view within the payroll tab (no page navigation)
-    onChange(false);
+    const id = data?.payrollModelId;
+    if (!id) {
+      toast.error("Payroll model details are not available for editing.");
+      return;
+    }
+
+    setPendingEditId(id);
+    dispatch(
+      commonGetDataThree(
+        `${getPayrollModelDetailPath}?userId=${user.user_id}&payrollModelId=${id}`
+      )
+    );
   };
 
   useEffect(() => {

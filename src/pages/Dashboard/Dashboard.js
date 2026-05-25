@@ -44,6 +44,7 @@ import CircularProgress from "../../components/CircularProgress";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 
 import { useSelector, useDispatch } from "react-redux";
+import axios from "axios";
 
 import {
   commonGetData,
@@ -63,9 +64,11 @@ import {
   getDashboardDatas,
   getEmployeeStaffListPath,
   getNotificationsPath,
+  getRolePermissionsPath,
   notifyApproveRequestPath,
   saveEmployeeWishMessagePath,
 } from "../../services/config";
+import { config } from "../../services/configHeader";
 
 import { useGridStatePersistence } from "@mui/x-data-grid/internals";
 import {
@@ -83,6 +86,22 @@ const paginationPageSizeSelector = [10, 20, 50, 100];
 
 const Dashboard = () => {
   const user = JSON.parse(localStorage.getItem("user_data")) || {};
+  const userPermissions =
+    JSON.parse(localStorage.getItem("userPermissions")) || [];
+  const accessModules = (user.accessModules || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const dashboardPermission = HasHeaderPermission("Dashboard", "view");
+  const canViewDashboard =
+    userPermissions.length < 1
+      ? accessModules.includes("1")
+      : dashboardPermission === null
+      ? accessModules.includes("1")
+      : dashboardPermission;
+  const [permissionRetryDone, setPermissionRetryDone] = useState(false);
+  const [permissionRefreshLoading, setPermissionRefreshLoading] =
+    useState(false);
 
   const dispatch = useDispatch();
   const commonState = useSelector((state) => state.common);
@@ -267,6 +286,57 @@ const Dashboard = () => {
     getEmployeeList();
   }, []);
 
+  useEffect(() => {
+    const shouldRefreshPermissions =
+      !canViewDashboard &&
+      !permissionRetryDone &&
+      accessModules.includes("1") &&
+      user.user_id;
+
+    if (!shouldRefreshPermissions) return;
+
+    const refreshPermissions = async () => {
+      setPermissionRefreshLoading(true);
+      try {
+        const response = await axios.post(
+          `${process.env.REACT_APP_BASE_URI}${getRolePermissionsPath}`,
+          {
+            staffId: user.staffId || "",
+            userId: user.user_id,
+            roleId: user.roleId || "",
+            designationId: user.designationId || "",
+          },
+          config
+        );
+
+        if (
+          response?.status === 200 &&
+          (response?.data?.status === true || response?.data?.status === "true")
+        ) {
+          localStorage.setItem(
+            "userPermissions",
+            JSON.stringify(response.data.data || [])
+          );
+        }
+      } catch (error) {
+        console.error("Dashboard permission refresh failed:", error);
+      } finally {
+        setPermissionRetryDone(true);
+        setPermissionRefreshLoading(false);
+      }
+    };
+
+    refreshPermissions();
+  }, [
+    accessModules,
+    canViewDashboard,
+    permissionRetryDone,
+    user.designationId,
+    user.roleId,
+    user.staffId,
+    user.user_id,
+  ]);
+
   const [leaveActionType, setLeaveActionType] = useState("");
 
   const submitNotification = async (id, staffData, status, type) => {
@@ -439,7 +509,7 @@ const Dashboard = () => {
   const theme = localStorage.getItem("theme")
 
   // Current component-------------------------------
-  return HasHeaderPermission("Dashboard", "view") ? (
+  return canViewDashboard ? (
     <div className="Dashboard">
       <div className="Dashboard-head">
         <div className="Dashboard-card">
@@ -891,6 +961,8 @@ const Dashboard = () => {
         className="toast-custom"
       />
     </div>
+  ) : permissionRefreshLoading ? (
+    <span>Refreshing your access...</span>
   ) : (
     <span>You Don't Have Any Access!</span>
   );
