@@ -6,6 +6,21 @@ const user = JSON.parse(localStorage.getItem("user_data")) || {}
 const accountType = user?.account_type;
 const baseUrl = process.env.REACT_APP_BASE_URI;
 
+const normalizeThunkError = (error, fallbackMessage = "Request failed") => ({
+  status: error?.response?.status || error?.status || 500,
+  response: {
+    data: {
+      ...(error?.response?.data || {}),
+      message:
+        error?.response?.data?.message ||
+        error?.message ||
+        fallbackMessage,
+      data: error?.response?.data?.data || null,
+    },
+  },
+  message: error?.message || fallbackMessage,
+});
+
 let initialState = {
   holyLoading: false,
   holySuccess: false,
@@ -47,7 +62,7 @@ export const fetchData = createAsyncThunk("fetchData", async (userId) => {
         };
         return data;
       } else {
-        return error;
+        return normalizeThunkError(error);
       }
     });
 });
@@ -74,7 +89,7 @@ export const fetchHolidayData = createAsyncThunk("fetchHolidayData", async (path
         };
         return data;
       } else {
-        return error;
+        return normalizeThunkError(error);
       }
     });
 });
@@ -94,9 +109,9 @@ export const saveHoliday = createAsyncThunk("saveHoliday", async (data) => {
         return response;
       })
       .catch((error) => {
-        if (!navigator.onLine) {
-          let data = {
-            response: {
+      if (!navigator.onLine) {
+        let data = {
+          response: {
               data: [],
               message: "No Internet Connection Found",
               success: false,
@@ -106,12 +121,12 @@ export const saveHoliday = createAsyncThunk("saveHoliday", async (data) => {
               message: "No Internet Connection Found",
               success: false,
             },
-          };
-          return data;
-        } else {
-          return error;
-        }
-      });
+        };
+        return data;
+      } else {
+        return normalizeThunkError(error);
+      }
+    });
 });
 
 const holidaySlice = createSlice({
@@ -139,17 +154,26 @@ const holidaySlice = createSlice({
       state.holyGetData = null;
     });
     builder.addCase(fetchData.fulfilled, (state, action) => {
+      const payload = action.payload || {};
+      const body = payload.data || {};
+      const responseBody = payload.response?.data || {};
+      const isSuccess = payload.status == 200 || payload.status == "200";
+
       state.holyGetLoading = false;
-      state.holyGetSuccess = true;
-      state.holyGetError = false;
-      state.holyGetMessage = action.payload.status == 200 ? action.payload.data.message : action.payload.response.data.message;
-      state.holyGetData = action.payload.status == 200 ? action.payload.data.data : [];
+      state.holyGetSuccess = isSuccess;
+      state.holyGetError = !isSuccess;
+      state.holyGetMessage = isSuccess
+        ? body.message || body.msg || null
+        : responseBody.message || body.message || body.msg || "Request failed";
+      state.holyGetData = isSuccess
+        ? body.data || []
+        : responseBody.data || [];
     });
     builder.addCase(fetchData.rejected, (state, action) => {
       state.holyGetLoading = false;
       state.holyGetSuccess = false;
       state.holyGetError = true;
-      state.holyGetMessage = action.payload.data.message;
+      state.holyGetMessage = action.payload?.response?.data?.message || action.error?.message || "Request failed";
       state.holyGetData = null;
     });
     // To create holiday ------------------------------------
@@ -160,16 +184,23 @@ const holidaySlice = createSlice({
       state.holyMessage = null;
     });
     builder.addCase(saveHoliday.fulfilled, (state, action) => {
+      const payload = action.payload || {};
+      const body = payload.data || {};
+      const responseBody = payload.response?.data || {};
+      const isSuccess = payload.status == 200 || payload.status == 201 || payload.status == "200" || payload.status == "201";
+
       state.holyLoading = false;
-      state.holySuccess = accountType == 2 ? false : true;
-      state.holyError = accountType == 2 ? true : false;
-      state.holyMessage = action.payload.data.message;
+      state.holySuccess = isSuccess && accountType != 2;
+      state.holyError = !isSuccess || accountType == 2;
+      state.holyMessage = isSuccess
+        ? body.message || body.msg || null
+        : responseBody.message || body.message || body.msg || "Request failed";
     });
     builder.addCase(saveHoliday.rejected, (state, action) => {
       state.holyLoading = false;
       state.holySuccess = false;
       state.holyError = true;
-      state.holyMessage = action.payload.data.message;
+      state.holyMessage = action.payload?.response?.data?.message || action.error?.message || "Request failed";
     });
     // ----------------------------------------------------------
     // -----------------------------------------
@@ -183,32 +214,37 @@ const holidaySlice = createSlice({
     });
 
     builder.addCase(fetchHolidayData.fulfilled, (state, action) => {
-      const status = action.payload.status;
+      const payload = action.payload || {};
+      const body = payload.data || {};
+      const responseBody = payload.response?.data || {};
+      const status = payload.status;
       if (status == 200 || status == "200") {
         if (
-          action.payload.data.status == true ||
-          action.payload.data.status == "true"
+          body.status == true ||
+          body.status == "true" ||
+          body.code == 200 ||
+          body.code == "200"
         ) {
           state.fetchHolyLoading = false;
           state.fetchHolySuccess = true;
           state.fetchHolyError = false;
-          state.fetchHolyMessage = action.payload.data.message;
-          state.fetchHolyData = action.payload.data.data;
+          state.fetchHolyMessage = body.message || body.msg || null;
+          state.fetchHolyData = body.data || null;
         } else {
           state.fetchHolyLoading = false;
           state.fetchHolySuccess = false;
           state.fetchHolyError = true;
-          state.fetchHolyMessage = action.payload.data.message
-            ? action.payload.data.message
-            : action.payload.data.msg;
+          state.fetchHolyMessage =
+            body.message || body.msg || "Request failed";
           state.fetchHolyData = null;
         }
       } else {
         state.fetchHolyLoading = false;
         state.fetchHolySuccess = false;
         state.fetchHolyError = true;
-        state.fetchHolyMessage = action.payload.response.data.message;
-        state.fetchHolyData = action.payload.response.data.data;
+        state.fetchHolyMessage =
+          responseBody.message || body.message || body.msg || "Request failed";
+        state.fetchHolyData = responseBody.data || null;
       }
     });
 

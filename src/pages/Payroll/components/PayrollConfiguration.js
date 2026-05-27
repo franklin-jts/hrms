@@ -294,6 +294,32 @@ const SalaryTemplate = ({ onChange }) => {
     setLeaveConfigRows(rows.length > 0 ? rows : [{ key: "", components: [] }]);
   };
 
+  const normalizeLeaveConfigTypes = (payrollData) => {
+    const rawLeaveConfig =
+      payrollData?.leaveConfigTypes ??
+      payrollData?.leave_config_types ??
+      payrollData?.leaveConfigType ??
+      payrollData?.leave_config_type ??
+      payrollData?.paidLeaveConfig ??
+      payrollData?.paid_leave_config ??
+      [];
+
+    if (Array.isArray(rawLeaveConfig)) {
+      return rawLeaveConfig;
+    }
+
+    if (typeof rawLeaveConfig === "string" && rawLeaveConfig.trim() !== "") {
+      try {
+        const parsed = JSON.parse(rawLeaveConfig);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    return [];
+  };
+
   // ── Parse pipe-delimited field back into parts ───────────────────────────
   const parsePipe = (str, index) => {
     if (!str) return "";
@@ -354,6 +380,7 @@ const SalaryTemplate = ({ onChange }) => {
       attendanceCycleType === "CalendarMonth" ? "CalendarMonth"
       : attendanceCycleType === "CustomDate"  ? "CustomDateRange"
       : "30DaysMonth";
+    setCalendarType(cycleLabel);
 
     // ── basicPay / hraPay ──
     const splittedBasicPay = (payrollData.basicPay || "").split("|");
@@ -408,8 +435,9 @@ const SalaryTemplate = ({ onChange }) => {
     }));
 
     // ── leaveConfigTypes ──
-    if (Array.isArray(payrollData.leaveConfigTypes) && payrollData.leaveConfigTypes.length > 0) {
-      populateLeaveConfigFromApi(payrollData.leaveConfigTypes);
+    const normalizedLeaveConfigTypes = normalizeLeaveConfigTypes(payrollData);
+    if (normalizedLeaveConfigTypes.length > 0) {
+      populateLeaveConfigFromApi(normalizedLeaveConfigTypes);
     }
   };
 
@@ -794,9 +822,16 @@ const SalaryTemplate = ({ onChange }) => {
       ...pre,
       attendanceCycle: name,
     }));
-    document.querySelector(".selected-display").innerHTML =
-      splitCamelCase(name);
   };
+
+  useEffect(() => {
+    const selectedDisplay = document.querySelector(".selected-display");
+    if (selectedDisplay) {
+      selectedDisplay.innerHTML = calendarType
+        ? splitCamelCase(calendarType)
+        : "Select Attendance cycle";
+    }
+  }, [calendarType]);
 
   const handleStartDate = (e) => {
     setIsToDateValidate(false);
@@ -1109,7 +1144,13 @@ const SalaryTemplate = ({ onChange }) => {
                   color: "#fff",
                 }}
               >
-                <ArrowBack onClick={() => { localStorage.removeItem("payroll-data"); onChange(true); }} />
+                <ArrowBack
+                  onClick={() => {
+                    localStorage.removeItem("payroll-data");
+                    dispatch(initCommonState());
+                    onChange(true);
+                  }}
+                />
 
                 <h3>{isEditMode ? "Edit Salary Module" : "Create Salary Module"}</h3>
               </div>

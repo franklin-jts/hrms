@@ -5,7 +5,9 @@ import MonthPicker from "../components/MonthPicker/index.js";
 import { getAttendanceFallbackEmployees } from "../payrollDB";
 import CustomPagination from "../../../components/CustomPagination";
 import { commonGetData, commonSaveData, commonSaveDataOne, commonGetDataOne, commonGetDataTwo, commonGetDataThird, initCommonState } from "../../../redux/slices/commonSlice";
-import { payrollProcessPath } from "../../../services/config";
+import { payrollAttendanceResolveIssuesPath, payrollProcessPath } from "../../../services/config";
+
+let plotlyLoaderPromise = null;
 
 const C = {
   bg: "var(--bg-page)",
@@ -232,7 +234,7 @@ const Nav = ({ activeTab, setActiveTab }) => {
       </div>
 
       {/* ── Nav Items ── */}
-      <nav1 style={{ padding: "10px 8px", flex: 1, overflowY: "auto", overflowX: "hidden" }}>
+      <nav style={{ padding: "10px 8px", flex: 1, overflowY: "auto", overflowX: "hidden" }}>
         {tabs.map(t => {
           const isActive = activeTab === t.key;
           const icon = NAV_ICONS[t.key];
@@ -304,7 +306,7 @@ const Nav = ({ activeTab, setActiveTab }) => {
             </div>
           );
         })}
-      </nav1>
+      </nav>
 
       {/* ── Bottom badge ── */}
       <div style={{
@@ -349,7 +351,7 @@ const SOURCE_COLOR_MAP = {
 };
 
 // Build procEmployees from JSON — used as the base dataset
-const BASE_EMPLOYEES = getAttendanceFallbackEmployees().map(e => ({
+const BASE_EMPLOYEES = (getAttendanceFallbackEmployees() || []).map(e => ({
   name:        e.name,
   empId:       e.empId,
   staffId:     e.staffId,
@@ -476,6 +478,58 @@ const parsePercentage = (tag) => {
   return parseNumber(cleaned, 0);
 };
 
+const coerceText = (value, fallback = "—") => {
+  if (value === null || value === undefined || value === "") return fallback;
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (Array.isArray(value)) {
+    const joined = value
+      .map((item) => coerceText(item, ""))
+      .filter(Boolean)
+      .join(", ");
+    return joined || fallback;
+  }
+  if (typeof value === "object") {
+    return (
+      value.label ||
+      value.name ||
+      value.title ||
+      value.value ||
+      value.message ||
+      fallback
+    );
+  }
+  return fallback;
+};
+
+const normalizeQueueSummary = (summary, rows = []) => {
+  const safeSummary = summary && typeof summary === "object" && !Array.isArray(summary) ? summary : {};
+  const pendingRows = rows.filter((r) => (r.status || "").toLowerCase() === "pending");
+  const urgentCount = rows.filter((r) => r.priority === "Urgent").length;
+  const approvalRatePct =
+    safeSummary.approvalRatePct ??
+    (rows.length ? Math.round(((rows.length - pendingRows.length) / rows.length) * 100) : 0);
+
+  return {
+    approvalRate: coerceText(safeSummary.approvalRate, rows.length ? `${approvalRatePct}%` : "—"),
+    approvalRatePct: parseNumber(approvalRatePct, 0),
+    avgResolutionTime: coerceText(safeSummary.avgResolutionTime, "—"),
+    autoResolved: coerceText(safeSummary.autoResolved, "—"),
+    safeToApprove: coerceText(safeSummary.safeToApprove, "—"),
+    missingPunchAutoFix: coerceText(safeSummary.missingPunchAutoFix, "—"),
+    autoFixable: coerceText(safeSummary.autoFixable ?? safeSummary.safeToApprove, "—"),
+    recentActions: Array.isArray(safeSummary.recentActions) ? safeSummary.recentActions : [],
+    urgentCount,
+  };
+};
+
+const loadPlotlyLib = async () => {
+  if (!plotlyLoaderPromise) {
+    plotlyLoaderPromise = import("plotly.js/dist/plotly").then((mod) => mod.default || mod);
+  }
+  return plotlyLoaderPromise;
+};
+
 const normalizeInputKpis = (kpis = {}) => {
   const totalDays = kpis.totalDays?.value ?? kpis.totalDays;
   const present = kpis.present?.value ?? kpis.present;
@@ -540,7 +594,7 @@ const normalizeDayStatus = (status) => {
   if (["lop", "lossofpay"].includes(s)) return "lop";
   if (["missing", "miss"].includes(s)) return "missing";
   if (["late"].includes(s)) return "late";
-  if (["half", "halfday", "hd"].includes(s)) return "half";
+  if (["half", "half-day", "halfday", "hd"].includes(s)) return "half";
   if (["leave", "paidleave", "pl"].includes(s)) return "leave";
   if (["holiday", "h"].includes(s)) return "holiday";
   if (["weekoff", "wo", "off"].includes(s)) return "weekoff";
@@ -575,16 +629,16 @@ const mapDetailResponse = (data, baseEmp) => {
   const name = e.staffName || e.name || baseEmp?.name || "—";
   const adj = payload.adjustments || {};
   const lop =
-    adj.lopDays ??
     att.lopDays ??
     att.lop ??
+    adj.lopDays ??
     (((att.absent ?? 0) + (att.unpaidLeave ?? 0) + (att.half ? Math.ceil(att.half / 2) : 0)) || baseEmp?.lop);
-  const ot = adj.otHours ?? att.otHours ?? att.overtimeHours ?? att.ot ?? baseEmp?.ot ?? 0;
+  const ot = att.otHours ?? att.overtimeHours ?? att.ot ?? adj.otHours ?? baseEmp?.ot ?? 0;
   const payable =
-    adj.payableOverride ??
-    adj.payableDays ??
     att.payableDays ??
     payload.payableDays ??
+    adj.payableOverride ??
+    adj.payableDays ??
     baseEmp?.payable ??
     0;
   const requests = payload.requests || payload.regularizationRequests || [];
@@ -640,16 +694,16 @@ const mapQueueItem = (item) => {
     name,
     empId: item.employeeId || item.empId || String(item.staffId ?? ""),
     dept: item.department || item.dept || "—",
-    issue: item.issue || item.issueType || item.issueTitle || "—",
-    detail: item.detail || item.issueDetail || item.description || "",
-    date: item.date || item.issueDate || "—",
-    day: item.day || item.dayName || "",
+    issue: coerceText(item.issue || item.issueType || item.issueTitle, "—"),
+    detail: coerceText(item.detail || item.issueDetail || item.description, ""),
+    date: coerceText(item.date || item.issueDate, "—"),
+    day: coerceText(item.day || item.dayName, ""),
     source: src,
     srcColor: SOURCE_COLOR_MAP[src] || C.muted,
-    priority: pri,
-    status: item.status || "Pending",
-    by: item.requestedBy || item.by || "—",
-    ago: item.ago || item.requestedAgo || "",
+    priority: coerceText(pri, "Medium"),
+    status: coerceText(item.status, "Pending"),
+    by: coerceText(item.requestedBy || item.by, "—"),
+    ago: coerceText(item.ago || item.requestedAgo, ""),
     avatar:
       item.avatar ||
       `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=8660F8&color=fff`,
@@ -719,7 +773,12 @@ const PlotlyBarChart = ({ departments, avgPayableDays, onBarClick }) => {
       }
     };
     if (window.Plotly) load();
-    else { const sc = document.createElement("script"); sc.src = "https://cdn.plot.ly/plotly-2.26.0.min.js"; sc.onload = load; document.head.appendChild(sc); }
+    else { const sc = document.createElement("script");
+sc.src = "https://cdn.plot.ly/plotly-2.26.0.min.js";
+sc.crossOrigin = "anonymous";
+sc.onload = load;
+sc.onerror = (e) => console.error("Plotly load failed", e);
+document.head.appendChild(sc); }
     return () => { if (ref.current && window.Plotly) window.Plotly.purge(ref.current); };
   }, [departments, avgPayableDays, onBarClick]);
   return <div ref={ref} style={{ height: 220, cursor: 'pointer' }} />;
@@ -745,7 +804,12 @@ const PlotlyLineChart = ({ months, lopDays, otHours, onPointClick }) => {
       }
     };
     if (window.Plotly) load();
-    else { const sc = document.createElement("script"); sc.src = "https://cdn.plot.ly/plotly-2.26.0.min.js"; sc.onload = load; document.head.appendChild(sc); }
+    else { const sc = document.createElement("script");
+sc.src = "https://cdn.plot.ly/plotly-2.26.0.min.js";
+sc.crossOrigin = "anonymous";
+sc.onload = load;
+sc.onerror = (e) => console.error("Plotly load failed", e);
+document.head.appendChild(sc); }
     return () => { if (ref.current && window.Plotly) window.Plotly.purge(ref.current); };
   }, [months, lopDays, otHours, onPointClick]);
   return <div ref={ref} style={{ height: 220, cursor: 'pointer' }} />;
@@ -807,8 +871,12 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
   const branchList     = useSelector(s => s.branch?.brnGetData     || []);
   const departmentList = useSelector(s => s.department?.depGetData || []);
   const shiftList      = useSelector(s => s.shift?.shiftGetData   || []);
-  const user           = JSON.parse(localStorage.getItem("user_data")) || {};
-
+  let user = {};
+  try {
+    user = JSON.parse(localStorage.getItem("user_data")) || {};
+  } catch (e) {
+    user = {};
+  }
   const [drawerOpen, setDrawerOpen] = useState(false);
   const todayD = new Date();
   const [selectedMonth, setSelectedMonth] = useState(
@@ -828,6 +896,7 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
   const [trendChartData, setTrendChartData] = useState({ months: [], lopDays: [], otHours: [] });
   const [inputsLoading, setInputsLoading] = useState(false);
   const payrollActionRef = useRef(null);
+  const exceptionActionRef = useRef(null);
 
   // ── Fetch inputs from payrollProcess (action: fetchInputs) ──
   const fetchAggregates = useCallback((month) => {
@@ -858,6 +927,61 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
 
   // ── Handle fetchInputs API response ──
   useEffect(() => {
+    if (exceptionActionRef.current && commonStore.commonSuccess) {
+      showToast(commonStore.commonMessage || "Exception fixed successfully");
+      const resolvedCategory = exceptionActionRef.current.category;
+      const resolvedKey = exceptionActionRef.current.key;
+
+      setExceptions((prev) => prev.filter((e) => {
+        const sameEmployee = (e.staffId ?? e.empId) === resolvedKey;
+        const rawType = (e.type || e.exceptionType || e.category || e.exceptionCategory || e.status || "").toString().toLowerCase();
+        const mappedCategory =
+          /missing|punch/.test(rawType) ? "missing" :
+          /ot|overtime/.test(rawType) ? "ot" :
+          /absent|absence|unapproved/.test(rawType) ? "absences" :
+          "other";
+        const sameCategory = mappedCategory === resolvedCategory;
+        return !(sameEmployee && sameCategory);
+      }));
+
+      exceptionActionRef.current = null;
+      dispatch(initCommonState());
+      fetchAggregates(selectedMonth);
+      return;
+    }
+
+    if (exceptionActionRef.current && commonStore.commonError) {
+      const invalidAction = /invalid action/i.test(commonStore.commonMessage || "");
+      const canFallback =
+        invalidAction &&
+        !exceptionActionRef.current.attemptedLegacy &&
+        exceptionActionRef.current.category !== "ot";
+
+      if (canFallback) {
+        const { key, category } = exceptionActionRef.current;
+        exceptionActionRef.current = { category, key, attemptedLegacy: true };
+        dispatch(initCommonState());
+        dispatch(commonSaveData({
+          path: payrollAttendanceResolveIssuesPath,
+          data: {
+            userId: user.user_id,
+            staffId: key,
+            month: selectedMonth,
+          },
+        }));
+        return;
+      }
+
+      const fallbackMessage =
+        exceptionActionRef.current.category === "ot" && invalidAction
+          ? "This server does not support OT exception fixes yet. Please update the payroll API and try again."
+          : "Unable to fix exception";
+      showToast(commonStore.commonMessage || fallbackMessage, "error");
+      exceptionActionRef.current = null;
+      dispatch(initCommonState());
+      return;
+    }
+
     if (payrollActionRef.current !== "fetchInputs") return;
       if (commonStore.commonSuccess && commonStore.commonData) {
       const payload = unwrapPayrollResponse(commonStore.commonData);
@@ -908,7 +1032,7 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
       setInputsLoading(false);
       dispatch(initCommonState());
     }
-  }, [commonStore.commonSuccess, commonStore.commonError, commonStore.commonData, dispatch]);
+  }, [commonStore.commonSuccess, commonStore.commonError, commonStore.commonData, commonStore.commonMessage, dispatch, fetchAggregates, selectedMonth]);
 
   // ── Derived values from API (with safe fallbacks) ──
   const totalDays        = aggregates?.totalDaysInMonth ?? 31;
@@ -1065,48 +1189,28 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
 
   const handleFixException = (exception, category) => {
     if (!exception) return;
-    const key = exception.staffId ?? exception.empId;
-    setExceptions((prev) => prev.filter((e) => {
-      const sameEmployee = (e.staffId ?? e.empId) === key;
-      const sameCategory = getExceptionCategory(e) === category;
-      const sameDate = exception.date && e.date ? e.date === exception.date : true;
-      return !(sameEmployee && sameCategory && sameDate);
+    const matchedEmployee = sourceEmployees.find((emp) =>
+      String(emp.staffId ?? "") === String(exception.staffId ?? "") ||
+      String(emp.empId ?? "") === String(exception.empId ?? "") ||
+      String(emp.name ?? "").trim().toLowerCase() === String(exception.name ?? "").trim().toLowerCase()
+    );
+    const resolvedStaffId = exception.staffId ?? matchedEmployee?.staffId;
+    const key = /^\d+$/.test(String(resolvedStaffId ?? "")) ? String(resolvedStaffId) : null;
+
+    if (!key) {
+      showToast("Employee staff ID is missing. Please wait for live data to load and try again.", "error");
+      return;
+    }
+
+    exceptionActionRef.current = { category, key };
+    dispatch(commonSaveData({
+      path: payrollAttendanceResolveIssuesPath,
+      data: {
+        userId: user.user_id,
+        staffId: key,
+        month: selectedMonth,
+      },
     }));
-
-    setInputEmployees((prev) => prev.map((emp) => {
-      const matches = (emp.staffId ?? emp.empId) === key;
-      if (!matches) return emp;
-      if (category === 'missing') {
-        const present = Math.max(0, parseNumber(emp.present, 0) + 1);
-        const lop = Math.max(0, parseNumber(emp.lop, 0) - 1);
-        const payable = Math.round((parseNumber(emp.payable, 0) + 1) * 100) / 100;
-        return { ...emp, present, lop, payable };
-      }
-      return emp;
-    }));
-
-    setAggregates((prev) => {
-      if (!prev) return prev;
-      const updated = { ...prev };
-      updated.needsImmediateAction = Math.max(0, (prev.needsImmediateAction ?? exceptions.length) - 1);
-      if (category === 'missing') {
-        updated.present = {
-          ...prev.present,
-          count: Math.max(0, (prev.present?.count ?? 0) + 1),
-        };
-        updated.lopDays = {
-          ...prev.lopDays,
-          total: Math.max(0, (prev.lopDays?.total ?? 0) - 1),
-        };
-        updated.payableDays = {
-          ...prev.payableDays,
-          total: Math.round(((prev.payableDays?.total ?? 0) + 1) * 100) / 100,
-        };
-      }
-      return updated;
-    });
-
-    showToast(`Fixed missing punch for ${exception.name}`);
     setExceptionModal(null);
   };
 
@@ -1507,9 +1611,9 @@ const AttendanceInputs = ({ setActiveTab, onPayrollPreviewReady }) => {
                       <div style={{ fontSize: 10, color: C.muted }}>{emp.dept} · {emp.empId}</div>
                     </div>
                     <div style={{ fontSize: 10, color: C.muted, minWidth: 80 }}>
-                      {exceptionModal === 'missing' && `LOP: ${emp.lop} days`}
-                      {exceptionModal === 'ot'      && `OT: ${emp.ot} hrs`}
-                      {exceptionModal === 'absences'&& `Status: ${emp.status}`}
+                      {exceptionModal === 'missing' && `Days: ${emp.days ?? emp.lop ?? 0}`}
+                      {exceptionModal === 'ot'      && `OT: ${emp.otHours ?? emp.ot ?? 0} hrs`}
+                      {exceptionModal === 'absences'&& `Days: ${emp.days ?? 0}`}
                     </div>
                     <button onClick={() => handleFixException(emp, exceptionModal)} style={{ ...s.btnPrimary, padding: '5px 12px', fontSize: 10, boxShadow: 'none' }}>Fix</button>
                   </div>
@@ -1615,7 +1719,7 @@ const dayColors = {
   weekoff: { bg: "rgba(169,163,201,0.1)",  color: C.muted,   border: "rgba(169,163,201,0.2)" },
   holiday: { bg: "rgba(59,130,246,0.15)",  color: "#3B82F6", border: "rgba(59,130,246,0.3)"  },
   leave:   { bg: "rgba(168,85,247,0.15)",  color: "#A855F7", border: "rgba(168,85,247,0.3)"  },
-  lop:     { bg: "rgba(245,158,11,0.15)",  color: C.warning, border: "rgba(245,158,11,0.3)"  },
+  lop:     { bg: "rgba(239,68,68,0.15)",   color: C.error,   border: "rgba(239,68,68,0.3)"   },
   missing: { bg: "transparent",            color: C.error,   border: C.error, dashed: true   },
   late:    { bg: "rgba(245,158,11,0.1)",   color: C.warning, border: "rgba(245,158,11,0.25)" },
   half:    { bg: "rgba(168,85,247,0.1)",   color: "#A855F7", border: "rgba(168,85,247,0.25)" },
@@ -1740,8 +1844,8 @@ const DetailReview = ({ payrollPreview }) => {
       const payload = unwrapPayrollResponse(commonStore.commonData);
       const mapped = mapDetailResponse(payload, emp);
       setDetailOverrides((p) => ({ ...p, [emp.staffId]: mapped }));
-      setLopAdj(String(mapped.lop ?? 0));
-      setOtAdj(String(mapped.ot ?? 0));
+      setLopAdj(String(mapped.adjustments?.lopDays ?? 0));
+      setOtAdj(String(mapped.adjustments?.otHours ?? 0));
       setPayAdj("");
       detailActionRef.current = null;
       setDetailLoading(false);
@@ -1894,10 +1998,10 @@ const DetailReview = ({ payrollPreview }) => {
 
   useEffect(() => {
     if (!emp) return;
-    setLopAdj(String(emp.lop ?? 0));
-    setOtAdj(String(emp.ot ?? 0));
+    setLopAdj(String(emp.adjustments?.lopDays ?? 0));
+    setOtAdj(String(emp.adjustments?.otHours ?? 0));
     setPayAdj("");
-  }, [empIndex, emp?.empId, emp?.lop, emp?.ot, emp?.payable]);
+  }, [empIndex, emp?.empId, emp?.lop, emp?.ot, emp?.payable, emp?.adjustments?.lopDays, emp?.adjustments?.otHours]);
 
   const drShowToast = (msg, type = 'success') => {
     setDrToast({ msg, type });
@@ -2341,7 +2445,7 @@ const DetailReview = ({ payrollPreview }) => {
             ) : (emp.auditTrail || []).map((entry, i) => (
               <div key={entry.id || i} style={{ ...s.elevated, padding: 10, borderRadius: 8, marginBottom: 8 }}>
                 <div style={{ fontSize: 12, fontWeight: 500, marginBottom: 2 }}>{entry.action || entry.title || entry.message}</div>
-                <div style={{ fontSize: 12, color: C.muted }}>{entry.by || entry.user || "�"} � {entry.ago || entry.timestamp || ""}</div>
+                <div style={{ fontSize: 12, color: C.muted }}>{entry.by || entry.user || "—"} · {entry.ago || entry.timestamp || ""}</div>
               </div>
             ))}
           </div>
@@ -2443,14 +2547,19 @@ const ApprovalQueue = () => {
   useEffect(() => {
     if (commonStore.commonSuccessOne) {
       const raw = commonStore.commonDataOne;
-      const rows = Array.isArray(raw)        ? raw
-                 : Array.isArray(raw?.queue)  ? raw.queue
-                 : Array.isArray(raw?.items)  ? raw.items
-                 : Array.isArray(raw?.list)   ? raw.list
+      const payload =
+        raw?.data && typeof raw.data === "object" && !Array.isArray(raw.data)
+          ? raw.data
+          : raw;
+      const rows = Array.isArray(payload)          ? payload
+                 : Array.isArray(payload?.queue)    ? payload.queue
+                 : Array.isArray(payload?.items)    ? payload.items
+                 : Array.isArray(payload?.list)     ? payload.list
+                 : Array.isArray(payload?.data)     ? payload.data
                  : [];
-      setQueueRows(rows.map(mapQueueItem));
-      if (raw?.summary)   setQueueSummary(raw.summary);
-      if (raw?.analytics) setQueueSummary(raw.analytics);
+      const mappedRows = rows.map(mapQueueItem);
+      setQueueRows(mappedRows);
+      setQueueSummary(normalizeQueueSummary(payload?.summary || payload?.analytics, mappedRows));
       setQueueLoading(false);
       setSelected([]);
       dispatch(initCommonState());
@@ -2481,6 +2590,7 @@ const ApprovalQueue = () => {
 
   const pagedRows = queueRows.slice(queuePage * queuePageSize, (queuePage + 1) * queuePageSize);
   const pendingCount = queueRows.filter((r) => (r.status || "").toLowerCase() === "pending").length;
+  const safeQueueSummary = normalizeQueueSummary(queueSummary, queueRows);
 
   const toggleRow = (id) =>
     setSelected((p) => (p.includes(id) ? p.filter((i) => i !== id) : [...p, id]));
@@ -2805,9 +2915,9 @@ const ApprovalQueue = () => {
         <div style={{ ...s.card, padding: 20 }}>
           <div style={{ fontWeight: 600,fontSize: 12, marginBottom: 14, display: "flex", alignItems: "center", gap: 8 }}><i className="fa-solid fa-chart-pie" style={{ color: C.accent }} />Approval Analytics</div>
           {[
-            ["Approval Rate", queueSummary?.approvalRate ?? (queueRows.length ? `${Math.round(((queueRows.length - pendingCount) / queueRows.length) * 100)}%` : "—"), C.success, queueSummary?.approvalRatePct],
-            ["Avg. Resolution Time", queueSummary?.avgResolutionTime ?? "—", C.accent, null],
-            ["Auto Resolved", queueSummary?.autoResolved ?? "—", "#60A5FA", null],
+            ["Approval Rate", safeQueueSummary.approvalRate, C.success, safeQueueSummary.approvalRatePct],
+            ["Avg. Resolution Time", safeQueueSummary.avgResolutionTime, C.accent, null],
+            ["Auto Resolved", safeQueueSummary.autoResolved, "#60A5FA", null],
           ].map(([l,v,c,pct]) => (
             <div key={l} style={{ ...s.elevated, padding: 12, marginBottom: 8 }}>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: pct ? 8 : 0 }}>
@@ -2820,23 +2930,23 @@ const ApprovalQueue = () => {
         <div style={{ ...s.card, padding: 20 }}>
           <div style={{ fontWeight: 600,fontSize: 12, marginBottom: 14, display: "flex", alignItems: "center", gap: 8 }}><i className="fa-solid fa-robot" style={{ color: "#60A5FA" }} />Auto Fix Suggestions</div>
           <div style={{ ...s.elevated, padding: 12, borderLeft: `2px solid #60A5FA`, marginBottom: 10 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}><span style={{fontSize: 12, fontWeight: 500 }}>Safe to Auto Approve</span><span style={{ fontWeight: 700, color: C.accent }}>{queueSummary?.safeToApprove ?? "—"}</span></div>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}><span style={{fontSize: 12, fontWeight: 500 }}>Safe to Auto Approve</span><span style={{ fontWeight: 700, color: C.accent }}>{safeQueueSummary.safeToApprove}</span></div>
             <div style={{fontSize: 12, color: C.muted }}>Low risk cases with manager approval</div>
           </div>
           <div style={{ ...s.elevated, padding: 12, borderLeft: `2px solid ${C.warning}`, marginBottom: 14 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}><span style={{fontSize: 12, fontWeight: 500 }}>Missing Punch Auto Fix</span><span style={{ fontWeight: 700, color: C.accent }}>{queueSummary?.missingPunchAutoFix ?? "—"}</span></div>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}><span style={{fontSize: 12, fontWeight: 500 }}>Missing Punch Auto Fix</span><span style={{ fontWeight: 700, color: C.accent }}>{safeQueueSummary.missingPunchAutoFix}</span></div>
             <div style={{fontSize: 12, color: C.muted }}>Can be resolved using shift timings</div>
           </div>
           <button style={{ ...s.btnPrimary, width: "100%", justifyContent: "center" }}><i className="fa-solid fa-wand-magic-sparkles" />Run Auto Resolve</button>
         </div>
         <div style={{ ...s.card, padding: 20 }}>
           <div style={{ fontWeight: 600,fontSize: 12, marginBottom: 14, display: "flex", alignItems: "center", gap: 8 }}><i className="fa-solid fa-clock-rotate-left" style={{ color: C.muted }} />Recent Actions</div>
-          {(queueSummary?.recentActions || []).length === 0 ? (
+          {safeQueueSummary.recentActions.length === 0 ? (
             <div style={{ ...s.elevated, padding: 10, color: C.muted, fontSize: 12, textAlign: "center" }}>No recent actions</div>
-          ) : (queueSummary.recentActions).map((item, i) => (
+          ) : safeQueueSummary.recentActions.map((item, i) => (
             <div key={item.id || i} style={{ ...s.elevated, padding: 10, borderRadius: 8, marginBottom: 8 }}>
-              <div style={{ fontSize: 12, fontWeight: 500, marginBottom: 2 }}>{item.action || item.title}</div>
-              <div style={{fontSize: 12, color: C.muted }}>{item.by || item.user} · {item.ago || item.timestamp}</div>
+              <div style={{ fontSize: 12, fontWeight: 500, marginBottom: 2 }}>{coerceText(item.action || item.title, "Action")}</div>
+              <div style={{fontSize: 12, color: C.muted }}>{coerceText(item.by || item.user, "System")} · {coerceText(item.ago || item.timestamp, "—")}</div>
             </div>
           ))}
         </div>
@@ -2853,8 +2963,8 @@ const ApprovalQueue = () => {
               </div>
             </div>
             <div style={{ display: "flex", gap: 16,fontSize: 12 }}>
-              <span style={{ color: C.error }}><i className="fa-solid fa-circle-exclamation" /> {queueRows.filter((r) => r.priority === "Urgent").length} Urgent</span>
-              <span style={{ color: "#60A5FA" }}><i className="fa-solid fa-robot" /> {queueSummary?.autoFixable ?? queueSummary?.safeToApprove ?? "—"} Auto Fix</span>
+              <span style={{ color: C.error }}><i className="fa-solid fa-circle-exclamation" /> {safeQueueSummary.urgentCount} Urgent</span>
+              <span style={{ color: "#60A5FA" }}><i className="fa-solid fa-robot" /> {safeQueueSummary.autoFixable} Auto Fix</span>
             </div>
           </div>
           <div style={{ display: "flex", gap: 10 }}>

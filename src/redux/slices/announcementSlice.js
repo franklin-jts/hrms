@@ -21,6 +21,21 @@ const configJson = {
     }
 };
 
+const normalizeThunkError = (error, fallbackMessage = "Request failed") => ({
+    status: error?.response?.status || error?.status || 500,
+    response: {
+        data: {
+            ...(error?.response?.data || {}),
+            message:
+                error?.response?.data?.message ||
+                error?.message ||
+                fallbackMessage,
+            data: error?.response?.data?.data || null,
+        },
+    },
+    message: error?.message || fallbackMessage,
+});
+
 // note : ancemnt == announcement ===============================
 const initialState = {
     ancemntLoading: false,
@@ -132,7 +147,7 @@ return parseInt(accountType) === 2
                         };
                         return data;
                     } else {
-                        return error;
+                        return normalizeThunkError(error);
                     }
                 });
     }
@@ -169,7 +184,7 @@ export const ancemntSaveDataOne = createAsyncThunk(
                         };
                         return data;
                     } else {
-                        return error;
+                        return normalizeThunkError(error);
                     }
                 });
     }
@@ -193,14 +208,7 @@ export const ancemntGetData = createAsyncThunk("ancemntGetData", async (path) =>
                 };
                 return data;
             } else {
-                let data = {
-                    response: {
-                        data: {
-                            message: error.message,
-                        },
-                    },
-                };
-                return error;
+                return normalizeThunkError(error);
             }
         });
 });
@@ -230,10 +238,7 @@ export const ancemntGetDataOne = createAsyncThunk(
                     };
                     return data;
                 } else {
-                    let data = {};
-                    data.data = error.response.data;
-                    data.status = error.response.status;
-                    return data;
+                    return normalizeThunkError(error);
                 }
             });
     }
@@ -264,7 +269,7 @@ export const ancemntGetDataTwo = createAsyncThunk(
                     };
                     return data;
                 } else {
-                    return error;
+                    return normalizeThunkError(error);
                 }
             });
     }
@@ -621,32 +626,33 @@ const ancemntSlice = createSlice({
             state.ancmtTitleData = null;
         });
         builder.addCase(getAnnouncementTitle.fulfilled, (state, action) => {
-            const status = action.payload.status;
+            const payload = action.payload || {};
+            const body = payload.data || {};
+            const responseBody = payload.response?.data || {};
+            const status = payload.status;
             if (status == 200 || status == "200") {
                 if (
-                    action.payload.data.status == true ||
-                    action.payload.data.status == "true"
+                    body.status == true ||
+                    body.status == "true"
                 ) {
                     state.ancmtTitleLoading = false;
                     state.ancmtTitleSuccess = true;
                     state.ancmtTitleError = false;
-                    state.ancmtTitleMessage = action.payload.data.message;
-                    state.ancmtTitleData = action.payload.data.data;
+                    state.ancmtTitleMessage = body.message || body.msg || null;
+                    state.ancmtTitleData = body.data || null;
                 } else {
                     state.ancmtTitleLoading = false;
                     state.ancmtTitleSuccess = false;
                     state.ancmtTitleError = true;
-                    state.ancmtTitleMessage = action.payload.data.message
-                        ? action.payload.data.message
-                        : action.payload.data.msg;
+                    state.ancmtTitleMessage = body.message || body.msg || "Request failed";
                     state.ancmtTitleData = null;
                 }
             } else {
                 state.ancmtTitleLoading = false;
                 state.ancmtTitleSuccess = false;
                 state.ancmtTitleError = true;
-                state.ancmtTitleMessage = action.payload.response.data.message;
-                state.ancmtTitleData = action.payload.response.data.data;
+                state.ancmtTitleMessage = responseBody.message || body.message || body.msg || payload.message || "Request failed";
+                state.ancmtTitleData = responseBody.data || null;
             }
         });
         builder.addCase(getAnnouncementTitle.rejected, (state, action) => {
@@ -666,32 +672,33 @@ const ancemntSlice = createSlice({
             state.notiCountData = null;
         });
         builder.addCase(getAncemntNotiCountData.fulfilled, (state, action) => {
-            const status = action.payload.status;
+            const payload = action.payload || {};
+            const body = payload.data || {};
+            const responseBody = payload.response?.data || {};
+            const status = payload.status;
             if (status == 200 || status == "200") {
                 if (
-                    action.payload.data.status == true ||
-                    action.payload.data.status == "true"
+                    body.status == true ||
+                    body.status == "true"
                 ) {
                     state.notiCountLoading = false;
                     state.notiCountSuccess = true;
                     state.notiCountError = false;
-                    state.notiCountMessage = action.payload.data.message;
-                    state.notiCountData = action.payload.data.data;
+                    state.notiCountMessage = body.message || body.msg || null;
+                    state.notiCountData = body.data || null;
                 } else {
                     state.notiCountLoading = false;
                     state.notiCountSuccess = false;
                     state.notiCountError = true;
-                    state.notiCountMessage = action.payload.data.message
-                        ? action.payload.data.message
-                        : action.payload.data.msg;
+                    state.notiCountMessage = body.message || body.msg || "Request failed";
                     state.notiCountData = null;
                 }
             } else {
                 state.notiCountLoading = false;
                 state.notiCountSuccess = false;
                 state.notiCountError = true;
-                state.notiCountMessage = action.payload.response.data.message;
-                state.notiCountData = action.payload.response.data.data;
+                state.notiCountMessage = responseBody.message || body.message || body.msg || payload.message || "Request failed";
+                state.notiCountData = responseBody.data || null;
             }
         });
         builder.addCase(getAncemntNotiCountData.rejected, (state, action) => {
@@ -711,32 +718,33 @@ const ancemntSlice = createSlice({
             state.ancemntNotificationData = null;
         });
         builder.addCase(ancemntNotification.fulfilled, (state, action) => {
-            const status = action.payload.status;
+            const payload = action.payload || {};
+            const body = payload.data || {};
+            const responseBody = payload.response?.data || {};
+            const status = payload.status;
             if (status == 200 || status == "200") {
                 if (
-                    action.payload.data.status == true ||
-                    action.payload.data.status == "true"
+                    body.status == true ||
+                    body.status == "true"
                 ) {
                     state.ancemntNotificationLoading = false;
                     state.ancemntNotificationSuccess = true;
                     state.ancemntNotificationError = false;
-                    state.ancemntNotificationMessage = action.payload.data.message;
-                    state.ancemntNotificationData = action.payload.data.data;
+                    state.ancemntNotificationMessage = body.message || body.msg || null;
+                    state.ancemntNotificationData = body.data || null;
                 } else {
                     state.ancemntNotificationLoading = false;
                     state.ancemntNotificationSuccess = false;
                     state.ancemntNotificationError = true;
-                    state.ancemntNotificationMessage = action.payload.data.message
-                        ? action.payload.data.message
-                        : action.payload.data.msg;
+                    state.ancemntNotificationMessage = body.message || body.msg || "Request failed";
                     state.ancemntNotificationData = null;
                 }
             } else {
                 state.ancemntNotificationLoading = false;
                 state.ancemntNotificationSuccess = false;
                 state.ancemntNotificationError = true;
-                state.ancemntNotificationMessage = action.payload.response.data.message;
-                state.ancemntNotificationData = action.payload.response.data.data;
+                state.ancemntNotificationMessage = responseBody.message || body.message || body.msg || payload.message || "Request failed";
+                state.ancemntNotificationData = responseBody.data || null;
             }
         });
         builder.addCase(ancemntNotification.rejected, (state, action) => {

@@ -10,6 +10,21 @@ const user_id = user?.user_id;
 const accountType = user?.account_type;
 const baseUrl = process.env.REACT_APP_BASE_URI;
 
+const normalizeThunkError = (error, fallbackMessage = "Request failed") => ({
+  status: error?.response?.status || error?.status || 500,
+  response: {
+    data: {
+      ...(error?.response?.data || {}),
+      message:
+        error?.response?.data?.message ||
+        error?.message ||
+        fallbackMessage,
+      data: error?.response?.data?.data || null,
+    },
+  },
+  message: error?.message || fallbackMessage,
+});
+
 let initialState = {
   shiftLoading: false,
   shiftSuccess: false,
@@ -47,7 +62,7 @@ export const fetchData = createAsyncThunk("fetchData", async (userId) => {
         };
         return data;
       } else {
-        return error;
+        return normalizeThunkError(error, "Failed to load shifts");
       }
     });
 });
@@ -79,7 +94,7 @@ export const saveShift = createAsyncThunk("saveShift", async (data) => {
             };
             return data;
           } else {
-            return error;
+            return normalizeThunkError(error, "Failed to save shift");
           }
         });
 });
@@ -157,30 +172,28 @@ builder.addCase(fetchData.rejected, (state, action) => {
       state.shiftMessage = null;
     });
     builder.addCase(saveShift.fulfilled, (state, action) => {
-      const status =  action.payload.status
-      console.log(status)
-      // if{}
-      if(status == 200 || status == 201){
-        if(action.payload.data.status == true || action.payload.data.status == "true"){
-          console.log('first')
+      const payload = action.payload || {};
+      const body = payload.data || {};
+      const responseBody = payload.response?.data || {};
+      const status = payload.status;
+      if(status == 200 || status == 201 || status == "200" || status == "201"){
+        if(body.status == true || body.status == "true"){
           state.shiftLoading = false;
           state.shiftSuccess = accountType == 2 ? false :  true;
           state.shiftError = accountType == 2 ? true :  false ;
-          state.shiftMessage =  action.payload.data.message ;
+          state.shiftMessage =  body.message || body.msg || null;
         }else{
           state.shiftLoading = false;
           state.shiftSuccess =  false;
           state.shiftError =  true ;
-          state.shiftMessage =  action.payload.data.msg ;
-          console.log(action.payload.data.msg)
+          state.shiftMessage =  body.msg || body.message || "Failed to save shift";
         }
       }
       else{
         state.shiftLoading = false;
-        state.shiftSuccess = accountType == 2 ? false :  true;
-        state.shiftError = accountType == 2 ? true :  false ;
-        state.shiftMessage =  action.payload.response.data.message;
-        console.log('3')
+        state.shiftSuccess = false;
+        state.shiftError = true;
+        state.shiftMessage = responseBody.message || body.message || body.msg || payload.message || "Failed to save shift";
       }
      
     });
@@ -188,7 +201,7 @@ builder.addCase(fetchData.rejected, (state, action) => {
       state.shiftLoading = false;
       state.shiftSuccess = false;
       state.shiftError = true;
-      state.shiftMessage = action.payload.status == 200 ? action.payload.data.message : action.payload.response.data.message;
+      state.shiftMessage = action.payload?.response?.data?.message || action.error?.message || "Failed to save shift";
     });
   },
 });

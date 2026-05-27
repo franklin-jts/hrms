@@ -22,6 +22,21 @@ const user = JSON.parse(localStorage.getItem("user_data")) || {};
 const userId = user?.user_id;
 const accountType = user?.account_type;
 
+const normalizeThunkError = (error, fallbackMessage = "Request failed") => ({
+  status: error?.response?.status || error?.status || 500,
+  response: {
+    data: {
+      ...(error?.response?.data || {}),
+      message:
+        error?.response?.data?.message ||
+        error?.message ||
+        fallbackMessage,
+      data: error?.response?.data?.data || null,
+    },
+  },
+  message: error?.message || fallbackMessage,
+});
+
 export const fetchBranchData = createAsyncThunk("fetchBranchData", async () => {
   return await axios
     .get(`${baseUrl}${getBranchList}${userId}`, config)
@@ -44,7 +59,7 @@ export const fetchBranchData = createAsyncThunk("fetchBranchData", async () => {
         }
          return data
       } else {
-        return error
+        return normalizeThunkError(error, "Failed to load branches")
       }
       
     });
@@ -67,18 +82,20 @@ export const saveBranch = createAsyncThunk("saveBranch", async (data) => {
         })
         .catch((error) => {
           if (!navigator.onLine) {
-        console.log('You are offline. Please check your internet connection.');
-      } else {
-        console.log('An error occurred. Please try again later.');
-      }
-      let data = {
-        response: {
-          data : [],
-          message: "No Internet Connection Found",
-          success: false
-        },
-      }
-       return data
+            return {
+              response: {
+                data: [],
+                message: "No Internet Connection Found",
+                success: false,
+              },
+              data: {
+                data: [],
+                message: "No Internet Connection Found",
+                success: false,
+              },
+            };
+          }
+          return normalizeThunkError(error, "Failed to save branch");
         });
 });
 
@@ -149,16 +166,19 @@ const branchSlice = createSlice({
       state.brnMessage = null;
     });
     builder.addCase(saveBranch.fulfilled, (state, action) => {
+      const payload = action.payload || {};
+      const body = payload.data || {};
+      const responseBody = payload.response?.data || {};
       state.brnLoading = false;
-      state.brnSuccess = accountType == 2 ? false : true;
-      state.brnError = accountType == 2 ? true : false;
-      state.brnMessage = action.payload.data.message;
+      state.brnSuccess = (payload.status == 200 || payload.status == 201 || accountType == 2) ? accountType != 2 : false;
+      state.brnError = accountType == 2 || !(payload.status == 200 || payload.status == 201);
+      state.brnMessage = body.message || body.msg || responseBody.message || payload.message || null;
     });
     builder.addCase(saveBranch.rejected, (state, action) => {
       state.brnLoading = false;
       state.brnSuccess = false;
       state.brnError = true;
-      state.brnMessage = action.payload.data.message;
+      state.brnMessage = action.payload?.response?.data?.message || action.error?.message || "Failed to save branch";
     });
   },
 });

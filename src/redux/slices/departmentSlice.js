@@ -10,6 +10,21 @@ const user = JSON.parse(localStorage.getItem("user_data")) || {}
 const accountType = user?.account_type;
 const baseUrl = process.env.REACT_APP_BASE_URI;
 
+const normalizeThunkError = (error, fallbackMessage = "Request failed") => ({
+  status: error?.response?.status || error?.status || 500,
+  response: {
+    data: {
+      ...(error?.response?.data || {}),
+      message:
+        error?.response?.data?.message ||
+        error?.message ||
+        fallbackMessage,
+      data: error?.response?.data?.data || null,
+    },
+  },
+  message: error?.message || fallbackMessage,
+});
+
 let initialState = {
   depLoading: false,
   depSuccess: false,
@@ -48,7 +63,7 @@ export const fetchDepartmentData = createAsyncThunk(
           };
           return data;
         } else {
-          return error;
+          return normalizeThunkError(error, "Failed to load departments");
         }
       });
   }
@@ -86,7 +101,7 @@ export const createDepartment = createAsyncThunk(
               };
               return data;
             } else {
-              return error;
+              return normalizeThunkError(error, "Failed to save department");
             }
           });
   }
@@ -119,8 +134,10 @@ const departmentSlice = createSlice({
       state.depGetData = null;
     });
     builder.addCase(fetchDepartmentData.fulfilled, (state, action) => {
-      const payload = action.payload;
-      if (!payload?.data) {
+      const payload = action.payload || {};
+      const body = payload.data || {};
+      const responseBody = payload.response?.data || {};
+      if (!payload?.data && !payload?.response?.data) {
         state.depGetLoading = false;
         state.depGetSuccess = false;
         state.depGetError = true;
@@ -128,26 +145,26 @@ const departmentSlice = createSlice({
         state.depGetData = null;
         return;
       }
-      const status = payload.data.status;
-      if (payload.status == 200) {
+      const status = body.status;
+      if (payload.status == 200 || payload.status == "200") {
         if (status == true || status == "true") {
           state.depGetLoading = false;
           state.depGetSuccess = true;
           state.depGetError = false;
-          state.depGetMessage = action.payload.data.message;
-          state.depGetData = action.payload.data.data;
+          state.depGetMessage = body.message || body.msg || null;
+          state.depGetData = body.data || null;
         } else {
           state.depGetLoading = false;
           state.depGetSuccess = false;
-          state.depGetError = false;
-          state.depGetMessage = action.payload.data.message;
+          state.depGetError = true;
+          state.depGetMessage = body.message || body.msg || "Failed to load departments";
           state.depGetData = null;
         }
       } else {
         state.depGetLoading = false;
         state.depGetSuccess = false;
-        state.depGetError = false;
-        state.depGetMessage = action.payload.data.message;
+        state.depGetError = true;
+        state.depGetMessage = responseBody.message || body.message || body.msg || payload.message || "Failed to load departments";
         state.depGetData = null;
       }
     });
@@ -155,7 +172,7 @@ const departmentSlice = createSlice({
       state.depGetLoading = false;
       state.depGetSuccess = false;
       state.depGetError = true;
-      state.depGetMessage = action.payload.data.message;
+      state.depGetMessage = action.payload?.response?.data?.message || action.error?.message || "Failed to load departments";
       state.depGetData = null;
     });
     // To create department
@@ -166,16 +183,19 @@ const departmentSlice = createSlice({
       state.depMessage = null;
     });
     builder.addCase(createDepartment.fulfilled, (state, action) => {
+      const payload = action.payload || {};
+      const body = payload.data || {};
+      const responseBody = payload.response?.data || {};
       state.depLoading = false;
-      state.depSuccess = accountType == 2 ? false : true;
-      state.depError = accountType == 2 ? true : false;
-      state.depMessage = action.payload.data.message;
+      state.depSuccess = (payload.status == 200 || payload.status == 201 || accountType == 2) ? accountType != 2 : false;
+      state.depError = accountType == 2 || !(payload.status == 200 || payload.status == 201);
+      state.depMessage = body.message || body.msg || responseBody.message || payload.message || null;
     });
     builder.addCase(createDepartment.rejected, (state, action) => {
       state.depLoading = false;
       state.depSuccess = false;
       state.depError = true;
-      state.depMessage = action.payload.data.message;
+      state.depMessage = action.payload?.response?.data?.message || action.error?.message || "Failed to save department";
     });
   },
 });

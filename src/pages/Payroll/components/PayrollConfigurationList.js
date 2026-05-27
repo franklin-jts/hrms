@@ -1,13 +1,8 @@
 import { useState, useCallback, useEffect } from "react";
 import ButtonCom from "../../../components/button/button";
-import Dialog from "@mui/material/Dialog";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
 import { PiPencilSimpleLineBold } from "react-icons/pi";
 import { RiDeleteBinLine } from "react-icons/ri";
 import { AgGridReact } from "ag-grid-react";
-import { useNavigate } from "react-router-dom";
-import { MdOutlineAssignmentTurnedIn } from "react-icons/md";
 import { PiUserCheck } from "react-icons/pi";
 import Modal from "react-bootstrap/Modal";
 import { Button } from "react-bootstrap";
@@ -15,10 +10,6 @@ import { ToastContainer, toast } from "react-toastify";
 import TableSkeleton from "../../../components/table/TableSkeleton.js";
 import Widgets from "../../../components/Widgets";
 import CustomPagination from "../../../components/CustomPagination";
-import {
-  getInitials,
-  getInitialColor,
-} from "../../../services/commonServices.js";
 import {
   getPayrollModelListPath,
   getStaffPayrollModelListPath,
@@ -29,8 +20,7 @@ import {
 import {
   commonGetData,
   commonGetDataOne,
-  commonGetDataTwo,
-  commonGetDataThree,
+  commonGetDataThird,
   commonSaveData,
   initCommonState,
 } from "../../../redux/slices/commonSlice";
@@ -53,7 +43,6 @@ const Payroll = ({ onChange }) => {
     ? JSON.parse(localStorage.getItem("user_data"))
     : null;
 
-  const navigate = useNavigate();
   const dispatch = useDispatch();
   const commonState = useSelector((state) => state.common);
   const branchStore = useSelector((state) => state.branch);
@@ -73,11 +62,11 @@ const Payroll = ({ onChange }) => {
   const [show1, setShow1] = useState(false);
   const [payrollId, setPayrollId] = useState("");
   const [employeeList, setEmployeeList] = useState([]);
-  const [filterEmployeeList, setFilterEmployeeList] = useState([]);
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [selectedUsersList, setSelectedUsersList] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [pendingEditId, setPendingEditId] = useState("");
+  const [pendingEditData, setPendingEditData] = useState(null);
   const isSelectAll =
     selectedUsers.length === employeeList.length && employeeList.length > 0;
   const [gridApi, setGridApi] = useState(null);
@@ -90,11 +79,11 @@ const Payroll = ({ onChange }) => {
     dispatch(commonGetData(getPayrollModelListPath + user.user_id));
     dispatch(fetchBranchData());
     dispatch(fetchDepartmentData(user.user_id));
-  }, []);
+  }, [dispatch, user.user_id]);
 
-  useState(() => {
+  useEffect(() => {
     getPayrollModelList();
-  }, []);
+  }, [getPayrollModelList]);
 
   // const getEmployeeList = useCallback(() => {
   //   dispatch(commonGetDataOne(getStaffPayrollModelListPath(user.user_id, payrollId, state.branchId, state.departmentId)));
@@ -153,7 +142,15 @@ const Payroll = ({ onChange }) => {
               {HasPermission("Payroll Configurations", "edit") && (
                 <PiPencilSimpleLineBold
                   onClick={() => updatePayroll(rowData?.data)}
-                  style={{ cursor: "pointer", fontSize: 30 }}
+                  style={{
+                    cursor:
+                      pendingEditId === rowData?.data?.payrollModelId
+                        ? "progress"
+                        : "pointer",
+                    fontSize: 30,
+                    opacity:
+                      pendingEditId === rowData?.data?.payrollModelId ? 0.6 : 1,
+                  }}
                   className="edit-icon"
                 />
               )}
@@ -265,12 +262,22 @@ const Payroll = ({ onChange }) => {
     }
 
     setPendingEditId(id);
+    setPendingEditData(data);
     dispatch(
-      commonGetDataThree(
+      commonGetDataThird(
         `${getPayrollModelDetailPath}?userId=${user.user_id}&payrollModelId=${id}`
       )
     );
   };
+
+  const searchEmployees = useCallback((val, dataList) => {
+    setSearchQuery(val);
+    const filteredEmployees = dataList.filter((v) =>
+      v.full_name.toLowerCase().includes(val.toLowerCase()) ||
+      v.employee_id.toLowerCase().includes(val.toLowerCase())
+    );
+    setEmployeeList(filteredEmployees);
+  }, []);
 
   useEffect(() => {
     if (commonState.commonGetSuccess || commonState.commonGetError) {
@@ -285,11 +292,10 @@ const Payroll = ({ onChange }) => {
     if (commonState.commonGetOneSuccess || commonState.commonGetOneError) {
       if (commonState.commonGetOneSuccess) {
         const data = Array.isArray(commonState.commonGetOneData) ? commonState.commonGetOneData : [];
-        if (searchQuery != "") {
+        if (searchQuery !== "") {
           searchEmployees(searchQuery, data)
         } else {
           setEmployeeList(data);
-          setFilterEmployeeList(data);
 
           const initiallySelected = data
             .filter((row) => row.payrollAssignedStatus === "1")
@@ -309,7 +315,6 @@ const Payroll = ({ onChange }) => {
 
       if (commonState.commonGetOneError) {
         setEmployeeList([]);
-        setFilterEmployeeList([]);
         setSelectedUsers([]);
         setSelectedUsersList([]);
         dispatch(initCommonState());
@@ -325,6 +330,44 @@ const Payroll = ({ onChange }) => {
       dispatch(initCommonState());
     }
 
+    if (
+      pendingEditId &&
+      (commonState.commonGetThirdSuccess || commonState.commonGetThirdError)
+    ) {
+      if (commonState.commonGetThirdSuccess) {
+        const detailedModel = Array.isArray(commonState.commonGetThirdData)
+          ? commonState.commonGetThirdData[0]
+          : commonState.commonGetThirdData;
+
+        if (detailedModel?.payrollModelId) {
+          localStorage.setItem("payroll-data", JSON.stringify(detailedModel));
+          onChange(false);
+        } else {
+          toast.error("Payroll model detail response is incomplete.");
+        }
+      }
+
+      if (commonState.commonGetThirdError) {
+        if (pendingEditData?.payrollModelId) {
+          localStorage.setItem("payroll-data", JSON.stringify(pendingEditData));
+          onChange(false);
+          toast.error(
+            commonState.commonGetThirdMessage ||
+            "Using payroll list data because full detail could not be loaded."
+          );
+        } else {
+          toast.error(
+            commonState.commonGetThirdMessage ||
+            "Unable to load payroll model details."
+          );
+        }
+      }
+
+      setPendingEditId("");
+      setPendingEditData(null);
+      dispatch(initCommonState());
+    }
+
     if (departmentStore.depGetSuccess) {
       setDepartmentList(departmentStore.depGetData);
       dispatch(initDepartState());
@@ -334,17 +377,7 @@ const Payroll = ({ onChange }) => {
       setBranchList(branchStore.brnGetData);
       dispatch(initBranchState());
     }
-  }, [dispatch, commonState, departmentStore, branchStore]);
-
-  const searchEmployees = (val, dataList) => {
-    setSearchQuery(val);
-    const filteredEmployees = dataList.filter((v) =>
-      v.full_name.toLowerCase().includes(val.toLowerCase()) ||
-      v.employee_id.toLowerCase().includes(val.toLowerCase())
-    );
-    setEmployeeList(filteredEmployees);
-    setFilterEmployeeList(dataList)
-  };
+  }, [branchStore, commonState, departmentStore, dispatch, getPayrollModelList, onChange, searchQuery, searchEmployees]);
 
   const updateViewList = () => {
     onChange(false);
@@ -358,10 +391,6 @@ const Payroll = ({ onChange }) => {
       [name]: value,
     }));
   };
-
-  useEffect(() => {
-    console.log(state);
-  }, [state]);
 
   return (
     <div

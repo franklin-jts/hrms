@@ -28,6 +28,21 @@ const withCacheBust = (path) => {
   return `${path}${sep}_nc=${Date.now()}`;
 };
 
+const normalizeThunkError = (error, fallbackMessage = "Request failed") => ({
+  status: error?.response?.status || error?.status || 500,
+  response: {
+    data: {
+      ...(error?.response?.data || {}),
+      message:
+        error?.response?.data?.message ||
+        error?.message ||
+        fallbackMessage,
+      data: error?.response?.data?.data || null,
+    },
+  },
+  message: error?.message || fallbackMessage,
+});
+
 const user = JSON.parse(localStorage.getItem("user_data")) || {};
 
 const accountType = user?.account_type;
@@ -134,7 +149,7 @@ export const commonSaveData = createAsyncThunk(
             };
             return data;
           } else {
-            return error;
+            return normalizeThunkError(error);
           }
         });
   }
@@ -174,7 +189,7 @@ export const commonSaveDataOne = createAsyncThunk(
             };
             return data;
           } else {
-            return error;
+            return normalizeThunkError(error);
           }
         });
   }
@@ -199,14 +214,7 @@ export const commonGetData = createAsyncThunk("commonGetData", async (path) => {
         };
         return data;
       } else {
-        let data = {
-          response: {
-            data: {
-              message: error.message,
-            },
-          },
-        };
-        return error;
+        return normalizeThunkError(error);
       }
     });
 });
@@ -236,10 +244,7 @@ export const commonGetDataOne = createAsyncThunk(
           };
           return data;
         } else {
-          let data = {};
-          data.data = error.response.data;
-          data.status = error.response.status;
-          return data;
+          return normalizeThunkError(error);
         }
       });
   }
@@ -270,7 +275,7 @@ export const commonGetDataTwo = createAsyncThunk(
           };
           return data;
         } else {
-          return error;
+          return normalizeThunkError(error);
         }
       });
   }
@@ -300,7 +305,7 @@ export const commonGetDataThird = createAsyncThunk(
           };
           return data;
         } else {
-          return error;
+          return normalizeThunkError(error);
         }
       });
   }
@@ -339,7 +344,7 @@ export const commonGetDataFourth = createAsyncThunk(
           };
           return data;
         } else {
-          return error;
+          return normalizeThunkError(error);
         }
       });
   }
@@ -368,7 +373,7 @@ export const commonNotification = createAsyncThunk(
           };
           return data;
         } else {
-          return error;
+          return normalizeThunkError(error);
         }
       });
   }
@@ -479,17 +484,20 @@ const CommonSlice = createSlice({
     });
 
     builder.addCase(commonNotification.fulfilled, (state, action) => {
+      const payload = action.payload || {};
+      const body = payload.data || {};
+      const responseBody = payload.response?.data || {};
+      const isSuccess = payload.status == 200 || payload.status == "200";
+
       state.commonNotificationLpoading = false;
-      state.commonNotificationSuccess = true;
-      state.commonNotificationError = false;
-      state.commonNotificationMessage =
-        action.payload.status == 200
-          ? action.payload.data.message
-          : action.payload.response.data.message;
-      state.commonNotificationData =
-        action.payload.status == 200
-          ? action.payload.data.data
-          : action.payload.response.data.data;
+      state.commonNotificationSuccess = isSuccess;
+      state.commonNotificationError = !isSuccess;
+      state.commonNotificationMessage = isSuccess
+        ? body.message || body.msg || null
+        : responseBody.message || body.message || body.msg || "Request failed";
+      state.commonNotificationData = isSuccess
+        ? body.data || null
+        : responseBody.data || null;
     });
 
     builder.addCase(commonNotification.rejected, (state, action) => {
@@ -510,7 +518,8 @@ const CommonSlice = createSlice({
     });
 
     builder.addCase(commonGetData.fulfilled, (state, action) => {
-      const status = action.payload.status;
+      const payload = action.payload || {};
+      const status = payload.status;
       // 304 Not Modified — no body; only succeed if we already have data in store
       if (status == 304 || status == "304") {
         state.commonGetLoading = false;
@@ -525,7 +534,7 @@ const CommonSlice = createSlice({
         return;
       }
       if (status == 200 || status == "200") {
-        const body = action.payload.data || {};
+        const body = payload.data || {};
         const isOk =
           body.status === true ||
           body.status === "true" ||
@@ -541,17 +550,16 @@ const CommonSlice = createSlice({
           state.commonGetLoading = false;
           state.commonGetSuccess = false;
           state.commonGetError = true;
-          state.commonGetMessage = action.payload.data.message
-            ? action.payload.data.message
-            : action.payload.data.msg;
+          state.commonGetMessage =
+            body.message || body.msg || "Request failed";
           state.commonGetData = null;
         }
       } else {
         state.commonGetLoading = false;
         state.commonGetSuccess = false;
         state.commonGetError = true;
-        state.commonGetMessage = action.payload?.response?.data?.message || "Request failed";
-        state.commonGetData = action.payload?.response?.data?.data || null;
+        state.commonGetMessage = payload?.response?.data?.message || "Request failed";
+        state.commonGetData = payload?.response?.data?.data || null;
       }
     });
 
@@ -570,7 +578,8 @@ const CommonSlice = createSlice({
       state.commonGetOneMessage = null;
     });
     builder.addCase(commonGetDataOne.fulfilled, (state, action) => {
-      const status = action.payload.status;
+      const payload = action.payload || {};
+      const status = payload.status;
       if (status == 304 || status == "304") {
         state.commonGetOneLoading = false;
         if (state.commonGetOneData != null) {
@@ -583,7 +592,7 @@ const CommonSlice = createSlice({
         return;
       }
       if (status == 200) {
-        const body = action.payload.data || {};
+        const body = payload.data || {};
         const isOk =
           body.status === true ||
           body.status === "true" ||
@@ -599,11 +608,17 @@ const CommonSlice = createSlice({
           state.commonGetOneLoading = false;
           state.commonGetOneSuccess = false;
           state.commonGetOneError = true;
-          // state.commonGetOneMessage = action.payload.data.message
-          //   ? action.payload.data.message
-          //   : action.payload.response.data.message;
+          state.commonGetOneMessage =
+            body.message || body.msg || "Request failed";
           state.commonGetOneData = null;
         }
+      } else {
+        state.commonGetOneLoading = false;
+        state.commonGetOneSuccess = false;
+        state.commonGetOneError = true;
+        state.commonGetOneMessage =
+          payload?.response?.data?.message || "Request failed";
+        state.commonGetOneData = payload?.response?.data?.data || null;
       }
     });
     builder.addCase(commonGetDataOne.rejected, (state, action) => {
@@ -622,31 +637,38 @@ const CommonSlice = createSlice({
       state.commonGetTwoData = null;
     });
     builder.addCase(commonGetDataTwo.fulfilled, (state, action) => {
-      const status = action.payload.status;
-      if (status == 200) {
+      const payload = action.payload || {};
+      const body = payload.data || {};
+      const responseBody = payload.response?.data || {};
+      const status = payload.status;
+
+      if (status == 200 || status == "200") {
         if (
-          action.payload.data.status == true ||
-          action.payload.data.status == "true"
+          body.status == true ||
+          body.status == "true" ||
+          body.code == 200 ||
+          body.code == "200"
         ) {
           state.commonGetTwoLoading = false;
           state.commonGetTwoSuccess = true;
           state.commonGetTwoError = false;
-          state.commonGetTwoMessage = action.payload.data.message;
-          state.commonGetTwoData = action.payload.data.data;
+          state.commonGetTwoMessage = body.message || body.msg || null;
+          state.commonGetTwoData = body.data || null;
         } else {
           state.commonGetTwoLoading = false;
           state.commonGetTwoSuccess = false;
           state.commonGetTwoError = true;
-          state.commonGetTwoMessage = "";
+          state.commonGetTwoMessage =
+            body.message || body.msg || "Request failed";
           state.commonGetTwoData = null;
         }
       } else {
         state.commonGetTwoLoading = false;
         state.commonGetTwoSuccess = false;
         state.commonGetTwoError = true;
-        // state.commonGetTwoMessage = action.payload.data.message;
-        state.commonGetTwoMessage = "";
-        state.commonGetTwoData = null;
+        state.commonGetTwoMessage =
+          responseBody.message || body.message || body.msg || "Request failed";
+        state.commonGetTwoData = responseBody.data || null;
       }
     });
     builder.addCase(commonGetDataTwo.rejected, (state, action) => {
@@ -666,16 +688,21 @@ const CommonSlice = createSlice({
       state.commonGetThirdData = null;
     });
     builder.addCase(commonGetDataThird.fulfilled, (state, action) => {
-      const status = action.payload.status;
+      const payload = action.payload || {};
+      const body = payload.data || {};
+      const responseBody = payload.response?.data || {};
+      const status = payload.status;
+      const isSuccess = status == 200 || status == "200";
+
       state.commonGetThirdLoading = false;
-      state.commonGetThirdSuccess = status == 200 ? true : false;
-      state.commonGetThirdError = status == 200 ? false : true;
-      state.commonGetThirdMessage =
-        status == 200
-          ? action.payload.data.message
-          : action.payload.response.data.message;
-      state.commonGetThirdData =
-        status == 200 ? action.payload.data.data : null;
+      state.commonGetThirdSuccess = isSuccess;
+      state.commonGetThirdError = !isSuccess;
+      state.commonGetThirdMessage = isSuccess
+        ? body.message || body.msg || null
+        : responseBody.message || body.message || body.msg || "Request failed";
+      state.commonGetThirdData = isSuccess
+        ? body.data || null
+        : responseBody.data || null;
     });
     builder.addCase(commonGetDataThird.rejected, (state, action) => {
       state.commonGetThirdLoading = false;
@@ -694,16 +721,21 @@ const CommonSlice = createSlice({
       state.commonGetFourthData = null;
     });
     builder.addCase(commonGetDataFourth.fulfilled, (state, action) => {
-      const status = action.payload.status;
+      const payload = action.payload || {};
+      const body = payload.data || {};
+      const responseBody = payload.response?.data || {};
+      const status = payload.status;
+      const isSuccess = status == 200 || status == "200";
+
       state.commonGetFourthLoading = false;
-      state.commonGetFourthSuccess = status == 200 ? true : false;
-      state.commonGetFourthError = status == 200 ? false : true;
-      state.commonGetFourthMessage =
-        status == 200
-          ? action.payload.data.message
-          : action.payload.response.data.message;
-      state.commonGetFourthData =
-        status == 200 ? action.payload.data.data : null;
+      state.commonGetFourthSuccess = isSuccess;
+      state.commonGetFourthError = !isSuccess;
+      state.commonGetFourthMessage = isSuccess
+        ? body.message || body.msg || null
+        : responseBody.message || body.message || body.msg || "Request failed";
+      state.commonGetFourthData = isSuccess
+        ? body.data || null
+        : responseBody.data || null;
     });
     builder.addCase(commonGetDataFourth.rejected, (state, action) => {
       state.commonGetFourthLoading = false;
@@ -721,24 +753,28 @@ const CommonSlice = createSlice({
       state.commonData = null;
     });
     builder.addCase(commonSaveData.fulfilled, (state, action) => {
-      if (action.payload.status == 200 || action.payload.status == 201) {
+      const payload = action.payload || {};
+      const body = payload.data || {};
+      const responseBody = payload.response?.data || {};
+
+      if (payload.status == 200 || payload.status == 201) {
         if (
-          action.payload.data.status == true ||
-          action.payload.data.status == "true"
+          body.status == true ||
+          body.status == "true"
         ) {
           state.commonLoading = false;
           state.commonSuccess = accountType == 2 ? false : true;
           state.commonError = accountType == 2 ? true : false;
-          state.commonMessage = action.payload.data.message;
-          state.commonData = action.payload.data.data;
+          state.commonMessage = body.message || body.msg || null;
+          state.commonData = body.data ?? null;
         } else {
           state.commonLoading = false;
           state.commonSuccess = false;
           state.commonError = true;
           state.commonMessage =
-            action.payload.data.msg == undefined
-              ? action.payload.data.message
-              : action.payload.data.msg;
+            body.msg == undefined
+              ? body.message || payload.message || "Request failed"
+              : body.msg;
         }
       } else {
         state.commonLoading = false;
@@ -746,10 +782,8 @@ const CommonSlice = createSlice({
         state.commonError = true;
         state.commonMessage =
           accountType == 2
-            ? action.payload?.data?.message
-            : action.payload?.response?.data?.message
-              ? action.payload?.response?.data?.message
-              : action.payload.message;
+            ? body.message || payload.message || "Request failed"
+            : responseBody.message || body.message || payload.message || "Request failed";
         state.commonData = null;
       }
     });
@@ -770,24 +804,28 @@ const CommonSlice = createSlice({
       state.commonDataOne = null;
     });
     builder.addCase(commonSaveDataOne.fulfilled, (state, action) => {
-      if (action.payload.status == 200 || action.payload.status == 201) {
+      const payload = action.payload || {};
+      const body = payload.data || {};
+      const responseBody = payload.response?.data || {};
+
+      if (payload.status == 200 || payload.status == 201) {
         if (
-          action.payload.data.status == true ||
-          action.payload.data.status == "true"
+          body.status == true ||
+          body.status == "true"
         ) {
           state.commonLoadingOne = false;
           state.commonSuccessOne = accountType == 2 ? false : true;
           state.commonErrorOne = accountType == 2 ? true : false;
-          state.commonMessageOne = action.payload.data.message;
-          state.commonDataOne = action.payload.data.data;
+          state.commonMessageOne = body.message || body.msg || null;
+          state.commonDataOne = body.data ?? null;
         } else {
           state.commonLoadingOne = false;
           state.commonSuccessOne = false;
           state.commonErrorOne = true;
           state.commonMessageOne =
-            action.payload.data.msg == undefined
-              ? action.payload.data.message
-              : action.payload.data.msg;
+            body.msg == undefined
+              ? body.message || payload.message || "Request failed"
+              : body.msg;
         }
       } else {
         state.commonLoadingOne = false;
@@ -795,8 +833,8 @@ const CommonSlice = createSlice({
         state.commonErrorOne = true;
         state.commonMessageOne =
           accountType == 2
-            ? action.payload.data.message
-            : action.payload.response.data.message;
+            ? body.message || payload.message || "Request failed"
+            : responseBody.message || body.message || payload.message || "Request failed";
         state.commonDataOne = null;
       }
     });
