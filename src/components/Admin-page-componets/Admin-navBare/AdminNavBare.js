@@ -29,6 +29,10 @@ import { useDispatch, useSelector } from "react-redux";
 import { getNotificationsPath } from "../../../services/config";
 import { HasHeaderPermission } from "../../../services/hasHeaderPermission";
 import {
+  getStoredPermissions,
+  getStoredUser,
+} from "../../../services/permissionStorage";
+import {
   commonNotification,
   initNotification,
 } from "../../../redux/slices/commonSlice";
@@ -38,8 +42,8 @@ const AdminNavBare = () => {
 
   const location = useLocation();
 
-  const user = JSON.parse(localStorage.getItem("user_data")) || {};
-  const userPermissions = JSON.parse(localStorage.getItem("userPermissions")) || [];
+  const user = getStoredUser();
+  const userPermissions = getStoredPermissions();
 
   const [accessModules, setAccessModules] = useState([]);
   useEffect(() => {

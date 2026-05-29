@@ -20,7 +20,11 @@ import {
   commonSaveData,
   initCommonState,
 } from "../../../redux/slices/commonSlice";
-import { error } from "ajv/dist/vocabularies/applicator/dependencies";
+import {
+  getPostLoginModuleRoute,
+  setStoredPermissions,
+  setStoredUser,
+} from "../../../services/permissionStorage";
 
 const Register = () => {
   const dispatch = useDispatch();
@@ -52,6 +56,20 @@ const Register = () => {
     user_mobile: "",
     pwd: "",
   });
+  const finalizeLogin = (userData, permissions = []) => {
+    setStoredUser(userData);
+    setStoredPermissions(permissions);
+
+    if (userData.user_id == 1) {
+      localStorage.setItem("auth", true);
+      localStorage.setItem("superadmin", true);
+      window.location.assign("/dashboard");
+      return;
+    }
+
+    localStorage.setItem("auth", true);
+    window.location.assign(getPostLoginModuleRoute(userData, permissions));
+  };
 
   const email = "testuser@example.com";
   const subject = "Hello from React";
@@ -81,6 +99,7 @@ const Register = () => {
     if (form.checkValidity() === false) {
       setValidated(true);
     } else {
+      localStorage.removeItem("user_data");
       dispatch(loginUser(loginInfo));
       localStorage.removeItem("userPermissions");
     }
@@ -101,34 +120,27 @@ const Register = () => {
 
   useEffect(() => {
     if (loginState.authSuccess) {
-      if (loginState.authData.primaryStatus != undefined) {
-        if (loginState.authData.primaryStatus) {
-          localStorage.setItem(
-            "user_data",
-            JSON.stringify(loginState.authData)
-          );
+      const authData = loginState.authData || {};
+      setLoginUserData(authData);
 
-          if (loginState.authData.user_id == 1) {
-            localStorage.setItem("auth", true);
-            localStorage.setItem("superadmin", true);
-            return window.location.reload();
-          } else {
-            localStorage.setItem("auth", true);
-            return window.location.reload();
-          }
-        } else {
-          getRolePermissionsList(loginState.authData.user_id, "", "");
-        }
-      } else {
-        setLoginUserData(loginState.authData);
-        let userId = loginState.authData.user_id;
-        let staffId = loginState.authData.staffId;
-        let roleId = loginState.authData.roleId;
-        let designationId = loginState.authData.designationId;
-        if (loginState.authData.employeeStatus === false) {
-          getRolePermissionsList(staffId, userId, roleId, designationId);
-        }
+      if (authData.user_id == 1) {
+        finalizeLogin(authData, []);
+        dispatch(initLogin());
+        return;
       }
+
+      const userId = authData.user_id || "";
+      const staffId = authData.staffId || "";
+      const roleId = authData.roleId || "";
+      const designationId = authData.designationId || "";
+
+      if (!userId) {
+        toast.error("Login response is missing user information.");
+        dispatch(initLogin());
+        return;
+      }
+
+      getRolePermissionsList(staffId, userId, roleId, designationId);
       dispatch(initLogin());
     }
     if (loginState.authError) {
@@ -136,28 +148,15 @@ const Register = () => {
       dispatch(initLogin());
     }
     if (commonStore.commonSuccess) {
-      localStorage.setItem("user_data", JSON.stringify(loginUserData));
-      if (commonStore.commonData.length) {
-        localStorage.setItem(
-          "userPermissions",
-          JSON.stringify(commonStore.commonData)
-        );
-      }
-
+      finalizeLogin(loginUserData, commonStore.commonData);
       dispatch(initCommonState());
-
-      if (loginUserData.user_id == 1) {
-        localStorage.setItem("auth", true);
-        localStorage.setItem("superadmin", true);
-        return window.location.reload();
-      } else {
-        localStorage.setItem("auth", true);
-        return window.location.reload();
-      }
+      return;
     }
     if (commonStore.commonError) {
-      toast.error(commonStore.commonMessage);
+      toast.error(commonStore.commonMessage || "Permissions could not be refreshed. Logged in with fallback access.");
+      finalizeLogin(loginUserData, []);
       dispatch(initCommonState());
+      return;
     }
   }, [loginState, commonStore, dispatch]);
 

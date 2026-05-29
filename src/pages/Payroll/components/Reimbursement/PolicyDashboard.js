@@ -109,9 +109,11 @@ const PolicyDashboard = ({ onClose }) => {
   const [showInactive, setShowInactive] = useState(false);
   const [showPolicyEditor, setShowPolicyEditor] = useState(false);
   const [editorGroupKey,   setEditorGroupKey]   = useState(null);
+  const [editorPolicyKey,  setEditorPolicyKey]  = useState("");
 
   // ── API state ──────────────────────────────────────────────────────────
   const [policyGroups, setPolicyGroups] = useState([]);
+  const [savedPolicies, setSavedPolicies] = useState([]);
   const [groupSummary, setGroupSummary] = useState(null);
   const [loading,      setLoading]      = useState(false);
 
@@ -135,9 +137,11 @@ const PolicyDashboard = ({ onClose }) => {
       const d = commonStore.commonDataOne;
       if (Array.isArray(d?.groups)) {
         setPolicyGroups(d.groups);
+        setSavedPolicies(Array.isArray(d.policies) ? d.policies : []);
         if (d.summary) setGroupSummary(d.summary);
       } else if (Array.isArray(d)) {
         setPolicyGroups(d);
+        setSavedPolicies([]);
       }
       setLoading(false);
       dispatch(initCommonState());
@@ -171,31 +175,62 @@ const PolicyDashboard = ({ onClose }) => {
       })()
     : COVERAGE;
 
-  const openEditor = (groupKey = null) => {
+  const closeEditorAndRefresh = () => {
+    setShowPolicyEditor(false);
+    setEditorGroupKey(null);
+    setEditorPolicyKey("");
+    loadGroups();
+  };
+
+  const openEditor = (groupKey = null, policyKey = "") => {
     setEditorGroupKey(groupKey);
+    setEditorPolicyKey(policyKey);
     setShowPolicyEditor(true);
   };
 
-  // ── Build display policies from API groups ──
-  const displayPolicies = policyGroups.length
-    ? policyGroups.map(g => ({
-        name:      g.label,
-        appliesTo: g.type === "all" ? "All Employees" : g.label,
+  // ── Build display policies from saved policies + existing employee groups ──
+  const savedPolicyRows = savedPolicies.map(g => ({
+        name:       g.label,
+        appliesTo:  g.appliesTo || "All Employees",
         cap:       "—",
         categories:"—",
-        employees: g.count,
-        status:    "Active",
+        employees:  g.count ?? 0,
+        status:     g.status || "Active",
         updated:   "—",
-        key:       g.key,
-      }))
-    : (loading ? [] : POLICIES);
+        key:        g.key,
+        branch:     g.branch,
+        monthlyLimit: g.monthlyLimit,
+        categoriesCount: g.categoriesCount,
+        updatedLabel: g.updated,
+        isSavedPolicy: true,
+      }));
+
+  const groupPolicyRows = policyGroups.map(g => ({
+          name: g.label,
+          appliesTo: g.type === "all" ? "All Employees" : g.label,
+          cap: "—",
+          categories: "—",
+          employees: g.count ?? 0,
+          status: "Active",
+          updated: "—",
+          key: g.key,
+          branch: "all",
+          monthlyLimit: "",
+          categoriesCount: 0,
+          updatedLabel: "",
+          isSavedPolicy: false,
+        }));
+
+  const displayPolicies = [...savedPolicyRows, ...groupPolicyRows];
+  const activePolicyCount = displayPolicies.filter(p => p.status === "Active").length;
 
   const filtered = displayPolicies.filter(p => {
     const matchSearch      = !search      || p.name.toLowerCase().includes(search.toLowerCase());
     const matchDesignation = !designation || p.appliesTo.toLowerCase().includes(designation.toLowerCase());
     const matchStatus      = !statusFilter || p.status === statusFilter;
+    const matchBranch      = !branch || p.branch === branch || p.branch === "all";
     const matchInactive    = showInactive  || p.status !== "Inactive";
-    return matchSearch && matchDesignation && matchStatus && matchInactive;
+    return matchSearch && matchDesignation && matchStatus && matchBranch && matchInactive;
   });
 
   return (
@@ -214,8 +249,10 @@ const PolicyDashboard = ({ onClose }) => {
 
       {showPolicyEditor ? (
         <PolicyLimitsEditor
-          onBack={() => { setShowPolicyEditor(false); setEditorGroupKey(null); loadGroups(); }}
+          onBack={closeEditorAndRefresh}
+          onSaved={closeEditorAndRefresh}
           policyGroups={policyGroups}
+          initialPolicyKey={editorPolicyKey}
           initialGroupKey={editorGroupKey}
         />
       ) : (
@@ -240,7 +277,7 @@ const PolicyDashboard = ({ onClose }) => {
             <button className="pd-btn-outline" style={{ ...s.btnOutline }}>
               <i className="fa-solid fa-download" style={{ fontSize: 13 }} /> Export Report
             </button>
-            <button type="button" onClick={() => openEditor(null)} style={{ ...s.btnPrimary }}>
+            <button type="button" onClick={() => openEditor(null, "")} style={{ ...s.btnPrimary }}>
               <i className="fa-solid fa-plus" style={{ fontSize: 13 }} /> Add Policy
             </button>
           </div>
@@ -251,8 +288,8 @@ const PolicyDashboard = ({ onClose }) => {
           {/* ── KPI CARDS ── */}
           <section style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 20, marginBottom: 28 }}>
             {[
-              { icon: "fa-file-lines",   iconBg: `rgba(134,96,248,0.1)`, iconColor: C.purple,  label: "Total Policies",    value: groupSummary?.totalPolicies   ?? (policyGroups.length || "—"), sub: "All created policies"    },
-              { icon: "fa-circle-check", iconBg: "rgba(34,197,94,0.1)",  iconColor: "#22c55e", label: "Active Policies",   value: groupSummary?.activePolicies  ?? "—",                             sub: "Currently in use"         },
+              { icon: "fa-file-lines",   iconBg: `rgba(134,96,248,0.1)`, iconColor: C.purple,  label: "Total Policies",    value: displayPolicies.length || "—", sub: "All created policies"    },
+              { icon: "fa-circle-check", iconBg: "rgba(34,197,94,0.1)",  iconColor: "#22c55e", label: "Active Policies",   value: activePolicyCount || "—",                             sub: "Currently in use"         },
               { icon: "fa-users",        iconBg: "rgba(59,130,246,0.1)", iconColor: "#3b82f6", label: "Employees Covered", value: groupSummary?.employeesCovered ?? (totalEmployees || "—"), sub: "Under active policies" },
               { icon: "fa-clock",        iconBg: "rgba(245,158,11,0.1)", iconColor: "#f59e0b", label: "Pending Review",    value: groupSummary?.pendingReview   ?? "—",                             sub: "Rules need attention"     },
             ].map((k, i) => (
@@ -335,8 +372,8 @@ const PolicyDashboard = ({ onClose }) => {
                   <div key={i} className="pd-row" style={{ display: "grid", gridTemplateColumns: "1.8fr 1.2fr 0.9fr 1.2fr 0.8fr 0.8fr 0.8fr 1fr", padding: "14px 24px", borderBottom: `1px solid ${C.border}`, alignItems: "center", opacity: p.status === "Inactive" ? 0.6 : 1 }}>
                     <div style={{ fontSize: 12, fontWeight: 600, color: C.text }}>{p.name}</div>
                     <div style={{ fontSize: 12, color: C.muted }}>{p.appliesTo}</div>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: C.text }}>{p.cap}</div>
-                    <div style={{ fontSize: 12, color: C.muted }}>{p.categories}</div>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: C.text }}>{p.monthlyLimit ? `\u20B9${p.monthlyLimit}` : p.cap}</div>
+                    <div style={{ fontSize: 12, color: C.muted }}>{p.categoriesCount ? `${p.categoriesCount} active` : p.categories}</div>
                     <div>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", background: `rgba(134,96,248,0.1)`, border: `1px solid rgba(134,96,248,0.3)`, borderRadius: 8, fontSize: 11, fontWeight: 600, color: C.purple }}>
                         <i className="fa-solid fa-users" style={{ fontSize: 11 }} /> {p.employees}
@@ -347,9 +384,15 @@ const PolicyDashboard = ({ onClose }) => {
                         {p.status}
                       </span>
                     </div>
-                    <div style={{ fontSize: 12, color: C.muted }}>{p.updated}</div>
+                    <div style={{ fontSize: 12, color: C.muted }}>{p.updatedLabel || p.updated}</div>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <button type="button" onClick={() => openEditor(p.key)} style={{ padding: "5px 12px", background: p.status === "Active" ? `rgba(134,96,248,0.1)` : C.surfaceSecondary, border: `1px solid ${p.status === "Active" ? "rgba(134,96,248,0.3)" : C.border}`, borderRadius: 8, fontSize: 12, fontWeight: 600, color: p.status === "Active" ? C.purple : C.muted, cursor: "pointer" }}>View</button>
+                      <button
+                        type="button"
+                        onClick={() => p.isSavedPolicy ? openEditor(null, p.key) : openEditor(p.key, "")}
+                        style={{ padding: "5px 12px", background: p.status === "Active" ? `rgba(134,96,248,0.1)` : C.surfaceSecondary, border: `1px solid ${p.status === "Active" ? "rgba(134,96,248,0.3)" : C.border}`, borderRadius: 8, fontSize: 12, fontWeight: 600, color: p.status === "Active" ? C.purple : C.muted, cursor: "pointer" }}
+                      >
+                        View
+                      </button>
                       <button style={{ width: 32, height: 32, background: C.surfaceSecondary, border: `1px solid ${C.border}`, borderRadius: 8, color: C.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
                         <i className="fa-solid fa-ellipsis-vertical" style={{ fontSize: 12 }} />
                       </button>
@@ -415,7 +458,7 @@ const PolicyDashboard = ({ onClose }) => {
               <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
                 <h3 style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 20 }}>Quick Actions</h3>
                 {[
-                  { icon: "fa-plus",       label: "Add Policy",             primary: true,  onClick: () => openEditor(null) },
+                  { icon: "fa-plus",       label: "Add Policy",             primary: true,  onClick: () => openEditor(null, "") },
                   { icon: "fa-users-gear", label: "Bulk Assign",            primary: false, onClick: undefined },
                   { icon: "fa-ban",        label: "Deactivate Old Rules",   primary: false, onClick: undefined },
                   { icon: "fa-download",   label: "Download Matrix",        primary: false, onClick: undefined },

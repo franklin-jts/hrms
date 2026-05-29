@@ -1,9 +1,10 @@
+import { getStoredPermissions } from "./permissionStorage";
+
 const isEnabled = (value) =>
   value === true || value === 1 || value === "1" || value === "true";
 
 const HasHeaderPermission = (moduleName, permissionType) => {
-  const userPermissions =
-    JSON.parse(localStorage.getItem("userPermissions")) || [];
+  const userPermissions = getStoredPermissions();
 
   if (userPermissions.length < 1) return null;
 

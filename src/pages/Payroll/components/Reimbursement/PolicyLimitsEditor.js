@@ -184,7 +184,9 @@ const buildAppliesToPayload = (appliesTo) => ({
   value: appliesTo?.value || "All Employees",
 });
 
-const PolicyLimitsEditor = ({ onBack, policyGroups = [], initialGroupKey = null }) => {
+const getDefaultEffectiveFrom = () => new Date().toISOString().slice(0, 10);
+
+const PolicyLimitsEditor = ({ onBack, onSaved, policyGroups = [], initialGroupKey = null, initialPolicyKey = "" }) => {
   const dispatch    = useDispatch();
   const commonStore = useSelector(s => s.common);
   const branchList  = useSelector(s => s.branch?.brnGetData || []);
@@ -194,6 +196,7 @@ const PolicyLimitsEditor = ({ onBack, policyGroups = [], initialGroupKey = null 
   const employeesFetchRef = useRef(false);
   const assignPendingRef  = useRef(false);
   const assignRevertRef   = useRef(null);
+  const openAssignAfterSaveRef = useRef(false);
 
   const [policyName,    setPolicyName]    = useState("Standard Policy");
   const [policyActive,  setPolicyActive]  = useState(true);
@@ -213,6 +216,29 @@ const PolicyLimitsEditor = ({ onBack, policyGroups = [], initialGroupKey = null 
   const [policyKey,       setPolicyKey]       = useState("");
   const [empLoading,      setEmpLoading]      = useState(false);
   const [assigningStaffId, setAssigningStaffId] = useState(null);
+  const [assignedCount,   setAssignedCount]   = useState(0);
+
+  const resetPolicyForm = useCallback(() => {
+    setPolicyName("Standard Policy");
+    setPolicyActive(true);
+    setAppliesTo({ type: "all", value: "All Employees" });
+    setActiveGroup(initialGroupKey || "all");
+    setBranch("all");
+    setEffectiveFrom(getDefaultEffectiveFrom());
+    setMonthlyCap("6000");
+    setCategories(DEFAULT_CATS);
+    setChangeHistory([]);
+    setPolicyKey("");
+    setEmployees([]);
+    setAssignedCount(0);
+    setEmpSearch("");
+    setShowAssignModal(false);
+    setAssigningStaffId(null);
+    assignPendingRef.current = false;
+    assignRevertRef.current = null;
+    openAssignAfterSaveRef.current = false;
+    employeesFetchRef.current = false;
+  }, [initialGroupKey]);
 
   const applyPolicyFromApi = useCallback((d) => {
     if (!d || d.policyName === undefined) return;
@@ -224,21 +250,37 @@ const PolicyLimitsEditor = ({ onBack, policyGroups = [], initialGroupKey = null 
     setMonthlyCap(String(d.monthlyLimit ?? "6000"));
     if (d.categories) setCategories({ ...DEFAULT_CATS, ...d.categories });
     if (Array.isArray(d.changeHistory)) setChangeHistory(d.changeHistory);
-    if (d.policyName && d.effectiveFrom) {
-      setPolicyKey(`${d.policyName}_${d.effectiveFrom}`);
-    }
+    setPolicyKey(d.policyKey || (d.policyName && d.effectiveFrom ? `${d.policyName}_${d.effectiveFrom}` : ""));
   }, []);
 
-  const loadPolicyLimits = useCallback(() => {
+  const loadPolicyLimits = useCallback((requestedPolicyKey = "") => {
     setLimitsLoading(true);
     policyActionRef.current = "fetchPolicyLimits";
     dispatch(commonSaveData({
       path: payrollProcessPath,
-      data: { action: "fetchPolicyLimits", userId: Number(user.user_id) },
+      data: {
+        action: "fetchPolicyLimits",
+        userId: Number(user.user_id),
+        policyKey: requestedPolicyKey || initialPolicyKey || policyKey,
+      },
     }));
-  }, [dispatch, user.user_id]);
+  }, [dispatch, initialPolicyKey, policyKey, user.user_id]);
 
-  useEffect(() => { loadPolicyLimits(); }, [loadPolicyLimits]);
+  const getSavedPolicyKey = useCallback(
+    () => policyKey || initialPolicyKey || "",
+    [policyKey, initialPolicyKey]
+  );
+
+  useEffect(() => {
+    if (initialPolicyKey) {
+      loadPolicyLimits(initialPolicyKey);
+      return;
+    }
+
+    setLimitsLoading(false);
+    policyActionRef.current = null;
+    resetPolicyForm();
+  }, [initialPolicyKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (user.user_id) dispatch(fetchBranchData());
@@ -258,15 +300,23 @@ const PolicyLimitsEditor = ({ onBack, policyGroups = [], initialGroupKey = null 
         // savePolicyLimits response
         toast.success(commonStore.commonMessage || "Policy limits saved successfully");
         setSaving(false);
-        setPolicyKey(`${policyName.trim()}_${effectiveFrom}`);
+        const savedPolicyKey = commonStore.commonData?.policyKey || `${policyName.trim()}_${effectiveFrom}`;
+        setPolicyKey(savedPolicyKey);
         policyActionRef.current = null;
         dispatch(initCommonState());
-        loadPolicyLimits();
+        if (openAssignAfterSaveRef.current) {
+          openAssignAfterSaveRef.current = false;
+          toast.success("Policy saved. Select employees to assign.");
+          setShowAssignModal(true);
+          return;
+        }
+        if (typeof onSaved === "function") onSaved(savedPolicyKey);
         return;
       }
       if (limitsLoading) {
         // fetchPolicyLimits response
         applyPolicyFromApi(commonStore.commonData);
+        setAssignedCount(0);
         setLimitsLoading(false);
         policyActionRef.current = null;
         dispatch(initCommonState());
@@ -291,7 +341,7 @@ const PolicyLimitsEditor = ({ onBack, policyGroups = [], initialGroupKey = null 
     saving,
     limitsLoading,
     applyPolicyFromApi,
-    loadPolicyLimits,
+    onSaved,
     dispatch,
   ]); // eslint-disable-line
 
@@ -307,9 +357,10 @@ const PolicyLimitsEditor = ({ onBack, policyGroups = [], initialGroupKey = null 
         departmentId: "all",
         shiftId: "all",
         search: empSearch,
+        policyKey: getSavedPolicyKey(),
       },
     }));
-  }, [dispatch, user.user_id, branch, empSearch]);
+  }, [dispatch, user.user_id, branch, empSearch, getSavedPolicyKey]);
 
   useEffect(() => {
     if (!showAssignModal) return undefined;
@@ -322,7 +373,12 @@ const PolicyLimitsEditor = ({ onBack, policyGroups = [], initialGroupKey = null 
 
     if (assignPendingRef.current) {
       if (commonStore.commonSuccessOne) {
-        toast.success(commonStore.commonMessageOne || "Assignment updated");
+        const nextAssignedCount = commonStore.commonDataOne?.assignedCount;
+        if (Number.isFinite(Number(nextAssignedCount))) {
+          setAssignedCount(Number(nextAssignedCount));
+        }
+        const didAssign = assignRevertRef.current ? !assignRevertRef.current.wasAssigned : true;
+        toast.success(commonStore.commonMessageOne || `Employee ${didAssign ? "assigned" : "unassigned"} successfully`);
         assignRevertRef.current = null;
         setAssigningStaffId(null);
         assignPendingRef.current = false;
@@ -336,6 +392,7 @@ const PolicyLimitsEditor = ({ onBack, policyGroups = [], initialGroupKey = null 
             departmentId: "all",
             shiftId: "all",
             search: empSearch,
+            policyKey: getSavedPolicyKey(),
           },
         }));
       } else if (commonStore.commonErrorOne && assignRevertRef.current) {
@@ -343,6 +400,7 @@ const PolicyLimitsEditor = ({ onBack, policyGroups = [], initialGroupKey = null 
         setEmployees(prev => prev.map(e =>
           Number(e.staffId) === Number(staffId) ? { ...e, assigned: wasAssigned } : e
         ));
+        setAssignedCount(prev => Math.max(0, prev + (wasAssigned ? 1 : -1)));
         toast.error(commonStore.commonMessageOne || "Assignment failed");
         setAssigningStaffId(null);
         assignPendingRef.current = false;
@@ -356,7 +414,10 @@ const PolicyLimitsEditor = ({ onBack, policyGroups = [], initialGroupKey = null 
     if (!employeesFetchRef.current) return;
     if (commonStore.commonSuccessOne) {
       const d = commonStore.commonDataOne;
-      if (Array.isArray(d?.employees)) setEmployees(d.employees);
+      if (Array.isArray(d?.employees)) {
+        setEmployees(d.employees);
+        setAssignedCount(d.employees.filter(emp => emp.assigned).length);
+      }
       if (d?.policyKey) setPolicyKey(d.policyKey);
       setEmpLoading(false);
       employeesFetchRef.current = false;
@@ -377,6 +438,7 @@ const PolicyLimitsEditor = ({ onBack, policyGroups = [], initialGroupKey = null 
     branch,
     empSearch,
     user.user_id,
+    getSavedPolicyKey,
   ]);
 
   const buildSavePayload = () => ({
@@ -384,6 +446,7 @@ const PolicyLimitsEditor = ({ onBack, policyGroups = [], initialGroupKey = null 
     userId: Number(user.user_id),
     policyData: {
       policyName: policyName.trim(),
+      policyKey: policyKey || undefined,
       policyActive: Boolean(policyActive),
       appliesTo: buildAppliesToPayload(appliesTo),
       branch: branch || "all",
@@ -414,19 +477,37 @@ const PolicyLimitsEditor = ({ onBack, policyGroups = [], initialGroupKey = null 
     policyKey || (policyName.trim() && effectiveFrom ? `${policyName.trim()}_${effectiveFrom}` : "");
 
   const openAssignModal = () => {
-    if (!resolvePolicyKey()) {
-      toast.warning("Save policy with name and effective date before assigning employees");
+    const savedKey = getSavedPolicyKey();
+    if (!savedKey) {
+      if (!policyName.trim()) {
+        toast.error("Please enter a policy name before assigning employees");
+        return;
+      }
+      if (!effectiveFrom) {
+        toast.error("Please select an effective date before assigning employees");
+        return;
+      }
+      openAssignAfterSaveRef.current = true;
+      setSaving(true);
+      policyActionRef.current = "savePolicyLimits";
+      dispatch(commonSaveData({
+        path: payrollProcessPath,
+        data: buildSavePayload(),
+      }));
       return;
     }
+    if (!policyKey) setPolicyKey(savedKey);
     setShowAssignModal(true);
   };
 
   const handleToggleAssign = (staffId, currentlyAssigned) => {
-    const key = resolvePolicyKey();
+    const key = getSavedPolicyKey();
     if (!key) {
       toast.error("Save policy first to get a policy key for assignment");
       return;
     }
+    if (!policyKey) setPolicyKey(key);
+    if (assignPendingRef.current) return;
     const sid = Number(staffId);
     assignRevertRef.current = { staffId: sid, wasAssigned: currentlyAssigned };
     setAssigningStaffId(sid);
@@ -435,6 +516,7 @@ const PolicyLimitsEditor = ({ onBack, policyGroups = [], initialGroupKey = null 
     setEmployees(prev => prev.map(e =>
       Number(e.staffId) === sid ? { ...e, assigned: !currentlyAssigned } : e
     ));
+    setAssignedCount(prev => Math.max(0, prev + (currentlyAssigned ? -1 : 1)));
     dispatch(commonSaveDataOne({
       path: payrollProcessPath,
       data: {
@@ -889,7 +971,9 @@ const PolicyLimitsEditor = ({ onBack, policyGroups = [], initialGroupKey = null 
             <div style={{ padding: "16px 20px", borderBottom: `1px solid ${C.border}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <div>
                 <div style={{ fontWeight: 700, fontSize: 15 }}>Assign Policy to Employees</div>
-                <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>Toggle to assign or unassign · {policyKey || "Save policy to generate key"}</div>
+                <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>
+                  {assignedCount} assigned · Toggle to assign or unassign · {getSavedPolicyKey() || "Save policy to generate key"}
+                </div>
               </div>
               <button type="button" onClick={() => setShowAssignModal(false)} style={{ width: 30, height: 30, borderRadius: 8, background: C.surfaceSecondary, border: `1px solid ${C.border}`, color: C.muted, cursor: "pointer" }}>✕</button>
             </div>
@@ -923,12 +1007,13 @@ const PolicyLimitsEditor = ({ onBack, policyGroups = [], initialGroupKey = null 
                     disabled={assigningStaffId !== null}
                     style={{
                       padding: "5px 12px", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer",
-                      border: emp.assigned ? "1px solid rgba(239,68,68,0.3)" : `1px solid ${C.purple}`,
-                      background: emp.assigned ? "rgba(239,68,68,0.08)" : "rgba(134,96,248,0.1)",
-                      color: emp.assigned ? "#ef4444" : C.purple,
+                      border: emp.assigned ? "1px solid rgba(34,197,94,0.35)" : `1px solid ${C.purple}`,
+                      background: emp.assigned ? "rgba(34,197,94,0.1)" : "rgba(134,96,248,0.1)",
+                      color: emp.assigned ? "#22c55e" : C.purple,
                     }}
+                    title={emp.assigned ? "Click to unassign this employee" : "Click to assign this employee"}
                   >
-                    {assigningStaffId === Number(emp.staffId) ? "…" : (emp.assigned ? "Unassign" : "Assign")}
+                    {assigningStaffId === Number(emp.staffId) ? "Saving…" : (emp.assigned ? "Assigned ✓" : "Assign")}
                   </button>
                 </div>
               ))}

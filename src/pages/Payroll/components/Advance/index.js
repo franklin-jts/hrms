@@ -1,12 +1,12 @@
 import React, { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import ReactDOM from 'react-dom';
+import axios from "axios";
 import { useDispatch, useSelector } from 'react-redux';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { AgGridReact } from 'ag-grid-react';
 import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-quartz.css';
-import MonthPicker from '../MonthPicker/index.js';
 import {
   FaSearch, FaPlus, FaEdit, FaTrash, FaCheck, FaTimes,
   FaFileExcel, FaFileDownload, FaCheckDouble, FaGift, FaHandHoldingUsd,
@@ -27,6 +27,7 @@ import {
   addAdvancePath,
   addIncentiveStaffPath,
   addBonusWagePath,
+  addReimbursementStaffPath,
   addOtherDeductionsPath,
   getAdjustmentsListPath,
   getAdjustmentsSummaryPath,
@@ -37,57 +38,99 @@ import {
   markAdjustmentsPayrollPath,
   deleteAdjustmentEntryPath,
   updateAdjustmentEntryPath,
+  payrollProcessPath,
 } from "../../../../services/config";
+import { config } from "../../../../services/configHeader";
 import { saveUpdateIncentive, initIncentiveState } from '../../../../redux/slices/incentiveSlice';
 import './IncentivesAdvances.css';
 import {
   getAdvanceStatusOptions, getIncentiveCategories, getAdvanceCategories,
   getBonusTypes, getDeductionTypes, getAdvanceBranches, getAdvanceDepartments,
-  getAdvanceTransactions, getMockEmployees, withFallback,
+  getMockEmployees,
 } from '../../payrollDB';
-import { validatePayrollForm, isFormValid } from '../../payrollValidation';
 
+// ─── Static lookup data ─────────────────────────────────────────────────────
 const AI = {
-  statusOptions:        getAdvanceStatusOptions(),
-  incentiveCategories:  getIncentiveCategories(),
-  advanceCategories:    getAdvanceCategories(),
-  bonusTypes:           getBonusTypes(),
-  deductionTypes:       getDeductionTypes(),
-  branches:             getAdvanceBranches(),
-  departments:          getAdvanceDepartments(),
+  statusOptions:       getAdvanceStatusOptions(),
+  incentiveCategories: getIncentiveCategories(),
+  advanceCategories:   getAdvanceCategories(),
+  bonusTypes:          getBonusTypes(),
+  deductionTypes:      getDeductionTypes(),
+  branches:            getAdvanceBranches(),
+  departments:         getAdvanceDepartments(),
 };
 
 const PAYROLL_ADJUSTMENTS_HANDOFF_KEY = "payrollAdjustmentsHandoff";
+const baseUrl = process.env.REACT_APP_BASE_URI;
 
+// ─── Pure helpers (outside component — stable references) ────────────────────
 const formatMonthLabel = (ym) => {
   if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return "";
   const [y, m] = ym.split("-");
-  const d = new Date(Number(y), Number(m) - 1, 1);
-  return d.toLocaleString("default", { month: "long", year: "numeric" });
+  return new Date(Number(y), Number(m) - 1, 1)
+    .toLocaleString("default", { month: "long", year: "numeric" });
 };
+
+const parseCurrencyString = (v, fallback = 0) => {
+  if (typeof v === 'number') return v;
+  if (!v) return fallback;
+  const n = Number(String(v).replace(/[₹,\s]/g, ''));
+  return Number.isFinite(n) ? n : fallback;
+};
+
+const formatCurrency = (val, fallback = '—') => {
+  const n = Number(val);
+  return Number.isFinite(n) ? `₹${n.toLocaleString('en-IN')}` : fallback;
+};
+
+const formatSignedCurrency = (val, fallback = '—') => {
+  if (val == null || Number.isNaN(Number(val))) return fallback;
+  const n = Number(val);
+  return `${n >= 0 ? '+' : '-'}${formatCurrency(Math.abs(n))}`;
+};
+
+const resolveGrossSalary = (e) =>
+  Number(
+    parseCurrencyString(e?.gross) ||
+    e?.earnings?.grossSalary ||
+    e?.grossSalary ||
+    e?.salaryDetails?.grossAmount ||
+    e?.salaryBreakup?.grossSalary ||
+    e?.salaryBreakup?.data?.salaryOutput?.grossSalary ||
+    0
+  );
+
+const resolveNetSalary = (e) =>
+  Number(
+    parseCurrencyString(e?.net) ||
+    e?.netSalary ||
+    e?.net_salary ||
+    e?.salaryBreakup?.netSalary ||
+    e?.salaryDetails?.netAmount ||
+    0
+  );
 
 const normalizeAdjustmentRow = (row) => {
   const emp = row.employee || {};
   return {
-    id: row.id,
-    staffId: row.staffId ?? emp.staffId,
+    id:          row.id,
+    staffId:     row.staffId ?? emp.staffId,
     employee: {
-      id: emp.id || row.employeeId || "",
-      name: emp.name || row.staffName || "—",
-      avatar:
-        emp.avatar ||
-        `https://ui-avatars.com/api/?name=${encodeURIComponent(emp.name || "Employee")}&background=8660F8&color=fff`,
+      id:         emp.id || row.employeeId || "",
+      name:       emp.name || row.staffName || "—",
+      avatar:     emp.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(emp.name || "Employee")}&background=8660F8&color=fff`,
       department: emp.department ?? row.department ?? "—",
-      branch: emp.branch ?? row.branch ?? "—",
+      branch:     emp.branch ?? row.branch ?? "—",
     },
-    entryType: row.entryType || "incentive",
-    reason: row.reason || "—",
-    amount: Number(row.amount) || 0,
+    entryType:    row.entryType || "incentive",
+    reason:       row.reason || "—",
+    amount:       Number(row.amount) || 0,
     recoveryPlan: row.recoveryPlan || "—",
-    date: row.date || "—",
-    createdBy: row.createdBy || "—",
-    status: row.status || "pending",
+    date:         row.date || "—",
+    createdBy:    row.createdBy || "—",
+    status:       row.status || "pending",
     payrollMonth: row.payrollMonth || "—",
+    notes:        row.notes || "",
   };
 };
 
@@ -97,40 +140,51 @@ const normalizeTransactionsPayload = (payload) => {
   return list.map(normalizeAdjustmentRow);
 };
 
-const IncentivesAdvances = ({ onNavigate }) => {
-  const user = JSON.parse(localStorage.getItem('user_data')) || {};
-  const dispatch = useDispatch();
-  const commonStore = useSelector((state) => state.common);
-  const incentiveStore = useSelector((state) => state.incentive);
-  const branchList     = useSelector(s => s.branch?.brnGetData     || []);
-  const departmentList = useSelector(s => s.department?.depGetData || []);
-  const shiftList      = useSelector(s => s.shifts?.shiftGetData   || []);
+// ─── Action-type ref constants (to distinguish mutations in commonSuccess) ───
+const ACTION_APPROVE      = 'approve';
+const ACTION_BULK_APPROVE = 'bulk_approve';
+const ACTION_DELETE       = 'delete';
+const ACTION_MARK_PAYROLL = 'mark_payroll';
+const ACTION_SAVE_ENTRY   = 'save_entry';
+const ACTION_SEND_PAYROLL = 'send_payroll';
 
-  // ── AG Grid ref ──
+// ────────────────────────────────────────────────────────────────────────────
+const IncentivesAdvances = ({ onNavigate }) => {
+  const user        = JSON.parse(localStorage.getItem('user_data')) || {};
+  const dispatch    = useDispatch();
+  const commonStore = useSelector((s) => s.common);
+  const incentiveStore = useSelector((s) => s.incentive);
+  const branchList     = useSelector((s) => s.branch?.brnGetData     || []);
+  const departmentList = useSelector((s) => s.department?.depGetData || []);
+
+  // ── AG Grid ref ──────────────────────────────────────────────────────────
   const gridRef = useRef(null);
 
-  // ==================== State Management ====================
-  const [activeTab, setActiveTab] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  // ── Action tracking ref — tells the commonSuccess handler what just fired ─
+  const pendingActionRef  = useRef(null);   // ACTION_* constant
+  const payrollHandoffRef = useRef(null);   // payload for send-to-payroll
 
-  // Derive YYYY-MM from current date for the month picker
-  const today = new Date();
+  // ── Date helpers ─────────────────────────────────────────────────────────
+  const today        = new Date();
   const defaultMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-  const [selectedMonth, setSelectedMonth] = useState(defaultMonth);
-  const [selectedBranch, setSelectedBranch] = useState('');
-  const [selectedDepartment, setSelectedDepartment] = useState('');
-  const [selectedDesignation, setSelectedDesignation] = useState('all');
-  const [selectedStatus, setSelectedStatus] = useState('all');
-  const [selectedRows, setSelectedRows] = useState([]);
 
-  // API-driven state
+  // ── Filters ───────────────────────────────────────────────────────────────
+  const [activeTab,           setActiveTab]           = useState('all');
+  const [searchQuery,         setSearchQuery]         = useState('');
+  const [selectedMonth,       setSelectedMonth]       = useState(defaultMonth);
+  const [selectedBranch,      setSelectedBranch]      = useState('');
+  const [selectedDepartment,  setSelectedDepartment]  = useState('');
+  const [selectedStatus,      setSelectedStatus]      = useState('all');
+  const [selectedRows,        setSelectedRows]        = useState([]);
+
+  // ── Data ──────────────────────────────────────────────────────────────────
   const [transactions, setTransactions] = useState([]);
   const [kpis, setKpis] = useState({
     totalIncentives: 0, totalAdvances: 0, pendingApprovals: 0,
     totalRecoveries: 0, activeAdvances: 0, exceptions: 0,
   });
   const [employeesList, setEmployeesList] = useState(
-    getMockEmployees().map(e => ({
+    getMockEmployees().map((e) => ({
       staffId:     e.staffId,
       id:          e.employeeId,
       name:        e.staffName,
@@ -141,73 +195,154 @@ const IncentivesAdvances = ({ onNavigate }) => {
       avatar:      e.avatar,
     }))
   );
-  const [staffAdvanceSnapshot, setStaffAdvanceSnapshot] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [sendToPayrollLoading, setSendToPayrollLoading] = useState(false);
-  const payrollHandoffRef = useRef(null);
+  const [staffAdvanceSnapshot,   setStaffAdvanceSnapshot]   = useState(null);
+  const [payrollEarningLoading,  setPayrollEarningLoading]  = useState(false);
+  const [loading,                setLoading]                = useState(false);
+  const [sendToPayrollLoading,   setSendToPayrollLoading]   = useState(false);
 
-  // Modal states
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [selectedEntryType, setSelectedEntryType] = useState('incentive');
-  const [selectedEmployeeForEntry, setSelectedEmployeeForEntry] = useState(null);
-  const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
+  // ── Modal ─────────────────────────────────────────────────────────────────
+  const [showAddModal,              setShowAddModal]              = useState(false);
+  const [editingEntryId,            setEditingEntryId]            = useState(null);
+  const [selectedEntryType,         setSelectedEntryType]         = useState('incentive');
+  const [selectedEmployeeForEntry,  setSelectedEmployeeForEntry]  = useState(null);
+  const [employeeSearchTerm,        setEmployeeSearchTerm]        = useState('');
 
-  // Form data for different entry types
+  // ── Form states ───────────────────────────────────────────────────────────
   const [incentiveData, setIncentiveData] = useState({
     category: 'Performance', amount: '', effectiveMonth: defaultMonth,
     recurring: 'One Time', taxable: true, description: '',
   });
   const [advanceData, setAdvanceData] = useState({
     category: 'Salary Advance', amount: '',
-    disbursementDate: new Date().toISOString().split('T')[0],
+    disbursementDate: today.toISOString().split('T')[0],
     recoveryStartMonth: '', recoveryMethod: 'emi',
     installments: '5', allowEarlyClosure: true, approvalRequired: true, notes: '',
   });
-  const [bonusData, setBonusData] = useState({ type: 'Festival Bonus', amount: '', effectiveMonth: defaultMonth, notes: '' });
+  const [bonusData,     setBonusData]     = useState({ type: 'Festival Bonus', amount: '', effectiveMonth: defaultMonth, notes: '' });
   const [deductionData, setDeductionData] = useState({ type: 'Asset Damage', amount: '', recoveryMode: 'Current Payroll (Full)', remarks: '' });
-  const [recoveryData, setRecoveryData] = useState({ advanceCase: '', recoveryAmount: '' });
-  const [pettyCashData, setPettyCashData] = useState({ amount: '', date: new Date().toISOString().split('T')[0], purpose: '', notes: '' });
+  const [recoveryData,  setRecoveryData]  = useState({ advanceCase: '', recoveryAmount: '' });
+  const [pettyCashData, setPettyCashData] = useState({ amount: '', date: today.toISOString().split('T')[0], purpose: '', notes: '' });
   const [internalComments, setInternalComments] = useState('');
-  const [uploadedFile, setUploadedFile] = useState(null);
-  const [formErrors, setFormErrors] = useState({});
-  const [editingEntryId, setEditingEntryId] = useState(null);
+  const [uploadedFile,  setUploadedFile]  = useState(null);
 
-  // ── Helpers ──────────────────────────────────────────────
+  // ── Derived ───────────────────────────────────────────────────────────────
   const getSelectedDate = () => `${selectedMonth}-01`;
   const monthLabel = useMemo(() => formatMonthLabel(selectedMonth), [selectedMonth]);
 
-  // ── 1. Load adjustments list ─────────────────────────────
+  // ── API calls ─────────────────────────────────────────────────────────────
   const loadTransactions = useCallback(() => {
     setLoading(true);
-    dispatch(
-      commonGetData(
-        `${getAdjustmentsListPath}?selectedMonth=${selectedMonth}&userId=${user.user_id}`
-      )
-    );
+    dispatch(commonGetData(`${getAdjustmentsListPath}?selectedMonth=${selectedMonth}&userId=${user.user_id}`));
   }, [dispatch, selectedMonth, user.user_id]);
 
-  // ── 2. Load KPI summary ──────────────────────────────────
   const loadSummary = useCallback(() => {
-    dispatch(
-      commonGetDataOne(
-        `${getAdjustmentsSummaryPath}?selectedMonth=${selectedMonth}&userId=${user.user_id}`
-      )
-    );
+    dispatch(commonGetDataOne(`${getAdjustmentsSummaryPath}?selectedMonth=${selectedMonth}&userId=${user.user_id}`));
   }, [dispatch, selectedMonth, user.user_id]);
 
-  // ── 3. Load employee list ────────────────────────────────
   const loadEmployeeList = useCallback(() => {
     dispatch(commonGetDataFourth(`${getAdjustmentsEmployeesPath}?userId=${user.user_id}`));
   }, [dispatch, user.user_id]);
 
-  // ── On mount + filter change: load all data ───────────────
+  const fetchEmployeeSnapshot = useCallback(async (staffIdForRequest) => {
+    if (!user.user_id || !baseUrl) return null;
+    try {
+      const res = await axios.post(`${baseUrl}${payrollProcessPath}`, {
+        action: "fetchEmployeeSnapshot",
+        userId: Number(user.user_id),
+        staffId: Number(staffIdForRequest),
+      }, config);
+      return res.data?.data || null;
+    } catch (err) {
+      console.error("[Advance] fetchEmployeeSnapshot error:", err);
+      return null;
+    }
+  }, [user.user_id]);
+
+  const fetchRunPayrollQueueData = useCallback(async (staffIdForRequest) => {
+    if (!user.user_id || !baseUrl) return null;
+    try {
+      const res = await axios.post(`${baseUrl}${payrollProcessPath}`, {
+        action: "fetchRunPayrollQueue",
+        userId: Number(user.user_id),
+        selectedMonth,
+      }, config);
+      const staffDetails = res.data?.data?.staffDetails || [];
+      return staffDetails.find((e) => Number(e.staffId) === Number(staffIdForRequest)) || null;
+    } catch (err) {
+      console.error("[Advance] fetchRunPayrollQueue error:", err);
+      return null;
+    }
+  }, [user.user_id, selectedMonth]);
+
+  const loadEarningDetails = useCallback(async (staffIdForRequest) => {
+    if (!user.user_id || !baseUrl) return;
+    setPayrollEarningLoading(true);
+    try {
+      const [snapshotData, queueData] = await Promise.all([
+        fetchEmployeeSnapshot(staffIdForRequest),
+        fetchRunPayrollQueueData(staffIdForRequest),
+      ]);
+
+      if (queueData) {
+        const grossAmount      = parseCurrencyString(queueData.gross);
+        const netAmount        = parseCurrencyString(queueData.net);
+        const deductionsAmount = Math.abs(parseCurrencyString(queueData.deductions));
+
+        const combinedEmployee = {
+          staffId:      queueData.staffId,
+          id:           queueData.id || queueData.employeeId,
+          name:         queueData.name || queueData.staffName || queueData.employeeName || "Employee",
+          department:   queueData.dept || queueData.department || "",
+          designation:  queueData.role || queueData.designation || queueData.jobTitle || "",
+          branch:       queueData.branch || "",
+          payrollMonth: selectedMonth,
+          grossSalary:  grossAmount,
+          netSalary:    netAmount,
+          deductions:   deductionsAmount,
+          avatar:       queueData.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(queueData.name || "Employee")}&background=8660F8&color=fff`,
+          basic:        queueData.basic,
+          allowances:   queueData.allowances,
+          gross:        queueData.gross,
+          net:          queueData.net,
+          snapshotData: snapshotData || {},
+        };
+
+        setEmployeesList((prev) =>
+          prev.map((emp) =>
+            Number(emp.staffId) === Number(combinedEmployee.staffId)
+              ? { ...emp, ...combinedEmployee }
+              : emp
+          )
+        );
+
+        // FIX: Update selectedEmployeeForEntry with fresh data if it matches
+        setSelectedEmployeeForEntry((prev) => {
+          if (!prev) return prev;
+          if (Number(prev.staffId) === Number(combinedEmployee.staffId)) {
+            return { ...prev, ...combinedEmployee };
+          }
+          return prev;
+        });
+
+        setStaffAdvanceSnapshot(snapshotData);
+      }
+    } catch (err) {
+      console.error("[Advance] loadEarningDetails error:", err);
+      toast.error(err?.response?.data?.message || "Failed to load earning details");
+    } finally {
+      setPayrollEarningLoading(false);
+    }
+  }, [selectedMonth, user.user_id, fetchEmployeeSnapshot, fetchRunPayrollQueueData]);
+
+  // ── On mount / filter change ──────────────────────────────────────────────
   useEffect(() => {
     loadTransactions();
     loadSummary();
     loadEmployeeList();
-  }, [selectedMonth, selectedBranch]);
+    loadEarningDetails(user.staffId || 1);
+  }, [selectedMonth, selectedBranch]); // eslint-disable-line
 
-  // ── 4. Load staff advance snapshot when employee selected ─
+  // ── Load staff advance snapshot when employee is selected ────────────────
   useEffect(() => {
     if (selectedEmployeeForEntry?.staffId) {
       dispatch(
@@ -216,10 +351,9 @@ const IncentivesAdvances = ({ onNavigate }) => {
         )
       );
     }
-  }, [dispatch, selectedEmployeeForEntry, user.user_id]);
+  }, [dispatch, selectedEmployeeForEntry?.staffId, user.user_id]); // eslint-disable-line
 
-  // ── Redux response handlers ───────────────────────────────
-  // ── GET responses (list, summary, employees, staff snapshot) ────────────
+  // ── Redux GET response handler ────────────────────────────────────────────
   useEffect(() => {
     if (commonStore.commonGetSuccess) {
       if (commonStore.commonGetData != null) {
@@ -228,20 +362,18 @@ const IncentivesAdvances = ({ onNavigate }) => {
       setLoading(false);
     }
     if (commonStore.commonGetError) {
-      if (commonStore.commonGetData == null) {
-        setTransactions([]);
-      }
+      if (commonStore.commonGetData == null) setTransactions([]);
       setLoading(false);
     }
 
     if (commonStore.commonGetOneSuccess && commonStore.commonGetOneData) {
       setKpis({
-        totalIncentives: commonStore.commonGetOneData.totalIncentives ?? 0,
-        totalAdvances:   commonStore.commonGetOneData.totalAdvances   ?? 0,
-        pendingApprovals:commonStore.commonGetOneData.pendingApprovals?? 0,
-        totalRecoveries: commonStore.commonGetOneData.totalRecoveries ?? 0,
-        activeAdvances:  commonStore.commonGetOneData.activeAdvances  ?? 0,
-        exceptions:      commonStore.commonGetOneData.exceptions      ?? 0,
+        totalIncentives:  commonStore.commonGetOneData.totalIncentives  ?? 0,
+        totalAdvances:    commonStore.commonGetOneData.totalAdvances     ?? 0,
+        pendingApprovals: commonStore.commonGetOneData.pendingApprovals  ?? 0,
+        totalRecoveries:  commonStore.commonGetOneData.totalRecoveries   ?? 0,
+        activeAdvances:   commonStore.commonGetOneData.activeAdvances    ?? 0,
+        exceptions:       commonStore.commonGetOneData.exceptions        ?? 0,
       });
     }
 
@@ -250,30 +382,38 @@ const IncentivesAdvances = ({ onNavigate }) => {
     }
 
     if (commonStore.commonGetFourthSuccess && commonStore.commonGetFourthData) {
-      const list = Array.isArray(commonStore.commonGetFourthData)
-        ? commonStore.commonGetFourthData
-        : [];
-      setEmployeesList(
-        list.map((e) => ({
-          staffId: e.staffId,
-          id: e.id || e.employeeId,
-          name: e.name || e.staffName,
-          department: e.department || "",
-          designation: e.designation || e.jobTitle || "",
-          branch: e.branch || "",
-          grossSalary: e.grossSalary ?? 0,
-          netSalary: e.netSalary ?? e.net_salary ?? e.salaryBreakup?.netSalary ?? null,
-          deductions: (() => {
-            if (typeof e.deductions === 'number') return e.deductions;
-            if (typeof e.totalDeductions === 'number') return e.totalDeductions;
-            if (typeof e.otherDeductionsAmount === 'number') return e.otherDeductionsAmount;
-            return 0;
-          })(),
-          avatar:
-            e.avatar ||
-            `https://ui-avatars.com/api/?name=${encodeURIComponent(e.name || "Employee")}&background=8660F8&color=fff`,
-        }))
-      );
+      const list = Array.isArray(commonStore.commonGetFourthData) ? commonStore.commonGetFourthData : [];
+      setEmployeesList((prev) => {
+        const mapped = list.map((e) => {
+          const existing = prev.find((emp) => Number(emp.staffId) === Number(e.staffId));
+          const base = {
+            staffId:     e.staffId,
+            id:          e.id || e.employeeId,
+            name:        e.name || e.staffName,
+            department:  e.department || "",
+            designation: e.designation || e.jobTitle || "",
+            branch:      e.branch || "",
+            grossSalary: e.grossSalary ?? e.gross ?? e.salaryDetails?.grossAmount ?? e.salaryBreakup?.grossSalary ?? 0,
+            netSalary:   e.netSalary ?? e.net_salary ?? e.salaryBreakup?.netSalary ?? e.salaryDetails?.netAmount ?? null,
+            deductions:  typeof e.deductions === 'number' ? e.deductions : typeof e.totalDeductions === 'number' ? e.totalDeductions : 0,
+            avatar:      e.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(e.name || "Employee")}&background=8660F8&color=fff`,
+          };
+          if (!existing?.payrollMonth) return base;
+          return {
+            ...base,
+            payrollMonth:      existing.payrollMonth,
+            earnings:          existing.earnings,
+            payrollDeductions: existing.payrollDeductions,
+            attendance:        existing.attendance,
+            payrollStatus:     existing.payrollStatus,
+            grossSalary:       existing.grossSalary,
+            netSalary:         existing.netSalary,
+            deductions:        existing.deductions,
+            snapshotData:      existing.snapshotData,
+          };
+        });
+        return mapped;
+      });
     }
   }, [
     commonStore.commonGetSuccess, commonStore.commonGetData, commonStore.commonGetError,
@@ -282,10 +422,15 @@ const IncentivesAdvances = ({ onNavigate }) => {
     commonStore.commonGetFourthSuccess, commonStore.commonGetFourthData,
   ]);
 
-  // ── POST / mutation responses ─────────────────────────────────────────────
+  // ── Redux POST/mutation response handler ──────────────────────────────────
+  // FIX: Uses pendingActionRef to distinguish approve / delete / save / etc.
   useEffect(() => {
     if (commonStore.commonSuccess) {
-      if (payrollHandoffRef.current) {
+      const action = pendingActionRef.current;
+      pendingActionRef.current = null;
+
+      if (action === ACTION_SEND_PAYROLL && payrollHandoffRef.current) {
+        // Send to payroll succeeded → navigate
         sessionStorage.setItem(
           PAYROLL_ADJUSTMENTS_HANDOFF_KEY,
           JSON.stringify(payrollHandoffRef.current)
@@ -294,351 +439,303 @@ const IncentivesAdvances = ({ onNavigate }) => {
         setSendToPayrollLoading(false);
         toast.success(commonStore.commonMessage || "Adjustments marked for payroll");
         onNavigate?.("reimbursement");
+
+      } else if (action === ACTION_APPROVE || action === ACTION_BULK_APPROVE) {
+        // Approve succeeded → refresh data but do NOT close modal or reset forms
+        toast.success(commonStore.commonMessage || "Approved successfully");
+        loadTransactions();
+        loadSummary();
+
+      } else if (action === ACTION_DELETE) {
+        // Delete succeeded → refresh data, do NOT close modal
+        toast.success(commonStore.commonMessage || "Entry deleted");
+        loadTransactions();
+        loadSummary();
+
+      } else if (action === ACTION_MARK_PAYROLL) {
+        // Mark for payroll succeeded → just refresh
+        toast.success(commonStore.commonMessage || "Marked for payroll");
+        loadTransactions();
+        loadSummary();
+
       } else {
-        toast.success(commonStore.commonMessage || "Done");
+        // Save / update entry succeeded → close modal
+        toast.success(commonStore.commonMessage || "Saved successfully");
         loadTransactions();
         loadSummary();
         setShowAddModal(false);
         setEditingEntryId(null);
       }
+
       dispatch(initCommonState());
     }
+
     if (commonStore.commonError) {
-      if (payrollHandoffRef.current) {
+      const action = pendingActionRef.current;
+      pendingActionRef.current = null;
+
+      if (action === ACTION_SEND_PAYROLL) {
         payrollHandoffRef.current = null;
         setSendToPayrollLoading(false);
       }
       toast.error(commonStore.commonMessage || "Something went wrong");
       dispatch(initCommonState());
     }
-  }, [commonStore.commonSuccess, commonStore.commonError, dispatch, loadTransactions, loadSummary, onNavigate]); // eslint-disable-line
+  }, [commonStore.commonSuccess, commonStore.commonError]); // eslint-disable-line
 
-  // ── Incentive responses ───────────────────────────────────────────────────
+  // ── Incentive slice response handler ─────────────────────────────────────
   useEffect(() => {
     if (incentiveStore?.incSuccess) {
       toast.success(incentiveStore.incMessage || "Incentive added");
       loadTransactions();
       loadSummary();
       setShowAddModal(false);
+      setEditingEntryId(null);
       dispatch(initIncentiveState());
     }
     if (incentiveStore?.incError) {
       toast.error(incentiveStore.incMessage || "Failed to add incentive");
       dispatch(initIncentiveState());
     }
-  }, [incentiveStore?.incSuccess, incentiveStore?.incError, dispatch, loadTransactions, loadSummary]); // eslint-disable-line
+  }, [incentiveStore?.incSuccess, incentiveStore?.incError]); // eslint-disable-line
 
-  // Filtered employees for search
+  // ── KPI recompute from local transactions (fallback when server summary absent) ──
+  useEffect(() => {
+    if (commonStore.commonGetOneSuccess && commonStore.commonGetOneData) return;
+    if (!Array.isArray(transactions)) return;
+    const sums = transactions.reduce((acc, t) => {
+      const amt  = Number(t.amount) || 0;
+      const type = (t.entryType || '').toLowerCase();
+      if (type === 'incentive') acc.totalIncentives += amt;
+      if (type === 'advance')   acc.totalAdvances   += amt;
+      if (type === 'recovery')  acc.totalRecoveries += amt;
+      if (t.status === 'pending')                                             acc.pendingApprovals += 1;
+      if (type === 'advance' && (t.status === 'approved' || t.status === 'processed')) acc.activeAdvances += 1;
+      if (t.status === 'rejected' || t.status === 'error')                   acc.exceptions += 1;
+      return acc;
+    }, { totalIncentives: 0, totalAdvances: 0, totalRecoveries: 0, pendingApprovals: 0, activeAdvances: 0, exceptions: 0 });
+    setKpis((prev) => ({ ...prev, ...sums }));
+  }, [transactions, commonStore.commonGetOneSuccess, commonStore.commonGetOneData]);
+
+  // ── Filtered data ─────────────────────────────────────────────────────────
   const filteredEmployees = useMemo(() =>
-    employeesList.filter(emp =>
-      emp.name.toLowerCase().includes(employeeSearchTerm.toLowerCase()) ||
-      emp.id.toLowerCase().includes(employeeSearchTerm.toLowerCase())
+    employeesList.filter((emp) =>
+      String(emp.name || "").toLowerCase().includes(employeeSearchTerm.toLowerCase()) ||
+      String(emp.id   || "").toLowerCase().includes(employeeSearchTerm.toLowerCase())
     ), [employeesList, employeeSearchTerm]);
 
-  // Filtered transactions based on tabs, search, branch, department, status
   const filteredTransactions = useMemo(() => {
-    let filtered = Array.isArray(transactions) ? transactions : [];
+    let f = Array.isArray(transactions) ? [...transactions] : [];
     if (activeTab !== "all") {
       const apiType = activeTab === "petty-cash" ? "petty_cash" : activeTab;
-      filtered = filtered.filter((t) => t.entryType === apiType);
+      f = f.filter((t) => t.entryType === apiType);
     }
-    if (searchQuery) filtered = filtered.filter(t =>
-      (t.employee?.name || t.staffName || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (t.employee?.id || t.employeeId || '').toLowerCase().includes(searchQuery.toLowerCase())
+    if (searchQuery) f = f.filter((t) =>
+      (t.employee?.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (t.employee?.id   || '').toLowerCase().includes(searchQuery.toLowerCase())
     );
-    if (selectedStatus !== 'all') filtered = filtered.filter(t => t.status === selectedStatus);
-    if (selectedBranch) filtered = filtered.filter(t =>
-      (t.employee?.branch || t.branch || '').toLowerCase().includes(selectedBranch.toLowerCase())
+    if (selectedStatus !== 'all') f = f.filter((t) => t.status === selectedStatus);
+    if (selectedBranch) f = f.filter((t) =>
+      (t.employee?.branch || '').toLowerCase().includes(selectedBranch.toLowerCase())
     );
-    if (selectedDepartment) filtered = filtered.filter(t =>
-      (t.employee?.department || t.department || '').toLowerCase().includes(selectedDepartment.toLowerCase())
+    if (selectedDepartment) f = f.filter((t) =>
+      (t.employee?.department || '').toLowerCase().includes(selectedDepartment.toLowerCase())
     );
-    return filtered;
+    return f;
   }, [transactions, activeTab, searchQuery, selectedStatus, selectedBranch, selectedDepartment]);
 
-  // EMI Preview
+  // ── EMI preview ───────────────────────────────────────────────────────────
   const emiPreview = useMemo(() => {
-    const amount = parseFloat(advanceData.amount) || 0;
-    const installments = parseInt(advanceData.installments) || 1;
+    const amount       = parseFloat(advanceData.amount)       || 0;
+    const installments = parseInt(advanceData.installments)   || 1;
     return installments > 0 ? amount / installments : 0;
   }, [advanceData.amount, advanceData.installments]);
 
-  // Selected employee details
   const selectedEmployeeDetails = selectedEmployeeForEntry || employeesList[0];
 
-  // Net impact calculation
+  // ── Net impact ────────────────────────────────────────────────────────────
   const netImpact = useMemo(() => {
     if (!selectedEmployeeForEntry) return { currentNet: 0, newAmount: 0, projectedNet: 0 };
-
-    const currentGross = selectedEmployeeForEntry.grossSalary || 0;
-    const currentNet = selectedEmployeeForEntry.netSalary != null
-      ? selectedEmployeeForEntry.netSalary
-      : currentGross - (Number(selectedEmployeeForEntry.deductions || 0));
-
+    const currentGross = resolveGrossSalary(selectedEmployeeForEntry);
+    const currentNet   = resolveNetSalary(selectedEmployeeForEntry) || (currentGross - Number(selectedEmployeeForEntry.deductions || 0));
     let newAmount = 0;
-    if (selectedEntryType === 'incentive' || selectedEntryType === 'bonus') {
-      newAmount = parseFloat(selectedEntryType === 'incentive' ? incentiveData.amount : bonusData.amount) || 0;
-    } else if (selectedEntryType === 'advance' && advanceData.recoveryMethod === 'emi') {
-      newAmount = -emiPreview;
-    } else if (selectedEntryType === 'deduction') {
-      newAmount = -(parseFloat(deductionData.amount) || 0);
-    } else if (selectedEntryType === 'recovery') {
-      newAmount = -(parseFloat(recoveryData.recoveryAmount) || 0);
-    }
-
-    return {
-      currentNet,
-      newAmount,
-      projectedNet: currentNet + newAmount,
-    };
+    if (selectedEntryType === 'incentive') newAmount = parseFloat(incentiveData.amount) || 0;
+    else if (selectedEntryType === 'bonus') newAmount = parseFloat(bonusData.amount) || 0;
+    else if (selectedEntryType === 'advance' && advanceData.recoveryMethod === 'emi') newAmount = -emiPreview;
+    else if (selectedEntryType === 'deduction') newAmount = -(parseFloat(deductionData.amount) || 0);
+    else if (selectedEntryType === 'recovery')  newAmount = -(parseFloat(recoveryData.recoveryAmount) || 0);
+    return { currentNet, newAmount, projectedNet: currentNet + newAmount };
   }, [selectedEmployeeForEntry, selectedEntryType, incentiveData.amount, bonusData.amount, advanceData.recoveryMethod, emiPreview, deductionData.amount, recoveryData.recoveryAmount]);
 
-  // Handlers
+  // ── Handlers ──────────────────────────────────────────────────────────────
   const handleSelectAll = (e) => {
-    if (gridRef.current?.api) {
-      if (e.target.checked) {
-        gridRef.current.api.selectAll();
-      } else {
-        gridRef.current.api.deselectAll();
-      }
-    }
+    if (!gridRef.current?.api) return;
+    e.target.checked ? gridRef.current.api.selectAll() : gridRef.current.api.deselectAll();
   };
 
   const handleAddEntry = () => {
     setEditingEntryId(null);
-    setShowAddModal(true);
-    setSelectedEntryType('incentive');
     setSelectedEmployeeForEntry(null);
     setEmployeeSearchTerm('');
-    setIncentiveData({
-      category: 'Performance',
-      amount: '',
-      effectiveMonth: 'April 2026',
-      recurring: 'One Time',
-      taxable: true,
-      description: '',
-    });
-    setAdvanceData({
-      category: 'Salary Advance',
-      amount: '',
-      disbursementDate: new Date().toISOString().split('T')[0],
-      recoveryStartMonth: 'May 2026',
-      recoveryMethod: 'emi',
-      installments: '5',
-      allowEarlyClosure: true,
-      approvalRequired: true,
-      notes: '',
-    });
+    setSelectedEntryType('incentive');
+    setIncentiveData({ category: 'Performance', amount: '', effectiveMonth: defaultMonth, recurring: 'One Time', taxable: true, description: '' });
+    setAdvanceData({ category: 'Salary Advance', amount: '', disbursementDate: today.toISOString().split('T')[0], recoveryStartMonth: '', recoveryMethod: 'emi', installments: '5', allowEarlyClosure: true, approvalRequired: true, notes: '' });
+    setBonusData({ type: 'Festival Bonus', amount: '', effectiveMonth: defaultMonth, notes: '' });
+    setDeductionData({ type: 'Asset Damage', amount: '', recoveryMode: 'Current Payroll (Full)', remarks: '' });
+    setRecoveryData({ advanceCase: '', recoveryAmount: '' });
+    setPettyCashData({ amount: '', date: today.toISOString().split('T')[0], purpose: '', notes: '' });
     setInternalComments('');
     setUploadedFile(null);
-  };
-
-  const handleSubmitEntry = () => {
-    if (!selectedEmployeeForEntry) {
-      toast.error('Please select an employee');
-      return;
-    }
-    const staffId = selectedEmployeeForEntry.staffId;
-    const selectedDate = getSelectedDate();
-    const apiEntryType = selectedEntryType === 'petty-cash' ? 'petty_cash' : selectedEntryType;
-
-    if (editingEntryId) {
-      let amount = '';
-      let notes = '';
-      if (selectedEntryType === 'incentive') {
-        amount = incentiveData.amount;
-        notes = incentiveData.description;
-      } else if (selectedEntryType === 'advance') {
-        amount = advanceData.amount;
-        notes = advanceData.notes;
-      } else if (selectedEntryType === 'bonus') {
-        amount = bonusData.amount;
-        notes = bonusData.notes;
-      } else if (selectedEntryType === 'deduction') {
-        amount = deductionData.amount;
-        notes = deductionData.remarks;
-      } else if (selectedEntryType === 'petty-cash') {
-        amount = pettyCashData.amount;
-        notes = pettyCashData.notes;
-      }
-      if (!amount) {
-        toast.error('Please enter amount');
-        return;
-      }
-      dispatch(commonSaveData({
-        path: `${updateAdjustmentEntryPath(editingEntryId)}?userId=${user.user_id}`,
-        method: 'put',
-        data: {
-          staffId,
-          entryType: apiEntryType,
-          amount: Number(amount),
-          effectiveMonth: monthLabel || selectedMonth,
-          notes,
-        },
-      }));
-      setEditingEntryId(null);
-      return;
-    }
-
-    switch (selectedEntryType) {
-      case 'incentive':
-        if (!incentiveData.amount) { toast.error('Please enter incentive amount'); return; }
-        dispatch(saveUpdateIncentive({
-          path: addIncentiveStaffPath,
-          data: {
-            userId: user.user_id,
-            staffId,
-            type: incentiveData.category,
-            amount: incentiveData.amount,
-            incentiveDate: incentiveData.effectiveMonth ? `${incentiveData.effectiveMonth}-01` : selectedDate,
-            notes: incentiveData.description,
-          },
-        }));
-        break;
-
-      case 'advance':
-        if (!advanceData.amount) { toast.error('Please enter advance amount'); return; }
-        dispatch(commonSaveData({
-          path: addAdvancePath,
-          data: {
-            userId: user.user_id,
-            staffId,
-            amount: advanceData.amount,
-            advanceType: advanceData.category,
-            recoveryStartDate: advanceData.recoveryStartMonth ? `${advanceData.recoveryStartMonth}-01` : '',
-            installments: advanceData.installments,
-            notes: advanceData.notes,
-          },
-        }));
-        break;
-
-      case 'bonus':
-        if (!bonusData.amount) { toast.error('Please enter bonus amount'); return; }
-        dispatch(commonSaveData({
-          path: addBonusWagePath,
-          data: {
-            userId: user.user_id,
-            staffId,
-            type: bonusData.type,
-            amount: bonusData.amount,
-            paymentDate: selectedDate,
-            notes: bonusData.notes,
-          },
-        }));
-        break;
-
-      case 'deduction':
-        if (!deductionData.amount) { toast.error('Please enter deduction amount'); return; }
-        dispatch(commonSaveData({
-          path: addOtherDeductionsPath,
-          data: {
-            userId: user.user_id,
-            staffId,
-            type: deductionData.type,
-            amount: deductionData.amount,
-            paymentDate: selectedDate,
-            notes: deductionData.remarks,
-          },
-        }));
-        break;
-
-      case 'recovery':
-        if (!recoveryData.recoveryAmount) { toast.error('Please enter recovery amount'); return; }
-        dispatch(commonSaveData({
-          path: addOtherDeductionsPath,
-          data: {
-            userId: user.user_id,
-            staffId,
-            type: 'Advance Recovery',
-            amount: recoveryData.recoveryAmount,
-            paymentDate: selectedDate,
-            notes: internalComments,
-          },
-        }));
-        break;
-
-      default:
-        break;
-    }
-  };
-
-  // ── NEW: Edit advance entry ──────────────────────────────
-  // ── Approve single advance ────────────────────────────────
-  const handleApproveRow = useCallback(
-    (advanceId) => {
-      dispatch(
-        commonSaveData({
-          path: `${approveAdjustmentPath(advanceId)}?userId=${user.user_id}`,
-          data: {},
-        })
-      );
-    },
-    [dispatch, user.user_id]
-  );
-
-  // ── Edit advance entry ────────────────────────────────────
-  const handleEditRow = useCallback((row) => {
-    const emp = employeesList.find(e => e.staffId === row.staffId) || null;
-    setEditingEntryId(row.id);
-    setSelectedEmployeeForEntry(emp);
-    const uiType = row.entryType === 'petty_cash' ? 'petty-cash' : (row.entryType || 'advance');
-    setSelectedEntryType(uiType);
-    if (row.entryType === 'advance') {
-      setAdvanceData(prev => ({ ...prev, category: row.reason || 'Salary Advance', amount: row.amount || '', notes: row.notes || '' }));
-    } else if (row.entryType === 'incentive') {
-      setIncentiveData(prev => ({ ...prev, category: row.reason || 'Performance', amount: row.amount || '', description: row.notes || '' }));
-    } else if (row.entryType === 'bonus') {
-      setBonusData(prev => ({ ...prev, type: row.reason || 'Festival Bonus', amount: row.amount || '', notes: row.notes || '' }));
-    } else if (row.entryType === 'deduction') {
-      setDeductionData(prev => ({ ...prev, type: row.reason || '', amount: row.amount || '', remarks: row.notes || '' }));
-    }
+    loadEmployeeList();
     setShowAddModal(true);
-  }, [employeesList]);
+  };
 
-  // ── Delete advance entry ──────────────────────────────────
-  const handleDeleteRow = useCallback(
-    (row) => {
-      dispatch(
-        commonSaveData({
-          path: `${deleteAdjustmentEntryPath(row.id)}?userId=${user.user_id}`,
-          method: "delete",
-          data: { entryType: row.entryType || "advance" },
-        })
-      );
-    },
-    [dispatch, user.user_id]
-  );
-
-  // ── NEW: Bulk approve selected rows ──────────────────────
-  const handleBulkApprove = useCallback(() => {
-    if (!selectedRows.length) {
-      toast.error("Select at least one entry");
-      return;
+  // FIX: When employee is selected in modal, immediately set them and load their data
+  const handleEmployeeSelectForEntry = useCallback((emp) => {
+    setSelectedEmployeeForEntry(emp);
+    setStaffAdvanceSnapshot(null);
+    if (emp?.staffId) {
+      loadEarningDetails(emp.staffId);
     }
-    dispatch(
-      commonSaveData({
-        path: bulkApproveAdjustmentsPath,
-        data: { userId: user.user_id, advanceIds: selectedRows },
-      })
-    );
+  }, [loadEarningDetails]);
+
+  // FIX: handleEditRow — Number() coercion for staffId + loadEarningDetails called
+  const handleEditRow = useCallback((row) => {
+    // Use Number() to handle string/number staffId mismatch
+    const emp = employeesList.find((e) => Number(e.staffId) === Number(row.staffId)) || null;
+
+    setEditingEntryId(row.id);
+    setSelectedEntryType(row.entryType === 'petty_cash' ? 'petty-cash' : (row.entryType || 'incentive'));
+    setInternalComments('');
+
+    // Pre-fill form fields from row data
+    if (row.entryType === 'incentive') {
+      setIncentiveData((prev) => ({
+        ...prev,
+        category:    row.reason       || 'Performance',
+        amount:      String(row.amount || ''),
+        description: row.notes        || '',
+      }));
+    } else if (row.entryType === 'advance') {
+      setAdvanceData((prev) => ({
+        ...prev,
+        category: row.reason        || 'Salary Advance',
+        amount:   String(row.amount || ''),
+        notes:    row.notes         || '',
+      }));
+    } else if (row.entryType === 'bonus') {
+      setBonusData((prev) => ({
+        ...prev,
+        type:   row.reason        || 'Festival Bonus',
+        amount: String(row.amount || ''),
+        notes:  row.notes         || '',
+      }));
+    } else if (row.entryType === 'deduction') {
+      setDeductionData((prev) => ({
+        ...prev,
+        type:    row.reason        || '',
+        amount:  String(row.amount || ''),
+        remarks: row.notes         || '',
+      }));
+    } else if (row.entryType === 'recovery') {
+      setRecoveryData((prev) => ({
+        ...prev,
+        recoveryAmount: String(row.amount || ''),
+      }));
+      setInternalComments(row.notes || row.reason || '');
+    } else if (row.entryType === 'petty_cash') {
+      setPettyCashData((prev) => ({
+        ...prev,
+        amount: String(row.amount || ''),
+        notes:  row.notes || '',
+      }));
+    }
+
+    // Set the employee — if found in list, use it; otherwise build a minimal object from row
+    const resolvedEmp = emp || {
+      staffId:     row.staffId,
+      id:          row.employee?.id   || row.employeeId || '',
+      name:        row.employee?.name || row.staffName  || 'Employee',
+      department:  row.employee?.department || '—',
+      designation: '—',
+      branch:      row.employee?.branch || '—',
+      grossSalary: 0,
+      avatar:      row.employee?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(row.employee?.name || 'Employee')}&background=8660F8&color=fff`,
+    };
+
+    setSelectedEmployeeForEntry(resolvedEmp);
+    setEmployeeSearchTerm(resolvedEmp.name || '');
+
+    // FIX: Load payroll snapshot for this employee
+    if (resolvedEmp.staffId) {
+      loadEarningDetails(resolvedEmp.staffId);
+    }
+
+    setShowAddModal(true);
+  }, [employeesList, loadEarningDetails]);
+
+  // FIX: handleApproveRow — sets pendingActionRef before dispatch; optimistic update kept
+  const handleApproveRow = useCallback((advanceId) => {
+    const row = transactions.find((t) => t.id === advanceId);
+
+    // Optimistic UI update
+    if (row && row.status !== 'approved') {
+      setTransactions((prev) =>
+        prev.map((t) => t.id === advanceId ? { ...t, status: 'approved' } : t)
+      );
+      setKpis((prev) => {
+        const pending = Math.max(0, (prev.pendingApprovals || 0) - 1);
+        return {
+          ...prev,
+          pendingApprovals: pending,
+          totalIncentives: (row.entryType === 'incentive') ? Number(prev.totalIncentives || 0) + Number(row.amount || 0) : prev.totalIncentives,
+          totalAdvances:   (row.entryType === 'advance')   ? Number(prev.totalAdvances   || 0) + Number(row.amount || 0) : prev.totalAdvances,
+          totalRecoveries: (row.entryType === 'recovery')  ? Number(prev.totalRecoveries || 0) + Number(row.amount || 0) : prev.totalRecoveries,
+          activeAdvances:  (row.entryType === 'advance')   ? Number(prev.activeAdvances  || 0) + 1 : prev.activeAdvances,
+        };
+      });
+    }
+
+    // Tag this action so success handler knows NOT to close modal
+    pendingActionRef.current = ACTION_APPROVE;
+
+    dispatch(commonSaveData({
+      path: `${approveAdjustmentPath(advanceId)}?userId=${user.user_id}`,
+      data: { id: advanceId, entryType: row?.entryType || row?.type || "advance" },
+    }));
+  }, [dispatch, user.user_id, transactions]);
+
+  // FIX: handleDeleteRow — sets pendingActionRef
+  const handleDeleteRow = useCallback((row) => {
+    if (!window.confirm('Are you sure you want to delete this entry?')) return;
+
+    pendingActionRef.current = ACTION_DELETE;
+    dispatch(commonSaveData({
+      path: `${deleteAdjustmentEntryPath(row.id)}?userId=${user.user_id}`,
+      method: "delete",
+      data: { entryType: row.entryType || "advance" },
+    }));
+  }, [dispatch, user.user_id]);
+
+  // FIX: handleBulkApprove — sets pendingActionRef
+  const handleBulkApprove = useCallback(() => {
+    if (!selectedRows.length) { toast.error("Select at least one entry"); return; }
+    pendingActionRef.current = ACTION_BULK_APPROVE;
+    dispatch(commonSaveData({
+      path: bulkApproveAdjustmentsPath,
+      data: { userId: user.user_id, advanceIds: selectedRows },
+    }));
   }, [dispatch, selectedRows, user.user_id]);
 
+  // FIX: handleMarkForPayroll — sets pendingActionRef
   const handleMarkForPayroll = useCallback(() => {
-    if (!selectedRows.length) {
-      toast.error("Select at least one entry");
-      return;
-    }
-    dispatch(
-      commonSaveData({
-        path: markAdjustmentsPayrollPath,
-        data: {
-          userId: user.user_id,
-          advanceIds: selectedRows,
-          payrollMonth: getSelectedDate(),
-        },
-      })
-    );
-  }, [dispatch, selectedRows, user.user_id, selectedMonth]);
+    if (!selectedRows.length) { toast.error("Select at least one entry"); return; }
+    pendingActionRef.current = ACTION_MARK_PAYROLL;
+    dispatch(commonSaveData({
+      path: markAdjustmentsPayrollPath,
+      data: { userId: user.user_id, advanceIds: selectedRows, payrollMonth: getSelectedDate() },
+    }));
+  }, [dispatch, selectedRows, user.user_id, selectedMonth]); // eslint-disable-line
 
   const handleSendToPayroll = useCallback(() => {
     const rows = selectedRows.length
@@ -649,7 +746,7 @@ const IncentivesAdvances = ({ onNavigate }) => {
       toast.error(
         selectedRows.length
           ? "Selected entries must be approved before sending to payroll"
-          : "No approved adjustments for this month. Approve entries or select approved rows."
+          : "No approved adjustments for this month."
       );
       return;
     }
@@ -662,222 +759,256 @@ const IncentivesAdvances = ({ onNavigate }) => {
       adjustments: rows,
     };
 
+    pendingActionRef.current = ACTION_SEND_PAYROLL;
     setSendToPayrollLoading(true);
-    dispatch(
-      commonSaveData({
-        path: markAdjustmentsPayrollPath,
-        data: {
-          userId: user.user_id,
-          advanceIds: rows.map((r) => r.id),
-          payrollMonth: getSelectedDate(),
-        },
-      })
-    );
-  }, [
-    dispatch,
-    filteredTransactions,
-    selectedRows,
-    selectedMonth,
-    monthLabel,
-    kpis,
-    user.user_id,
-  ]);
+    dispatch(commonSaveData({
+      path: markAdjustmentsPayrollPath,
+      data: { userId: user.user_id, advanceIds: rows.map((r) => r.id), payrollMonth: getSelectedDate() },
+    }));
+  }, [dispatch, filteredTransactions, selectedRows, selectedMonth, monthLabel, kpis, user.user_id]); // eslint-disable-line
 
-  const getStatusChipClass = (status) => {
-    switch (status) {
-      case 'approved': return 'status-approved';
-      case 'pending': return 'status-pending';
-      case 'processed': return 'status-processed';
-      case 'recovered': return 'status-recovered';
-      case 'rejected': return 'status-rejected';
-      default: return 'status-pending';
+  // FIX: handleSubmitEntry — sets pendingActionRef = ACTION_SAVE_ENTRY
+  const handleSubmitEntry = () => {
+    if (!selectedEmployeeForEntry) { toast.error('Please select an employee'); return; }
+
+    const staffId       = selectedEmployeeForEntry.staffId;
+    const selectedDate  = getSelectedDate();
+    const apiEntryType  = selectedEntryType === 'petty-cash' ? 'petty_cash' : selectedEntryType;
+
+    if (editingEntryId) {
+      let amount = '';
+      let notes  = '';
+      switch (selectedEntryType) {
+        case 'incentive':  amount = incentiveData.amount;  notes = incentiveData.description; break;
+        case 'advance':    amount = advanceData.amount;    notes = advanceData.notes;          break;
+        case 'bonus':      amount = bonusData.amount;      notes = bonusData.notes;            break;
+        case 'deduction':  amount = deductionData.amount;  notes = deductionData.remarks;      break;
+        case 'recovery':   amount = recoveryData.recoveryAmount; notes = internalComments;     break;
+        case 'petty-cash': amount = pettyCashData.amount;  notes = pettyCashData.notes;        break;
+        default: break;
+      }
+      if (!amount) { toast.error('Please enter amount'); return; }
+
+      pendingActionRef.current = ACTION_SAVE_ENTRY;
+      dispatch(commonSaveData({
+        path: `${updateAdjustmentEntryPath(editingEntryId)}?userId=${user.user_id}`,
+        method: 'put',
+        data: { staffId, entryType: apiEntryType, amount: Number(amount), effectiveMonth: monthLabel || selectedMonth, notes },
+      }));
+      return;
+    }
+
+    // New entry
+    pendingActionRef.current = ACTION_SAVE_ENTRY;
+
+    switch (selectedEntryType) {
+      case 'incentive':
+        if (!incentiveData.amount) { toast.error('Please enter incentive amount'); pendingActionRef.current = null; return; }
+        dispatch(saveUpdateIncentive({
+          path: addIncentiveStaffPath,
+          data: {
+            userId: user.user_id, staffId,
+            type: incentiveData.category, amount: incentiveData.amount,
+            incentiveDate: incentiveData.effectiveMonth ? `${incentiveData.effectiveMonth}-01` : selectedDate,
+            notes: incentiveData.description,
+          },
+        }));
+        break;
+
+      case 'advance':
+        if (!advanceData.amount) { toast.error('Please enter advance amount'); pendingActionRef.current = null; return; }
+        dispatch(commonSaveData({
+          path: addAdvancePath,
+          data: {
+            userId: user.user_id, staffId,
+            type: advanceData.category,
+            amount: advanceData.amount,
+            paymentDate: advanceData.disbursementDate || selectedDate,
+            recoveryStartDate: advanceData.recoveryStartMonth ? `${advanceData.recoveryStartMonth}-01` : '',
+            installments: advanceData.installments, notes: advanceData.notes,
+          },
+        }));
+        break;
+
+      case 'bonus':
+        if (!bonusData.amount) { toast.error('Please enter bonus amount'); pendingActionRef.current = null; return; }
+        dispatch(commonSaveData({
+          path: addBonusWagePath,
+          data: { userId: user.user_id, staffId, type: bonusData.type, amount: bonusData.amount, paymentDate: selectedDate, notes: bonusData.notes },
+        }));
+        break;
+
+      case 'deduction':
+        if (!deductionData.amount) { toast.error('Please enter deduction amount'); pendingActionRef.current = null; return; }
+        dispatch(commonSaveData({
+          path: addOtherDeductionsPath,
+          data: { userId: user.user_id, staffId, type: deductionData.type, amount: deductionData.amount, paymentDate: selectedDate, notes: deductionData.remarks },
+        }));
+        break;
+
+      case 'recovery':
+        if (!recoveryData.recoveryAmount) { toast.error('Please enter recovery amount'); pendingActionRef.current = null; return; }
+        if (Number(recoveryData.recoveryAmount) > Number(staffAdvanceSnapshot?.totalOutstanding || 0)) { toast.error('Recovery amount cannot exceed outstanding advance'); pendingActionRef.current = null; return; }
+        dispatch(commonSaveData({
+          path: addOtherDeductionsPath,
+          data: {
+            userId: user.user_id, staffId,
+            type: 'Advance Recovery',
+            amount: recoveryData.recoveryAmount,
+            paymentDate: selectedDate,
+            notes: [recoveryData.advanceCase, internalComments].filter(Boolean).join(' - '),
+          },
+        }));
+        break;
+
+      case 'petty-cash':
+        if (!pettyCashData.amount) { toast.error('Please enter petty cash amount'); pendingActionRef.current = null; return; }
+        if (!pettyCashData.purpose) { toast.error('Please select petty cash type'); pendingActionRef.current = null; return; }
+        dispatch(commonSaveData({
+          path: addReimbursementStaffPath,
+          data: {
+            userId: user.user_id, staffId,
+            amount: pettyCashData.amount,
+            paymentDate: pettyCashData.date || selectedDate,
+            notes: [pettyCashData.purpose, pettyCashData.notes].filter(Boolean).join(' - '),
+          },
+        }));
+        break;
+
+      default:
+        pendingActionRef.current = null;
+        break;
     }
   };
 
-  const getTypeBadgeClass = (type) => {
-    switch (type) {
-      case 'incentive': return 'type-incentive';
-      case 'advance': return 'type-advance';
-      case 'recovery': return 'type-recovery';
-      case 'bonus': return 'type-bonus';
-      case 'deduction': return 'type-deduction';
-      case 'petty-cash': return 'type-petty-cash';
-      default: return 'type-incentive';
+  const onSelectionChanged = useCallback(() => {
+    if (gridRef.current?.api) {
+      setSelectedRows(gridRef.current.api.getSelectedRows().map((r) => r.id));
     }
-  };
+  }, []);
 
-  const getTypeIcon = (type) => {
-    switch (type) {
-      case 'incentive': return <FaGift className="text-xs" />;
-      case 'advance': return <FaHandHoldingUsd className="text-xs" />;
-      case 'bonus': return <FaTrophy className="text-xs" />;
-      case 'deduction': return <FaMinus className="text-xs" />;
-      case 'recovery': return <FaUndoAlt className="text-xs" />;
-      case 'petty-cash': return <FaWallet className="text-xs" />;
-      default: return <FaGift className="text-xs" />;
-    }
-  };
-
-  const getStatusText = (status) => {
-    return status.charAt(0).toUpperCase() + status.slice(1);
-  };
-
-  // ── AG Grid column definitions ──
+  // ── AG Grid column definitions ─────────────────────────────────────────────
+  // FIX: columnDefs recreated when action handlers change (added to deps array)
   const columnDefs = useMemo(() => [
     {
       headerCheckboxSelection: true,
       checkboxSelection: true,
-      width: 44,
-      minWidth: 44,
-      maxWidth: 44,
-      pinned: 'left',
-      resizable: false,
-      sortable: false,
-      filter: false,
-      headerClass: 'ag-checkbox-header',
-      cellClass: 'ag-checkbox-cell',
+      width: 44, minWidth: 44, maxWidth: 44,
+      pinned: 'left', resizable: false, sortable: false, filter: false,
     },
     {
-      headerName: 'Employee',
-      field: 'employee',
-      minWidth: 160,
-      cellRenderer: (params) => {
-        const emp = params.value;
-        return (
-          <div className="ag-employee-cell">
-            <img src={emp.avatar} alt={emp.name} className="ag-emp-avatar" />
-            <div>
-              <div className="ag-emp-name">{emp.name}</div>
-              <div className="ag-emp-id">{emp.id}</div>
-            </div>
+      headerName: 'Employee', field: 'employee', minWidth: 170, flex: 2,
+      cellRenderer: ({ value: emp }) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: '100%' }}>
+          <img src={emp.avatar} alt={emp.name} style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+          <div>
+            <div style={{ fontWeight: 600, fontSize: 13, lineHeight: 1.2 }}>{emp.name}</div>
+            <div style={{ fontSize: 11, opacity: 0.6 }}>{emp.id}</div>
           </div>
-        );
-      },
-    },
-    {
-      headerName: 'Department',
-      field: 'employee',
-      colId: 'department',
-      minWidth: 110,
-      valueGetter: (p) => p.data.employee.department,
-      cellRenderer: (params) => (
-        <span className="ag-dept-text">{params.value}</span>
+        </div>
       ),
     },
     {
-      headerName: 'Entry Type',
-      field: 'entryType',
-      minWidth: 110,
-      cellRenderer: (params) => {
-        const type = params.value;
-        const icons = {
-          incentive: <FaGift />,
-          advance: <FaHandHoldingUsd />,
-          bonus: <FaTrophy />,
-          deduction: <FaMinus />,
-          recovery: <FaUndoAlt />,
-          petty_cash: <FaWallet />,
-        };
-        const classes = {
-          incentive: "type-incentive",
-          advance: "type-advance",
-          recovery: "type-recovery",
-          bonus: "type-bonus",
-          deduction: "type-deduction",
-          petty_cash: "type-petty-cash",
-        };
-        const label = (type || "")
-          .replace(/_/g, " ")
-          .replace(/\b\w/g, (c) => c.toUpperCase());
+      headerName: 'Department', field: 'employee', colId: 'department', minWidth: 120, flex: 1,
+      valueGetter: (p) => p.data.employee.department,
+      cellRenderer: ({ value }) => <span style={{ fontSize: 12, opacity: 0.85 }}>{value}</span>,
+    },
+    {
+      headerName: 'Entry Type', field: 'entryType', minWidth: 130, flex: 1,
+      cellRenderer: ({ value: type }) => {
+        const icons   = { incentive: <FaGift />, advance: <FaHandHoldingUsd />, bonus: <FaTrophy />, deduction: <FaMinus />, recovery: <FaUndoAlt />, petty_cash: <FaWallet /> };
+        const colors  = { incentive: '#4ADE80', advance: '#F59E0B', bonus: '#8660F8', deduction: '#EF4444', recovery: '#3B82F6', petty_cash: '#22D3EE' };
+        const label   = (type || "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+        const color   = colors[type] || '#9B97B2';
         return (
-          <span className={`type-badge ${classes[type] || ""}`}>
+          <span style={{
+            display: 'inline-flex', alignItems: 'center', gap: 5,
+            background: `${color}22`, color, border: `1px solid ${color}44`,
+            borderRadius: 20, padding: '2px 10px', fontSize: 11, fontWeight: 600,
+          }}>
             {icons[type]} {label}
           </span>
         );
       },
     },
     {
-      headerName: 'Reason',
-      field: 'reason',
-      minWidth: 140,
-      cellRenderer: (params) => <span className="ag-reason-text">{params.value}</span>,
+      headerName: 'Reason', field: 'reason', minWidth: 160, flex: 1,
+      cellRenderer: ({ value }) => <span style={{ fontSize: 12 }}>{value}</span>,
     },
     {
-      headerName: 'Amount',
-      field: 'amount',
-      minWidth: 100,
-      cellRenderer: (params) => {
-        const neg = params.data.entryType === 'deduction' || params.data.entryType === 'recovery';
+      headerName: 'Amount', field: 'amount', minWidth: 110, flex: 1,
+      cellRenderer: ({ value, data }) => {
+        const neg = data.entryType === 'deduction' || data.entryType === 'recovery';
         return (
-          <span className={neg ? 'amount-negative' : 'amount-positive'}>
-            ₹{params.value.toLocaleString()}
+          <span style={{ fontWeight: 600, color: neg ? '#EF4444' : '#4ADE80' }}>
+            {neg ? '-' : '+'}{formatCurrency(value)}
           </span>
         );
       },
     },
     {
-      headerName: 'Recovery Plan',
-      field: 'recoveryPlan',
-      minWidth: 120,
-      cellRenderer: (params) => <span className="recovery-plan">{params.value}</span>,
+      headerName: 'Recovery Plan', field: 'recoveryPlan', minWidth: 130, flex: 1,
+      cellRenderer: ({ value }) => <span style={{ fontSize: 12, opacity: 0.75 }}>{value}</span>,
     },
     {
-      headerName: 'Date',
-      field: 'date',
-      minWidth: 100,
-      cellRenderer: (params) => <span className="date-text">{params.value}</span>,
+      headerName: 'Date', field: 'date', minWidth: 100, flex: 1,
+      cellRenderer: ({ value }) => <span style={{ fontSize: 12, opacity: 0.75 }}>{value}</span>,
     },
     {
-      headerName: 'Created By',
-      field: 'createdBy',
-      minWidth: 100,
-      cellRenderer: (params) => <span className="created-by">{params.value}</span>,
-    },
-    {
-      headerName: 'Status',
-      field: 'status',
-      minWidth: 100,
-      cellRenderer: (params) => {
-        const map = {
-          approved: 'status-approved',
-          pending: 'status-pending',
-          processed: 'status-processed',
-          recovered: 'status-recovered',
-          rejected: 'status-rejected',
-        };
+      headerName: 'Status', field: 'status', minWidth: 110, flex: 1,
+      cellRenderer: ({ value }) => {
+        const map = { approved: ['#4ADE80', '#4ADE8022'], pending: ['#F59E0B', '#F59E0B22'], processed: ['#3B82F6', '#3B82F622'], recovered: ['#22D3EE', '#22D3EE22'], rejected: ['#EF4444', '#EF444422'] };
+        const [color, bg] = map[value] || map.pending;
         return (
-          <span className={`status-chip ${map[params.value] || 'status-pending'}`}>
-            {params.value.charAt(0).toUpperCase() + params.value.slice(1)}
+          <span style={{
+            background: bg, color, border: `1px solid ${color}44`,
+            borderRadius: 20, padding: '2px 10px', fontSize: 11, fontWeight: 600,
+            display: 'inline-block',
+          }}>
+            {value ? value.charAt(0).toUpperCase() + value.slice(1) : 'Pending'}
           </span>
         );
       },
     },
     {
-      headerName: 'Payroll',
-      field: 'payrollMonth',
-      minWidth: 90,
-      cellRenderer: (params) => <span className="payroll-month">{params.value}</span>,
+      headerName: 'Payroll Month', field: 'payrollMonth', minWidth: 110, flex: 1,
+      cellRenderer: ({ value }) => <span style={{ fontSize: 12, opacity: 0.75 }}>{value}</span>,
     },
     {
-      headerName: 'Actions',
-      field: 'id',
-      colId: 'actions',
-      minWidth: 130,
-      maxWidth: 140,
-      sortable: false,
-      filter: false,
-      pinned: 'right',
-      cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 6px' },
+      headerName: 'Actions', field: 'id', colId: 'actions',
+      minWidth: 120, maxWidth: 130,
+      sortable: false, filter: false, pinned: 'right',
+      cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '0 6px' },
+      // FIX: Use the row data passed in params to ensure latest callbacks fire
       cellRenderer: (params) => (
-        <div className="action-buttons-cell">
-          <button className="action-btn" title="Edit"    onClick={(e) => { e.stopPropagation(); handleEditRow(params.data); }}><FaEdit /></button>
-          <button className="action-btn success" title="Approve" onClick={(e) => { e.stopPropagation(); handleApproveRow(params.data.id); }}><FaCheck /></button>
-          <button className="action-btn error"   title="Delete"  onClick={(e) => { e.stopPropagation(); handleDeleteRow(params.data); }}><FaTrash /></button>
+        <div style={{ display: 'flex', gap: 4 }}>
+          <button
+            title="Edit"
+            onClick={(e) => { e.stopPropagation(); handleEditRow(params.data); }}
+            style={btnStyle('#8660F8')}
+          >
+            <FaEdit size={11} />
+          </button>
+          <button
+            title="Approve"
+            onClick={(e) => { e.stopPropagation(); handleApproveRow(params.data.id); }}
+            style={btnStyle('#4ADE80')}
+          >
+            <FaCheck size={11} />
+          </button>
+          <button
+            title="Delete"
+            onClick={(e) => { e.stopPropagation(); handleDeleteRow(params.data); }}
+            style={btnStyle('#EF4444')}
+          >
+            <FaTrash size={11} />
+          </button>
         </div>
       ),
     },
-  ], []);
+  ], [handleEditRow, handleApproveRow, handleDeleteRow]); // FIX: depend on handlers
 
+  // FIX: defaultColDef includes flex so columns fill space and don't truncate
   const defaultColDef = useMemo(() => ({
     sortable: true,
     resizable: true,
@@ -886,23 +1017,16 @@ const IncentivesAdvances = ({ onNavigate }) => {
     cellStyle: { display: 'flex', alignItems: 'center' },
   }), []);
 
-  const onSelectionChanged = useCallback(() => {
-    if (gridRef.current?.api) {
-      const selected = gridRef.current.api.getSelectedRows();
-      setSelectedRows(selected.map(r => r.id));
-    }
-  }, []);
-
+  // ── Render ────────────────────────────────────────────────────────────────
   return (
     <div className="incentives-advances-container">
-      <ToastContainer position="top-right" autoClose={2000} />
+      <ToastContainer position="top-right" autoClose={2500} />
 
-      {/* Main Content */}
       <main className="main-content">
         {/* Page Header */}
         <header className="page-header">
           <div>
-            <h1 className="page-title">Incentives & Advances Center</h1>
+            <h1 className="page-title">Incentives &amp; Advances Center</h1>
             <p className="page-subtitle">
               Manage additions, recoveries, and employee adjustments before payroll run
               {monthLabel ? ` • ${monthLabel}` : ""}
@@ -913,92 +1037,48 @@ const IncentivesAdvances = ({ onNavigate }) => {
         {/* Filter & Action Bar */}
         <section className="filter-bar">
           <div className="filter-controls">
-
             {/* Month */}
-           {/* Month */}
-<div className="field-wrap field-month" style={{ position: "relative" }}>
-  <span style={{
-    position: "absolute",
-    left: 9,
-    top: "50%",
-    transform: "translateY(-50%)",
-    pointerEvents: "none",
-    zIndex: 1,
-    display: "flex",
-    alignItems: "center",
-    color: "var(--pay-text-muted, #888)",
-  }}>
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <rect x="3" y="4" width="18" height="18" rx="2"/>
-      <line x1="16" y1="2" x2="16" y2="6"/>
-      <line x1="8" y1="2" x2="8" y2="6"/>
-      <line x1="3" y1="10" x2="21" y2="10"/>
-    </svg>
-  </span>
-  <input
-    type="month"
-    className="filter-select"
-    value={selectedMonth}
-    onChange={(e) => setSelectedMonth(e.target.value)}
-    onClick={(e) => {
-      try { e.target.showPicker(); } catch (_) {}
-    }}
-    onFocus={(e) => {
-      try { e.target.showPicker(); } catch (_) {}
-    }}
-    style={{
-      paddingLeft: "28px",
-      paddingRight: "10px",
-      cursor: "pointer",
-      colorScheme: "dark",          /* makes the native picker match dark UI */
-    }}
-  />
-</div>
-
+            <div className="field-wrap field-month" style={{ position: "relative" }}>
+              <span style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", pointerEvents: "none", zIndex: 1, display: "flex", alignItems: "center", color: "var(--pay-text-muted, #888)" }}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </span>
+              <input type="month" className="filter-select" value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
+                onClick={(e) => { try { e.target.showPicker(); } catch (_) {} }}
+                style={{ paddingLeft: "28px", paddingRight: "10px", cursor: "pointer", colorScheme: "dark" }}
+              />
+            </div>
             {/* Branch */}
             <div className="field-wrap field-branch">
               <select className="filter-select" value={selectedBranch} onChange={(e) => setSelectedBranch(e.target.value)}>
                 <option value="">All Branches</option>
-                {branchList.map(b => <option key={b.branchId} value={b.branchId}>{b.branch_name}</option>)}
+                {branchList.map((b) => <option key={b.branchId} value={b.branchId}>{b.branch_name}</option>)}
               </select>
-              <span className="fi-right">
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-              </span>
+              <span className="fi-right"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg></span>
             </div>
-
             {/* Department */}
             <div className="field-wrap field-dept">
               <select className="filter-select" value={selectedDepartment} onChange={(e) => setSelectedDepartment(e.target.value)}>
                 <option value="">All Departments</option>
-                {departmentList.map(d => <option key={d.departmentId} value={d.departmentId}>{d.department_name}</option>)}
+                {departmentList.map((d) => <option key={d.departmentId} value={d.departmentId}>{d.department_name}</option>)}
               </select>
-              <span className="fi-right">
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-              </span>
+              <span className="fi-right"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg></span>
             </div>
-
             {/* Status */}
             <div className="field-wrap field-status">
               <select className="filter-select" value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)}>
                 <option value="all">All Status</option>
-                {AI.statusOptions.map(s => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
+                {AI.statusOptions.map((s) => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
               </select>
-              <span className="fi-right">
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-              </span>
+              <span className="fi-right"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg></span>
             </div>
-
             {/* Search */}
-            <div className="field-wrap field-search search-input-wrapper">
-              <span className="fi-left">
+            <div className="field-wrap field-search" style={{ position: 'relative' }}>
+              <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--pay-text-muted, #888)' }}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
               </span>
-              <input
-                type="text"
-                placeholder="Search employee..."
-                className="filter-select"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+              <input type="text" placeholder="Search employee..." className="filter-select"
+                value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
                 style={{ paddingLeft: "26px", paddingRight: "10px", cursor: "text" }}
               />
             </div>
@@ -1007,13 +1087,7 @@ const IncentivesAdvances = ({ onNavigate }) => {
             <button className="btn-ghost"><FaFileExcel className="mr-2" /> Import Excel</button>
             <button className="btn-ghost"><FaFileDownload className="mr-2" /> Export Report</button>
             <button className="btn-secondary" onClick={handleBulkApprove}><FaCheckDouble className="mr-2" /> Bulk Approve</button>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={handleSendToPayroll}
-              disabled={sendToPayrollLoading}
-              title="Mark adjustments for payroll and open Reimbursement"
-            >
+            <button type="button" className="btn-secondary" onClick={handleSendToPayroll} disabled={sendToPayrollLoading}>
               <FaPaperPlane className="mr-2" />
               {sendToPayrollLoading ? "Sending…" : "Send to Payroll"}
             </button>
@@ -1024,68 +1098,57 @@ const IncentivesAdvances = ({ onNavigate }) => {
         {/* KPI Cards */}
         <section className="kpi-grid">
           <div className="kpi-card kpi-success">
-            <div className="kpi-icon">
-              <FaGift />
-            </div>
-            <div className="kpi-value">₹{Number(kpis.totalIncentives).toLocaleString("en-IN")}</div>
+            <div className="kpi-icon"><FaGift /></div>
+            <div className="kpi-value">{formatCurrency(kpis.totalIncentives)}</div>
             <div className="kpi-label">Total Incentives</div>
           </div>
           <div className="kpi-card kpi-warning">
-            <div className="kpi-icon">
-              <FaHandHoldingUsd />
-            </div>
+            <div className="kpi-icon"><FaHandHoldingUsd /></div>
             <div className="kpi-value">₹{(kpis.totalAdvances / 1000).toFixed(1)}L</div>
             <div className="kpi-label">Advances Issued</div>
           </div>
           <div className="kpi-card kpi-accent">
-            <div className="kpi-icon">
-              <FaClock />
-            </div>
+            <div className="kpi-icon"><FaClock /></div>
             <div className="kpi-value">{kpis.pendingApprovals}</div>
             <div className="kpi-label">Pending Approvals</div>
           </div>
           <div className="kpi-card kpi-blue">
-            <div className="kpi-icon">
-              <FaUndoAlt />
-            </div>
+            <div className="kpi-icon"><FaUndoAlt /></div>
             <div className="kpi-value">₹{(kpis.totalRecoveries / 1000).toFixed(1)}L</div>
             <div className="kpi-label">Recoveries</div>
           </div>
           <div className="kpi-card kpi-purple">
-            <div className="kpi-icon">
-              <FaFileInvoiceDollar />
-            </div>
+            <div className="kpi-icon"><FaFileInvoiceDollar /></div>
             <div className="kpi-value">{kpis.activeAdvances}</div>
             <div className="kpi-label">Active Advances</div>
           </div>
           <div className="kpi-card kpi-error">
-            <div className="kpi-icon">
-              <FaExclamationTriangle />
-            </div>
+            <div className="kpi-icon"><FaExclamationTriangle /></div>
             <div className="kpi-value">{kpis.exceptions}</div>
             <div className="kpi-label">Exceptions</div>
           </div>
         </section>
 
-        {/* Main Layout - 2 columns */}
+        {/* Main Layout */}
         <div className="main-layout">
-          {/* Left Column - Transaction Table */}
+          {/* Left Column */}
           <div className="col-span-8">
             <div className="transaction-table">
               <div className="table-header">
                 <h3 className="table-title">Employee Adjustments Register</h3>
                 <div className="tab-buttons">
-                  <button className={`tab-button ${activeTab === 'all' ? 'active' : ''}`} onClick={() => setActiveTab('all')}>All</button>
-                  <button className={`tab-button ${activeTab === 'incentive' ? 'active' : ''}`} onClick={() => setActiveTab('incentive')}>Incentives</button>
-                  <button className={`tab-button ${activeTab === 'advance' ? 'active' : ''}`} onClick={() => setActiveTab('advance')}>Advances</button>
-                  <button className={`tab-button ${activeTab === 'recovery' ? 'active' : ''}`} onClick={() => setActiveTab('recovery')}>Recoveries</button>
-                  <button className={`tab-button ${activeTab === 'bonus' ? 'active' : ''}`} onClick={() => setActiveTab('bonus')}>Bonus</button>
-                  <button className={`tab-button ${activeTab === 'deduction' ? 'active' : ''}`} onClick={() => setActiveTab('deduction')}>Penalties</button>
-                  <button className={`tab-button ${activeTab === 'petty-cash' ? 'active' : ''}`} onClick={() => setActiveTab('petty-cash')}>Petty Cash</button>
+                  {['all','incentive','advance','recovery','bonus','deduction','petty-cash'].map((tab) => (
+                    <button key={tab} className={`tab-button ${activeTab === tab ? 'active' : ''}`} onClick={() => setActiveTab(tab)}>
+                      {tab === 'all' ? 'All' : tab === 'petty-cash' ? 'Petty Cash' : tab === 'deduction' ? 'Penalties' : tab.charAt(0).toUpperCase() + tab.slice(1)}
+                    </button>
+                  ))}
                 </div>
                 <div className="bulk-actions">
                   <label className="checkbox-label">
-                    <input type="checkbox" className="checkbox-custom" onChange={handleSelectAll} checked={selectedRows.length === filteredTransactions.length && filteredTransactions.length > 0} />
+                    <input type="checkbox" className="checkbox-custom"
+                      onChange={handleSelectAll}
+                      checked={selectedRows.length === filteredTransactions.length && filteredTransactions.length > 0}
+                    />
                     <span>Select All</span>
                   </label>
                   <button type="button" className="btn-ghost-small" onClick={handleBulkApprove}><FaCheckDouble /> Bulk Approve</button>
@@ -1093,7 +1156,12 @@ const IncentivesAdvances = ({ onNavigate }) => {
                   <button className="btn-ghost-small" onClick={handleMarkForPayroll}><FaFileInvoiceDollar /> Mark for Payroll</button>
                 </div>
               </div>
-              <div className="ag-grid-wrapper ag-theme-quartz-dark">
+
+              {/* FIX: Fixed height container so grid never collapses */}
+              <div
+                className="ag-theme-quartz-dark"
+                style={{ width: '100%', minHeight: 400, height: Math.max(400, filteredTransactions.length * 44 + 80) }}
+              >
                 <AgGridReact
                   ref={gridRef}
                   rowData={filteredTransactions}
@@ -1103,54 +1171,42 @@ const IncentivesAdvances = ({ onNavigate }) => {
                   suppressRowClickSelection={true}
                   onSelectionChanged={onSelectionChanged}
                   rowHeight={44}
-                  headerHeight={36}
-                  domLayout="autoHeight"
+                  headerHeight={38}
                   suppressCellFocus={true}
                   animateRows={true}
                   pagination={true}
                   paginationPageSize={10}
                   paginationPageSizeSelector={[10, 20, 50, 100]}
+                  // FIX: use domLayout normal with explicit height so grid renders correctly
+                  domLayout="normal"
+                  overlayNoRowsTemplate='<span style="padding:20px;opacity:0.5;font-size:13px">No entries for the selected filters</span>'
                 />
               </div>
 
-              {/* ── Entry Type Distribution — below the table ── */}
+              {/* Entry Type Distribution Donut */}
               {(() => {
-                const CIRCUMFERENCE = 2 * Math.PI * 60; // ≈ 376.99
-                const COLORS = {
-                  incentive:  '#4ADE80',
-                  advance:    '#F59E0B',
-                  bonus:      '#8660F8',
-                  deduction:  '#EF4444',
-                  recovery:   '#3B82F6',
-                  'petty cash':'#22D3EE',
-                };
-                // Count by entryType from live transactions
+                const CIRCUMFERENCE = 2 * Math.PI * 60;
+                const COLORS = { incentive: '#4ADE80', advance: '#F59E0B', bonus: '#8660F8', deduction: '#EF4444', recovery: '#3B82F6', petty_cash: '#22D3EE' };
                 const counts = {};
-                (Array.isArray(transactions) ? transactions : []).forEach(t => {
+                (Array.isArray(transactions) ? transactions : []).forEach((t) => {
                   const key = (t.entryType || 'other').toLowerCase();
                   counts[key] = (counts[key] || 0) + 1;
                 });
-                const total = Object.values(counts).reduce((s, v) => s + v, 0) || 1;
-                const segments = Object.entries(counts).map(([key, count]) => ({
-                  label: key.charAt(0).toUpperCase() + key.slice(1),
-                  count,
-                  pct: Math.round((count / total) * 100),
-                  color: COLORS[key] || '#9B97B2',
-                })).sort((a, b) => b.count - a.count);
-
-                // Build SVG arcs
+                const total    = Object.values(counts).reduce((s, v) => s + v, 0) || 1;
+                const segments = Object.entries(counts)
+                  .map(([key, count]) => ({ label: key.replace(/_/g,' ').replace(/\b\w/g,(c)=>c.toUpperCase()), count, pct: Math.round((count / total) * 100), color: COLORS[key] || '#9B97B2' }))
+                  .sort((a, b) => b.count - a.count);
                 let offset = 0;
-                const arcs = segments.map(seg => {
+                const arcs = segments.map((seg) => {
                   const dash = (seg.count / total) * CIRCUMFERENCE;
-                  const arc = { ...seg, dash, gap: CIRCUMFERENCE - dash, offset: -offset };
+                  const arc  = { ...seg, dash, offset: -offset };
                   offset += dash;
                   return arc;
                 });
-
                 return (
                   <div className="chart-card" style={{ marginTop: 16 }}>
                     <div className="chart-card-title">Entry Type Distribution</div>
-                    {total === 0 || segments.length === 0 ? (
+                    {segments.length === 0 ? (
                       <div style={{ padding: 24, textAlign: 'center', color: 'var(--pay-text-muted)', fontSize: 13 }}>No data for selected period</div>
                     ) : (
                       <div className="donut-wrap">
@@ -1171,7 +1227,7 @@ const IncentivesAdvances = ({ onNavigate }) => {
                           </div>
                         </div>
                         <div className="donut-legend">
-                          {segments.map(seg => (
+                          {segments.map((seg) => (
                             <div key={seg.label} className="donut-legend-row">
                               <span className="chart-legend-dot" style={{ background: seg.color }} />
                               <span className="donut-legend-label">{seg.label}</span>
@@ -1187,41 +1243,32 @@ const IncentivesAdvances = ({ onNavigate }) => {
             </div>
           </div>
 
-          {/* Right Column - Quick Add Panel */}
+          {/* Right Column — Quick Add Panel */}
           <div className="col-span-4">
             <div className="space-y-5">
-              {/* Quick Add Card */}
               <div className="quick-add-card">
                 <h3 className="card-title"><FaPlusCircle /> Add Adjustment</h3>
                 <div className="card-body">
+                  {/* Employee search */}
                   <div style={{ position: 'relative' }}>
                     <label className="form-label">Select Employee</label>
                     <div style={{ position: 'relative' }}>
                       <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--pay-text-muted, #888)', display: 'flex', alignItems: 'center' }}>
                         <FaSearch style={{ fontSize: 12 }} />
                       </span>
-                      <input
-                        type="text"
-                        className="form-select"
-                        style={{ paddingLeft: 30, appearance: 'none', WebkitAppearance: 'none' }}
-                        placeholder="Search employee..."
-                        value={employeeSearchTerm}
+                      <input type="text" className="form-select" style={{ paddingLeft: 30 }}
+                        placeholder="Search employee..." value={employeeSearchTerm}
                         onChange={(e) => setEmployeeSearchTerm(e.target.value)}
                       />
                     </div>
                     {employeeSearchTerm && filteredEmployees.length > 0 && (
-                      <div style={{
-                        position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 100,
-                        background: 'var(--pay-surface, #1a1040)', border: '1px solid var(--pay-border, #2d2060)',
-                        borderRadius: 8, maxHeight: 180, overflowY: 'auto', boxShadow: '0 8px 24px rgba(0,0,0,0.3)'
-                      }}>
-                        {filteredEmployees.map(emp => (
-                          <div
-                            key={emp.id}
-                            onClick={() => { setSelectedEmployeeForEntry(emp); setEmployeeSearchTerm(emp.name); }}
+                      <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 100, background: 'var(--pay-surface, #1a1040)', border: '1px solid var(--pay-border, #2d2060)', borderRadius: 8, maxHeight: 180, overflowY: 'auto', boxShadow: '0 8px 24px rgba(0,0,0,0.3)' }}>
+                        {filteredEmployees.map((emp) => (
+                          <div key={emp.id || emp.staffId}
+                            onClick={() => { handleEmployeeSelectForEntry(emp); setEmployeeSearchTerm(emp.name); }}
                             style={{ padding: '8px 12px', cursor: 'pointer', fontSize: 13, color: 'var(--pay-text, #fff)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}
-                            onMouseEnter={e => e.currentTarget.style.background = 'rgba(134,96,248,0.15)'}
-                            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                            onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(134,96,248,0.15)'}
+                            onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                           >
                             <span style={{ fontWeight: 600 }}>{emp.name}</span>
                             <span style={{ color: 'var(--pay-text-muted, #888)', marginLeft: 8, fontSize: 11 }}>{emp.id}</span>
@@ -1230,6 +1277,8 @@ const IncentivesAdvances = ({ onNavigate }) => {
                       </div>
                     )}
                   </div>
+
+                  {/* Entry Type */}
                   <div>
                     <label className="form-label">Entry Type</label>
                     <select className="form-select" value={selectedEntryType} onChange={(e) => setSelectedEntryType(e.target.value)}>
@@ -1242,18 +1291,12 @@ const IncentivesAdvances = ({ onNavigate }) => {
                     </select>
                   </div>
 
-                  {/* Incentive Fields */}
                   {selectedEntryType === 'incentive' && (
                     <div className="dynamic-fields">
                       <div>
                         <label className="form-label-sm">Incentive Category</label>
                         <select className="form-input-sm" value={incentiveData.category} onChange={(e) => setIncentiveData({ ...incentiveData, category: e.target.value })}>
-                          <option>Performance</option>
-                          <option>Referral</option>
-                          <option>Attendance</option>
-                          <option>Festival</option>
-                          <option>Sales</option>
-                          <option>Custom</option>
+                          {['Performance','Referral','Attendance','Festival','Sales','Custom'].map((o) => <option key={o}>{o}</option>)}
                         </select>
                       </div>
                       <div>
@@ -1262,46 +1305,26 @@ const IncentivesAdvances = ({ onNavigate }) => {
                       </div>
                       <div>
                         <label className="form-label-sm">Notes</label>
-                        <textarea rows="2" className="form-textarea-sm" placeholder="Add notes..." value={incentiveData.description} onChange={(e) => setIncentiveData({ ...incentiveData, description: e.target.value })}></textarea>
+                        <textarea rows="2" className="form-textarea-sm" placeholder="Add notes..." value={incentiveData.description} onChange={(e) => setIncentiveData({ ...incentiveData, description: e.target.value })} />
                       </div>
                     </div>
                   )}
 
-                  {/* Advance Fields */}
                   {selectedEntryType === 'advance' && (
                     <div className="dynamic-fields">
                       <div>
                         <label className="form-label-sm">Advance Category</label>
                         <select className="form-input-sm" value={advanceData.category} onChange={(e) => setAdvanceData({ ...advanceData, category: e.target.value })}>
-                          <option>Salary Advance</option>
-                          <option>Emergency</option>
-                          <option>Medical</option>
-                          <option>Travel</option>
-                          <option>Other</option>
+                          {['Salary Advance','Emergency','Medical','Travel','Other'].map((o) => <option key={o}>{o}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className="form-label-sm">Advance Amount (₹)</label>
+                        <label className="form-label-sm">Amount (₹)</label>
                         <input type="number" className="form-input-sm" placeholder="Enter amount" value={advanceData.amount} onChange={(e) => setAdvanceData({ ...advanceData, amount: e.target.value })} />
-                      </div>
-                      <div>
-                        <label className="form-label-sm">Recovery Start Month</label>
-                        <select className="form-input-sm" value={advanceData.recoveryStartMonth} onChange={(e) => setAdvanceData({ ...advanceData, recoveryStartMonth: e.target.value })}>
-                          <option>May 2026</option>
-                          <option>June 2026</option>
-                          <option>July 2026</option>
-                        </select>
                       </div>
                       <div>
                         <label className="form-label-sm">Number of Installments</label>
                         <input type="number" className="form-input-sm" placeholder="e.g. 6" value={advanceData.installments} onChange={(e) => setAdvanceData({ ...advanceData, installments: e.target.value })} />
-                      </div>
-                      <div className="toggle-item">
-                        <span>Auto deduct every payroll</span>
-                        <label className="toggle-switch">
-                          <input type="checkbox" checked={advanceData.allowEarlyClosure} onChange={(e) => setAdvanceData({ ...advanceData, allowEarlyClosure: e.target.checked })} />
-                          <span className="toggle-slider"></span>
-                        </label>
                       </div>
                       <div className="emi-preview">
                         <div className="emi-label">EMI Preview</div>
@@ -1310,7 +1333,6 @@ const IncentivesAdvances = ({ onNavigate }) => {
                     </div>
                   )}
 
-                  {/* Deduction Fields */}
                   {selectedEntryType === 'deduction' && (
                     <div className="dynamic-fields">
                       <div>
@@ -1321,37 +1343,12 @@ const IncentivesAdvances = ({ onNavigate }) => {
                         <label className="form-label-sm">Amount (₹)</label>
                         <input type="number" className="form-input-sm" placeholder="Enter amount" value={deductionData.amount} onChange={(e) => setDeductionData({ ...deductionData, amount: e.target.value })} />
                       </div>
-                      <div>
-                        <label className="form-label-sm">Recovery Mode</label>
-                        <select className="form-input-sm" value={deductionData.recoveryMode} onChange={(e) => setDeductionData({ ...deductionData, recoveryMode: e.target.value })}>
-                          <option>Current Payroll</option>
-                          <option>Installments</option>
-                        </select>
-                      </div>
                     </div>
                   )}
 
                   <div>
-                    <label className="form-label">Effective Payroll Month</label>
-                    <select className="form-select">
-                      <option>April 2026</option>
-                      <option>May 2026</option>
-                      <option>June 2026</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="form-label">Upload Proof</label>
-                    <div className="upload-zone" onClick={() => document.getElementById('fileUpload').click()}>
-                      <FaCloudUploadAlt className="upload-icon" />
-                      <div className="upload-text">Click to upload or drag file</div>
-                      <input type="file" id="fileUpload" style={{ display: 'none' }} onChange={(e) => setUploadedFile(e.target.files[0])} />
-                    </div>
-                  </div>
-
-                  <div>
                     <label className="form-label">Remarks</label>
-                    <textarea rows="2" className="form-textarea" placeholder="Optional remarks..." value={internalComments} onChange={(e) => setInternalComments(e.target.value)}></textarea>
+                    <textarea rows="2" className="form-textarea" placeholder="Optional remarks..." value={internalComments} onChange={(e) => setInternalComments(e.target.value)} />
                   </div>
 
                   <div className="action-row">
@@ -1372,11 +1369,16 @@ const IncentivesAdvances = ({ onNavigate }) => {
                   </div>
                 </div>
                 <div className="snapshot-details">
-                  <div className="detail-row"><span>Current Gross Salary</span><span>₹{selectedEmployeeDetails?.grossSalary?.toLocaleString() || '—'}</span></div>
-                  <div className="detail-row"><span>Last 3 Months Incentives</span><span className="success-text">₹8,500</span></div>
-                  <div className="detail-row"><span>Outstanding Advance</span><span className="warning-text">₹{(staffAdvanceSnapshot?.totalOutstanding ?? 0).toLocaleString()}</span></div>
-                  <div className="detail-row"><span>This Month Net Impact</span><span className={netImpact.newAmount >= 0 ? 'success-text' : 'error-text'}>{netImpact.newAmount >= 0 ? '+' : ''}₹{Math.abs(netImpact.newAmount).toLocaleString()}</span></div>
-                  <div className="detail-row border-top"><span>Payroll Status</span><span className="status-chip status-approved">Ready</span></div>
+                  <div className="detail-row"><span>Current Gross</span><span>{formatCurrency(resolveGrossSalary(selectedEmployeeDetails))}</span></div>
+                  <div className="detail-row"><span>Incentives This Month</span><span className="success-text">{formatCurrency(selectedEmployeeDetails?.earnings?.incentiveAmount ?? 0)}</span></div>
+                  <div className="detail-row"><span>Outstanding Advance</span><span className="warning-text">{formatCurrency(staffAdvanceSnapshot?.totalOutstanding ?? 0)}</span></div>
+                  <div className="detail-row"><span>Net Impact</span><span className={netImpact.newAmount >= 0 ? 'success-text' : 'error-text'}>{formatSignedCurrency(netImpact.newAmount)}</span></div>
+                  <div className="detail-row border-top">
+                    <span>Payroll Status</span>
+                    <span className={`status-chip ${selectedEmployeeDetails?.payrollStatus?.isFinalized ? 'status-pending' : 'status-approved'}`}>
+                      {selectedEmployeeDetails?.payrollStatus?.isFinalized ? 'Finalized' : 'Ready'}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1384,7 +1386,7 @@ const IncentivesAdvances = ({ onNavigate }) => {
         </div>
       </main>
 
-      {/* -- ADD NEW ADJUSTMENT � Full Modal -- */}
+      {/* ── Full Modal ── */}
       {showAddModal && ReactDOM.createPortal(
         <div className="modal-overlay" onClick={() => { setShowAddModal(false); setEditingEntryId(null); }}>
           <div className="full-modal" onClick={(e) => e.stopPropagation()}>
@@ -1399,28 +1401,42 @@ const IncentivesAdvances = ({ onNavigate }) => {
                 <button className="full-modal-close" onClick={() => { setShowAddModal(false); setEditingEntryId(null); }}><FaTimes /></button>
               </div>
             </div>
+
             <div className="full-modal-body">
+              {/* LEFT */}
               <div className="full-modal-left">
+                {/* Step 1: Employee Selection */}
                 <div className="modal-section">
                   <h4 className="section-title"><span className="step-badge">1</span> Employee Selection</h4>
                   <div className="employee-search-wrapper">
                     <FaSearch className="search-icon-inline" />
-                    <input type="text" className="employee-search-input" placeholder="Search by name or ID..." value={employeeSearchTerm} onChange={(e) => setEmployeeSearchTerm(e.target.value)} />
+                    <input type="text" className="employee-search-input"
+                      placeholder="Search by name or ID..."
+                      value={employeeSearchTerm}
+                      onChange={(e) => setEmployeeSearchTerm(e.target.value)}
+                    />
                   </div>
+
+                  {/* Employee list — always visible when search is filled */}
                   {filteredEmployees.length > 0 && (
-                    <div className="employee-list">
-                      {filteredEmployees.map(emp => (
-                        <div key={emp.id} className={`employee-item ${selectedEmployeeForEntry?.id === emp.id ? 'selected' : ''}`} onClick={() => setSelectedEmployeeForEntry(emp)}>
+                    <div className="employee-list" style={{ maxHeight: 200, overflowY: 'auto' }}>
+                      {filteredEmployees.slice(0, 20).map((emp) => (
+                        <div key={emp.id || emp.staffId}
+                          className={`employee-item ${selectedEmployeeForEntry && Number(selectedEmployeeForEntry.staffId) === Number(emp.staffId) ? 'selected' : ''}`}
+                          onClick={() => handleEmployeeSelectForEntry(emp)}
+                        >
                           <img src={emp.avatar} alt={emp.name} className="employee-avatar-md" />
                           <div className="employee-info">
                             <div className="font-semibold">{emp.name}</div>
-                            <div className="employee-meta">{emp.id} � {emp.department} � {emp.designation}</div>
+                            <div className="employee-meta">{emp.id} · {emp.department} · {emp.designation}</div>
                           </div>
-                          {selectedEmployeeForEntry?.id === emp.id && <FaCheck className="check-icon" />}
+                          {selectedEmployeeForEntry && Number(selectedEmployeeForEntry.staffId) === Number(emp.staffId) && <FaCheck className="check-icon" />}
                         </div>
                       ))}
                     </div>
                   )}
+
+                  {/* Selected employee strip */}
                   {selectedEmployeeForEntry && (
                     <div className="selected-employee-strip">
                       <img src={selectedEmployeeForEntry.avatar} alt={selectedEmployeeForEntry.name} className="selected-avatar" />
@@ -1430,222 +1446,349 @@ const IncentivesAdvances = ({ onNavigate }) => {
                         <div><span>Department</span><div>{selectedEmployeeForEntry.department}</div></div>
                         <div><span>Designation</span><div>{selectedEmployeeForEntry.designation}</div></div>
                         <div><span>Branch</span><div>{selectedEmployeeForEntry.branch}</div></div>
-                        <div><span>Monthly Gross</span><div className="success-text">?{selectedEmployeeForEntry.grossSalary.toLocaleString()}</div></div>
+                        <div><span>Monthly Gross</span><div className="success-text">{formatCurrency(resolveGrossSalary(selectedEmployeeForEntry))}</div></div>
                       </div>
-                      <span className="status-chip status-approved">Ready</span>
                     </div>
                   )}
                 </div>
+
+                {/* Step 2: Entry Type */}
                 <div className="modal-section">
                   <h4 className="section-title"><span className="step-badge">2</span> Select Adjustment Type</h4>
                   <div className="type-buttons">
-                    {[{ key: 'incentive', icon: <FaGift />, label: 'Incentive' }, { key: 'advance', icon: <FaHandHoldingUsd />, label: 'Advance' }, { key: 'bonus', icon: <FaTrophy />, label: 'Bonus' }, { key: 'recovery', icon: <FaUndoAlt />, label: 'Recovery' }, { key: 'deduction', icon: <FaMinusCircle />, label: 'Deduction' }, { key: 'petty-cash', icon: <FaWallet />, label: 'Petty Cash' }].map(t => (
-                      <button key={t.key} className={`type-btn ${selectedEntryType === t.key ? 'active' : ''}`} onClick={() => setSelectedEntryType(t.key)}>{t.icon}{t.label}</button>
+                    {[
+                      { key: 'incentive',  icon: <FaGift />,          label: 'Incentive'  },
+                      { key: 'advance',    icon: <FaHandHoldingUsd />, label: 'Advance'    },
+                      { key: 'bonus',      icon: <FaTrophy />,         label: 'Bonus'      },
+                      { key: 'recovery',   icon: <FaUndoAlt />,        label: 'Recovery'   },
+                      { key: 'deduction',  icon: <FaMinusCircle />,    label: 'Deduction'  },
+                      { key: 'petty-cash', icon: <FaWallet />,         label: 'Petty Cash' },
+                    ].map((t) => (
+                      <button key={t.key} className={`type-btn ${selectedEntryType === t.key ? 'active' : ''}`}
+                        onClick={() => setSelectedEntryType(t.key)}>
+                        {t.icon}{t.label}
+                      </button>
                     ))}
                   </div>
                 </div>
+
+                {/* Step 3: Details */}
                 <div className="modal-section">
                   <h4 className="section-title"><span className="step-badge">3</span> Adjustment Details</h4>
+
                   {selectedEntryType === 'incentive' && (
                     <>
                       <div className="form-grid">
-                        <div><label>Incentive Category</label><select value={incentiveData.category} onChange={(e) => setIncentiveData({ ...incentiveData, category: e.target.value })}>{AI.incentiveCategories.map(o => <option key={o}>{o}</option>)}</select></div>
-                        <div><label>Amount (?)</label><input type="number" placeholder="Enter amount" value={incentiveData.amount} onChange={(e) => setIncentiveData({ ...incentiveData, amount: e.target.value })} /></div>
-                        <div><label>Effective Month</label><select value={incentiveData.effectiveMonth} onChange={(e) => setIncentiveData({ ...incentiveData, effectiveMonth: e.target.value })}>{['April 2026', 'May 2026', 'June 2026'].map(o => <option key={o}>{o}</option>)}</select></div>
-                        <div><label>Recurring</label><select value={incentiveData.recurring} onChange={(e) => setIncentiveData({ ...incentiveData, recurring: e.target.value })}>{['One Time', 'Monthly', 'Quarterly'].map(o => <option key={o}>{o}</option>)}</select></div>
+                        <div><label>Incentive Category</label>
+                          <select value={incentiveData.category} onChange={(e) => setIncentiveData({ ...incentiveData, category: e.target.value })}>
+                            {AI.incentiveCategories.map((o) => <option key={o}>{o}</option>)}
+                          </select>
+                        </div>
+                        <div><label>Amount (₹)</label>
+                          <input type="number" placeholder="Enter amount" value={incentiveData.amount} onChange={(e) => setIncentiveData({ ...incentiveData, amount: e.target.value })} />
+                        </div>
+                        <div><label>Effective Month</label>
+                          <select value={incentiveData.effectiveMonth} onChange={(e) => setIncentiveData({ ...incentiveData, effectiveMonth: e.target.value })}>
+                            {['April 2026','May 2026','June 2026'].map((o) => <option key={o}>{o}</option>)}
+                          </select>
+                        </div>
+                        <div><label>Recurring</label>
+                          <select value={incentiveData.recurring} onChange={(e) => setIncentiveData({ ...incentiveData, recurring: e.target.value })}>
+                            {['One Time','Monthly','Quarterly'].map((o) => <option key={o}>{o}</option>)}
+                          </select>
+                        </div>
                       </div>
-                      <div className="toggle-item mt-3"><span>Taxable</span><label className="toggle-switch"><input type="checkbox" checked={incentiveData.taxable} onChange={(e) => setIncentiveData({ ...incentiveData, taxable: e.target.checked })} /><span className="toggle-slider" /></label></div>
-                      <div className="mt-3"><label>Description / Reason</label><textarea rows="3" placeholder="Provide reason..." value={incentiveData.description} onChange={(e) => setIncentiveData({ ...incentiveData, description: e.target.value })} /></div>
-                      <div className="mt-3"><label>Upload Proof</label><div className="upload-zone"><FaCloudUploadAlt className="upload-icon" /><div className="upload-text">Click to upload or drag and drop</div><div style={{ fontSize: 10, color: 'var(--pay-text-muted)', marginTop: 4 }}>PDF, DOC, JPG up to 10MB</div></div></div>
+                      <div className="toggle-item mt-3">
+                        <span>Taxable</span>
+                        <label className="toggle-switch"><input type="checkbox" checked={incentiveData.taxable} onChange={(e) => setIncentiveData({ ...incentiveData, taxable: e.target.checked })} /><span className="toggle-slider" /></label>
+                      </div>
+                      <div className="mt-3"><label>Description / Reason</label>
+                        <textarea rows="3" placeholder="Provide reason..." value={incentiveData.description} onChange={(e) => setIncentiveData({ ...incentiveData, description: e.target.value })} />
+                      </div>
                     </>
                   )}
+
                   {selectedEntryType === 'advance' && (
                     <>
                       <div className="form-grid">
-                        <div><label>Advance Category</label><select value={advanceData.category} onChange={(e) => setAdvanceData({ ...advanceData, category: e.target.value })}>{AI.advanceCategories.map(o => <option key={o}>{o}</option>)}</select></div>
-                        <div><label>Advance Amount (?)</label><input type="number" placeholder="Enter amount" value={advanceData.amount} onChange={(e) => setAdvanceData({ ...advanceData, amount: e.target.value })} /></div>
-                        <div><label>Disbursement Date</label><input type="date" value={advanceData.disbursementDate} onChange={(e) => setAdvanceData({ ...advanceData, disbursementDate: e.target.value })} /></div>
-                        <div><label>Recovery Start Month</label><select value={advanceData.recoveryStartMonth} onChange={(e) => setAdvanceData({ ...advanceData, recoveryStartMonth: e.target.value })}>{['May 2026', 'June 2026', 'July 2026'].map(o => <option key={o}>{o}</option>)}</select></div>
+                        <div><label>Advance Category</label>
+                          <select value={advanceData.category} onChange={(e) => setAdvanceData({ ...advanceData, category: e.target.value })}>
+                            {AI.advanceCategories.map((o) => <option key={o}>{o}</option>)}
+                          </select>
+                        </div>
+                        <div><label>Amount (₹)</label>
+                          <input type="number" placeholder="Enter amount" value={advanceData.amount} onChange={(e) => setAdvanceData({ ...advanceData, amount: e.target.value })} />
+                        </div>
+                        <div><label>Disbursement Date</label>
+                          <input type="date" value={advanceData.disbursementDate} onChange={(e) => setAdvanceData({ ...advanceData, disbursementDate: e.target.value })} />
+                        </div>
+                        <div><label>Recovery Start Month</label>
+                          <select value={advanceData.recoveryStartMonth} onChange={(e) => setAdvanceData({ ...advanceData, recoveryStartMonth: e.target.value })}>
+                            {['May 2026','June 2026','July 2026'].map((o) => <option key={o}>{o}</option>)}
+                          </select>
+                        </div>
                       </div>
-                      <div className="mt-3"><label>Recovery Method</label><div className="modal-radio-group"><label className="modal-radio-label"><input type="radio" name="rm" value="Full Next Salary" checked={advanceData.recoveryMethod === 'Full Next Salary'} onChange={(e) => setAdvanceData({ ...advanceData, recoveryMethod: e.target.value })} />Full Next Salary</label><label className="modal-radio-label"><input type="radio" name="rm" value="EMI Installments" checked={advanceData.recoveryMethod === 'EMI Installments'} onChange={(e) => setAdvanceData({ ...advanceData, recoveryMethod: e.target.value })} />EMI Installments</label></div></div>
-                      {advanceData.recoveryMethod === 'EMI Installments' && <div className="form-grid mt-3"><div><label>Installments</label><input type="number" placeholder="e.g. 6" value={advanceData.installments} onChange={(e) => setAdvanceData({ ...advanceData, installments: e.target.value })} /></div><div><label>EMI Amount (Auto)</label><input type="text" readOnly value={emiPreview > 0 ? `?${emiPreview.toFixed(0)} / month` : ''} placeholder="Auto calculated" /></div></div>}
-                      <div className="form-grid mt-3"><div className="toggle-item"><span>Allow Early Closure</span><label className="toggle-switch"><input type="checkbox" checked={advanceData.allowEarlyClosure} onChange={(e) => setAdvanceData({ ...advanceData, allowEarlyClosure: e.target.checked })} /><span className="toggle-slider" /></label></div><div className="toggle-item"><span>Approval Required</span><label className="toggle-switch"><input type="checkbox" checked={advanceData.approvalRequired} onChange={(e) => setAdvanceData({ ...advanceData, approvalRequired: e.target.checked })} /><span className="toggle-slider" /></label></div></div>
-                      <div className="mt-3"><label>Notes</label><textarea rows="2" placeholder="Add notes..." value={advanceData.notes} onChange={(e) => setAdvanceData({ ...advanceData, notes: e.target.value })} /></div>
-                      <div className="mt-3"><label>Upload Request Proof</label><div className="upload-zone"><FaCloudUploadAlt className="upload-icon" /><div className="upload-text">Click to upload or drag and drop</div><div style={{ fontSize: 10, color: 'var(--pay-text-muted)', marginTop: 4 }}>PDF, DOC, JPG up to 10MB</div></div></div>
+                      <div className="mt-3"><label>Recovery Method</label>
+                        <div className="modal-radio-group">
+                          <label className="modal-radio-label"><input type="radio" name="rm" value="emi" checked={advanceData.recoveryMethod === 'emi'} onChange={(e) => setAdvanceData({ ...advanceData, recoveryMethod: e.target.value })} />EMI Installments</label>
+                          <label className="modal-radio-label"><input type="radio" name="rm" value="full" checked={advanceData.recoveryMethod === 'full'} onChange={(e) => setAdvanceData({ ...advanceData, recoveryMethod: e.target.value })} />Full Next Salary</label>
+                        </div>
+                      </div>
+                      {advanceData.recoveryMethod === 'emi' && (
+                        <div className="form-grid mt-3">
+                          <div><label>Installments</label>
+                            <input type="number" placeholder="e.g. 6" value={advanceData.installments} onChange={(e) => setAdvanceData({ ...advanceData, installments: e.target.value })} />
+                          </div>
+                          <div><label>EMI Amount (Auto)</label>
+                            <input type="text" readOnly value={emiPreview > 0 ? `₹${emiPreview.toFixed(0)} / month` : ''} placeholder="Auto calculated" />
+                          </div>
+                        </div>
+                      )}
+                      <div className="form-grid mt-3">
+                        <div className="toggle-item"><span>Allow Early Closure</span><label className="toggle-switch"><input type="checkbox" checked={advanceData.allowEarlyClosure} onChange={(e) => setAdvanceData({ ...advanceData, allowEarlyClosure: e.target.checked })} /><span className="toggle-slider" /></label></div>
+                        <div className="toggle-item"><span>Approval Required</span><label className="toggle-switch"><input type="checkbox" checked={advanceData.approvalRequired} onChange={(e) => setAdvanceData({ ...advanceData, approvalRequired: e.target.checked })} /><span className="toggle-slider" /></label></div>
+                      </div>
+                      <div className="mt-3"><label>Notes</label>
+                        <textarea rows="2" placeholder="Add notes..." value={advanceData.notes} onChange={(e) => setAdvanceData({ ...advanceData, notes: e.target.value })} />
+                      </div>
                     </>
                   )}
+
                   {selectedEntryType === 'bonus' && (
                     <>
                       <div className="form-grid">
-                        <div><label>Bonus Type</label><select value={bonusData.type} onChange={(e) => setBonusData({ ...bonusData, type: e.target.value })}>{AI.bonusTypes.map(o => <option key={o}>{o}</option>)}</select></div>
-                        <div><label>Amount (?)</label><input type="number" placeholder="Enter amount" value={bonusData.amount} onChange={(e) => setBonusData({ ...bonusData, amount: e.target.value })} /></div>
+                        <div><label>Bonus Type</label>
+                          <select value={bonusData.type} onChange={(e) => setBonusData({ ...bonusData, type: e.target.value })}>
+                            {AI.bonusTypes.map((o) => <option key={o}>{o}</option>)}
+                          </select>
+                        </div>
+                        <div><label>Amount (₹)</label>
+                          <input type="number" placeholder="Enter amount" value={bonusData.amount} onChange={(e) => setBonusData({ ...bonusData, amount: e.target.value })} />
+                        </div>
                       </div>
-                      <div className="mt-3"><label>Effective Month</label><select value={bonusData.effectiveMonth} onChange={(e) => setBonusData({ ...bonusData, effectiveMonth: e.target.value })}>{['April 2026', 'May 2026', 'June 2026'].map(o => <option key={o}>{o}</option>)}</select></div>
-                      <div className="mt-3"><label>Notes</label><textarea rows="2" placeholder="Add notes..." value={bonusData.notes} onChange={(e) => setBonusData({ ...bonusData, notes: e.target.value })} /></div>
+                      <div className="mt-3"><label>Effective Month</label>
+                        <select value={bonusData.effectiveMonth} onChange={(e) => setBonusData({ ...bonusData, effectiveMonth: e.target.value })}>
+                          {['April 2026','May 2026','June 2026'].map((o) => <option key={o}>{o}</option>)}
+                        </select>
+                      </div>
+                      <div className="mt-3"><label>Notes</label>
+                        <textarea rows="2" placeholder="Add notes..." value={bonusData.notes} onChange={(e) => setBonusData({ ...bonusData, notes: e.target.value })} />
+                      </div>
                     </>
                   )}
+
                   {selectedEntryType === 'deduction' && (
                     <>
                       <div className="form-grid">
-                        <div><label>Deduction Type</label><select value={deductionData.type} onChange={(e) => setDeductionData({ ...deductionData, type: e.target.value })}>{AI.deductionTypes.map(o => <option key={o}>{o}</option>)}</select></div>
-                        <div><label>Amount (?)</label><input type="number" placeholder="Enter amount" value={deductionData.amount} onChange={(e) => setDeductionData({ ...deductionData, amount: e.target.value })} /></div>
+                        <div><label>Deduction Type</label>
+                          <select value={deductionData.type} onChange={(e) => setDeductionData({ ...deductionData, type: e.target.value })}>
+                            {AI.deductionTypes.map((o) => <option key={o}>{o}</option>)}
+                          </select>
+                        </div>
+                        <div><label>Amount (₹)</label>
+                          <input type="number" placeholder="Enter amount" value={deductionData.amount} onChange={(e) => setDeductionData({ ...deductionData, amount: e.target.value })} />
+                        </div>
                       </div>
-                      <div className="mt-3"><label>Recovery Mode</label><select value={deductionData.recoveryMode} onChange={(e) => setDeductionData({ ...deductionData, recoveryMode: e.target.value })}>{['Current Payroll (Full)', 'Installments'].map(o => <option key={o}>{o}</option>)}</select></div>
-                      <div className="mt-3"><label>Remarks</label><textarea rows="2" placeholder="Add remarks..." value={deductionData.remarks} onChange={(e) => setDeductionData({ ...deductionData, remarks: e.target.value })} /></div>
+                      <div className="mt-3"><label>Recovery Mode</label>
+                        <select value={deductionData.recoveryMode} onChange={(e) => setDeductionData({ ...deductionData, recoveryMode: e.target.value })}>
+                          {['Current Payroll (Full)','Installments'].map((o) => <option key={o}>{o}</option>)}
+                        </select>
+                      </div>
+                      <div className="mt-3"><label>Remarks</label>
+                        <textarea rows="2" placeholder="Add remarks..." value={deductionData.remarks} onChange={(e) => setDeductionData({ ...deductionData, remarks: e.target.value })} />
+                      </div>
                     </>
                   )}
+
                   {selectedEntryType === 'recovery' && (
                     <>
-                      <div className="mt-3"><label>Select Existing Advance Case</label><select value={recoveryData.advanceCase} onChange={(e) => setRecoveryData({ ...recoveryData, advanceCase: e.target.value })}><option value="ADV-2024-001">ADV-2024-001 — Emergency Advance ₹15,000</option><option value="ADV-2024-002">ADV-2024-002 — Medical Advance ₹8,000</option></select></div>
-                      <div className="recovery-summary-row mt-3">{[['Total Advance', '₹15,000'], ['Recovered So Far', '₹6,000'], ['Outstanding', `₹${(9000 - parseFloat(recoveryData.recoveryAmount || 0)).toLocaleString()}`]].map(([l, v]) => <div key={l} className="recovery-summary-cell"><div className="recovery-summary-label">{l}</div><div className="recovery-summary-val">{v}</div></div>)}</div>
+                      <div className="mt-3"><label>Select Existing Advance Case</label>
+                        <select value={recoveryData.advanceCase} onChange={(e) => setRecoveryData({ ...recoveryData, advanceCase: e.target.value })}>
+                          <option value="">Select advance</option>
+                          {(staffAdvanceSnapshot?.advances || []).map((advance) => (
+                            <option key={advance.id} value={`ADV-${advance.id}`}>
+                              {`ADV-${advance.id} — ${advance.type || 'Advance'} ${formatCurrency(advance.amount)}`}
+                            </option>
+                          ))}
+                          {false && (
+                            <>
+                          <option value="ADV-2024-001">ADV-2024-001 — Emergency Advance ₹15,000</option>
+                          <option value="ADV-2024-002">ADV-2024-002 — Medical Advance ₹8,000</option>
+                            </>
+                          )}
+                        </select>
+                      </div>
                       <div className="form-grid mt-3">
-                        <div><label>Recovery This Month (₹)</label><input type="number" placeholder="Enter amount" value={recoveryData.recoveryAmount} onChange={(e) => setRecoveryData({ ...recoveryData, recoveryAmount: e.target.value })} /></div>
-                        <div><label>Remaining Balance (₹)</label><input type="text" readOnly placeholder="Auto calculated" value={recoveryData.recoveryAmount ? `₹${(9000 - parseFloat(recoveryData.recoveryAmount || 0)).toLocaleString()}` : ''} /></div>
+                        <div><label>Recovery This Month (₹)</label>
+                          <input type="number" placeholder="Enter amount" value={recoveryData.recoveryAmount} onChange={(e) => setRecoveryData({ ...recoveryData, recoveryAmount: e.target.value })} />
+                        </div>
+                        <div><label>Remaining Balance (₹)</label>
+                          <input type="text" readOnly value={recoveryData.recoveryAmount ? formatCurrency(Math.max(Number(staffAdvanceSnapshot?.totalOutstanding || 0) - parseFloat(recoveryData.recoveryAmount || 0), 0)) : formatCurrency(staffAdvanceSnapshot?.totalOutstanding ?? 0)} placeholder="Auto calculated" />
+                        </div>
                       </div>
                     </>
                   )}
+
                   {selectedEntryType === 'petty-cash' && (
                     <>
                       <div className="form-grid">
-                        <div>
-                          <label className="form-label">Petty Cash Type</label>
-                          <select
-                            className="form-select"
-                            value={pettyCashData.purpose}
-                            onChange={(e) => setPettyCashData({ ...pettyCashData, purpose: e.target.value })}
-                          >
+                        <div><label>Petty Cash Type</label>
+                          <select value={pettyCashData.purpose} onChange={(e) => setPettyCashData({ ...pettyCashData, purpose: e.target.value })}>
                             <option value="">Select type</option>
-                            <option value="Office Supplies">Office Supplies</option>
-                            <option value="Travel & Conveyance">Travel & Conveyance</option>
-                            <option value="Meals & Entertainment">Meals & Entertainment</option>
-                            <option value="Courier & Postage">Courier & Postage</option>
-                            <option value="Miscellaneous">Miscellaneous</option>
+                            {['Office Supplies','Travel & Conveyance','Meals & Entertainment','Courier & Postage','Miscellaneous'].map((o) => <option key={o} value={o}>{o}</option>)}
                           </select>
                         </div>
-                        <div>
-                          <label className="form-label">Amount (₹)</label>
-                          <input
-                            type="number"
-                            className="form-input"
-                            placeholder="Enter amount"
-                            value={pettyCashData.amount}
-                            onChange={(e) => setPettyCashData({ ...pettyCashData, amount: e.target.value })}
-                          />
+                        <div><label>Amount (₹)</label>
+                          <input type="number" placeholder="Enter amount" value={pettyCashData.amount} onChange={(e) => setPettyCashData({ ...pettyCashData, amount: e.target.value })} />
                         </div>
                       </div>
-                      <div className="form-grid mt-3">
-                        <div>
-                          <label className="form-label">Month</label>
-                          <input
-                            type="month"
-                            className="form-input"
-                            value={pettyCashData.date}
-                            onChange={(e) => setPettyCashData({ ...pettyCashData, date: e.target.value })}
-                          />
-                        </div>
-                        <div>
-                          <label className="form-label">Remarks</label>
-                          <input
-                            type="text"
-                            className="form-input"
-                            placeholder="Add remarks..."
-                            value={pettyCashData.notes}
-                            onChange={(e) => setPettyCashData({ ...pettyCashData, notes: e.target.value })}
-                          />
-                        </div>
+                      <div className="mt-3"><label>Remarks</label>
+                        <input type="text" placeholder="Add remarks..." value={pettyCashData.notes} onChange={(e) => setPettyCashData({ ...pettyCashData, notes: e.target.value })} />
                       </div>
                     </>
                   )}
                 </div>
+
+                {/* Internal Comments */}
                 <div className="modal-section">
                   <h4 className="section-title">Internal Comments</h4>
                   <textarea rows="3" placeholder="Add internal notes for HR/Payroll team..." value={internalComments} onChange={(e) => setInternalComments(e.target.value)} />
                 </div>
+
                 <div className="full-modal-footer">
                   <button className="btn-ghost" onClick={() => { setShowAddModal(false); setEditingEntryId(null); }}>Cancel</button>
                   <button className="btn-secondary"><FaSave /> Save Draft</button>
                   <button className="btn-primary" onClick={handleSubmitEntry}><FaPaperPlane /> Submit for Approval</button>
                 </div>
               </div>
+
+              {/* RIGHT SIDEBAR */}
               <div className="full-modal-right">
+                {/* Employee Payroll Snapshot */}
                 <div className="modal-sidebar-card">
                   <div className="modal-sidebar-title"><FaUserCircle /> Employee Payroll Snapshot</div>
+                  {payrollEarningLoading && (
+                    <div style={{ padding: '12px 0', textAlign: 'center', fontSize: 13, opacity: 0.7 }}>Loading payroll data…</div>
+                  )}
                   {selectedEmployeeForEntry ? (
                     <>
                       <div className="modal-emp-info">
                         <img src={selectedEmployeeForEntry.avatar} alt={selectedEmployeeForEntry.name} className="snapshot-avatar" />
-                        <div><div className="snapshot-name">{selectedEmployeeForEntry.name}</div><div className="snapshot-dept">{selectedEmployeeForEntry.department}</div></div>
+                        <div>
+                          <div className="snapshot-name">{selectedEmployeeForEntry.name}</div>
+                          <div className="snapshot-dept">{selectedEmployeeForEntry.department}</div>
+                        </div>
                       </div>
                       <div className="snapshot-details">
-                        {[
-                          ['Current Gross', `₹${selectedEmployeeForEntry?.grossSalary != null ? selectedEmployeeForEntry.grossSalary.toLocaleString() : '—'}`, ''], 
-                          ['Current Net', `₹${netImpact.currentNet.toLocaleString()}`, ''], 
-                          ['Incentives This Month', `+₹${(selectedEntryType === 'incentive' || selectedEntryType === 'bonus' ? parseFloat(selectedEntryType === 'incentive' ? incentiveData.amount : bonusData.amount) || 0 : 0).toLocaleString()}`, 'success-text'], 
-                          ['Outstanding Advance', `₹${(staffAdvanceSnapshot?.totalOutstanding ?? 0).toLocaleString()}`, 'warning-text'], 
-                          ['Deductions', `-₹${(selectedEntryType === 'deduction' ? parseFloat(deductionData.amount) || 0 : 0).toLocaleString()}`, 'error-text'], 
-                          ['Payroll Lock', 'Open', 'success-text']
-                        ].map(([l, v, c]) => (
-                          <div key={l} className="detail-row"><span>{l}</span><span className={c}>{v}</span></div>
-                        ))}
+                        {(() => {
+                          const snapshotData = selectedEmployeeForEntry?.snapshotData || {};
+                          const currentGross = snapshotData.currentGross ?? resolveGrossSalary(selectedEmployeeForEntry);
+                          const currentNet   = snapshotData.currentNet   ?? resolveNetSalary(selectedEmployeeForEntry);
+                          const incentivesThisMonth = snapshotData.last3MonthsIncentives ?? 0;
+                          const outstandingAdvance  = snapshotData.outstandingAdvance ?? staffAdvanceSnapshot?.totalOutstanding ?? 0;
+                          const currentDeductions   = selectedEmployeeForEntry?.deductions ?? 0;
+                          const payrollLock         = snapshotData.payrollStatus || "Open";
+
+                          const incDelta = selectedEntryType === 'incentive' ? (parseFloat(incentiveData.amount) || 0) : selectedEntryType === 'bonus' ? (parseFloat(bonusData.amount) || 0) : 0;
+                          const dedDelta = selectedEntryType === 'deduction' ? (parseFloat(deductionData.amount) || 0) : 0;
+
+                          const rows = [
+                            ['Current Gross',         formatCurrency(currentGross),                           ''],
+                            ['Current Net',            formatCurrency(currentNet),                             ''],
+                            ['Incentives This Month',  formatSignedCurrency(incentivesThisMonth + incDelta),   'success-text'],
+                            ['Outstanding Advance',    formatCurrency(outstandingAdvance),                     'warning-text'],
+                            ['Deductions',             `-${formatCurrency(currentDeductions + dedDelta)}`,     'error-text'],
+                            ['Payroll Lock',           payrollLock,                                            payrollLock === 'Locked' ? 'warning-text' : 'success-text'],
+                          ];
+                          return rows.map(([l, v, c]) => (
+                            <div key={l} className="detail-row"><span>{l}</span><span className={c}>{v}</span></div>
+                          ));
+                        })()}
                       </div>
                     </>
-                  ) : <div className="modal-empty-state">Select an employee to see snapshot</div>}
+                  ) : (
+                    <div className="modal-empty-state">Select an employee to see snapshot</div>
+                  )}
                 </div>
+
+                {/* Policy Checks */}
                 <div className="modal-sidebar-card">
                   <div className="modal-sidebar-title"><FaExclamationTriangle /> Policy Checks</div>
                   <div className="policy-list">
-                    <div className="policy-item policy-warning"><FaExclamationTriangle className="policy-icon warning-text" /><div><div className="policy-title">Manager Approval Required</div><div className="policy-desc">Incentive exceeds auto-approval limit of ?2,500</div></div></div>
-                    <div className="policy-item policy-warning"><FaExclamationTriangle className="policy-icon warning-text" /><div><div className="policy-title">Active Advance Detected</div><div className="policy-desc">Employee has ₹{(staffAdvanceSnapshot?.totalOutstanding ?? 0).toLocaleString()} outstanding advance balance</div></div></div>
-                    <div className="policy-item policy-success"><FaCheckCircle className="policy-icon success-text" /><div><div className="policy-title">Eligible for Festival Bonus</div><div className="policy-desc">Employee completed 1 year tenure</div></div></div>
+                    <div className="policy-item policy-warning">
+                      <FaExclamationTriangle className="policy-icon warning-text" />
+                      <div><div className="policy-title">Manager Approval Required</div><div className="policy-desc">Incentive exceeds auto-approval limit of {formatCurrency(2500)}</div></div>
+                    </div>
+                    <div className="policy-item policy-warning">
+                      <FaExclamationTriangle className="policy-icon warning-text" />
+                      <div><div className="policy-title">Active Advance Detected</div><div className="policy-desc">Employee has {formatCurrency(selectedEmployeeForEntry?.snapshotData?.outstandingAdvance ?? 0)} outstanding</div></div>
+                    </div>
+                    <div className="policy-item policy-success">
+                      <FaCheckCircle className="policy-icon success-text" />
+                      <div><div className="policy-title">Eligible for Festival Bonus</div><div className="policy-desc">Employee completed 1 year tenure</div></div>
+                    </div>
                   </div>
                 </div>
+
+                {/* Net Impact */}
                 {selectedEmployeeForEntry && (
                   <div className="modal-sidebar-card">
                     <div className="modal-sidebar-title"><FaChartLine /> Net Impact Preview</div>
-                    <div className="net-impact-preview" style={{ border: 'none', background: 'transparent', padding: 0 }}>
-                      <div className="impact-row"><span>Current Net Salary</span><span>?{netImpact.currentNet.toLocaleString()}</span></div>
-                      <div className="impact-delta"><span className={netImpact.newAmount >= 0 ? 'success-text' : 'error-text'}>{netImpact.newAmount >= 0 ? '+' : ''}?{Math.abs(netImpact.newAmount).toLocaleString()}</span></div>
-                      <div className="impact-total"><span>Projected Net Salary</span><span className="accent-text">?{netImpact.projectedNet.toLocaleString()}</span></div>
+                    <div style={{ padding: '8px 0' }}>
+                      <div className="detail-row"><span>Current Net</span><span>{formatCurrency(netImpact.currentNet)}</span></div>
+                      <div style={{ textAlign: 'center', fontSize: 20, fontWeight: 700, padding: '8px 0' }}>
+                        <span className={netImpact.newAmount >= 0 ? 'success-text' : 'error-text'}>{formatSignedCurrency(netImpact.newAmount)}</span>
+                      </div>
+                      <div className="detail-row" style={{ borderTop: '1px solid var(--pay-border)', paddingTop: 8 }}>
+                        <span>Projected Net</span>
+                        <span style={{ fontWeight: 700, color: 'var(--pay-accent)' }}>{formatCurrency(netImpact.projectedNet)}</span>
+                      </div>
                     </div>
                   </div>
                 )}
               </div>
             </div>
           </div>
-        </div>
-      , document.body)}
+        </div>,
+        document.body
+      )}
+
       {/* Bottom Status Bar */}
       <div className="bottom-status-bar">
         <div className="status-left">
           <div className="status-label">Payroll Readiness</div>
           <div className="status-stats">
-            <span className="stat"><FaFileInvoiceDollar /> <strong>{Array.isArray(transactions) ? transactions.length : 0}</strong> Entries</span>
-            <span className="stat"><FaCheckCircle /> <strong>{Array.isArray(transactions) ? transactions.filter(t => t.status === 'approved').length : 0}</strong> Approved</span>
-            <span className="stat"><FaClock /> <strong>{Array.isArray(transactions) ? transactions.filter(t => t.status === 'pending').length : 0}</strong> Pending</span>
-            <span className="stat"><FaExclamationCircle /> <strong>{Array.isArray(transactions) ? transactions.filter(t => t.status === 'rejected').length : 0}</strong> Errors</span>
+            <span className="stat"><FaFileInvoiceDollar /> <strong>{transactions.length}</strong> Entries</span>
+            <span className="stat"><FaCheckCircle /> <strong>{transactions.filter((t) => t.status === 'approved').length}</strong> Approved</span>
+            <span className="stat"><FaClock /> <strong>{transactions.filter((t) => t.status === 'pending').length}</strong> Pending</span>
+            <span className="stat"><FaExclamationCircle /> <strong>{transactions.filter((t) => t.status === 'rejected').length}</strong> Errors</span>
           </div>
         </div>
         <div className="progress-container">
-          <div className="progress-label">
-            <span>Completion</span>
-            <span className="success-text">{(() => {
-              const tx = Array.isArray(transactions) ? transactions : [];
-              const approved = tx.filter(t => t.status === 'approved' || t.status === 'processed').length;
-              return tx.length ? Math.round((approved / tx.length) * 100) : 0;
-            })()}%</span>
-          </div>
-          <div className="progress-bar-bg">
-            <div className="progress-bar-fill" style={{ width: `${(() => {
-              const tx = Array.isArray(transactions) ? transactions : [];
-              const approved = tx.filter(t => t.status === 'approved' || t.status === 'processed').length;
-              return tx.length ? Math.round((approved / tx.length) * 100) : 0;
-            })()}%` }}></div>
-          </div>
+          {(() => {
+            const approved = transactions.filter((t) => t.status === 'approved' || t.status === 'processed').length;
+            const pct = transactions.length ? Math.round((approved / transactions.length) * 100) : 0;
+            return (
+              <>
+                <div className="progress-label"><span>Completion</span><span className="success-text">{pct}%</span></div>
+                <div className="progress-bar-bg"><div className="progress-bar-fill" style={{ width: `${pct}%` }} /></div>
+              </>
+            );
+          })()}
         </div>
       </div>
-
     </div>
   );
 };
 
 export default IncentivesAdvances;
+
+// ── Tiny inline helper for action button styles (avoids CSS dependency) ──────
+function btnStyle(color) {
+  return {
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    width: 26, height: 26, borderRadius: 6, border: `1px solid ${color}55`,
+    background: `${color}18`, color, cursor: 'pointer', transition: 'all 0.15s',
+    flexShrink: 0,
+  };
+}

@@ -14,7 +14,7 @@ import {
   ChartsLegend,
 } from "@mui/x-charts";
 import { Box, Typography } from "@mui/material";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import CustomPagination from "../../components/CustomPagination";
 import { CardContainer, ProfileCard } from "../../components/AnniversaryCard";
 import { CiUser } from "react-icons/ci";
@@ -77,21 +77,24 @@ import {
   getInitialColor,
   getCapitalizeWord,
 } from "../../services/commonServices";
+import {
+  getAccessModules,
+  getPostLoginModuleRoute,
+  getStoredPermissions,
+  getStoredUser,
+  setStoredPermissions,
+} from "../../services/permissionStorage";
 
 import { HasPermission } from "../../services/hasPermission";
 import { HasHeaderPermission } from "../../services/hasHeaderPermission";
 
 const paginationPageSize = 10;
 const paginationPageSizeSelector = [10, 20, 50, 100];
-
 const Dashboard = () => {
-  const user = JSON.parse(localStorage.getItem("user_data")) || {};
-  const userPermissions =
-    JSON.parse(localStorage.getItem("userPermissions")) || [];
-  const accessModules = (user.accessModules || "")
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
+  const navigate = useNavigate();
+  const user = getStoredUser();
+  const userPermissions = getStoredPermissions();
+  const accessModules = getAccessModules();
   const dashboardPermission = HasHeaderPermission("Dashboard", "view");
   const canViewDashboard =
     userPermissions.length < 1
@@ -102,6 +105,7 @@ const Dashboard = () => {
   const [permissionRetryDone, setPermissionRetryDone] = useState(false);
   const [permissionRefreshLoading, setPermissionRefreshLoading] =
     useState(false);
+  const permissionRefreshStartedRef = useRef(false);
 
   const dispatch = useDispatch();
   const commonState = useSelector((state) => state.common);
@@ -288,14 +292,15 @@ const Dashboard = () => {
 
   useEffect(() => {
     const shouldRefreshPermissions =
-      !canViewDashboard &&
       !permissionRetryDone &&
-      accessModules.includes("1") &&
-      user.user_id;
+      !permissionRefreshStartedRef.current &&
+      user.user_id &&
+      (!canViewDashboard || userPermissions.length < 1);
 
     if (!shouldRefreshPermissions) return;
 
     const refreshPermissions = async () => {
+      permissionRefreshStartedRef.current = true;
       setPermissionRefreshLoading(true);
       try {
         const response = await axios.post(
@@ -313,10 +318,7 @@ const Dashboard = () => {
           response?.status === 200 &&
           (response?.data?.status === true || response?.data?.status === "true")
         ) {
-          localStorage.setItem(
-            "userPermissions",
-            JSON.stringify(response.data.data || [])
-          );
+          setStoredPermissions(response.data.data || []);
         }
       } catch (error) {
         console.error("Dashboard permission refresh failed:", error);
@@ -335,6 +337,23 @@ const Dashboard = () => {
     user.roleId,
     user.staffId,
     user.user_id,
+    userPermissions.length,
+  ]);
+
+  useEffect(() => {
+    if (canViewDashboard || permissionRefreshLoading || !permissionRetryDone) return;
+
+    const fallbackRoute = getPostLoginModuleRoute(user);
+
+    if (fallbackRoute && fallbackRoute !== "/dashboard") {
+      navigate(fallbackRoute, { replace: true });
+    }
+  }, [
+    canViewDashboard,
+    navigate,
+    permissionRefreshLoading,
+    permissionRetryDone,
+    user,
   ]);
 
   const [leaveActionType, setLeaveActionType] = useState("");
@@ -961,7 +980,7 @@ const Dashboard = () => {
         className="toast-custom"
       />
     </div>
-  ) : permissionRefreshLoading ? (
+  ) : permissionRefreshLoading || !permissionRetryDone ? (
     <span>Refreshing your access...</span>
   ) : (
     <span>You Don't Have Any Access!</span>
